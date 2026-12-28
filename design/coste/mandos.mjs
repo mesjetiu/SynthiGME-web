@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ¿Salta el sonido al mover un mando? Mueve cada uno de golpe y arrastrando a 60 por segundo, y mira lo que le llega al altavoz.
-//   [NAVEGADOR=firefox|webkit] [SOLO=eco|muelle] node design/coste/mandos.mjs [web=../../src]
+//   [NAVEGADOR=firefox|webkit] [SOLO=eco|muelle|tensiones] node design/coste/mandos.mjs [web=../../src]
 // Con un seno, el escalón (segunda diferencia), como en chasquidos.mjs; del joystick, su tensión: el mayor salto entre dos muestras.
 // `tarda`: del gesto a que el nivel ya va por la mitad del camino (ms), sin contar lo que añade la salida.
 import { abrir } from '../tutoriales/servir.mjs';
@@ -23,13 +23,17 @@ const r = await page.evaluate(async ([P, SOLO]) => {
   const soltar = () => new Promise(s => { graba.port.onmessage = (m) => s(m.data); graba.port.postMessage(0); });
   const poner = (o) => { for (const [k, v] of Object.entries(o)) { if (!mandos.get(k)) throw new Error(`no hay ${k}: ${[...mandos.keys()].filter(x => x.startsWith(k.split('/')[0])).join(' ')}`); mandos.get(k).poner(v); } };
   const pin = ([m, f, c], si = true) => app[m === 'audio' ? 'largeMatrixAudio' : 'largeMatrixControl'].ponerPin(f, c, si ? 'GREY' : null);
+  const panelRouting = await import('./assets/js/panelRouting.js');
+  const { setRoutingRowGains } = await import('./assets/js/audioSetup.js'), { RecordingEngine } = await import('./assets/js/core/recordingEngine.js');
   const casos = {
+    'nivel del seno': [[P.canal], 'osc/1/sineLevel', 1, 0.5, {}],
+    'simetría del seno': [[P.canal], 'osc/1/sineSymmetry', 0.8, 0.5, {}],
     'nivel de un canal': [[P.canal], 'salida/1/level', 9, 5, {}],
     'nivel de un filtro': [[P.aFiltro, P.deFiltro], 'lp/1/level', 6, 3, { 'lp/1/frequency': 9 }],
     'nivel del eco': [[P.aEco, P.deEco], 'eco/level', 6, 3, { 'eco/mix': 0 }],
     'nivel del muelle': [[P.aMuelle, P.deMuelle], 'reverb/level', 6, 3, { 'reverb/mix': 0 }]
   };
-  poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 6, 'salida/1/level': 9, 'salida/1/power': true });
+  poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'salida/1/level': 9, 'salida/1/power': true });
   const res = [];
   const mide = async (nombre, mover) => {
     const [a, b] = [1, 0], pico = (x) => Math.max(...x.slice(-4410).map(Math.abs));
@@ -55,23 +59,46 @@ const r = await page.evaluate(async ([P, SOLO]) => {
     await mide(nombre, (f) => poner({ [mando]: bajo + (alto - bajo) * f }));
     poner({ [mando]: alto }); pines.forEach(p => pin(p, false)); await espera(300);
   }
-  // El joystick: su tensión, derecha a mirar
+  // Lo que mueve una ganancia: con una tensión fija de 1 entrando en ella, el mayor salto entre dos muestras
   const j = app._joystickModules?.left ?? Object.values(app._joystickModules ?? {})[0];
   const saltos = {};
-  if (j) {
-    j.start?.(); j.setDormant?.(false); j.setRangeX?.(10); await espera(500);
-    e.masterGains[0].disconnect(graba); j.xGain.connect(graba); await espera(200);
-    const salto = (x) => { let m = 0; for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - x[i - 1])); return m; };
-    for (const [n, f] of [['joystick, el margen', v => j.setRangeX(v % 2 ? 10 : 4)], ['joystick, la palanca', v => j.setPosition(v % 2 ? 0.8 : 0.2, 0)]]) {
-      j.setPosition(0.8, 0); await espera(400); await soltar(); let m = 0;
-      for (let v = 0; v < 8; v++) { f(v); await espera(300 + 7 * v); m = Math.max(m, salto((await soltar())[0])); }
-      saltos[n] = m;
+  const salto = (x) => { let m = 0; for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - x[i - 1])); return m; };
+  const uno = new ConstantSourceNode(ctx, { offset: 1 }); uno.start();
+  const mirar = async (nombre, nodo, f, veces = 8) => {       // f(v), con v par e impar
+    nodo.connect(graba); f(0); await espera(700); f(1); await espera(700); await soltar(); let m = 0; const niveles = [];
+    for (let v = 0; v < veces; v++) { f(v); await espera(400 + 7 * v); const [x] = await soltar(); m = Math.max(m, salto(x)); niveles[v % 2] = x.at(-1); }
+    nodo.disconnect(graba); saltos[nombre] = [m, niveles.map(z => +z.toFixed(2)).join(' ↔ ')];
+  };
+  if ('tensiones'.includes(SOLO) || SOLO.includes('joystick')) {
+    e.masterGains[0].disconnect(graba);
+    if (j) {
+      j.start?.(); j.setDormant?.(false); j.setRangeX?.(10); j.setPosition(0.8, 0); await espera(500);
+      await mirar('joystick, el margen', j.xGain, v => j.setRangeX(v % 2 ? 10 : 4));
+      j.setRangeX(10); await mirar('joystick, la palanca', j.xGain, v => j.setPosition(v % 2 ? 0.8 : 0.2, 0));
+      j.xGain.connect(graba); await espera(200); await soltar();
+      for (let v = 0; v < 240; v++) { j.setPosition(Math.cos(v / 7), Math.sin(v / 7)); await new Promise(requestAnimationFrame); }
+      await espera(200); const x = (await soltar())[0]; j.xGain.disconnect(graba);
+      saltos['joystick, arrastrando'] = [salto(x), `de ${x.reduce((a, b) => Math.min(a, b)).toFixed(2)} a ${x.reduce((a, b) => Math.max(a, b)).toFixed(2)}`];
+      const t = []; j.setPosition(0.2, 0); j.xGain.connect(graba); await espera(500);
+      for (let v = 0; v < 10; v++) { await soltar(); const va = v % 2 ? 0.2 : 0.8, t0 = ctx.currentTime; j.setPosition(va, 0); await espera(200 + 7 * v); const [y, de] = await soltar(); const i = y.findIndex(z => v % 2 ? z < 1 : z > 1); t.push(((de + i) / ctx.sampleRate - t0) * 1000); }
+      j.xGain.disconnect(graba); t.sort((p, q) => p - q); saltos['joystick, la palanca'][1] += `, tarda ${t[5].toFixed(0)} ms`;
+      j.setPosition(0.8, 0); await mirar('joystick, dormir y despertar', j.xGain, v => j.setDormant(v % 2 === 0)); j.setDormant(false);
     }
+    const ganancia = () => { const g = new GainNode(ctx, { gain: 0 }); uno.connect(g); return g; };
+    const fila = ganancia(); await mirar('entradas, una fila', fila, v => setRoutingRowGains(ctx, [fila], [v % 2]));
+    const antes = app._inputRoutingGains, sis = ganancia(); app._inputRoutingGains = [[sis]];
+    await mirar('entradas, la del sistema', sis, v => app._applyInputRouting(0, [v % 2])); app._inputRoutingGains = antes;
+    const graba1 = ganancia(), falsa = Object.assign(Object.create(RecordingEngine.prototype), { engine: e, trackCount: 1, _routingMatrix: [[0]], _outputGains: [[graba1]], _saveRoutingMatrix() {} });
+    await mirar('grabación, una pista', graba1, v => falsa.setRouting(0, 0, v % 2));
+    const pinG = ganancia(), dePega = (v) => ({ engine: e, _panel3Routing: { connections: { '0:0': { gain: pinG, pinColor: v % 2 ? 'GREY' : 'RED' } }, destMap: new Map() } });
+    await mirar('pines, la tolerancia', pinG, v => { try { panelRouting.refrescarGananciaDePines(dePega(v)); } catch (x) { if (!/scope|osc/i.test(x.stack)) throw x; } });
+    const { setEncendido } = await import('./assets/js/utils/corriente.js'), mg = e.masterGains, llave = ganancia();
+    if (setEncendido) { e.masterGains = [llave]; await mirar('la llave, apagar y encender', llave, v => { setEncendido(v % 2 === 1); e.seguirLaLlave(); }, 4); e.masterGains = mg; setEncendido(true); }
   }
   return { res, saltos, fs: ctx.sampleRate, salida: ctx.outputLatency };
 }, [P, SOLO]);
 const pc = (x) => (100 * x).toFixed(2).padStart(6);
 for (const [n, p, t, v] of r.res) console.log(`${n.padEnd(24)} quieto ${pc(p.quieto)} %   de golpe ${pc(p.golpe)} %   arrastrando ${pc(p.arrastre)} %   tarda ${t} ms   (nivel ${v.join(' → ')})`);
-for (const [n, s] of Object.entries(r.saltos)) console.log(`${n.padEnd(24)} salto ${s.toFixed(5)}`);
+for (const [n, [s, v]] of Object.entries(r.saltos)) console.log(`${n.padEnd(30)} salto ${s.toFixed(5)}   (${v})`);
 if (errores.length) console.log('errores:', [...new Set(errores)].join(' | ').slice(0, 400));
 await cerrar(); process.exit(0);

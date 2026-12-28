@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Los chasquidos: el mayor escalón que sale por los altavoces en cada gesto, con un seno de 250 Hz sonando.
-//   node design/coste/chasquidos.mjs [web=../../src]
+//   [SOLO=patch,reiniciar] [DETALLE=1] node design/coste/chasquidos.mjs [web=../../src]
+// SOLO, los gestos que lleven esas palabras. DETALLE, de cada vez, el escalón, a cuántos ms del gesto, y las rampas del volumen general (cuándo se piden y para cuándo).
 // Un escalón es la segunda diferencia (x[n+1] − 2x[n] + x[n−1]): un seno limpio casi no tiene, y un corte da el corte entero.
 import { abrir } from '../tutoriales/servir.mjs';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
@@ -13,28 +14,32 @@ await page.evaluate(async () => {
   await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
   const mandos = mandosDe(app), ctx = app.engine.audioCtx;
   const codigo = `registerProcessor('graba', class extends AudioWorkletProcessor {
-    constructor() { super(); this.x = []; this.port.onmessage = () => { this.port.postMessage(this.x); this.x = []; }; }
-    process([e]) { this.x.push(...(e[0] ?? new Float32Array(128))); return true; } });`;
+    constructor() { super(); this.x = []; this.port.onmessage = () => { this.port.postMessage([this.x, this.de]); this.x = []; this.de = undefined; }; }
+    process([e]) { this.de ??= currentFrame; this.x.push(...(e[0] ?? new Float32Array(128))); return true; } });`;
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
   const graba = new AudioWorkletNode(ctx, 'graba');
   app.engine.merger.connect(graba);
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
   const soltar = () => new Promise(r => { graba.port.onmessage = (e) => r(e.data); graba.port.postMessage(0); });
+  const rampas = [], g0 = app.engine.masterGains[0].gain, deSerie = g0.setTargetAtTime;
+  g0.setTargetAtTime = function (v, t, tau) { rampas.push([v, ctx.currentTime, t]); return deSerie.call(this, v, t, tau); };
   window.__c = {
     app, espera,
     poner: (o) => { for (const [k, v] of Object.entries(o)) mandos.get(k).poner(v); },
     pin: ([m, r, c], si = true, color = 'GREY') => app[m === 'audio' ? 'largeMatrixAudio' : 'largeMatrixControl'].ponerPin(r, c, si ? color : null),
     /** Hace algo y mide: el escalón más grande y el pico, en tanto por uno del máximo. */
     async medir(f) {
-      let peor = 0, pico = 0;
+      let peor = 0, pico = 0; const detalle = [];
       for (let v = 0; v < 6; v++) {          // cae en distinto punto de la onda cada vez
         const [si, no] = f;
-        await no(); await espera(350); await soltar();
-        await si(); await espera(350 + 7 * v);
-        const x = await soltar();
-        for (let i = 1; i < x.length - 1; i++) { peor = Math.max(peor, Math.abs(x[i + 1] - 2 * x[i] + x[i - 1])); pico = Math.max(pico, Math.abs(x[i])); }
+        await no(); await espera(350); await soltar(); rampas.length = 0;
+        const t0 = ctx.currentTime; await si(); await espera(350 + 7 * v);
+        const [x, de] = await soltar(); let mio = 0, donde = 0;
+        for (let i = 1; i < x.length - 1; i++) { const q = Math.abs(x[i + 1] - 2 * x[i] + x[i - 1]); if (q > mio) [mio, donde] = [q, i]; pico = Math.max(pico, Math.abs(x[i])); }
+        peor = Math.max(peor, mio); const ms = (t) => Math.round((t - t0) * 1000);
+        detalle.push(`${(100 * mio).toFixed(1)} % a ${ms((de + donde) / ctx.sampleRate)} ms [${rampas.map(([v, a, b]) => `${v.toFixed(2)}: ${ms(a)}→${ms(b)}`).join(', ')}]`);
       }
-      return [peor, pico];
+      return [peor, pico, detalle];
     }
   };
   window.__c.poner({ 'osc/1/frequency': 6, 'osc/1/sineLevel': 1, 'osc/2/frequency': 6, 'osc/2/sineLevel': 1, 'lp/1/frequency': 9, 'lp/1/level': 5, 'reverb/mix': 0, 'reverb/level': 6, 'salida/1/level': 9, 'salida/2/level': 9, 'salida/3/level': 9, 'salida/1/power': true, 'salida/2/power': true, 'salida/3/power': true });
@@ -42,9 +47,12 @@ await page.evaluate(async () => {
 const P = { directo: celda('audio', 'osc/1/sineSaw', 'salida/1'), otro: celda('audio', 'osc/2/sineSaw', 'salida/2'), aFiltro: celda('audio', 'osc/1/sineSaw', 'lp/1'), deFiltro: celda('audio', 'lp/1', 'salida/2'),
   callado: celda('audio', 'osc/3/sineSaw', 'salida/1'), calladoFiltro: celda('audio', 'osc/3/sineSaw', 'lp/1'),
   aReverb: celda('audio', 'osc/1/sineSaw', 'reverb'), deReverb: celda('audio', 'reverb', 'salida/3') };
+const SOLO = (process.env.SOLO ?? '').split(',');
 const fila = async (que, si, no) => {
-  const [peor, pico] = await page.evaluate(`((P) => __c.medir([async () => { ${si} }, async () => { ${no} }]))(${JSON.stringify(P)})`);
+  if (!SOLO.some(s => que.includes(s))) return;
+  const [peor, pico, detalle] = await page.evaluate(`((P) => __c.medir([async () => { ${si} }, async () => { ${no} }]))(${JSON.stringify(P)})`);
   console.log(`${que.padEnd(52)} escalón ${(100 * peor).toFixed(1).padStart(5)} %   pico ${(100 * pico).toFixed(0).padStart(3)} %`);
+  if (process.env.DETALLE) console.log(`    ${detalle.join('\n    ')}`);
 };
 await page.evaluate((P) => __c.pin(P.directo), P);
 await fila('un oscilador sonando, sin tocar nada', '', '');

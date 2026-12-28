@@ -480,18 +480,22 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
     FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 8 "sin|100|@design/coste/girar.js|<web>" "con|100|@design/coste/girar.js|<web con el parche>"
     node design/coste/encendiendo.mjs <web> 4 40
 
-**En `src/`, probado en los navegadores y en el escritorio; sin publicar** (F1e3g3b2, 28-dic-2026). `calentando.mjs`, seis casos sobre la aplicación compilada, con una tarjeta de prueba (`design/multicanal/aplicacion/banco.sh`) que graba lo que sale. `npm test`, 6410 de 6410.
+**En `src/`, probado en los navegadores y en el escritorio, y publicado** (F1e3g3b2 y b3, 28-dic-2026). `calentando.mjs`, seis casos sobre la aplicación compilada, con una tarjeta de prueba (`design/multicanal/aplicacion/banco.sh`) que graba lo que sale. `npm test`, 6410 de 6410.
 
 | | Copias (la llave, sin tocar) | Sale mientras calienta | «ritmo», después | Lo que ha salido mal |
 |---|---|---|---|---|
-| Chromium | 14, y se paran 14 | 0, también en la tarjeta | suena en los cinco casos que llegan | **«Encender al abrir» con un toque en la pared: en 20 s no empieza a calentar.** Sin mirar por qué; `cortando.mjs`, con el gesto fingido, sí lo daba por bueno |
+| Chromium | 14, y se paran 14 | 0, también en la tarjeta | suena en los cinco casos que llegan | «Encender al abrir» con un toque en la pared: no empezaba. Era del guion (abajo) |
 | Firefox | 14 y 14 | 0 y 0 | suena en los seis | Un error de `setPointerCapture`, con el dedo inventado del guion |
-| WebKit | 14; paradas contadas, 0 (2 de 14 en un caso) | 0 y 0 | suena en los seis | **No está probado que se paren.** Desconectadas sí quedan. Puede ser la cuenta del guion, que cambia el `postMessage` de cada puerto y WebKit puede perderlo: sin comprobar |
+| WebKit | 14 y 14, contadas en el hilo del sonido | 0 y 0 | suena en los seis | Salían 0 paradas de 14: era la cuenta del guion (abajo) |
 | Escritorio, estéreo | 14 y 14 | 0 y 0 | suena en los seis | Solo el aviso de MIDI, que en esta máquina no hay |
-| Escritorio, 16 canales | 14 y 14 | **1e-10 a la salida y 8e-11 en la tarjeta** (unos -200 dB): no es cero | suena en los seis | Lo mismo del MIDI. De quién es ese resto, sin mirar: falta grabar el reposo sin copias |
+| Escritorio, 16 canales | 14 y 14 | 1e-10 a la salida y 8e-11 en la tarjeta (unos -200 dB): lo mismo que sin copias | suena en los seis | Lo mismo del MIDI |
 
 - Al tocar un mando o una tecla, las copias se sueltan en menos de 1 ms donde se ha visto; al quitar la llave, en 12-17. Apagar y volver a girar no las repite, y el sonido sigue.
-- **Le falta**: los tres puntos en negrita; las dos o tres páginas en el banco corregido; mirar qué guiones miden dentro de los dos segundos (`abriendo.mjs`, `huecos.mjs`, `latencia.mjs` y `sueltos.mjs` esperan menos; `test:audio` no abre la aplicación); si en Firefox y WebKit aporta algo, que solo se ha visto que no estorba; publicar y comprobarlo en Pages.
+- **Las tres dudas** (F1e3g3b3). *Chromium, al abrir encendido*: sin preguntarle nada a la página, calienta con el primer toque. Playwright cuenta cada `evaluate` como un toque, y `reanudar()` se rinde a los 4 s de un toque que no hace sonar nada: al llegar el de
+  verdad ya no se esperaba. A una persona solo le pasaría con una salida que tarde más de 4 s en arrancar, y lo que pierde es el calentamiento. *WebKit*: contadas las vueltas de cada copia en su propio worklet, se paran las 14 (12 si se corta antes del eco) y
+  las 14 contestan que han acabado; ninguna queda calculando. *Los 16 canales*: en
+  reposo y sin ninguna copia sale lo mismo, 1,0e-10 y 7,8e-11, dos veces de dos: es de la aplicación. (`multicanal.json` con `activo` en el perfil, y el `PATH` de `conapp`; si no, se abre en estéreo.)
+- **Le falta** (F1e3g3b4): las dos o tres páginas en el banco corregido; mirar qué guiones miden dentro de los dos segundos (`abriendo.mjs`, `huecos.mjs`, `latencia.mjs` y `sueltos.mjs` esperan menos; `test:audio` no abre la aplicación); si en Firefox y WebKit aporta algo, que solo se ha visto que no estorba.
 
     BANCO=<carpeta con pw/>; . design/multicanal/aplicacion/banco.sh; arranca; node design/coste/calentando.mjs; para      # NAVEGADOR=, ESCRITORIO=<perfil>, CANALES=1, SOLO=<texto>
 

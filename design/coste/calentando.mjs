@@ -5,6 +5,8 @@
 // Con el PipeWire de design/multicanal/aplicacion/banco.sh, además, graba lo que llega a la tarjeta (TARJETA=tarjeta).
 // Las copias se conocen por la ganancia que nace a cero y va derecha a la salida, que es la única. Lo que llega se mira en tres sitios: en las copias
 // (ha de haber señal: si no, no se calienta nada), a la salida del Synthi y en la tarjeta.
+// Que se paren se mira en el hilo del sonido, contando las veces que el navegador llama a cada copia: contando los «stop» en la página, WebKit no los
+// daba, porque suelta el envoltorio del puerto y con él se va lo que se le había cambiado.
 import { spawn } from 'node:child_process';
 import { abrir } from '../tutoriales/servir.mjs';
 
@@ -14,7 +16,12 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 const ANTES = () => {
   if (window.__c) return;
-  const c = window.__c = { nacen: 0, nombres: [], paradas: 0, dentro: 0, sale: 0, contextos: [] }, conecta = AudioNode.prototype.connect, suelta = AudioNode.prototype.disconnect;
+  // En Chromium, cada `evaluate` cuenta como un toque, y la aplicación se cansa a los 4 s de esperar un sonido que nadie ha dejado sonar (`reanudar`):
+  // con «Encender al abrir» no calentaba, y era de aquí. Vale el primer toque de verdad
+  let tocado = false;
+  for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, (e) => { tocado ||= e.isTrusted; }, { capture: true });
+  if (navigator.userActivation) Object.defineProperty(navigator.userActivation, 'hasBeenActive', { get: () => tocado });
+  const c = window.__c = { nacen: 0, nombres: [], dentro: 0, sale: 0, contextos: [] }, conecta = AudioNode.prototype.connect, suelta = AudioNode.prototype.disconnect;
   let callada = null;
   const aCero = new WeakSet(), Gana = window.GainNode;
   window.GainNode = class GainNode extends Gana { constructor(ctx, o) { super(ctx, o); if (o?.gain === 0) aCero.add(this); } };
@@ -39,14 +46,38 @@ const ANTES = () => {
     return v;
   };
   AudioNode.prototype.disconnect = function (...r) { if (this === callada && !r.length) { callada = null; c.acaba = performance.now(); } return suelta.apply(this, r); };
+  // En el hilo del sonido, antes que ningún módulo: cada copia lleva su número y apunta sus vueltas; «calentando-cuenta» las dice
+  const enElHilo = () => {
+    const apunta = globalThis.registerProcessor.bind(globalThis), copias = [];
+    globalThis.registerProcessor = (nombre, De) => apunta(nombre, class extends De {
+      constructor(o) { super(o); const k = o?.processorOptions?.copiaNumero; if (k !== undefined) this.suCuenta = copias[k] = { nombre, vueltas: 0, acaba: false }; }
+      process(...a) { const sigue = super.process(...a); if (this.suCuenta) { this.suCuenta.vueltas++; if (!sigue) this.suCuenta.acaba = true; } return sigue; }
+    });
+    apunta('calentando-cuenta', class extends AudioWorkletProcessor {
+      constructor() { super(); this.port.onmessage = () => this.port.postMessage({ copias, bloque: currentFrame }); }
+      process() { return true; }
+    });
+  };
+  const delHilo = URL.createObjectURL(new Blob([`(${enElHilo})()`], { type: 'text/javascript' })), mete = AudioWorklet.prototype.addModule, puesto = new WeakMap();
+  AudioWorklet.prototype.addModule = async function (...a) {
+    if (!puesto.has(this)) puesto.set(this, mete.call(this, delHilo));
+    await puesto.get(this);
+    return mete.apply(this, a);
+  };
+  let cuenta = null;
+  /** Lo que lleva cada copia: `{ nombre, vueltas, acaba }`. */
+  window.__cuentaCopias = async () => {
+    if (!cuenta) return { copias: [], bloque: 0 };
+    return new Promise((r) => { cuenta.port.onmessage = (e) => r(e.data); cuenta.port.postMessage(0); });
+  };
   const De = window.AudioWorkletNode;
   window.AudioWorkletNode = class AudioWorkletNode extends De {
     constructor(...a) {
-      super(...a);
-      if (!callada || a[0] !== callada.context) return;
+      const suya = callada && a[0] === callada.context;
+      super(a[0], a[1], suya ? { ...a[2], processorOptions: { ...a[2]?.processorOptions, copiaNumero: c.nacen } } : a[2]);
+      if (!suya) return;
+      cuenta ??= new De(a[0], 'calentando-cuenta');
       c.nacen++; c.nombres.push(a[1]);
-      const di = this.port.postMessage;
-      this.port.postMessage = function (m, ...r) { if (m?.type === 'stop') c.paradas++; return di.call(this, m, ...r); };
     }
   };
   for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, () => { if (callada) c.toque ??= performance.now(); }, { capture: true });
@@ -80,7 +111,12 @@ async function grabando(hacer) {
   return { pico, muestras: n };
 }
 
-const mira = (page) => page.evaluate(() => { const { contextos, ...c } = window.__c, r = { ...c, estado: window._synthApp.engine.audioCtx?.state, canales: window._synthApp.engine.physicalChannels, otro: !!window._synthApp._multicanal }; window.__c.dentro = window.__c.sale = 0; return r; });
+const mira = (page) => page.evaluate(async () => {
+  // Paradas: las que en medio segundo de sonido no dan ni una vuelta más
+  const una = await window.__cuentaCopias(); await new Promise(r => setTimeout(r, 500)); const otra = await window.__cuentaCopias();
+  const quietas = otra.copias.filter((k, i) => k.vueltas === una.copias[i]?.vueltas);
+  const { contextos, ...c } = window.__c, r = { ...c, paradas: otra.bloque > una.bloque ? quietas.length : 0, acaban: otra.copias.filter(k => k.acaba).length, vueltas: otra.copias.map(k => k.vueltas), estado: window._synthApp.engine.audioCtx?.state, canales: window._synthApp.engine.physicalChannels, otro: !!window._synthApp._multicanal }; window.__c.dentro = window.__c.sale = 0; return r;
+});
 const empezada = (page) => page.waitForFunction(() => window.__c.empieza, null, { timeout: 20000, polling: 10 });
 /** La llave, dentro de un toque de verdad en la pared. */
 const llave = async (page) => {
@@ -98,8 +134,10 @@ let mal = 0;
 const di = (si, que, detalle) => { if (!si) mal++; console.log(`${si ? 'bien' : 'MAL '} · ${que} · ${detalle}`); };
 const n = (x) => x === undefined ? '-' : x === 0 ? '0' : x.toPrecision(2);
 const tarj = (g) => g ? `tarjeta ${n(g.pico)}${g.muestras ? '' : ' (NO HA GRABADO)'}` : 'tarjeta sin grabar';
-const callado = (r, g) => r.sale === 0 && (!g || (g.pico === 0 && g.muestras > 0));
-const cuenta = (r) => `motor ${r.estado}; nacen ${r.nacen}, se paran ${r.paradas}; duran ${r.acaba ? (r.acaba - r.empieza).toFixed(0) : 'SIN ACABAR'} ms${r.toque ? `, cortadas a ${(r.acaba - r.toque).toFixed(1)} ms del toque` : ''}; en las copias ${n(r.dentro)}, a la salida ${n(r.sale)}${r.nacen === r.paradas ? '' : ` · ${r.nombres}`}`;
+// Con los 16 canales, el Synthi en reposo da 1e-10 (-200 dB) sin ninguna copia: es suyo
+const nada = CANALES ? 2e-10 : 0;
+const callado = (r, g) => r.sale <= nada && (!g || (g.pico <= nada && g.muestras > 0));
+const cuenta = (r) => `motor ${r.estado}; nacen ${r.nacen}, se paran ${r.paradas} (${r.acaban} lo dicen; vueltas ${Math.min(...r.vueltas)}-${Math.max(...r.vueltas)}); duran ${r.acaba ? (r.acaba - r.empieza).toFixed(0) : 'SIN ACABAR'} ms${r.toque ? `, cortadas a ${(r.acaba - r.toque).toFixed(1)} ms del toque` : ''}; en las copias ${n(r.dentro)}, a la salida ${n(r.sale)}${r.nacen === r.paradas ? '' : ` · ${r.nombres}`}`;
 
 async function suena(page, que) {
   await sonido(page); await espera(3500); await mira(page);
@@ -122,6 +160,11 @@ const CASOS = [
     await llave(page); await espera(2500); await mira(page);
     const on = await grabando(() => espera(2500)), v = await mira(page);
     di(v.estado === 'running' && v.nacen === 14 && v.sale > 0.001 && (!on || on.pico > 0.001), 'y se vuelve a girar: no se repiten las copias, y sigue sonando', `nacen ${v.nacen}; a la salida ${n(v.sale)}, ${tarj(on)}`);
+  }],
+  // Lo que suena el Synthi en reposo, sin ninguna copia: con qué comparar lo que sale mientras calienta
+  ['en reposo, sin copias', false, async (page) => {
+    const g = await grabando(async () => { await page.evaluate(() => { document.addEventListener('synth:alternarEncendido', () => document.dispatchEvent(new CustomEvent('synth:userInteraction')), { once: true }); }); await llave(page); await espera(3800); }), r = await mira(page);
+    di(r.nacen === 0 && r.estado === 'running', 'en reposo, sin copias', `motor ${r.estado}; nacen ${r.nacen}; a la salida ${n(r.sale)}, ${tarj(g)}`);
   }],
   corte('un mando a los 500 ms', 500, mando),
   corte('una tecla a los 1000 ms', 1000, (p) => p.keyboard.press('q')),

@@ -14,6 +14,7 @@ import { homedir, tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from './aplicacion.mjs';
+import { VIGIA, calentado } from './calor.mjs';
 import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 
 const { FRENO, DESPEJA, DETALLE, NUCLEO = '5' } = process.env;
@@ -54,7 +55,8 @@ if (/^vacia/.test(caso)) {
     const u = l.getUniformLocation(p, 't'), pinta = (t) => { l.uniform1f(u, t % 1); l.drawArrays(l.TRIANGLES, 0, 3); requestAnimationFrame(pinta); }; pinta(0);
   }, { apunta: APUNTA, ms: +ms, vueltas: +caso.split(':')[1], pasos: +(caso.split(':')[2] ?? 0) });
 } else {
-  ({ page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000) } }));
+  ({ page, cerrar } = await abrir({ web, antes: { content: VIGIA }, almacen: { 'synthigme-latency-mode': String(ms / 1000) } }));
+  console.log(await calentado(page));     // el sonido se abre un segundo después, y lo cortaría
   await page.evaluate(async (apunta) => {
     const app = window._synthApp; await app.ensureAudio(); const c = window.__c = app.engine.audioCtx; await c.resume(); await app.engine.ensureWorkletReady();
     await c.audioWorklet.addModule(URL.createObjectURL(new Blob([apunta], { type: 'text/javascript' })));

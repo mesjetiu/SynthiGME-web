@@ -6,7 +6,10 @@ if (c.state === 'running') await c.suspend();     // si ya estaba apagado, lo ha
 const nacen = {}, De = AudioWorkletNode; let cuantos = 0;
 globalThis.AudioWorkletNode = class extends De { constructor(...a) { super(...a); cuantos++; nacen[a[1]] = (nacen[a[1]] ?? 0) + 1; } };
 const t = performance.now(); gira(true);
+// SIN_CALENTAR (abriendo.mjs): una tecla que no es ninguna, antes de que empiece
+if (globalThis.SIN_CALENTAR) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified' }));
 while (c.state !== 'running') await espera(5);
 const suena = performance.now() - t; await espera(globalThis.A_MEDIAS ?? 2600);
 globalThis.AudioWorkletNode = De;
-window.__antes = `en marcha a los ${suena.toFixed(0)} ms · ${cuantos} copias ${JSON.stringify(nacen)}`;
+const calor = window.__calor;
+window.__antes = `en marcha a los ${suena.toFixed(0)} ms · ${cuantos} copias ${JSON.stringify(nacen)} · ${!calor?.empieza ? 'SIN CALENTAR' : !calor.acaba ? 'SIGUE CALENTANDO' : `calentó ${(calor.acaba - calor.empieza).toFixed(0)} ms`}`;

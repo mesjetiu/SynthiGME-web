@@ -5,8 +5,9 @@
 //   si lo que cuesta es la primera vez o es siempre.    veces: páginas nuevas · PANTALLA=4 frena también lo que no es sonido
 //   ANTES='<código>'   se ejecuta en la página ya encendida, antes del primero: para probar qué pasa si algo se prepara o se quita
 //                      ANTES=@<fichero>, lo lee de ahí. Lo que deje en window.__antes, se dice
-//   APAGADO=1          con el Synthi apagado, como se abre de fábrica: la llave la gira ANTES=@design/coste/girar.js. Sin esto se abre encendido, y si las
-//                      copias de utils/calentar.js están puestas calienta solo al abrir: para lo de «en frío», no vale
+//   APAGADO=1          con el Synthi apagado, como se abre de fábrica: la llave la gira ANTES=@design/coste/girar.js, y calienta entonces. Sin esto se abre
+//                      encendido, calienta solo al abrir (utils/calentar.js) y se espera a que acabe
+//   SIN_CALENTAR=1     con APAGADO y girar.js: gira la llave y lo corta antes de que empiece, para medir en frío la misma web
 //   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   JS='--always-sparkplug …'   le da esas banderas al motor de JavaScript del navegador
 //   DESPEJA=1          los demás hilos del navegador, fuera del núcleo del sonido: sin esto, los que pintan le quitan el sitio (LEEME)
@@ -18,12 +19,14 @@ import { homedir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from './aplicacion.mjs';
+import { VIGIA, calentado } from './calor.mjs';
 import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 
-const { FRENO, APAGADO, PANTALLA, BLOQUES, CRONO, JS, NUCLEO = '5' } = process.env;
+const { FRENO, APAGADO, PANTALLA, BLOQUES, CRONO, JS, SIN_CALENTAR, NUCLEO = '5' } = process.env;
 const ANTES = process.env.ANTES?.replace(/^@(.+)$/, (_, f) => readFileSync(f, 'utf8'));
 const [web = '../../src', cuales = 'ritmo,secuencia,viento,ritmo,secuencia,viento', ms = '100', veces = '1'] = process.argv.slice(2);
+if (SIN_CALENTAR && !(APAGADO && /girar\.js/.test(process.env.ANTES))) { console.error('SIN_CALENTAR es para APAGADO=1 y ANTES=@design/coste/girar.js: encendido, calienta al abrir'); process.exit(2); }
 const espera = (t) => new Promise(r => setTimeout(r, t)), grupo = FRENO && dentroDeUnGrupo();
 const cache = `${homedir()}/.cache/ms-playwright`;
 const ejecutable = process.env.CHROMIUM ?? readdirSync(cache).filter(d => /^chromium-\d+$/.test(d)).sort((a, b) => b.split('-')[1] - a.split('-')[1])
@@ -40,9 +43,10 @@ const APUNTA = `registerProcessor('apunta', class extends AudioWorkletProcessor 
   process() { if (this.n < this.d.length) { this.d[this.n++] = currentFrame / 128; this.d[this.n++] = Date.now(); } return true; } })`;
 
 for (let v = 0; v < +veces; v++) {
-  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000), ...(APAGADO && { 'synthigme-encender-al-abrir': 'false' }) }, ...(CRONO && { antes: ANTES_DE_LA_PAGINA, cabeceras: CABECERAS }) });
+  const { page, cerrar } = await abrir({ web, almacen: { 'synthigme-latency-mode': String(ms / 1000), ...(APAGADO && { 'synthigme-encender-al-abrir': 'false' }) }, antes: { content: `${VIGIA}${CRONO ? ANTES_DE_LA_PAGINA : ''}` }, ...(CRONO && { cabeceras: CABECERAS }) });
   let quitar;
   try {
+    console.log(APAGADO ? 'calor: abierto apagado, no calienta hasta que se gire la llave' : await calentado(page));
     const [porTanda, kHz] = await page.evaluate(async (apunta) => {
       const app = window._synthApp; await app.ensureAudio(); const c = app.engine.audioCtx; await c.resume(); await app.engine.ensureWorkletReady();
       await c.audioWorklet.addModule(URL.createObjectURL(new Blob([apunta], { type: 'text/javascript' })));
@@ -57,7 +61,7 @@ for (let v = 0; v < +veces; v++) {
     if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
     if (PANTALLA) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +PANTALLA });
     await espera(3000);
-    if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; ${ANTES} })()`); await espera(3000); console.log(await page.evaluate(() => window.__antes) ?? ''); }
+    if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; globalThis.SIN_CALENTAR = ${!!SIN_CALENTAR}; ${ANTES} })()`); await espera(3000); console.log(await page.evaluate(() => window.__antes) ?? ''); }
     const recoge = () => page.evaluate(() => new Promise(r => { window.__apunta.port.onmessage = (e) => r([...e.data]); window.__apunta.port.postMessage(0); }));
     await recoge(); if (CRONO) writeFileSync(`${CRONO}-${v}-antes.json`, JSON.stringify({ pedido: 0, l: await crono() }));
     for (const id of cuales.split(',')) {

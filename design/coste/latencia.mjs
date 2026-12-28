@@ -10,6 +10,7 @@ import { homedir, loadavg } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos, montar } from './aplicacion.mjs';
+import { VIGIA, calentado } from './calor.mjs';
 
 const { FRENO, SONANDO } = process.env, veces = +(process.argv[2] ?? 3), NUCLEO = '5';
 const cache = `${homedir()}/.cache/ms-playwright`;
@@ -26,7 +27,8 @@ if (FRENO) {
 }
 process.on('exit', () => estorbos.forEach(e => e.kill('SIGKILL')));
 
-const { page, cerrar } = await abrir({ almacen: SONANDO ? {} : { 'synthigme-encender-al-abrir': 'false' } });
+const { page, cerrar } = await abrir({ antes: { content: VIGIA }, almacen: SONANDO ? {} : { 'synthigme-encender-al-abrir': 'false' } });
+console.log(SONANDO ? await calentado(page) : 'calor: abierto apagado, no calienta');
 if (SONANDO) await montar(page, { sonido: SONANDO });
 const suyos = () => page.evaluate(() => window._synthApp?.engine?.audioCtx?.playbackStats?.underrunEvents ?? null);
 for (let i = 0; i < veces; i++) {

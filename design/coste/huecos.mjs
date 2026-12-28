@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos, montar } from './aplicacion.mjs';
+import { VIGIA, calentado } from './calor.mjs';
 import { dentroDeUnGrupo, frenar } from './freno.mjs';
 
 const { FRENO, BLOQUE, TODOS, NUCLEO = '5' } = process.env;
@@ -65,9 +66,10 @@ const nuestro = () => [...hilos().values()].reduce((s, h) => s + h.ns, 0);
 
 async function medir(web, sonido, ms, segundos, grupo) {
   const antes = BLOQUE && `{ const Real = AudioContext; window.AudioContext = class extends Real { constructor(o = {}) { super({ ...o, renderSizeHint: ${+BLOQUE} }); } }; }`;
-  const { page, cerrar } = await abrir({ web, antes: antes ? { content: antes } : undefined, almacen: { 'synthigme-latency-mode': String(ms / 1000) } });
+  const { page, cerrar } = await abrir({ web, antes: { content: `${VIGIA}${antes || ''}` }, almacen: { 'synthigme-latency-mode': String(ms / 1000) } });
   let quitar;
   try {
+    const calor = await calentado(page);     // montar() abre el sonido enseguida, y lo cortaría
     await montar(page, { sonido });
     const hilo = () => [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
     const tid = hilo()[0].split('/')[1];
@@ -79,7 +81,7 @@ async function medir(web, sonido, ms, segundos, grupo) {
     if (!a) throw new Error('este Chromium no cuenta los huecos: hace falta el 148 o uno más nuevo');
     await espera(segundos * 1000);
     const z = await leer(), pasa = Number(process.hrtime.bigint() - t), compañia = 100 * (trabajado() - nuestro() - w) / pasa;
-    return { compañia, huecos: z[0] - a[0], perdido: 1000 * (z[1] - a[1]), colchon: 1000 * z[3], bloque: z[4], gasto: 100 * (hilo()[1].ns - g) / pasa, reloj: 1e11 * (z[2] - a[2]) / pasa };
+    return { calor, compañia, huecos: z[0] - a[0], perdido: 1000 * (z[1] - a[1]), colchon: 1000 * z[3], bloque: z[4], gasto: 100 * (hilo()[1].ns - g) / pasa, reloj: 1e11 * (z[2] - a[2]) / pasa };
   } finally { quitar?.(); await cerrar(); }
 }
 
@@ -90,7 +92,7 @@ for (const sonido of cuales.split(',')) {
   let aguanta;
   for (const ms of colchones.split(',').map(Number)) {
     const r = await medir(web, sonido, ms, +segundos, grupo);
-    console.log(`${sonido.padEnd(12)} colchón ${r.colchon.toFixed(0).padStart(3)} ms · ${String(r.huecos).padStart(4)} huecos en ${segundos} s (${r.perdido.toFixed(0)} ms de silencio) · gasta ${r.gasto.toFixed(1)} % · bloque ${r.bloque} · compañía ${r.compañia.toFixed(0)} %`);
+    console.log(`${sonido.padEnd(12)} colchón ${r.colchon.toFixed(0).padStart(3)} ms · ${String(r.huecos).padStart(4)} huecos en ${segundos} s (${r.perdido.toFixed(0)} ms de silencio) · gasta ${r.gasto.toFixed(1)} % · bloque ${r.bloque} · compañía ${r.compañia.toFixed(0)} % · ${r.calor}`);
     if (r.huecos) { aguanta = undefined; continue; }
     if (aguanta !== undefined && !TODOS) break;
     aguanta ??= Math.round(r.colchon);

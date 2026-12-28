@@ -12,6 +12,7 @@
 
 import { createLogger } from '../utils/logger.js';
 import { dejarDeCalentar } from '../utils/calentar.js';
+import { dejarDeEsperar } from '../utils/ponerseAlDia.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 
 const log = createLogger('MIDIAccess');
@@ -249,6 +250,7 @@ class MIDIAccessManager {
     const parsed = this._parseMessage(event);
     if (!parsed) return;
     dejarDeCalentar();
+    dejarDeEsperar();
 
     for (const cb of this._messageCallbacks) {
       try {

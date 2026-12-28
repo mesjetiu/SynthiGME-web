@@ -244,7 +244,7 @@ export class Reproductor extends PuenteSynthi {
   async _ponerFoto({ patch, marcha, retenidas }, envolver = null) {
     const app = this._app;
     const poner = async () => {
-      await app._applyPatch(completarConFabrica(patch, app._estadoDeFabrica));
+      await app._applyPatch(completarConFabrica(patch, app._estadoDeFabrica), { abrir: true });
       if (marcha) app._sequencerModule?.ponerMarcha(marcha);
       for (const [lado, nota] of Object.entries(retenidas ?? {})) app._keyboardModules?.[lado]?.ponerRetenida(nota);
     };

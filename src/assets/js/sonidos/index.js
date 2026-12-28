@@ -28,7 +28,7 @@ export async function abrir(app, id) {
   const patch = patchDe(sonido, app);
   const paso = await undoRedoManager.registrar(async () => {
     ponerLoGrabado(app, { memoria: '', retenidas: { upper: SIN_NOTA, lower: SIN_NOTA } });
-    await app._applyPatch(patch);
+    await app._applyPatch(patch, { abrir: true });
     if (sonido.grabado) pulsados.toque('boton/runForward');
   });
   // Para el autoguardado, y para que el audio arranque si estaba parado

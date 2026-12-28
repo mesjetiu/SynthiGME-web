@@ -253,7 +253,7 @@ class App {
     // Configurar sessionManager con callbacks
     sessionManager.setSerializeCallback(() => this._serializeCurrentState());
     sessionManager.setRestoreCallback(async (patch) => {
-      await this._applyPatch(completarConFabrica(patch, this._estadoDeFabrica));
+      await this._applyPatch(completarConFabrica(patch, this._estadoDeFabrica), { abrir: true });
       // El historial empieza aquí: si no, el primer deshacer vuelve a la fábrica
       undoRedoManager.clear();
     });
@@ -588,7 +588,7 @@ class App {
   /**
    * Aplica un patch cargado al sintetizador.
    * @param {Object} patchData - Datos del patch a aplicar
-   * @param {{ soloDiferencias?: boolean }} [opciones] - No tocar los pines que no cambian
+   * @param {{ soloDiferencias?: boolean, abrir?: boolean }} [opciones] - No tocar los pines que no cambian; es alguien que abre un sonido
    * @see stateSerializer.js
    */
   async _applyPatch(patchData, opciones = {}) {

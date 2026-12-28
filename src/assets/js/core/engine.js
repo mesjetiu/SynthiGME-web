@@ -1,5 +1,6 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
 import { deGolpe, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
+import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { attachProcessorErrorHandler, comoLatencyHint, estaParado, reanudar } from '../utils/audio.js';
@@ -224,6 +225,7 @@ export class AudioEngine {
       log.info(`AudioContext created with latencyHint: ${typeof latencyHint === 'number' ? latencyHint + 's' : '"' + latencyHint + '"'}, baseLatency: ${ctx.baseLatency?.toFixed(3) || 'N/A'}s`);
     }
     this.audioCtx = ctx;
+    vigilarElRetraso(ctx);
 
     // Cargar AudioWorklet para osciladores con fase coherente
     this._loadWorklet();
@@ -1190,9 +1192,11 @@ export class AudioEngine {
    * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal. Mientras está bajado,
    * los valores se ponen sin suavizar (utils/deGolpe.js): cuando vuelve, está todo en su sitio.
    * @param {Function} cambiar
+   * @param {{ abrir?: boolean }} [opciones] - `abrir`: es un sonido que alguien abre. El primero de la página pilla al
+   *   motor en frío, y el volumen no vuelve hasta que va en hora (utils/ponerseAlDia.js)
    * @returns {Promise<*>} lo que devuelva `cambiar`; el sonido vuelve poco después
    */
-  async conElSonidoBajado(cambiar) {
+  async conElSonidoBajado(cambiar, { abrir = false } = {}) {
     const { audioCtx: ctx, masterGains } = this;
     const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
     const alAcabar = () => {
@@ -1216,12 +1220,20 @@ export class AudioEngine {
     llevar(0, 0.003);
     await espera(25 + 1000 * margen);
     setDeGolpe(true);
+    let alDia = null;
     try {
-      return await cambiar();
+      const hecho = await cambiar();
+      if (abrir && esElPrimero(ctx)) alDia = ponerseAlDia(ctx);
+      return hecho;
     } finally {
       // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último. La marca dura
       // hasta que el volumen empieza a subir de verdad
       espera(60).then(async () => {
+        if (alDia) {
+          // Está todo puesto: lo que se mueva mientras se espera, suavizado como siempre
+          alAcabar();
+          await alDia;
+        }
         if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01);
         if (margen) await espera(1000 * margen);
         alAcabar();

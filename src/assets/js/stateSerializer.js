@@ -237,8 +237,8 @@ export function serializeCurrentState(app, { grabacion = true } = {}) {
  * Aplica un patch cargado al sintetizador.
  * @param {object|null} patchData - Datos del patch a aplicar
  * @param {object} app - Instancia de App
- * @param {{ sessionManager?, flashGlow?, soloDiferencias?: boolean }} [deps] -
- *   Dependencias inyectables (tests), y si se dejan en paz los pines que no cambian
+ * @param {{ sessionManager?, flashGlow?, soloDiferencias?: boolean, abrir?: boolean }} [deps] -
+ *   Dependencias inyectables (tests), si se dejan en paz los pines que no cambian, y si es alguien que abre un sonido
  */
 export async function applyPatch(patchData, app, deps = {}) {
   const sm         = deps.sessionManager ?? defaultSessionManager;
@@ -282,7 +282,7 @@ export async function applyPatch(patchData, app, deps = {}) {
 
   // Deshacer un gesto, o un paso de un tutorial, no corta el sonido: solo toca lo que cambia
   if (soloDiferencias || !app.engine?.conElSonidoBajado) restaurar();
-  else await app.engine.conElSonidoBajado(restaurar);
+  else await app.engine.conElSonidoBajado(restaurar, { abrir: deps.abrir === true });
 
   log.info('Patch applied successfully');
 }

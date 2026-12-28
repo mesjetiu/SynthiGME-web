@@ -21,6 +21,7 @@ import { sessionManager } from '../state/sessionManager.js';
 import { ponerPinEnEstado } from '../state/pinEnEstado.js';
 import { mandosDe, ponerEnRuta } from './mandos.js';
 import { dejarDeCalentar } from '../utils/calentar.js';
+import { dejarDeEsperar } from '../utils/ponerseAlDia.js';
 
 const log = createLogger('Puente');
 
@@ -158,6 +159,7 @@ export class PuenteSynthi {
 
   _avisar() {
     dejarDeCalentar();
+    dejarDeEsperar();
     sessionManager.markDirty();
     this._aviso ??= setTimeout(() => {
       this._aviso = null;

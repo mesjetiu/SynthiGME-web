@@ -19,6 +19,7 @@ import { STORAGE_KEYS } from '../utils/constants.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { desde } from '../core/origen.js';
 import { dejarDeCalentar } from '../utils/calentar.js';
+import { dejarDeEsperar } from '../utils/ponerseAlDia.js';
 
 /**
  * Configuración por defecto del bridge OSC
@@ -346,6 +347,7 @@ class OSCBridge {
    */
   recibir(address, value, from) {
     dejarDeCalentar();
+    dejarDeEsperar();
     const entera = address.startsWith('/') ? address : this.getFormattedPrefix() + address;
     desde('osc', () => undoRedoManager.deFuera(() => this._notifyListeners(entera, value, from)));
   }

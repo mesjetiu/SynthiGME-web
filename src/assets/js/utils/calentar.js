@@ -27,7 +27,7 @@ const log = createLogger('Calentar');
 export const CADA_UNA_MS = 1000;
 
 /** Lo que, al tocarlo, corta. Pasear la vista no corta: es lo primero que se hace en un móvil tras girar la llave. */
-const SE_TOCA = ['button', 'input', 'select', 'textarea', 'a', '.knob', '.knob-wrap', '.slider', '.fader', '.output-fader',
+export const SE_TOCA = ['button', 'input', 'select', 'textarea', 'a', '.knob', '.knob-wrap', '.slider', '.fader', '.output-fader',
   '.switch', '.toggle', '.synth-toggle', '.pin-btn', '.matrix-cell', '.joystick-pad', '.joystick-handle', '.panel7-joystick-pad',
   '.panel7-seq-switch', '.panel7-seq-button', '[role="button"]', '[role="slider"]', '[data-prevent-pan="true"]', '#tecladoEnMueble',
   '[id*="eyboard"]'].join(',');

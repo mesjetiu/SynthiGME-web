@@ -465,7 +465,7 @@ export function setupPatchBrowser(app) {
       onLoad: async (patchData) => {
         // Aplicar el patch cargado al sintetizador
         log.info(' Loading patch:', patchData);
-        await app._applyPatch(completarConFabrica(patchData, app._estadoDeFabrica));
+        await app._applyPatch(completarConFabrica(patchData, app._estadoDeFabrica), { abrir: true });
         // Limpiar flag de autoguardado (el usuario cargó un patch explícitamente)
         sessionManager.clearLastState();
         // Limpiar historial de undo (nuevo punto de partida)

@@ -253,6 +253,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Arrastrar la palanca de un joystick ya no chasquea** en Chrome, Edge, Safari ni en el escritorio: en uno de cada diez gestos, un instante, la tensión volvía a la del gesto anterior.
 - **El primer sonido después de girar la llave ya no se atasca como antes**: la primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble. Ahora, al encender, copias calladas de los módulos se usan unos dos segundos
   para que ese código esté ya a punto, y se cortan en el acto si alguien toca un mando o una tecla, abre algo o quita la llave. Es margen para el sonido, no un cambio que se oiga (`utils/calentar.js`).
 - **Con los 16 canales, Pan y envíos podían quedarse callados** hasta cerrar la aplicación (escritorio, latencia «equilibrada»): las dos tarjetas no llegaban a ponerse de acuerdo. Ahora suenan siempre.

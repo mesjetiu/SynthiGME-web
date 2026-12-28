@@ -669,6 +669,28 @@ Con `CRONO`, cuatro páginas de cada una: los ms de más en los primeros 900, co
 
     PAREJA=<el otro hilo del núcleo 5> FRENO=6 DESPEJA=1 node design/coste/teclas.mjs ../../src sesionabre:<fichero>:6:ritmo 73
 
+**El primer sonido, con el volumen bajado hasta ir en hora, y sin calentar con pines puestos** (F1e3i2b2, 28-dic-2026; publicado). El mismo banco y el freno a 7,5, páginas nuevas y alternadas. Huecos que se oyen, y cuándo vuelve el volumen desde que el sonido está puesto (en lo publicado, a unos 100 ms):
+
+| Caso | Antes | Ahora | El volumen vuelve a los (ms) |
+|---|---|---|---|
+| `ritmo` el primero, 55 ms, diez páginas | 1 · 2 · 0 · 1 · 0 · 9 · 2 · 0 · 0 · 16 | **0 en las diez** | 285-846, la mitad antes de 560 |
+| `viento` el primero, 55 ms, diez páginas | 1 en una de diez | **0 en las diez** | como antes una; las demás, 285-673 |
+| Sesión y `ritmo` a los 6 s, 73 ms, diez páginas | 0 en las diez | **0 en las diez** | 101-132 |
+| Lo mismo, 100 ms, cinco páginas | 0 en las cinco | **0 en las cinco** | dos como antes; 207 · 584 · 684 |
+| Primera tecla con la sesión, a 1 s, 55 ms, cinco páginas | 7-12 | **0 en las cinco** | no se baja |
+| `ritmo` el primero, 44 ms, cinco páginas | sin medir | **0 en las cinco** | 286-612 |
+
+- **El retraso** es lo que se separa `currentTime` del reloj del ordenador, mirado desde la página cada 10 ms: en hora sube y baja un colchón, y de dos en adelante hay huecos. Cuadra con lo que se ve en el hilo del sonido. `playbackStats` no vale para esto: se pone al día una vez por segundo. Solo se usa para saber que es un Chromium de los medidos.
+- **Vuelve** cuando lleva colchón y medio (150 ms como mucho) sin pasar de 1,5 colchones de separación; si ha pasado, cuatro colchones (250 ms como mucho). Tope, 2,5 s: el último hueco acababa entre 0,4 y 2,3.
+- **Una variante**: con la separación quieta se da por malo lo apuntado, y con medio segundo quieto no bastaba (un motor al límite se queda así de atrasado: 4 huecos en una página de tres). Ahora, un segundo.
+- **Sin freno**: a 55 ms vuelve igual; a 100, unos 90 ms más tarde; a 12, entre 30 y 110. Tras 45 s callado, a 100 ms, igual.
+- **Se come el principio**: el sonido corre mientras está bajado. `ritmo` y `secuencia` pierden sus primeras notas, hasta que la vuelta se repite (en un aparato que se atasca, entre 0,3 y 0,85 s; en uno que no, menos de una décima). Los de teclado esperan a que se toque; los demás no se han mirado uno a uno. Y antes del silencio puede escaparse un golpecito de unos 10 ms, que ya estaba (con colchones largos, el volumen y los pines llegan en el mismo): ahora queda solo delante.
+- **Firefox y WebKit**: abren, suenan y sin errores de sonido; como siempre, que allí no se mide. En WebKit se cayó la página en dos pasadas, y a la siguiente no.
+- **Lo que esto no arregla**: un atasco que llegue después de volver. Con el PC recién arrancado y cargado, una página los tuvo a los 2,2 s; esas diez, no.
+- **Sin medir**: ningún móvil, de oído, el escritorio, encender y abrir en el acto, otros sonidos, y que MIDI u OSC lo corten (solo en los tests).
+
+    node design/coste/abre-y-suena.mjs ../../docs     # que nada quede callado: dos seguidos, y la llave a mitad. NAVEGADOR=firefox o webkit
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

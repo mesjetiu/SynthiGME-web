@@ -15,6 +15,10 @@
  * 6 Sustain, 7 Release. Salidas: 0 envolvente, 1 señal. En unidades de la página (1 = 4 V); por
  * dentro, voltios.
  *
+ * Cada bloque, en tres pasadas: el detector de puerta, la curva y el VCA. En la curva, lo que decide el circuito
+ * (biestables, umbrales) solo se mira en las muestras donde algo cambia; entre medias, `tramo`. Suena igual que
+ * mirándolo todo en todas: tests/worklets/suenaIgual.test.js.
+ *
  * Los números y de dónde sale cada uno: configs/modules/envelopeShaper.config.js, y resueltos
  * aparte en design/envolventes/circuito.mjs. module_research/envelope_shapers/comprobacion_2026-12.md
  */
@@ -133,6 +137,10 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.ic5 = new Tope(c.vca.ic5);
     this.ic6 = new Tope(c.vca.ic6);
 
+    // Lo que va de una pasada a otra: la tensión del condensador y la salida de IC3, por muestra
+    this.curva = new Float64Array(128);
+    this.abierta = new Uint8Array(128);
+
     // El piloto
     this.piloto = false;
     this.encendidoAlgo = false;
@@ -183,16 +191,25 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
   // LA PUERTA Y EL SELECTOR
   // ─────────────────────────────────────────────────────────────────────────
 
-  /** IC1 a IC3: la señal del panel 5, rectificada y alisada, más la tensión del panel 6. */
-  detectar(alterna, continua) {
-    const p = this.c.puerta;
-    this.c1 += this.aAcoplo * (alterna - this.c1);
-    const rectificada = this.c1 - alterna;       // IC1 da la mitad de abajo, del derecho
-    this.c2 += rectificada > this.c2
-      ? this.aCarga * (rectificada - this.c2)
-      : this.aDescarga * ((this.externa ? p.fondoAbierta : p.fondoCerrada) - this.c2);
-    if (this.c2 < 0) this.c2 = 0;
-    this.externa = continua + p.pesoAlterna * this.c2 > (this.externa ? p.cierra : p.abre);
+  /** IC1 a IC3: la señal del panel 5, rectificada y alisada, más la tensión del panel 6. Deja en `abierta` lo que da IC3. */
+  detectar(alterna, puerta, n) {
+    const { abre, cierra, pesoAlterna, fondoAbierta, fondoCerrada } = this.c.puerta;
+    const { aAcoplo, aCarga, aDescarga, abierta } = this;
+    let { c1, c2, externa } = this;
+    const rectifica = alterna || c2 > 0;
+    for (let i = 0; i < n; i++) {
+      if (rectifica) {
+        const x = alterna ? alterna[i] * V_UNIDAD : 0;
+        c1 += aAcoplo * (x - c1);
+        const rectificada = c1 - x;                // IC1 da la mitad de abajo, del derecho
+        c2 += rectificada > c2 ? aCarga * (rectificada - c2) : aDescarga * ((externa ? fondoAbierta : fondoCerrada) - c2);
+        if (c2 < 0) c2 = 0;
+      }
+      externa = (puerta ? puerta[i] * V_UNIDAD : 0) + pesoAlterna * c2 > (externa ? cierra : abre);
+      abierta[i] = externa ? 1 : 0;
+    }
+    this.c1 = c1;
+    this.c2 = c2;
   }
 
   /** Los dos biestables y los detectores automáticos, tal como los une el selector. */
@@ -253,7 +270,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // UNA MUESTRA
+  // LA CURVA
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
@@ -316,6 +333,120 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     }
   }
 
+  /** Una muestra entera, mirándolo todo. */
+  muestra(i, hayDetector, cvDelay, cvAttack, cvDecay, cvSustain, cvRelease) {
+    if (hayDetector) this.externa = this.abierta[i] === 1;
+    if (cvDelay) this.ponerDelay(cvDelay[i] * V_UNIDAD);
+    if (cvSustain) this.ponerSustain(cvSustain[i] * V_UNIDAD);
+    this.logica();
+    if (this.botonMinimo > 0) this.botonMinimo--;
+    this.avanzar(
+      cvAttack ? cvAttack[i] * V_UNIDAD : 0,
+      cvDecay ? cvDecay[i] * V_UNIDAD : 0,
+      cvRelease ? cvRelease[i] * V_UNIDAD : 0
+    );
+    this.curva[i] = this.v;
+  }
+
+  /**
+   * Las muestras seguidas, desde la `i`, en que ningún biestable cambia y el condensador no llega a ningún umbral:
+   * una sola exponencial. Devuelve la primera que hay que mirar entera.
+   */
+  tramo(i, n, hayDetector, cvAttack, cvDecay, cvSustain, cvRelease) {
+    const { modo, nudo, subiendo, externa, v19, curva } = this;
+    if (this.enDelay || this.botonMinimo > 0 || nudo !== (this.q || this.boton) || !(this.integrador >= this.c.delay.reposo)) return i;
+    let { v, v18 } = this;
+    const enReposo = v <= v19;
+    const bajo = v <= v18;
+    const linea = modo === FREE_RUN ? enReposo : (modo === GATED_FR ? enReposo && externa : externa);
+    if (linea !== this.lineaAntes || (modo === GATED && !linea && this.q)) return i;
+    if ((modo <= TRIGGERED && modo !== GATED && bajo) !== this.bajoAntes) return i;
+
+    const { chip, tiempos } = this.c;
+    const fase = subiendo ? 0 : (nudo ? 1 : 2);
+    let meta = subiendo ? chip.techo : (nudo ? this.meta : 0);
+    const mando = subiendo ? this.vAttack - tiempos.menosEnAttack : (nudo ? this.vDecay : this.vRelease);
+    const cv = subiendo ? cvAttack : (nudo ? cvDecay : cvRelease);
+    const techo = subiendo ? chip.pico : Infinity;
+    const puerta = externa ? 1 : 0;
+    const { abierta } = this;
+    let f = this.ritmo(fase, mando);
+    for (; i < n; i++) {
+      if (hayDetector && abierta[i] !== puerta) break;
+      if (cvSustain && cvSustain[i] !== cvSustain[i - 1]) {
+        this.ponerSustain(cvSustain[i] * V_UNIDAD);
+        v18 = this.v18;
+        if ((v <= v18) !== bajo) break;
+        if (fase === 1) meta = this.meta;
+      }
+      if (nudo || v !== 0) {
+        if (cv) f = this.ritmo(fase, mando + cv[i] * V_UNIDAD);
+        const nueva = meta + (v - meta) * f.e;
+        if (nueva >= techo || (nueva <= v19) !== enReposo || (nueva <= v18) !== bajo) break;
+        v = nueva < 1e-9 && !nudo ? 0 : nueva;
+      }
+      curva[i] = v;
+      if (nudo) this.encendidoAlgo = true;
+    }
+    this.v = v;
+    return i;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // EL VCA
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** IC17 y el Envelope Level; y la señal, por el CEM 3330, IC5, Signal Level e IC6. */
+  amplificar(env, senal, sale, n) {
+    const { salida, tope, vca } = this.c;
+    const { ic5, ic6, aControl, k, curva, nivelEnv, nivelSenal, aNivelEnv, aNivelSenal } = this;
+    const { alto } = tope;
+    const { trasElMando } = vca;
+    const [t5, t6] = [ic5.techo, ic6.techo];
+    let { nivelEnvYa, nivelSenalYa, control, gDe, g } = this;
+    let { crudo: x5, sale: y5 } = ic5;
+    let { crudo: x6, sale: y6 } = ic6;
+    for (let i = 0; i < n; i++) {
+      const e = Math.min(alto, curva[i] * salida.ganancia);
+      nivelEnvYa += aNivelEnv * (nivelEnv - nivelEnvYa);
+      env[i] = e * nivelEnvYa / V_UNIDAD;
+
+      nivelSenalYa += aNivelSenal * (nivelSenal - nivelSenalYa);
+      control += aControl * (e - control);
+      if (Math.abs(control - e) < 1e-6) control = e;
+      if (!senal) continue;
+      if (control !== gDe) {
+        gDe = control;
+        g = vca.ganancia * Math.exp(k * (control - alto));
+      }
+      // Sin topar, un operacional solo llega una muestra tarde
+      const x = senal[i] * V_UNIDAD * g;
+      let v5 = y5;
+      if (x > t5 || x < -t5 || x5 > t5 || x5 < -t5) {
+        ic5.crudo = x5;
+        ic5.sale = y5;
+        v5 = ic5.pasar(x);
+        y5 = ic5.sale;
+      } else y5 = x;
+      x5 = x;
+      const z = v5 * nivelSenalYa * trasElMando;
+      let v6 = y6;
+      if (z > t6 || z < -t6 || x6 > t6 || x6 < -t6) {
+        ic6.crudo = x6;
+        ic6.sale = y6;
+        v6 = ic6.pasar(z);
+        y6 = ic6.sale;
+      } else y6 = z;
+      x6 = z;
+      sale[i] = v6 / V_UNIDAD;
+    }
+    Object.assign(this, { nivelEnvYa, nivelSenalYa, control, gDe, g });
+    ic5.crudo = x5;
+    ic5.sale = y5;
+    ic6.crudo = x6;
+    ic6.sale = y6;
+  }
+
   process(inputs, outputs) {
     if (this.parado) return false;
     const env = outputs[0]?.[0];
@@ -349,45 +480,24 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.ponerDelay(0);
     this.ponerSustain(0);
 
-    const { salida, tope, vca } = this.c;
-    const { ic5, ic6, aControl, k } = this;
-    const hayDetector = alterna || puerta || this.externa || this.c2 > 0;
-
-    for (let i = 0; i < n; i++) {
-      if (hayDetector) this.detectar(alterna ? alterna[i] * V_UNIDAD : 0, puerta ? puerta[i] * V_UNIDAD : 0);
-      if (cvDelay) this.ponerDelay(cvDelay[i] * V_UNIDAD);
-      if (cvSustain) this.ponerSustain(cvSustain[i] * V_UNIDAD);
-      this.logica();
-      if (this.botonMinimo > 0) this.botonMinimo--;
-      this.avanzar(
-        cvAttack ? cvAttack[i] * V_UNIDAD : 0,
-        cvDecay ? cvDecay[i] * V_UNIDAD : 0,
-        cvRelease ? cvRelease[i] * V_UNIDAD : 0
-      );
-
-      const e = Math.min(tope.alto, this.v * salida.ganancia);
-      this.nivelEnvYa += this.aNivelEnv * (this.nivelEnv - this.nivelEnvYa);
-      env[i] = e * this.nivelEnvYa / V_UNIDAD;
-
-      this.nivelSenalYa += this.aNivelSenal * (this.nivelSenal - this.nivelSenalYa);
-      this.control += aControl * (e - this.control);
-      if (Math.abs(this.control - e) < 1e-6) this.control = e;
-      if (senal) {
-        if (this.control !== this.gDe) {
-          this.gDe = this.control;
-          this.g = vca.ganancia * Math.exp(k * (this.control - tope.alto));
-        }
-        const v5 = ic5.pasar(senal[i] * V_UNIDAD * this.g);
-        sale[i] = ic6.pasar(v5 * this.nivelSenalYa * vca.trasElMando) / V_UNIDAD;
-      }
+    if (this.curva.length !== n) {
+      this.curva = new Float64Array(n);
+      this.abierta = new Uint8Array(n);
     }
+    const hayDetector = !!(alterna || puerta || this.externa || this.c2 > 0);
+    if (hayDetector) this.detectar(alterna, puerta, n);
+    for (let i = 0; i < n; i++) {
+      i = this.tramo(i, n, hayDetector, cvAttack, cvDecay, cvSustain, cvRelease);
+      if (i < n) this.muestra(i, hayDetector, cvDelay, cvAttack, cvDecay, cvSustain, cvRelease);
+    }
+    this.amplificar(env, senal, sale, n);
 
     // Un NaN que llegue por la matriz no se queda dentro
     if (!Number.isFinite(this.v)) this.v = 0;
     if (!Number.isFinite(this.integrador)) this.integrador = this.c.delay.reposo;
     if (!Number.isFinite(this.control)) this.control = 0;
-    ic5.sanear();
-    ic6.sanear();
+    this.ic5.sanear();
+    this.ic6.sanear();
     this.quieta = suelta && this.enReposo();
     this.avisarPiloto(n);
     return true;

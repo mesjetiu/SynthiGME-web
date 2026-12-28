@@ -254,6 +254,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Al cargar un patch ya no se oye un glissando.** El suavizado de los mandos, que es para la mano, corría también al cargar, y el sonido volvía con los valores aún de camino: la altura tardaba entre 0,3 y 0,5 s, y el
+  filtro de cada salida, más de medio segundo. Ahora, al cargar un patch o un sonido de ejemplo, al reiniciar y al abrir la sesión anterior, todo está en su sitio cuando vuelve el sonido. A mano, por MIDI, por OSC y en la
+  sala, igual que antes (`utils/deGolpe.js`).
 - **Arrastrar la palanca de un joystick ya no chasquea** en Chrome, Edge, Safari ni en el escritorio: en uno de cada diez gestos, un instante, la tensión volvía a la del gesto anterior.
 - **El primer sonido después de girar la llave ya no se atasca como antes**: la primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble. Ahora, al encender, copias calladas de los módulos se usan unos dos segundos
   para que ese código esté ya a punto, y se cortan en el acto si alguien toca un mando o una tecla, abre algo o quita la llave. Es margen para el sonido, no un cambio que se oiga (`utils/calentar.js`).

@@ -11,6 +11,8 @@
 //   CRONO=<fichero>    además, cronometra por dentro lo que tarda en crearse y en calcularse cada módulo (cronometro.mjs); se lee con primeras.mjs
 //   JS='--always-sparkplug …'   le da esas banderas al motor de JavaScript del navegador
 //   DESPEJA=1          los demás hilos del navegador, fuera del núcleo del sonido: sin esto, los que pintan le quitan el sitio (LEEME)
+//   sonido:<s>         en la lista, además lo deja puesto esos segundos, sin tocar nada, y cuenta aparte sus huecos y el peor colchón (240 como mucho, o se llena la cuenta)
+//                      Dice también cuántas veces más despacio va: el mismo FRENO aprieta menos con un colchón corto, y para comparar colchones hay que igualar eso
 //   BLOQUES=1          además, los bloques más caros de cada apertura · CHROMIUM=<ruta> como en huecos.mjs
 // Un sonido que va sobrado calcula cada colchón en la mitad de lo que dura (50 %). Pasado el 100 va tarde; hueco no siempre hay, que el
 // navegador guarda algo más de un colchón: los que cuenta él van al principio de cada línea.
@@ -64,7 +66,7 @@ for (let v = 0; v < +veces; v++) {
     if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; globalThis.SIN_CALENTAR = ${!!SIN_CALENTAR}; ${ANTES} })()`); await espera(3000); console.log(await page.evaluate(() => window.__antes) ?? ''); }
     const recoge = () => page.evaluate(() => new Promise(r => { window.__apunta.port.onmessage = (e) => r([...e.data]); window.__apunta.port.postMessage(0); }));
     await recoge(); if (CRONO) writeFileSync(`${CRONO}-${v}-antes.json`, JSON.stringify({ pedido: 0, l: await crono() }));
-    for (const id of cuales.split(',')) {
+    for (const [id, dejarlo = 0] of cuales.split(',').map(x => x.split(':'))) {
       const huecos = () => page.evaluate(() => { const s = window._synthApp.engine.audioCtx.playbackStats; return [s?.underrunEvents, s?.underrunDuration * 1000]; });
       await espera(1000);
       const h = await huecos(), ajeno = otros(), desde = process.hrtime.bigint();
@@ -83,6 +85,18 @@ for (let v = 0; v < +veces; v++) {
       const tras = tandas.filter(x => x.t + 100 > 0), normal = tras.slice(-30).map(x => x.dura).sort((x, y) => x - y)[15];
       console.log(`${id.padEnd(10)} ${String(z[0] - h[0]).padStart(3)} huecos (${(z[1] - h[1]).toFixed(0)} ms) · tandas de ${(porTanda * 128 / kHz).toFixed(0)} ms, en %: ${tras.slice(0, 14).map(x => x.dura.toFixed(0).padStart(3)).join(' ')} … normal ${normal?.toFixed(0)}, de más de 100: ${tras.filter(x => x.dura > 100).map(x => `${x.t} ms`).slice(0, 8).join(', ') || 'ninguna'} · puesto a los ${puesto - pedido} ms, pantalla parada ${larga.toFixed(0)} · compañía ${compañia.toFixed(0)}`);
       if (CRONO) { const l = await crono(); writeFileSync(`${CRONO}-${v}-${id}-${pedido}.json`, JSON.stringify({ pedido, porTanda, cero, ms, l })); }
+      if (+dejarlo) {
+        await recoge();
+        const h = await huecos(), ajeno = otros(), g = hilos().get(hilo[0]).ns, desde = process.hrtime.bigint();
+        await espera(1000 * dejarlo);
+        const gasta = 100 * (hilos().get(hilo[0]).ns - g) / Number(process.hrtime.bigint() - desde);
+        const z = await huecos(), compañia = 100 * (otros() - ajeno) / Number(process.hrtime.bigint() - desde), d = await recoge(), t = [];
+        // La misma cuenta que al abrir: del primer bloque de cada tanda al último
+        while (d.length && d[0] % porTanda !== cero) d.splice(0, 2);
+        for (let i = 0; i + 2 * porTanda <= d.length; i += 2 * porTanda) t.push(100 * (d[i + 2 * porTanda - 1] - d[i + 1]) * porTanda / (porTanda - 1) / (porTanda * 128 / kHz));
+        t.sort((x, y) => x - y);
+        console.log(`  puesto ${id.padEnd(10)} ${z[0] - h[0]} huecos (${(z[1] - h[1]).toFixed(0)} ms) en ${dejarlo} s · ${t.length} tandas: normal ${t[t.length >> 1].toFixed(0)} (gasta ${gasta.toFixed(1)}: ${(t[t.length >> 1] / gasta).toFixed(1)} veces más despacio), el 1 % pasa de ${t[Math.floor(t.length * 0.99)].toFixed(0)}, la peor ${t.at(-1).toFixed(0)}, de más de 100: ${t.filter(x => x > 100).length} · compañía ${compañia.toFixed(0)}`);
+      }
       if (BLOQUES) { const caros = b.slice(1).map((x, i) => [x[1] - b[i][1], x[1] - pedido, x[0] % porTanda === cero]).filter(x => !x[2] && x[1] > 0).sort((x, y) => y[0] - x[0]).slice(0, 8); console.log('           bloques más caros: ' + caros.map(x => `${x[0]} ms (a los ${x[1]})`).join(', ')); }
     }
   } finally { quitar?.(); await cerrar(); }

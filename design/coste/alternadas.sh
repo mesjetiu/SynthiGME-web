@@ -2,6 +2,7 @@
 # Páginas nuevas de abriendo.mjs, alternando condiciones, en el formato que lee peores.mjs. Una vuelta por turno: coge el cerrojo, abre una página de cada y lo suelta.
 #   FRENO=3.6 CERROJO=<fichero> design/coste/alternadas.sh <salida> <vueltas> <condición>…      condición: nombre|colchón en ms|<ANTES, o nada>[|<web>]
 # Con CASO en lo que lleva detrás de la web, sueltos.mjs en vez de abriendo.mjs:   nombre|ms|<ANTES>|<web>|CASO=ritmo DESPEJA=1 …      (SEGUNDOS=45)
+# SONIDOS=ritmo,secuencia:60 y LIMITE=<s> por página, que con los sonidos puestos no le bastan los 150.
 # Cada vuelta empieza por una condición distinta. Antes de cada página espera, como mucho tres minutos, a que la carga baje de TOPE (2.5).
 cd "$(dirname "$0")/../.." || exit 1
 una() { # salida, condición
@@ -13,7 +14,7 @@ una() { # salida, condición
     env $mas ANTES="$antes" timeout 200 node design/coste/sueltos.mjs "$caso" "$ms" "${SEGUNDOS:-45}" "${web:-../../src}" >>"$1" 2>&1 || echo "FALLO ($?)" >>"$1"
     return
   fi
-  env $mas ANTES="$antes" timeout 150 node design/coste/abriendo.mjs "${web:-../../src}" "${SONIDOS:-ritmo,secuencia}" "$ms" >>"$1" 2>&1 || echo "FALLO ($?)" >>"$1"
+  env $mas ANTES="$antes" timeout "${LIMITE:-150}" node design/coste/abriendo.mjs "${web:-../../src}" "${SONIDOS:-ritmo,secuencia}" "$ms" >>"$1" 2>&1 || echo "FALLO ($?)" >>"$1"
 }
 if [ "$1" = --vuelta ]; then shift; s=$1; shift; for q; do una "$s" "$q"; done; exit; fi
 s=$1 v=$2; shift 2; q=("$@"); k=${#q[@]}

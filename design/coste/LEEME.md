@@ -1023,6 +1023,75 @@ ms al 99 % desde el gesto, sumando etapas y calculado de sus constantes (`setPar
 
 Lo que parece que sobra: el polo de 5 Hz del oscilador, que va detrás de otra rampa y es casi la mitad de lo que tarda la frecuencia; y los 200 del filtro y el pan de las salidas, que quizá se pusieron pensando que eran la duración y no la constante. Los niveles de las envolventes llevan 5 y 10 ms de constante: podría ser la medida de todos, pero no se ha probado si chasquean. La frecuencia, mejor en octavas que en hercios: hoy, bajando, el final se arrastra.
 
+### La receta para suavizar la mano (F1i3a, 28-dic-2026)
+
+Elegida con cuentas, en Node (`suavizado.mjs`); **sin probar en un navegador ni en el Synthi**. Lo que sigue es para F1i3b y F1i3c.
+
+**Cómo llegan los gestos.** Arrastrando, un valor por fotograma (`gestos.mjs`, con la máquina cargada: en Chromium, 16,7 ms de mediana, 19,5 el 95 % y 21,4 lo peor; en WebKit, 26, 38 y 58; en Firefox, la prueba no acabó en 150 s y no hay número). El dedo va por el mismo camino, pero no se ha podido medir: se ha supuesto que pierde fotogramas (17, 17, 33, 17 y 50 ms). La rueda no gira los mandos: no hay nada que suavizar. El MIDI va mensaje a mensaje, sin juntarlos; se han supuesto 127 pasos en 1, 3 y 10 s (8, 24 y 79 ms). **Un paso de MIDI en la frecuencia son 151 cents**, porque el mando entero recorre 16 octavas.
+
+**La altura.** Cents de escalera que quedan al girar, de pico a pico, y lo que tarda. `uno`, un polo; `dos`, dos seguidos; `recta`, una rampa de duración fija que vuelve a empezar con cada valor. El número, los ms al 99 %; en octavas, menos donde dice Hz.
+
+| | Al 99 %, subiendo / bajando | Bajar 4 octavas, a 5 cents | Va por detrás al girar | Ratón | Dedo | Ratón ×10 | MIDI 1 s | 3 s | 10 s |
+|---|---|---|---|---|---|---|---|---|---|
+| sin suavizar | 0 | 0 | 0 | 55 | 151 | 546 | 205 | 166 | 156 |
+| **hoy** (Hz) | 329 / 374 | 614 | 96 | 1,4 | 11 | 12 | 17 | 7 | 10 |
+| hoy, quitando el polo (Hz) | 285 / 331 | 570 | 65 | 3,8 | 27 | 50 | 27 | 15 | 27 |
+| uno 50 (Hz) | 46 / 54 | 93 | 13 | 15 | 94 | 147 | 58 | 53 | 95 |
+| uno 50 | 50 | 75 | 13 | 14 | 94 | 130 | 55 | 51 | 94 |
+| dos 50 | 50 | 69 | 17 | 9 | 82 | 75 | 43 | 32 | 86 |
+| dos 80 | 80 | 111 | 26 | 5,5 | 56 | 39 | 35 | 19 | 60 |
+| recta 30 | 30 | 30 | 31 | 4,3 | 61 | 28 | 30 | 12 | 99 |
+| **recta 50** | **50** | **50** | 51 | **2,9** | **4,6** | **17** | **21** | **9** | **60** |
+| recta 80 | 80 | 80 | 81 | 2,0 | 2,5 | 38 | 16 | 7 | 4,9 |
+
+**La recta de 50 ms, en octavas.** Alisa casi como hoy, salvo con MIDI despacio, y llega en 50 ms justos, igual subiendo que bajando. Los polos, con el mismo tiempo, dejan entre 1,4 y 20 veces más escalera. Lo del dedo depende de lo supuesto: con un hueco de más de 50 ms, también se para.
+**Lo que no se puede tener a la vez**: si los valores llegan más separados que la recta, se para entre uno y otro. Un MIDI de 128 pasos girado despacio (79 ms por paso) deja 60 cents de los 156; hoy, 10. Con 80 ms quedan 5, y todo responde 30 ms más tarde. Eso se decide oyendo: el tiempo, en un solo sitio.
+
+**Los niveles.** Lo que suena por encima de 2 kHz con un seno de 200 Hz a tope, en dB (−80 es el propio seno), y lo que tarda.
+
+| | ms | De 1 a 0 de golpe | Ratón | MIDI, 1 s | Rizo del ratón, dB |
+|---|---|---|---|---|---|
+| sin suavizar | 0 | −3 | −34 | −45 | 0,58 |
+| hoy: osciladores / salidas / filtros | 160 / 276 / 138 | −80 / −68 / −63 | −80 / −80 / −79 | −80 | 0,02 / 0,04 / 0,06 |
+| constante de 5 (envolventes) | 23 | −48 | −74 | −78 | 0,24 |
+| uno 50 | 50 | −55 | −77 | −79 | 0,14 |
+| **constante de 15** | **69** | **−57** | **−78** | **−79** | 0,11 |
+| **recta 50** | **50** | **−66** | **−80** | **−80** | 0,02 |
+
+Los 5 ms de las envolventes son, de todas, los que más dejan pasar: 15 dB más que los filtros de hoy en un corte de golpe. No se pueden tomar de medida para los demás.
+
+**Qué hacer en los osciladores (F1i3b), dentro del worklet:**
+
+1. En `core/engine.js`, los mandos del oscilador menos el ancho de pulso, siempre con `setValueAtTime(valor, ahora)`: sin rampa y sin los 50 ms de Firefox, que son para las rampas. Sobran `frequencyRampTime` y el `ramp / 3`.
+2. En el worklet, fuera `_smoothAlpha` (los 5 Hz). La frecuencia, con el valor `v`, la meta (la última muestra del parámetro) y `N = round(0,05 · sampleRate)`:
+   - si la meta cambia: `quedan = N; razon = (meta / v) ** (1 / N)`. Es una recta en octavas, con una sola potencia por gesto;
+   - en cada muestra, si `quedan > 0`: `v *= razon`, y al llegar `quedan` a 0, `v = meta` exacta. Si no, nada, como hoy.
+3. Niveles, simetría y ganancia, igual, pero sumando: `paso = (meta − v) / N`.
+4. Al cargar, al despertar y con HI/LO: `v = meta` y `quedan = 0`. `detune` no se toca: es la tensión de la matriz.
+5. El ancho de pulso se queda como está (47 ms): por su parámetro entra también la tensión, y dentro del worklet no se pueden separar.
+
+Un bloque con la altura moviéndose cuesta lo que hoy (1,00, alternando), y se mueve 50 ms en vez de 350. Dos polos en octavas, muestra a muestra, ocho veces más.
+
+**Y en lo demás (F1i3c).** Una recta con `AudioParam` pide saber dónde va el valor para volver a empezar, y Firefox, al quitar una rampa empezada, lo devuelve a donde estaba. Se queda `setTargetAtTime`, que no lo pide, con una constante para todos: **15 ms, 69 al 99 %** (en Firefox, 50 más).
+
+| Módulo | Cambiar |
+|---|---|
+| Salidas: nivel, filtro y pan | `ramps` de `outputChannel.config.js`: 0,06, 0,2 y 0,2 → 0,015 |
+| Eco, muelle y anillo: nivel; muelle: mezcla | sus `ramps` → 0,015 |
+| Filtros: frecuencia, nivel y respuesta | `ramps` → 0,015. Un filtro que oscila da nota: con MIDI despacio, la escalera se oirá más que hoy (un polo de 80 ms deja 74 cents de 156) |
+| Banco de octavas; amplificadores de entrada; retornos | 0,03 → 0,015 |
+| Joystick: recorrido | 0,05 → 0,015. La palanca no se toca: está medida aparte (F1h2c) |
+| Ruido, azar, invertor, conversor | ya llevan de 15 a 20: dejarlos todos en 0,015 |
+| Eco: retardo, mezcla y realimentación; slew; seguidor | suavizan en su worklet, `knobSmoothingMs` 25 → 15. También podrían llevar la recta |
+| Envolventes: niveles | dentro del worklet, 5 y 10 → 15 |
+| Teclados, secuenciador, tiempos de las envolventes; pines y repartos | nada |
+
+El retardo del eco cambia la altura de lo que hay dentro: no se ha calculado qué hace al acortarlo. Oírlo antes de darlo por bueno.
+
+**Sin probar**: nada de esto en Chromium, Firefox ni WebKit; al ponerlo, `chasquidos.mjs`, `mandos.mjs` y `al_cargar.mjs`. Para oírlo sin el Synthi, `suavizado_audio.mjs`: hoy, 50 y 80 ms, con MIDI y arrastrando, y un nivel.
+
+De paso, en `ui/knob.js`: si llegan varios `pointermove` en un fotograma, solo cuenta el último, porque cada uno resta del anterior pero suma sobre el valor sin actualizar. Con 125 por segundo, la prueba avanza la mitad de lo que debería. Chromium los junta antes de darlos; Firefox, según el propio comentario del fichero, no. Leído y visto con movimientos de mentira, no con un ratón.
+
 ## Al cargar un patch, los valores de golpe (F1i, 28-dic-2026)
 
 El suavizado de los mandos corría también al cargar, y el volumen vuelve a los 60 ms: se oía un glissando. Ahora `conElSonidoBajado` enciende una marca (`utils/deGolpe.js`) mientras el volumen está bajado: `setParamSmooth` y
@@ -1078,6 +1147,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
+- `suavizado.mjs`: hoy contra otras maneras de suavizar un mando, en Node; las formas y los gestos, en `suavizado.js`; para oírlas, `suavizado_audio.mjs <carpeta>`. `gestos.mjs`: con qué cadencia llega un arrastre.
 - `al_cargar.mjs`: lo que tardan los mandos en llegar a su sitio al cargar un patch; con `EJEMPLOS=1`, cuántos valores se deslizan y si acaban donde antes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.

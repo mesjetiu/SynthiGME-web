@@ -705,7 +705,7 @@ Con `worklets.mjs`, tres veces cada una: en `normal`, cada envolvente de 0,23 a 
 **Dentro de la aplicación, con `ritmo`** (`dentro.mjs` y `aplicacion.mjs`, cinco tandas alternadas en Chromium): cada una, de 11,4 a 7,8 µs; las tres, de 34 a **23,5**; lo que suman los `process()`, de 200 a 178. **El hilo entero no lo nota**: 11,0 y
 10,6 % de un núcleo, dentro de lo que baila la medida.
 
-**Visto y sin aclarar**: en una de las cinco páginas de ahora no corrían ni los ruidos ni los filtros (los `process()`, 71 µs), y en ninguna de las cinco de antes. En seis páginas más (tres y tres), completas. La envolvente no manda sobre los que van
+**Visto y sin aclarar**: en una de las cinco páginas de ahora no corrían ni los ruidos ni los filtros (los `process()`, 71 µs), y en ninguna de las cinco de antes. En cinco páginas más (tres de antes y dos de ahora), completas: son pocas para decir nada. La envolvente no manda sobre los que van
 delante, y contesta y avisa igual que la de antes, así que no parece suyo; pero no se ha encontrado la causa.
 
 - **Qué sobraba**: en cada muestra se repasaban los dos biestables, los umbrales y las tensiones de control, y casi nunca cambian. Ahora el bloque va en tres pasadas (el detector de puerta, la curva y el VCA), y en la curva solo se mira todo

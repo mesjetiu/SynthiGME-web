@@ -92,6 +92,15 @@ describe('el filtro, contra el circuito resuelto', () => {
     });
   }
 
+  it('girarlo no da escalones, ni aunque salte de golpe', () => {
+    const escalon = (x) => { let m = 0; for (let i = 2; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - 2 * x[i - 1] + x[i - 2])); return m; };
+    const c = nuevoCanal({ filtro: 1 });
+    const quieto = escalon(c.tocar(0.6, seno(250, 0.5), { desde: 0.5 }).salida);
+    let peor = 0;
+    for (const p of [0.7, 0, -0.6, -1, -0.5, 0.5, 1]) { c.mandos.filtro = p; peor = Math.max(peor, escalon(c.tocar(0.05, seno(250, 0.5), { desde: 0 }).salida)); }
+    assert.ok(quieto < 1e-4 && peor < 0.003, `${peor}, y ${quieto} quieto: de bloque en bloque eran 0,117`);
+  });
+
   it('a la izquierda es paso bajo y a la derecha, paso alto', () => {
     assert.ok(dB(filtro(5000, -5) / filtro(50, -5)) < -20);
     assert.ok(dB(filtro(50, 5) / filtro(5000, 5)) < -20);

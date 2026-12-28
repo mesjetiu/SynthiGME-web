@@ -748,8 +748,28 @@ En Firefox, `currentTime` va hasta dos vueltas del hilo del sonido por detrás (
 - **Lo que cuesta**: en Firefox, el mando llega a mitad de camino unos 50 ms más tarde (el eco, de 44 a 93). Chromium y WebKit, igual que antes en todo, también en lo que tardan.
 - **Arrastrando aún salta algo**, si el hilo principal se atasca más que el adelanto. En otra pasada, con la máquina más libre, con 50 no saltó nada. Medido sin tarjeta y pintando sin gráfica, que es lo peor.
 - **Patches**: el sonido se bajaba en 25 ms y la rampa no había llegado; ahora se espera también el adelanto. De lo que queda no se ha buscado la causa.
-- **No pasa por aquí la palanca del joystick**: su rampa es de 10 ms, llega acabada y salta entera (0,81; en Chromium, 0,0009). Tampoco los que llaman a `setTargetAtTime` por su cuenta (osciladores, color de un pin, entradas, dormir y despertar), sin medir. Es F1h2.
 - **Sin probar**: con una tarjeta de verdad, ni Firefox en Windows, Mac o Android. Si allí las vueltas son más cortas, sobraría adelanto.
+
+### Las que iban por su cuenta (F1h2a, 28-dic-2026)
+
+Con una tensión fija de 1 entrando en cada ganancia (y la palanca, a ±2), el mayor salto entre dos muestras; `SOLO=tensiones`, en `mandos.mjs`. Una rampa bien hecha da de 0,0004 a 0,004:
+
+| | Firefox, antes | Firefox, ahora | Chromium y WebKit, antes y ahora |
+|---|---|---|---|
+| Palanca del joystick, de golpe | 1,20 | **0,0009** | 0,0009 |
+| Palanca, arrastrando | de 1,6 a 2,2 | **0,0007** | **0,4 y 0,26** |
+| Dormir y despertar un módulo de tensión | de 1,4 a 1,6 | **0,004** | 0,004 |
+| Entradas, por filas / la del sistema | 0,49 / 0,72 | **0,0008** (0,24 una vez) / **0,0008** | 0,0008 |
+| Una pista de la grabación | de 0,87 a 0,98 | **0,002** | 0,002 |
+| Tolerancia de los pines (de 36 a 1, a lo bruto) | de 31 a 35 | **0,08** | 0,08 |
+| La llave, apagar y encender | de 0,47 a 0,77 | de 0,25 a 0,60: **sin arreglar** | 0,0004 |
+
+- **La palanca**, en Firefox, va ahora por `setParamSmooth`: arrastrando, cada posición sigue desde donde vaya la anterior. Tarda 71 ms en vez de 17 a 20 en llegar a la mitad. En Chromium y WebKit sigue con su rampa lineal, tarda los mismos 15 ms,
+  y **arrastrando va a saltos**: parte del valor que lee, que ya es viejo. No se ha tocado (F1h2c).
+- **Los osciladores no saltan** en Firefox (nivel del seno 0,29 % y simetría 1,3 %, igual que en Chromium): su worklet los suaviza. Adelantarlos solo los hacía contestar unos 30 ms más tarde, y se han dejado como estaban. La frecuencia y el ancho del pulso no se han medido.
+- **La llave**: con el mismo adelanto saltaba igual (0,41). Sin confirmar: girarla repinta los paneles en la misma tarea, y el reloj se queda parado más de lo que se adelanta.
+- **Cargar un patch**: de seis veces salta una, un 23 % al volver el volumen, a unos 25 ms de la hora a la que se pidió, y otra al bajar. Se probó a no pedir la rampa hasta que el reloj anduviera: salió igual o peor (29 %), y se quitó. `DETALLE=1`, en `chasquidos.mjs`, dice cuándo cae cada uno.
+- **De vez en cuando sigue saltando algo** si el hilo principal se atasca: en una pasada de tres, el margen del joystick (0,9); en otra, una fila de entradas (0,24).
 
 ## Chasquidos
 

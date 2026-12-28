@@ -111,7 +111,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
-- **En Firefox, silenciar o mover de golpe un mando (filtros, eco, muelle, margen del joystick) ya no da un chasquido**, y cargar un patch lo da mucho menor. A cambio, allí esos mandos responden unos 50 ms más tarde.
+- **En Firefox, silenciar o mover de golpe un mando (filtros, eco, muelle, margen del joystick) ya no da un chasquido**, y cargar un patch lo da mucho menor. A cambio, allí esos mandos responden unos 50 ms más tarde. Tampoco va ya a saltos la palanca del
+  joystick, ni chascan el reparto de las entradas y de las pistas de la grabación.
 - **Con las 16 salidas del escritorio, el sonido gasta casi una cuarta parte menos**, y suena igual: las conexiones de cada canal con las salidas por las que no sale ya no se calculan. En estéreo se nota poco (`core/reparto.js`).
 - **Los pines van derechos a cada módulo**, sin un nodo de paso en medio, en el secuenciador, las envolventes, los filtros y los canales de salida. Suena igual.
 - **El secuenciador gasta la cuarta parte y los filtros, una quinta parte menos**, sonando igual muestra a muestra: un test los compara con los de antes sin tolerancia.

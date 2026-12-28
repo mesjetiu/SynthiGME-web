@@ -883,12 +883,12 @@ Con una tensión fija de 1 entrando en cada ganancia (y la palanca, a ±2), el m
 | Entradas, por filas / la del sistema | 0,49 / 0,72 | **0,0008** (0,24 una vez) / **0,0008** | 0,0008 |
 | Una pista de la grabación | de 0,87 a 0,98 | **0,002** | 0,002 |
 | Tolerancia de los pines (de 36 a 1, a lo bruto) | de 31 a 35 | **0,08** | 0,08 |
-| La llave, apagar y encender | de 0,47 a 0,77 | de 0,25 a 0,60: **sin arreglar** | 0,0004 |
+| La llave, apagar y encender | de 0,47 a 0,77 | de 0,25 a 0,60; arreglada en F1h2e: **0,0005** | 0,0004 |
 
 - **La palanca**, en Firefox, va ahora por `setParamSmooth`: arrastrando, cada posición sigue desde donde vaya la anterior. Tarda 71 ms en vez de 17 a 20 en llegar a la mitad. En Chromium y WebKit seguía con su rampa lineal
   y arrastrando iba a saltos: arreglado en F1h2c, aquí debajo.
 - **Los osciladores no saltan** en Firefox (nivel del seno 0,29 % y simetría 1,3 %, igual que en Chromium): su worklet los suaviza. Adelantarlos solo los hacía contestar unos 30 ms más tarde, y se han dejado como estaban. La frecuencia y el ancho del pulso no se han medido.
-- **La llave**: con el mismo adelanto saltaba igual (0,41). Sin confirmar: girarla repinta los paneles en la misma tarea, y el reloj se queda parado más de lo que se adelanta.
+- **La llave**: con el mismo adelanto saltaba igual (0,41). Por qué, y el arreglo, en F1h2e, más abajo.
 - **Cargar un patch**: de seis veces salta una, un 23 % al volver el volumen, a unos 25 ms de la hora a la que se pidió, y otra al bajar. Se probó a no pedir la rampa hasta que el reloj anduviera: salió igual o peor (29 %), y se quitó. `DETALLE=1`, en `chasquidos.mjs`, dice cuándo cae cada uno.
 - **De vez en cuando sigue saltando algo** si el hilo principal se atasca: en una pasada de tres, el margen del joystick (0,9); en otra, una fila de entradas (0,24).
 
@@ -909,7 +909,28 @@ recién fijado, y como la rampa ya se ha quitado, vale lo del gesto anterior: un
 - **Lo que cuesta**: la pendiente cambia algo más de un milisegundo al siguiente que con una rampa lineal perfecta (dando la vuelta entera en 0,7 s, 0,004 sobre ±2), y la cola es más larga: el 95 % llega a los 60 ms, no a los 29.
 - **De golpe**, 0,0014 (antes 0,0010; en WebKit, 0,12 alguna vez). El margen, y dormir y despertar, igual.
 - **Firefox**, igual: 0,0007 arrastrando y 71 ms. En una pasada de tres hubo un salto de 0,11: el hilo principal atascado más de lo que se adelanta, como arriba.
-- MIDI, OSC, la sala y los patches mueven la palanca por el mismo sitio (`setPosition`). Quitar y volver a fijar un valor leído queda solo en la llave (`seguirLaLlave`), que se pide de una en una y no ha saltado aquí, y en el huevo de pascua.
+- MIDI, OSC, la sala y los patches mueven la palanca por el mismo sitio (`setPosition`). Quitar y volver a fijar un valor leído queda solo en el huevo de pascua (la llave, desde F1h2e, tampoco).
+
+### La llave, en Firefox (F1h2e, 28-dic-2026)
+
+**La causa es la que se sospechaba**: girarla repinta los paneles (de 10 a 30 ms de tarea), la orden sale al acabar, y llega al hilo del sonido hasta 38 ms por detrás de `currentTime`. Con la caída del apagado, 50 ms por vuelta, eso es bajar de 1,00 a 0,47 de
+una muestra a otra; y con 50 ms de adelanto llegaba justa, unas veces sí y otras no. Ahora apagar va **100 ms por delante** (`adelantoDeLaLlave`), el motor espera esos 100 ms de más antes de pararse, y no se fija el valor leído: cada rampa sigue desde donde vaya la anterior. Firefox lee bien
+`gain.value`; no era eso. Mayor salto entre dos muestras, con una tensión fija de 1 (`llave.mjs`; una rampa bien hecha, 0,0005), y cuántos giros saltan:
+
+| | Firefox, antes | Con 50 ms, sin fijar | Firefox, ahora | Chromium y WebKit, antes / sin fijar |
+|---|---|---|---|---|
+| Apagar, 10 giros | 0,53 (10 de 10) | 0,0005 | **0,0005** | 0,0005 / 0,0005 |
+| Encender, 10 giros | 0,0001 | 0,0001 | 0,0001 | 0,0001 / 0,0001 |
+| Apagar y encender, de 0 a 300 ms después | 0,69 (44 de 60) | 0,15 (2 de 60) | **0,0005** | 0,0005 / 0,0005 |
+| Encender y apagar, de 100 a 500 ms después | 0,38 (10 de 30) | 0,04 (1 de 30) | **0,0003** | 0,0004 / 0,0004 |
+
+- **Girarla dos veces muy seguidas, en Chromium y WebKit, no chasqueaba**: 45 parejas de giros en cada uno, ni un salto. A diferencia de la palanca, son dos órdenes y no sesenta por segundo.
+- **Lo que cuesta**: en Firefox, el sonido empieza a irse 100 ms después de girarla. Encender tarda lo mismo.
+- **Encender en Firefox tarda 1,75 s en tener el motor en marcha**, contando desde la llave, antes y ahora (aquí, con la tarjeta de prueba de PulseAudio). Con una tarjeta de verdad, sin medir.
+- **WebKit** se ha medido sin que el motor llegue a pararse: tras pararlo no vuelve a arrancar si no es dentro de un toque de verdad. Y con la máquina cargada por otro trabajo.
+- **Sin probar**: una tarjeta de verdad, Firefox en Windows, Mac o Android, y un ordenador tan lento que repintar le lleve más de unos 60 ms: ahí volvería a saltar.
+- **Cargar un patch, en Firefox, sigue igual**: un salto de hasta el 23 % de vez en cuando. Parece lo mismo: la orden llega más tarde de lo que se adelanta, y eso explicaría que esperar a que ande el reloj no sirviera, si los avisos atrasados llegan en cola. **Sin medir**. Lo primero que probaría: `adelantoDeLaLlave`
+  también en `conElSonidoBajado`, y en lo que espera tras bajar. Entonces `setMute` tendría que quitar lo programado (`cancelar: true`), o silenciar mientras se carga lo desharía la subida, que quedaría para después.
 
 ### ¿Bastan menos de 50 ms con una tarjeta de verdad? (F1h2b, 28-dic-2026)
 
@@ -975,6 +996,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `quitando.mjs`: un sonido, y lo que baja el gasto al quitar cada cosa. `entrar.mjs`: lo que cuesta entrar en un worklet, sin el Synthi.
 - `ganancias.mjs`: cada nodo despierto que no es un worklet, de qué línea sale, lo que vale y lo que lleva. `ganancias_tope.mjs`: lo que bajaría sin cada montón; busca los sumadores por su línea de `core/engine.js`, así que si ese fichero cambia hay que repasarla. `cables.js`: los cables apuntados, que usan ellos y `quitando.mjs`.
 - `reparto.mjs`: si chasquea un reparto al subir de cero y al volver, y si lo de detrás sigue en marcha. En los tres navegadores. Lo que gastan las 16 salidas: `design/multicanal/aplicacion/gasto.mjs`.
+- `llave.mjs`: girar la llave, de una en una y dos veces seguidas, con varias maneras de pedir la rampa.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.

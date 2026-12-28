@@ -155,11 +155,13 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
     this.vaciarMedida();
     this.port.onmessage = (e) => {
       if (e.data?.type === 'enableMeter') this.mide = true;
+      if (e.data?.type === 'stop') this.parado = true;
       if (e.data?.type === 'avisaQuieto') {
         this.turno = e.data.turno;
         this.enSilencio = 0;
       }
     };
+    this.parado = false;
     this.turno = 0;              // la pregunta por contestar (utils/latido.js)
     this.enSilencio = 0;         // muestras que lleva vacío desde que se le preguntó
   }
@@ -225,6 +227,7 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs, outputs, parameters) {
+    if (this.parado) return false;
     const vuelta = outputs[0][0];
     if (!vuelta) return true;
     const n = vuelta.length;

@@ -21,8 +21,12 @@ await page.evaluate(async (detallado) => {
   app.engine.merger.connect(graba);
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
   const soltar = () => new Promise(r => { graba.port.onmessage = (e) => r(e.data); graba.port.postMessage(0); });
-  const rampas = [], g0 = app.engine.masterGains[0].gain, deSerie = g0.setTargetAtTime;
-  g0.setTargetAtTime = function (v, t, tau) { mirar(); rampas.push([v, ctx.currentTime, t, performance.now() / 1000]); espejo.gain.setTargetAtTime(v, t, tau); return deSerie.call(this, v, t, tau); };
+  // En el prototipo: en WebKit, lo que se le cambia a un AudioParam se pierde
+  const rampas = [], g0 = app.engine.masterGains[0].gain, A = AudioParam.prototype, deSerie = A.setTargetAtTime;
+  A.setTargetAtTime = function (v, t, tau) {
+    if (this === app.engine.masterGains[0].gain) { mirar(); rampas.push([v, ctx.currentTime, t, performance.now() / 1000]); deSerie.call(espejo.gain, v, t, tau); }
+    return deSerie.call(this, v, t, tau);
+  };
   // Un volumen gemelo, con una tensión fija de 1: dice si lo que salta es el volumen o lo que pasa por él
   const espejo = new GainNode(ctx, { gain: g0.value }), fija = new ConstantSourceNode(ctx); fija.connect(espejo).connect(graba, 0, 1); fija.start();
   // En Firefox `currentTime` se atrasa si la página está ocupada: lo más cerca que está del reloj del ordenador es cuando va en hora

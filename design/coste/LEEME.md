@@ -396,7 +396,7 @@ Los huecos, y los colchones que llegan tarde cuando ya ha pasado lo de abrir (de
 - **Visto en los tardíos**: el sonido trabaja lo de siempre (5,3-6,2 ms, y lo normal son 5,4) y espera el triple (42-48 ms, por 15); el otro hilo tiene el núcleo de 6 a 10 ms, y el freno, de 33 a 38 en vez de 13-15.
 - **Queda descartado, para estos sueltos**: el recolector de basura y cualquier trabajo de más del hilo del sonido. Que la página, al pintar, retrase el sonido **en un móvil** no queda ni probado ni descartado: allí pinta la gráfica, pero sus hilos también gastan procesador. Los tirones de 15 a 30 ms de más arriba serán lo mismo; no lo he comprobado módulo a módulo.
 - **Las cifras de antes, con el freno a 3,6, llevan esto dentro**: entre un tercio y la mitad de aquel 50 % «como el móvil» lo ponían los hilos que pintan. Las comparaciones alternadas valen, que les tocaba a las dos partes; las cifras sueltas y los colchones más cortos, no tanto.
-- **¿Menos de 73 ms?** Los sueltos ya no lo impiden, pero **todavía no se puede proponer**: falta medir lo de abrir un sonido, con el arreglo puesto, en el banco corregido. La aplicación no necesita ningún arreglo por esto; el banco, sí: `DESPEJA=1` y `FRENO=5.5`, que vale también en `abriendo.mjs`. Con 46 ms y así, el sonido ya puesto no pasa de 87 en 225 s: cabe, sin mucho de sobra.
+- **¿Menos de 73 ms?** Los sueltos ya no lo impiden, pero **todavía no se puede proponer**: falta medir lo de abrir un sonido, con el arreglo puesto, en el banco corregido. La aplicación no necesita ningún arreglo por esto; el banco, sí: `DESPEJA=1` y `FRENO=5.5`, que vale también en `abriendo.mjs`. Con 46 ms y así, el sonido ya puesto no pasa de 87 en 225 s: cabe, sin mucho de sobra. (Con 46 ms, 5,5 frena menos de la cuenta: F1e3f2, más abajo.)
 - **Al abrir, solo un indicio**: en frío, con `DESPEJA=1` y freno 6 (demasiado: 65 % ya puesto), tres páginas y seis sonidos, ninguno tarde pasado segundo y medio, pero el atasco siguió ahí (221-232 `ritmo`, 145-209 `secuencia`, con huecos). No se compara con la tabla de arriba, que es de otro freno. Con copias no salió: a `usado.js` hay que darle delante lo que apunta `apuntar.mjs`, y no lo hice.
 
     FRENO=5.5 DESPEJA=1 node design/coste/sueltos.mjs ritmo 44 45
@@ -512,6 +512,26 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
     FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 3 "sin|100|@design/coste/girar.js|../../src|SIN_CALENTAR=1" "con|100|@design/coste/girar.js|../../src"
 
     BANCO=<carpeta con pw/>; . design/multicanal/aplicacion/banco.sh; arranca; node design/coste/calentando.mjs; para      # NAVEGADOR=, ESCRITORIO=<perfil>, CANALES=1, SOLO=<texto>
+
+**Qué colchón cabe ya: 73 ms sí, 55 no, y solo por el primer sonido** (F1e3f2, 28-dic-2026). Lo publicado, girando la llave, con `DESPEJA=1`, y el freno **igualado para cada colchón** (abajo). Primero `ritmo`, detrás `secuencia` y `viento`; páginas nuevas, alternadas; compañía, de -3 a 15 %:
+
+| Colchón (pedido), freno | Páginas | Huecos al abrir `ritmo` | Su peor colchón, en % | Huecos al abrir `secuencia` y `viento` | El peor de cada uno | Ya puestos: huecos y el peor |
+|---|---|---|---|---|---|---|
+| 102 ms (100), 5,5 | 2 | 0 · 0 | 104 · 103 | 0 | 88 y 77 | 0; 77 |
+| **73 ms (70), 6,5** | 5 | **0 · 0 · 0 · 0 · 0** | 132 · 132 · 116 · 122 · 118 | 0 | 105 y 108 | **0**; 92 |
+| 55 ms (55), 7 | 5 | **5 · 13 · 0 · 12 · 2** | 155 · 157 · 147 · 142 · 155 | 0 | 123 y 117 | 0; 115 |
+| 46 ms (44), 7,5 | 2 | **34 · 18** | 163 · 179 | 0 | 92 y 117 | 0; 124, y de 15 a 18 tarde por minuto |
+
+  Ya puestos: `secuencia` un minuto y `viento` 40 s en cada página. Aparte, una página más de 73 (0 huecos, 135) y otra de 46 (33 huecos, 165), con `ritmo` solo.
+
+- **Lo que se propone: 73 ms (pedir 70), a confirmar en un móvil** (F1e4). Riesgo: `ritmo` al abrir se pasa de 100 (116-135; con 102 ms, 103-104) y lo salva lo que el navegador guarda de más. Seis aperturas sin un hueco no dicen «nunca»: con esa cuenta, aún podría fallar hasta en cuatro de cada diez.
+- **55 y 44 los impide solo el primer sonido que se abre**: F1e3i hace falta para bajar de 73. Que sea por ser el primero y no por ser `ritmo`: abierto otra vez en la misma página, su peor baja de 92-117 a 53-84 (con el freno a 5,5). Con otro sonido el primero, sin probar.
+- **Al tocar cabe menos que al abrir**: ya puestos, 55 ms aguantan sin un hueco (ocho minutos), con algún colchón al límite; 46, también sin huecos, pero sin margen. Podría valer un colchón al abrir y otro al tocar; no está hecho, ni mirado si cambiarlo en marcha corta el sonido.
+- **El freno no aprieta igual con todos los colchones**: a 5,5, el hilo gasta siempre lo mismo (11 %), pero va 4,9 veces más despacio con 102 ms, 4,6 con 73, 4,0 con 55 y 3,4 con 46. **Con el mismo freno, un colchón corto sale mejor de lo que es**: así, 16 páginas (cinco de 102 y de 73, tres de 55 y de 46) no dieron ni un hueco. La cifra
+  sale ahora en la línea «puesto» y es la que hay que igualar. Aún se queda corto en 55 (4,2-5,1) y en 46 (3,4-4,5): esos dos irían, si acaso, peor. Con 46 y freno 9 se pasa (10,8) y no vale. Lo de F1e3h de que 46 ms «cabe» ya puesto estaba medido con ese regalo, y a la tabla del techo, a 3,6 en todos, seguramente le pase lo mismo.
+- **Sin medir**: `ritmo` ya puesto con el freno igualado, más de 15 s (con 5,5 y 73 ms, cinco veces 75 s: 0 huecos); tocar las teclas o mover mandos con el sonido puesto; otros sonidos; Firefox, WebKit, el escritorio y ningún móvil.
+
+    DESPEJA=1 APAGADO=1 LIMITE=300 SONIDOS=ritmo,secuencia:60,viento:40 CERROJO=<fichero> design/coste/alternadas.sh <salida> 5 "73|70|@design/coste/girar.js|../../src|FRENO=6.5" "55|55|@design/coste/girar.js|../../src|FRENO=7"
 
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 

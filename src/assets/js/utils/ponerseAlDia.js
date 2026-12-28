@@ -26,6 +26,8 @@ const LIMPIO = 1.5, LIMPIO_MS = 150, TRAS_ATRASARSE = 4, TRAS_ATRASARSE_MS = 250
 const QUIETO_MS = 1000, SE_MUEVE = 1.35;
 /** Al llegar aquí el volumen vuelve, vaya como vaya (ms). */
 export const TOPE_MS = 2500;
+/** Con cuánto adelanto, además de un colchón, se dice que el volumen ya puede volver a su hora (ms). */
+const ANTES_MS = 60;
 /** Mientras no se abre nada, cuatro miradas por segundo; vale lo visto en los últimos diez a veinte segundos, que los dos relojes no son iguales. */
 const DE_FONDO_MS = 250, TANDA = 40;
 
@@ -73,23 +75,28 @@ export function esElPrimero(ctx) {
  * Espera a que el motor vaya en hora. Se llama con el sonido recién puesto, y nunca lanza ni pasa de `TOPE_MS`.
  * Acaba en el acto si se toca una tecla o un mando, si llega algo de fuera (`dejarDeEsperar`), si se para el motor o si se
  * esconde la página, donde los relojes van a saltos.
+ *
+ * Con `preparar`, en hora ya, se le llama antes de volver: contesta a qué hora del contexto empieza lo que se ha de oír desde el
+ * principio, o nada. El volumen lo espera, pero si algo corta la espera, vuelve en el acto. Si se corta antes, no se le llama.
  * @param {AudioContext} ctx
- * @returns {Promise<void>}
+ * @param {() => number|undefined} [preparar]
+ * @returns {Promise<number|undefined>} esa hora, si se ha llegado a ella
  */
-export function ponerseAlDia(ctx) {
+export function ponerseAlDia(ctx, preparar) {
   acabarla?.();
   return new Promise((acaba) => {
     const { antes, ahora } = vigilados.get(ctx), empieza = performance.now(), colchon = 1000 * ctx.baseLatency, visto = [];
     let enHora = Math.min(antes, ahora), atrasado = null, reloj = null;
-    const acabar = () => {
-      if (acabarla !== acabar) return;
+    const acabar = (hora) => {
+      if (acabarla !== cortar) return;
       acabarla = null;
       clearTimeout(reloj);
       window.removeEventListener('pointerdown', baja, { capture: true });
       window.removeEventListener('keydown', tecla, { capture: true });
-      document.removeEventListener('visibilitychange', acabar);
-      acaba();
+      document.removeEventListener('visibilitychange', cortar);
+      acaba(hora);
     };
+    const cortar = () => acabar();
     const baja = (e) => { if (e.target?.closest?.(SE_TOCA)) acabar(); };
     const tecla = (e) => { if (!e.repeat) acabar(); };
     const quieto = (t) => {
@@ -104,13 +111,17 @@ export function ponerseAlDia(ctx) {
       enHora = Math.min(enHora, s);
       if (s - enHora > ATRASADO * colchon) atrasado = t;
       const limpio = atrasado === null ? t >= Math.min(LIMPIO * colchon, LIMPIO_MS) : t - atrasado >= Math.min(TRAS_ATRASARSE * colchon, TRAS_ATRASARSE_MS);
-      if (limpio || t >= TOPE_MS || ctx.state !== 'running' || document.hidden || quieto(t)) return acabar();
-      reloj = setTimeout(mirar, MIRAR_MS);
+      if (ctx.state !== 'running' || document.hidden) return acabar();
+      if (!limpio && t < TOPE_MS && !quieto(t)) { reloj = setTimeout(mirar, MIRAR_MS); return; }
+      const hora = preparar?.();
+      if (!hora) return acabar();
+      // Lo justo para que el volumen se pida antes de que se calcule esa hora
+      reloj = setTimeout(() => acabar(hora), 1000 * (hora - ctx.currentTime) - colchon - ANTES_MS);
     };
-    acabarla = acabar;
+    acabarla = cortar;
     window.addEventListener('pointerdown', baja, { capture: true });
     window.addEventListener('keydown', tecla, { capture: true });
-    document.addEventListener('visibilitychange', acabar);
+    document.addEventListener('visibilitychange', cortar);
     mirar();
   });
 }

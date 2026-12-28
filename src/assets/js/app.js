@@ -588,7 +588,7 @@ class App {
   /**
    * Aplica un patch cargado al sintetizador.
    * @param {Object} patchData - Datos del patch a aplicar
-   * @param {{ soloDiferencias?: boolean, abrir?: boolean }} [opciones] - No tocar los pines que no cambian; es alguien que abre un sonido
+   * @param {{ soloDiferencias?: boolean, abrir?: boolean, alPrincipio?: Function }} [opciones] - No tocar los pines que no cambian; es alguien que abre un sonido, y cómo vuelve a empezar
    * @see stateSerializer.js
    */
   async _applyPatch(patchData, opciones = {}) {

@@ -28,7 +28,8 @@ export async function abrir(app, id) {
   const patch = patchDe(sonido, app);
   const paso = await undoRedoManager.registrar(async () => {
     ponerLoGrabado(app, { memoria: '', retenidas: { upper: SIN_NOTA, lower: SIN_NOTA } });
-    await app._applyPatch(patch, { abrir: true });
+    // Al abrir el primero el volumen tarda en volver, y el secuenciador corre mientras tanto: al volver, otra vez al principio
+    await app._applyPatch(patch, { abrir: true, alPrincipio: (hora) => !!sonido.grabado && app._sequencerModule.volverAlPrincipio(hora) });
     if (sonido.grabado) pulsados.toque('boton/runForward');
   });
   // Para el autoguardado, y para que el audio arranque si estaba parado

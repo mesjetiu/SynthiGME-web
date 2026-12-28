@@ -607,14 +607,16 @@ class SequencerProcessor extends AudioWorkletProcessor {
    * Cambia de papel. Quien deja de seguir continúa desde el último paso que le
    * dijeron: su reloj espera un periodo entero, y una entrada que ya estuviera
    * alta no cuenta como un flanco.
-   * @param {{ papel: string, marcha?: Object }} data - con marcha, se coloca ahí antes
+   * @param {{ papel: string, marcha?: Object, hora?: number }} data - con marcha, se coloca ahí antes; con hora, el reloj no
+   *   vuelve a subir hasta entonces, y como mucho un segundo después
    * @private
    */
-  _ponerPapel({ papel, marcha }) {
+  _ponerPapel({ papel, marcha, hora }) {
     if (marcha) {
       this._ponerEstado(marcha);
       this._colocar(marcha.paso, marcha.salida);
     }
+    if (hora > 0) this._clockPhase = -this._clockFreq * Math.max(0, Math.min(1, hora - currentFrame / sampleRate));
     if (this._papel === 'seguidor' && papel !== 'seguidor') {
       if (this._cola.length) this._colocar(this._cola.at(-1), this._salidaFinal);
       this._clockPhase = -1;

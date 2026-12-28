@@ -27,7 +27,7 @@ describe('El primer sonido que se abre', () => {
     Object.defineProperty(ctx, 'baseLatency', { value: COLCHON / 1000 });
     if (conCuenta) ctx.playbackStats = { underrunEvents: 0 };
     ctx.addEventListener = oye.addEventListener.bind(oye); ctx.removeEventListener = oye.removeEventListener.bind(oye);
-    engine.masterGains = [{ gain: { value: 1, setTargetAtTime: (v) => s.pedido.push([v, performance.now()]), cancelScheduledValues() {} } }];
+    engine.masterGains = [{ gain: { value: 1, setTargetAtTime: (v, t) => s.pedido.push([v, performance.now(), t]), cancelScheduledValues: (t) => { s.quitado = t; } } }];
     vigilarElRetraso(ctx);
     s.abrir = async (cambiar = () => {}, opciones = { abrir: true }) => { s.pedido.length = 0; s.puesto = null; await engine.conElSonidoBajado(async () => { try { await cambiar(); } finally { s.puesto = performance.now(); } }, opciones); };
     s.vuelto = () => s.pedido.at(-1)?.[0] === 1;
@@ -141,6 +141,75 @@ describe('El primer sonido que se abre', () => {
     assert.equal(s.vuelto(), true);
   });
 
+  describe('Lo que corre mientras tanto (el secuenciador grabado) vuelve al principio', () => {
+    /** Abre con el motor atrasado, y apunta a qué horas del contexto se le pide volver a empezar. */
+    const abrirCorriendo = async (s, contesta = () => true) => {
+      const horas = [];
+      await s.abrir(() => { s.atraso = 3; }, { abrir: true, alPrincipio: (hora) => { horas.push(hora); return contesta(); } });
+      return horas;
+    };
+    const pedida = async (horas) => { for (let i = 0; i < 200 && !horas.length; i++) await espera(5); return horas.length; };
+
+    it('en hora ya, una vez, y el volumen sube justo antes de esa hora', async () => {
+      const s = await montar(), horas = await abrirCorriendo(s);
+      await espera(200);
+      assert.deepEqual(horas, [], 'atrasado, sigue corriendo');
+      s.atraso = 0;
+      await s.tardo();
+      assert.equal(horas.length, 1);
+      const [, , sube] = s.pedido.at(-1);
+      assert.ok(sube < horas[0] && sube > horas[0] - 0.05, `${sube} ${horas[0]}`);
+      assert.ok(s.ctx.currentTime < sube, 'pedido con tiempo');
+    });
+
+    it('si se toca algo, manda lo tocado: antes, no vuelve a empezar; después, el volumen no espera', async () => {
+      const s = await montar(), horas = await abrirCorriendo(s);
+      await espera(100);
+      toca('pointerdown'); s.atraso = 0;
+      await espera(400);
+      assert.equal(s.vuelto(), true); assert.deepEqual(horas, []);
+      const otro = await montar(), suyas = await abrirCorriendo(otro);
+      otro.atraso = 0;
+      assert.ok(await pedida(suyas)); assert.equal(otro.vuelto(), false);
+      toca('keydown');
+      await espera(5);
+      assert.equal(otro.vuelto(), true);
+      assert.ok(otro.pedido.at(-1)[2] < suyas[0] - 0.1, 'en el acto');
+    });
+
+    it('si se abre otra cosa o se deshace, no se le toca', async () => {
+      const s = await montar(), horas = await abrirCorriendo(s);
+      await espera(50);
+      await s.abrir(() => { s.atraso = 0; }, {});
+      await espera(700);
+      assert.deepEqual(horas, []); assert.equal(s.vuelto(), true);
+    });
+
+    it('una subida ya pedida no se cuela en lo que se abra después', async () => {
+      const s = await montar(), horas = await abrirCorriendo(s);
+      s.atraso = 0;
+      await s.tardo();
+      const [, , sube] = s.pedido.at(-1);
+      await s.abrir(() => {}, {});
+      assert.ok(horas.length && s.quitado < sube);
+    });
+
+    it('si falla o no toca, el volumen vuelve igual; y sin espera no se le llama', async () => {
+      for (const contesta of [() => { throw new Error('sin secuenciador'); }, () => false]) {
+        const s = await montar(), horas = await abrirCorriendo(s, contesta);
+        s.atraso = 0;
+        assert.ok(await pedida(horas));
+        await espera(20);
+        assert.equal(s.vuelto(), true);
+        const otra = await abrirCorriendo(s); await espera(400);
+        assert.deepEqual(otra, [], 'el segundo de la página');
+      }
+      const s = await montar({ conCuenta: false }), horas = await abrirCorriendo(s);
+      await espera(400);
+      assert.deepEqual(horas, []); assert.equal(s.vuelto(), true);
+    });
+  });
+
   it('donde no hay con qué medirlo, como siempre', async () => {
     const s = await montar({ conCuenta: false });
     await s.abrir(() => { s.atraso = 3; });
@@ -152,8 +221,9 @@ describe('Quién lo pide', () => {
   it('abrir un patch, sí; deshacer o rehacer el audio, no', async () => {
     const { applyPatch } = await import('../../src/assets/js/stateSerializer.js'), dichos = [];
     const app = { engine: { conElSonidoBajado: async (_, o) => { dichos.push(o); } } }, sessionManager = { applyingPatch() {} };
-    await applyPatch({ modules: {} }, app, { sessionManager, abrir: true });
+    const alPrincipio = () => true;
+    await applyPatch({ modules: {} }, app, { sessionManager, abrir: true, alPrincipio });
     await applyPatch({ modules: {} }, app, { sessionManager });
-    assert.deepEqual(dichos, [{ abrir: true }, { abrir: false }]);
+    assert.deepEqual(dichos, [{ abrir: true, alPrincipio }, { abrir: false, alPrincipio: undefined }]);
   });
 });

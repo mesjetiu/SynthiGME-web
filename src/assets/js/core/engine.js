@@ -13,6 +13,10 @@ import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
 import { vcaGainToVoltage } from '../utils/voltageConstants.js';
 
 const log = createLogger('AudioEngine');
+/** Al volver al principio lo que corría sin oírse, lo que se deja para que se apaguen las notas de antes (s). */
+const APAGARSE = 0.3;
+/** Con cuánto adelanto sube el volumen, para que la primera nota entre entera (s). */
+const SUBIR = 0.03;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTES DE AUDIO
@@ -1192,11 +1196,13 @@ export class AudioEngine {
    * golpe es un gesto que el Synthi no tiene, y sonaba un chasquido más fuerte que la propia señal. Mientras está bajado,
    * los valores se ponen sin suavizar (utils/deGolpe.js): cuando vuelve, está todo en su sitio.
    * @param {Function} cambiar
-   * @param {{ abrir?: boolean }} [opciones] - `abrir`: es un sonido que alguien abre. El primero de la página pilla al
-   *   motor en frío, y el volumen no vuelve hasta que va en hora (utils/ponerseAlDia.js)
+   * @param {{ abrir?: boolean, alPrincipio?: (hora: number) => boolean }} [opciones] - `abrir`: es un sonido que alguien
+   *   abre. El primero de la página pilla al motor en frío, y el volumen no vuelve hasta que va en hora
+   *   (utils/ponerseAlDia.js). `alPrincipio`, solo si ha habido esa espera y nada la ha cortado: lo que iba corriendo sin
+   *   oírse vuelve a empezar a esa hora del contexto, y con ello el volumen. Contesta si lo ha hecho
    * @returns {Promise<*>} lo que devuelva `cambiar`; el sonido vuelve poco después
    */
-  async conElSonidoBajado(cambiar, { abrir = false } = {}) {
+  async conElSonidoBajado(cambiar, { abrir = false, alPrincipio } = {}) {
     const { audioCtx: ctx, masterGains } = this;
     const vez = this._vezBajado = (this._vezBajado ?? 0) + 1;
     const alAcabar = () => {
@@ -1211,19 +1217,27 @@ export class AudioEngine {
     }
     // Sin setParamSmooth, que con la marca puesta lo cambiaría de golpe
     const reloj = relojDelSonido(ctx), margen = adelantoDeLaLlave();
-    const llevar = (valor, ramp) => {
-      const cuando = reloj() + margen;
-      for (const { gain } of this.masterGains) gain.setTargetAtTime(valor, cuando, ramp);
+    const llevar = (valor, ramp, noAntes = 0) => {
+      const cuando = Math.max(reloj() + margen, noAntes);
+      for (const { gain } of this.masterGains) {
+        if (!valor) gain.cancelScheduledValues(cuando);   // una subida que estuviera pedida para dentro de un momento
+        gain.setTargetAtTime(valor, cuando, ramp);
+      }
     };
     const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
     if (margen) for (let i = 0; i < 4; i++) { await espera(10); reloj(); }   // hasta verlo en hora
     llevar(0, 0.003);
     await espera(25 + 1000 * margen);
     setDeGolpe(true);
-    let alDia = null;
+    // Lo de antes de empezar, que se apague callado. Si entretanto se ha puesto otra cosa, no se toca
+    const preparar = () => {
+      const hora = ctx.currentTime + ctx.baseLatency + APAGARSE;
+      try { return alPrincipio && vez === this._vezBajado && alPrincipio(hora) ? hora : 0; } catch (e) { log.error('Al volver al principio:', e); return 0; }
+    };
+    let alDia = null, hora = 0;
     try {
       const hecho = await cambiar();
-      if (abrir && esElPrimero(ctx)) alDia = ponerseAlDia(ctx);
+      if (abrir && esElPrimero(ctx)) alDia = ponerseAlDia(ctx, preparar);
       return hecho;
     } finally {
       // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último. La marca dura
@@ -1232,9 +1246,9 @@ export class AudioEngine {
         if (alDia) {
           // Está todo puesto: lo que se mueva mientras se espera, suavizado como siempre
           alAcabar();
-          await alDia;
+          hora = await alDia;
         }
-        if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01);
+        if (vez === this._vezBajado) llevar(this._nivelMaestro(), 0.01, hora ? hora - SUBIR : 0);
         if (margen) await espera(1000 * margen);
         alAcabar();
       });

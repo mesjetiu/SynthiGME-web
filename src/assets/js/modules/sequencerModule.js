@@ -71,6 +71,7 @@ const INPUT_IDS = [
 /** Como está al encender: en 0, parado y con las salidas a cero. */
 const PARADO = { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 };
 const VISTA = { DESBORDE: 1, TEST: 2 };
+const ADELANTE = 1;
 const MAX_PASOS_SEGUIDOS = 64;
 
 const enteroHasta = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -321,12 +322,24 @@ export class SequencerModule extends Module {
   /** Por dónde va: { paso, transporte: 0 parado | 1 adelante | 2 atrás | 3 test, desborde, salida, vista }. */
   get marcha() { return this._marcha; }
 
-  /** Lo coloca en ese punto; sin decir cuál, como al encender. No toca la memoria. */
-  ponerMarcha(marcha = PARADO) {
+  /** Lo coloca en ese punto; sin decir cuál, como al encender. No toca la memoria. Con hora, su reloj da el siguiente pulso entonces. */
+  ponerMarcha(marcha = PARADO, hora) {
     if (this._papel === 'seguidor') return;
     this._marcha = marcha;
-    sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha });
+    sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha, hora });
     this._ensenar(marcha);
+  }
+
+  /**
+   * Si va hacia delante, otra vez al principio, con el primer pulso a esa hora del contexto. En una sala no: los demás ya han
+   * oído esas notas. No es un botón que alguien apriete, y no se cuenta como tal.
+   * @param {number} hora
+   * @returns {boolean} si lo ha hecho
+   */
+  volverAlPrincipio(hora) {
+    if (!this.workletNode || this._papel !== 'solo' || this._marcha.transporte !== ADELANTE) return false;
+    this.ponerMarcha({ ...this._marcha, paso: 0, desborde: false, vista: 0 }, hora);
+    return true;
   }
 
   /**

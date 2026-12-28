@@ -533,6 +533,38 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 
     DESPEJA=1 APAGADO=1 LIMITE=300 SONIDOS=ritmo,secuencia:60,viento:40 CERROJO=<fichero> design/coste/alternadas.sh <salida> 5 "73|70|@design/coste/girar.js|../../src|FRENO=6.5" "55|55|@design/coste/girar.js|../../src|FRENO=7"
 
+**Los huecos del primer sonido, por dentro** (F1e3i, 28-dic-2026). A 55 ms, freno 7 (4,7-5,4 veces más despacio), `DESPEJA=1`, girando la llave, con el calentamiento de hoy, páginas nuevas:
+
+| Huecos al abrir, cinco páginas de cada | El primero | Detrás de otro |
+|---|---|---|
+| `ritmo` | **18 · 21 · 26 · 5 · 1** | 0 (diez páginas: tras `secuencia` y tras `viento`) |
+| `viento` | 0 · 9 · 1 · 2 · 0 | 0 (diez) |
+| `secuencia` | 0 · 0 · 0 · 0 · 0 (el peor colchón, 115-140 %) | 0 (diez) |
+
+- **Es el primer sonido, y según lo que pese**, no solo `ritmo`. Cinco sin hueco no son «nunca»: `secuencia` la primera también pasa de 100. Compañía, de -2 a 11 %, salvo en dos de `ritmo` el primero (16 y 34, las de 18 y 26 huecos); quitadas, quedan 21 · 5 · 1.
+- **Se oirían.** `oye.mjs` (`OYE=1`) sitúa cada hueco: el navegador pide un colchón cada 55 ms y guarda uno de más; el que acaba más de dos colchones tarde se tira entero y sale silencio. La regla cuadra con lo que cuenta él, uno arriba o abajo. De los 92 colchones perdidos que
+  sitúa (siete páginas), **los 92 llevaban sonido y el volumen ya devuelto**: vuelve a los 120-250 ms de pedirlo, el primero se pierde a los 200-550 y el último acaba entre los 710 y los 1655. No es un tirón: los colchones tardan 80-90 ms en vez de 55 y el retraso se va sumando.
+- **Bajar el volumen hasta que pase** taparía el atasco, pero el sonido tardaría en salir de 0,5 a 1,5 s más de lo que tarda hoy. Una vez por página, y solo con un colchón de menos de 73 ms.
+- **Qué tarda.** `CRONO` y `atasco.mjs`: los ms que gasta de más cada cosa en los primeros 900, sobre lo que gasta ya puesto (el freno va dentro):
+
+| Primera vez, `ritmo` | En total | Entre módulos (el navegador) | Filtros | Canales de salida | Huecos |
+|---|---|---|---|---|---|
+| Sin calentar (3 páginas) | 316 · 387 · 328 | 81 · 110 · 80 | 55 · 52 · 83 | 47 · 63 · 60 | 15 · 35 · 9 |
+| Hoy, calentando (5) | 267 · 256 · 309 · 229 · 167 | 88 · 118 · 112 · 108 · 66 | 91 · 55 · 103 · 76 · 39 | 23 · 53 · 49 · 26 · 32 | 1 · 0 · 17 · 0 · 0 |
+| Hoy, y los módulos de verdad ya creados, sin sonar (5) | 214 · 175 · 75 · 264 · 183 | 61 · 32 · 20 · 95 · 39 | 98 · 65 · 37 · 80 · 69 | 37 · 44 · 25 · 50 · 41 | 12 · 1 · 4 · 11 · 14 |
+| **Hoy, y abiertos antes de verdad, callados (4)** | **91 · 116 · 82 · 104** | 61 · 55 · 43 · 50 | 21 · 26 · 30 · 42 | -5 · 8 · 0 · 7 | 0 · 0 · 0 · 0 |
+| La segunda vez en la página (3) | 42 · 22 · -19 | 13 · 8 · -11 | 11 · 5 · 0 | 8 · 5 · 0 | 0 · 0 · 0 |
+
+- **La causa**: falta haber usado los módulos de verdad de la aplicación. **Descartado que sea crearlos**: los constructores suman unos 10 ms, y creados de antemano los huecos siguen en las cinco. Las copias de hoy no tocan lo que se va entre módulos (igual que en frío), y eso es lo mayor.
+- **Sin separar, y decide el arreglo**: los de verdad sonaron 5 s cada uno y las copias de hoy, 1. Puede que baste con más tiempo de copias. La tanda que lo separaba coincidió con otro trabajo en el PC y se tiró.
+- **Cuidado**: con `CRONO` salen menos huecos (tres páginas de ocho; sin él, siete de siete). En la segunda tabla valen los ms, que entre «hoy» y «abiertos» no se pisan; los ceros de «abiertos» solos no prueban nada. De esa fila se ha quitado una página con el PC ocupado (0 huecos).
+- **Sin probar**: qué tiene lo que se va entre módulos (conexiones, memoria, motor), otros sonidos, otros colchones con `OYE`, Firefox, WebKit, el escritorio y ningún móvil.
+- **Lo que merece la pena**: quedarse en 73 ms, que no lo necesita. Bajar a 55 pide F1e3i2, por este orden: (1) alargar las copias, si el control dice que basta: es cambiar un número, y lo que arriesga es que se abra un sonido antes de que acabe y pillarlo a medias; (2) si no, tener el volumen bajado hasta alcanzar el
+  retraso. Abrir los de verdad a escondidas, no: toca mandos, historial, sesión y sala, y hay que poder cortarlo en cualquier momento. **Para darlo por bueno**: `ritmo` y `viento` los primeros, sin `CRONO` y con `OYE=1`, diez páginas de cada una con 0 huecos, y otras tantas de lo de hoy alternadas.
+
+    OYE=1 FRENO=7 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 5 "ritmo|55|@design/coste/girar.js|../../src|SONIDOS=ritmo:20,secuencia,viento" "viento|55|@design/coste/girar.js|../../src|SONIDOS=viento,ritmo:20,secuencia"
+    # El control: (a) copia de src con CADA_UNA_MS = 5000 y «globalThis.A_MEDIAS = 10600;» delante de girar.js; (b) girar.js + «globalThis.CUANTO = 1000;» + tope.js, juntos en un fichero
+
 **Las cifras de antes, un 9 % altas**: la aplicación va aquí a 44,1 kHz y `abriendo.mjs` contaba con 48, así que en las tablas de más arriba «93 ms» son 102 (4480 muestras) y los porcentajes hay que multiplicarlos por 0,92: los 86 y 93 de las copias a mano son 79 y 85, y los 69 y 81 que se pedían, 63 y 74. Las comparaciones dentro de cada tabla no cambian. El guion ya usa la frecuencia de verdad; que las tandas viejas fueran a 44,1 se deduce de las muestras del colchón, que son las mismas.
 
 - **Sin medir**: colchones entre 73 y 102; las copias a mano con menos de 102; los colchones cortos con la web de después de quitar los repartos a cero; otros sonidos, los teclados tocados con las manos, Firefox, WebKit, el escritorio y ningún móvil.

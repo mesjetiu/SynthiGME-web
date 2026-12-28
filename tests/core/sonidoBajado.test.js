@@ -133,7 +133,8 @@ describe('al cargar, los valores se ponen de golpe', () => {
     await espera(90);
     s.ctx.pasar(0.1);
     cambiar();
-    const { filtro, seno, hz, altura } = ahora();
-    assert.ok(filtro < 1 && seno > 0.5 && hz > 1500 && altura > 2500, `${[filtro, seno, hz, altura]}`);
+    // Los mandos del oscilador llegan ya a su valor: quien los suaviza es su worklet, y se mira en lo que suena
+    const { filtro, altura } = ahora();
+    assert.ok(filtro < 1 && altura > 2500, `${[filtro, altura]}`);
   });
 });

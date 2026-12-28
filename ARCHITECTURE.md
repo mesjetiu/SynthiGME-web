@@ -1243,19 +1243,19 @@ La curva exponencial tiene derivada continua ($C^\infty$), sin artefactos en fro
 | `_smoothedTriLevel` | `triLevel` | multi |
 | `_smoothedPulseLevel` | `pulseLevel` | multi |
 
-Todos comparten un único `_smoothAlpha` calculado una vez en el constructor.
+Los mandos que se giran a mano (todos menos `detune` y el ancho de pulso) llegan del engine con `setValueAtTime`, sin rampa, y los suaviza `_girar()`: una recta que vuelve a empezar con cada valor y llega en 50 ms (`MANDO_S`, el único sitio donde se decide); la altura, en octavas, para que tarde lo mismo subiendo que bajando. Si los valores llegan más separados (un MIDI girado despacio), dura lo que hubo entre los dos últimos y un poco más, hasta 120 ms. `detune` y el ancho de pulso traen también la tensión de la matriz: llevan el polo de su circuito (`_smooth()`), y el ancho, una rampa del engine. Al cargar un patch, al despertar y con HI/LO, `_saltar()`: de golpe.
 
-**Coste computacional:** 1 multiplicación + 1 suma por muestra por parámetro → despreciable.
+**Coste computacional:** quieto, nada; moviéndose, una multiplicación o una suma por muestra.
 
 #### Rampas del engine (capa superior)
 
-Además del suavizado en worklet, los métodos del engine (`setFrequency()`, `setOutputLevel()`, etc.) usan `setTargetAtTime()` de Web Audio API para controles manuales:
+Además del suavizado en worklet, los métodos del engine de los demás módulos (`setOutputLevel()`, etc.) usan `setTargetAtTime()` de Web Audio API para controles manuales:
 
 **Comportamiento diferenciado por fuente de control:**
 
 | Fuente | Rampa | Motivo |
 |--------|-------|--------|
-| **Knob/Slider manual** | ✅ Configurable (200ms default) | Evita clicks al girar rápido |
+| **Knob/Slider manual** | ✅ Los osciladores, en su worklet (50 ms); los demás, configurable | Evita clicks al girar rápido |
 | **CV de matriz** | ❌ Instantáneo | Modulación precisa, FM/PWM sin latencia |
 | **OSC externo** | ❌ Instantáneo | Sincronización remota precisa |
 | **Carga de patch** | ❌ Instantáneo | Restaurar estado sin glissando |
@@ -1274,24 +1274,11 @@ audio: {
 
 **Implementación:**
 
-1. **En `engine.js`**: Los métodos `setFrequency()`, `setOutputLevel()`, `setOutputPan()`, etc. aceptan parámetro opcional `{ ramp }`:
-   ```javascript
-   // Cambio instantáneo (CV)
-   node.setFrequency(440);
-   
-   // Con rampa (knob manual)
-   node.setFrequency(440, 0.2);  // 200ms
-   ```
+1. **En `engine.js`**: Los métodos `setOutputLevel()`, `setOutputPan()`, etc. aceptan parámetro opcional `{ ramp }`.
 
-2. **En callbacks de knobs**: Leen el tiempo de rampa del config y lo pasan al método:
-   ```javascript
-   onChange: value => {
-     const ramp = audioConfig.frequencyRampTime ?? 0.2;
-     this._updatePanelOscFreq(panelIndex, oscIndex, value, undefined, { ramp });
-   }
-   ```
+2. **En los callbacks de los mandos**: leen el tiempo de rampa de la configuración y lo pasan al método. Los de los osciladores no pasan ninguno.
 
-> **Nota**: Para worklets custom con AudioParam que el usuario pueda mover, el suavizado one-pole IIR per-sample dentro del worklet es imprescindible en Firefox. Aplicar solo `setTargetAtTime()` desde el engine no es suficiente porque Firefox entrega el valor resultante como un único escalar por bloque.
+> **Nota**: Para worklets custom con AudioParam que el usuario pueda mover, el suavizado muestra a muestra dentro del worklet es imprescindible en Firefox. Aplicar solo `setTargetAtTime()` desde el engine no es suficiente porque Firefox entrega el valor resultante como un único escalar por bloque.
 
 ### 3.8.9 Ganancia de Pines de Matriz
 

@@ -294,7 +294,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     assert.equal(ensurePanelNodes(3, 5, app)._isDormant, false);
   });
 
-  it('dormant avisa al worklet (early exit) y lleva los cuatro niveles a 0 con rampa de 10 ms', () => {
+  it('dormant avisa al worklet (early exit) y pone los cuatro niveles a 0, sin rampa: dormido, el worklet ya calla', () => {
     const app = buildRealApp();
     panelAudio.state[2] = { freq: 100, oscLevel: 0.8, sawLevel: 0.6, triLevel: 0.4, pulseLevel: 0.2 };
     const entry = ensurePanelNodes(3, 2, app);
@@ -307,8 +307,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     assert.equal(entry._isDormant, true);
     assert.deepEqual(entry.multiOsc.port._messages.at(-1), { type: 'setDormant', dormant: true });
     assert.deepEqual(levelsOf(entry.multiOsc), [0, 0, 0, 0]);
-    assert.equal(sine._calls.setTargetAtTime, before + 1);
-    assert.equal(sine._lastTimeConstant, 0.01);
+    assert.equal(sine._calls.setTargetAtTime, before);
   });
 
   it('activar restaura los niveles del estado del oscilador y avisa al worklet', () => {

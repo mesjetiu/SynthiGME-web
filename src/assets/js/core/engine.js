@@ -77,8 +77,9 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
 const cargando = new Set();
 
 /**
- * Un mando de un oscilador: con su rampa, o de golpe si se está cargando un patch. Entonces se avisa al worklet, que
- * suaviza también por su cuenta.
+ * Un mando de un oscilador. Llega sin rampa y sin adelanto: lo suaviza su worklet, que es quien sabe por dónde va el
+ * valor (`MANDO_S`, en synthOscillator.worklet.js). Con `ramp`, solo el ancho de pulso, que comparte parámetro con la
+ * tensión de la matriz. Al cargar un patch se avisa al worklet, para que tampoco suavice.
  */
 function moverOscilador(node, nombre, valor, ctx, ramp) {
   const param = node.parameters.get(nombre);
@@ -86,6 +87,8 @@ function moverOscilador(node, nombre, valor, ctx, ramp) {
     ponerDeGolpe(param, valor, ctx);
     if (!cargando.has(node)) node.port.postMessage({ type: 'deGolpe', si: true });
     cargando.add(node);
+  } else if (ramp === undefined) {
+    param.setValueAtTime(valor, ctx.currentTime);
   } else {
     param.setTargetAtTime(valor, ctx.currentTime, ramp);
   }
@@ -1445,34 +1448,21 @@ export class AudioEngine {
     node.parameters.get('gain').value = gain;
 
     // Métodos de conveniencia
-    // ramp = 0 → instantáneo (CV de matriz), ramp > 0 → setTargetAtTime con τ
-    // El worklet interpola per-sample entre bloques para evitar zipper noise
-    node.setFrequency = (value, ramp = 0) => {
-      const param = node.parameters.get('frequency');
-      const now = this.audioCtx.currentTime;
-      if (deGolpe()) {
-        moverOscilador(node, 'frequency', value, { currentTime: now });
-      } else if (ramp > 0) {
-        // Knob: setTargetAtTime para que el AudioParam cambie gradualmente
-        param.cancelScheduledValues(now);
-        param.setTargetAtTime(value, now, ramp / 3);
-      } else {
-        // CV/programático: salto instantáneo
-        param.cancelScheduledValues(now);
-        param.setValueAtTime(value, now);
-      }
+    // Salvo el ancho de pulso, sin rampa: los suaviza el worklet
+    node.setFrequency = (value) => {
+      moverOscilador(node, 'frequency', value, this.audioCtx);
     };
 
     node.setPulseWidth = (value, ramp = 0.01) => {
       moverOscilador(node, 'pulseWidth', value, this.audioCtx, ramp);
     };
 
-    node.setSymmetry = (value, ramp = 0.01) => {
-      moverOscilador(node, 'symmetry', value, this.audioCtx, ramp);
+    node.setSymmetry = (value) => {
+      moverOscilador(node, 'symmetry', value, this.audioCtx);
     };
 
-    node.setGain = (value, ramp = 0.01) => {
-      moverOscilador(node, 'gain', value, this.audioCtx, ramp);
+    node.setGain = (value) => {
+      moverOscilador(node, 'gain', value, this.audioCtx);
     };
 
     node.setWaveform = (wf) => {
@@ -1530,7 +1520,7 @@ export class AudioEngine {
       triLevel = 0,
       pulseLevel = 0,
       limits = { min: 0, max: 22050 },
-      // Tiempo de suavizado para cambios de parámetros (oscillator.config.js)
+      // Del ancho de pulso, que es lo único que no suaviza el worklet (oscillator.config.js)
       smoothingTime = AUDIO_CONSTANTS.FAST_RAMP_TIME,
     } = options;
 
@@ -1561,22 +1551,9 @@ export class AudioEngine {
     const ctx = this.audioCtx;
 
     // Métodos de conveniencia
-    // ramp = 0 → instantáneo (CV de matriz), ramp > 0 → setTargetAtTime con τ
-    // El worklet interpola per-sample entre bloques para evitar zipper noise
-    node.setFrequency = (value, ramp = 0) => {
-      const param = node.parameters.get('frequency');
-      const now = ctx.currentTime;
-      if (deGolpe()) {
-        moverOscilador(node, 'frequency', value, { currentTime: now });
-      } else if (ramp > 0) {
-        // Knob: setTargetAtTime para que el AudioParam cambie gradualmente
-        param.cancelScheduledValues(now);
-        param.setTargetAtTime(value, now, ramp / 3);
-      } else {
-        // CV/programático: salto instantáneo
-        param.cancelScheduledValues(now);
-        param.setValueAtTime(value, now);
-      }
+    // Salvo el ancho de pulso, sin rampa: los suaviza el worklet
+    node.setFrequency = (value) => {
+      moverOscilador(node, 'frequency', value, ctx);
     };
 
     // Suelo y techo del margen en que está (HI o LO). El suelo, el último: con él salta el worklet a la frecuencia nueva
@@ -1589,24 +1566,24 @@ export class AudioEngine {
       moverOscilador(node, 'pulseWidth', value, ctx, ramp);
     };
 
-    node.setSymmetry = (value, ramp = smoothingTime) => {
-      moverOscilador(node, 'symmetry', value, ctx, ramp);
+    node.setSymmetry = (value) => {
+      moverOscilador(node, 'symmetry', value, ctx);
     };
 
-    node.setSineLevel = (value, ramp = smoothingTime) => {
-      moverOscilador(node, 'sineLevel', value, ctx, ramp);
+    node.setSineLevel = (value) => {
+      moverOscilador(node, 'sineLevel', value, ctx);
     };
 
-    node.setSawLevel = (value, ramp = smoothingTime) => {
-      moverOscilador(node, 'sawLevel', value, ctx, ramp);
+    node.setSawLevel = (value) => {
+      moverOscilador(node, 'sawLevel', value, ctx);
     };
 
-    node.setTriLevel = (value, ramp = smoothingTime) => {
-      moverOscilador(node, 'triLevel', value, ctx, ramp);
+    node.setTriLevel = (value) => {
+      moverOscilador(node, 'triLevel', value, ctx);
     };
 
-    node.setPulseLevel = (value, ramp = smoothingTime) => {
-      moverOscilador(node, 'pulseLevel', value, ctx, ramp);
+    node.setPulseLevel = (value) => {
+      moverOscilador(node, 'pulseLevel', value, ctx);
     };
 
     node.resetPhase = () => {

@@ -45,8 +45,7 @@ export default {
     },
 
     audio: {
-      smoothingTime: 0.01,         // s, al mover niveles, ancho y forma
-      frequencyRampTime: 0.2       // s, al girar el mando de frecuencia
+      smoothingTime: 0.01          // s, del ancho de pulso; los demás mandos los suaviza el worklet (MANDO_S)
     }
   },
 

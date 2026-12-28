@@ -68,7 +68,7 @@ Firefox resuelve los AudioParam de `AudioWorkletProcessor` custom a **k-rate** (
 - Cutoff 5 Hz: `α = 1 - exp(-2π·5/sampleRate)` ≈ 0.00065 → τ ≈ 32ms
 - `this._smoothedParam += α * (rawParam - this._smoothedParam)` en cada muestra
 - Los AudioParam **nativos** de Web Audio (`GainNode.gain`, etc.) NO necesitan esto — el browser los interpola internamente
-- Ejemplo completo: `synthOscillator.worklet.js` suaviza 8 params con un único `_smoothAlpha`
+- Un solo suavizado por mando, no este y además una rampa del engine. `synthOscillator.worklet.js` usa una recta de 50 ms (`_girar()`)
 - Coste: despreciable (1 mul + 1 add por muestra por parámetro)
 
 ## Commits

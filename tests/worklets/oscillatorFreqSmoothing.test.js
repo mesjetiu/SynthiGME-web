@@ -1,13 +1,12 @@
 /**
- * Tests para el suavizado per-sample (one-pole IIR) de TODOS los AudioParam
- * en synthOscillator.worklet.js
+ * Tests para el suavizado, muestra a muestra, de los AudioParam de synthOscillator.worklet.js. Cuánto tarda cada mando y
+ * por dónde va (una recta de 50 ms) lo fija mandosOscilador.test.js; el ancho de pulso sigue con su polo.
  * 
  * Verifica que:
  * 1. Todos los _smoothed* se inicializan correctamente
- * 2. _smoothAlpha se calcula con cutoff ~15Hz
- * 3. El one-pole produce convergencia exponencial (sin esquinas)
- * 4. Funciona en ambos modos: single y multi
- * 5. Gain, pulseWidth, symmetry, sineLevel, sawLevel, triLevel, pulseLevel se suavizan
+ * 2. Un cambio se recorre poco a poco, siempre en la misma dirección
+ * 3. Funciona en ambos modos: single y multi
+ * 4. Gain, pulseWidth, symmetry, sineLevel, sawLevel, triLevel, pulseLevel se suavizan
  */
 
 import { describe, it } from 'node:test';
@@ -89,10 +88,10 @@ function processBlocksMulti(processor, numBlocks, freqParamValue, blockSize = 12
 }
 
 // =============================================================================
-// TESTS DE SUAVIZADO DE FRECUENCIA ONE-POLE IIR
+// SUAVIZADO DE LA FRECUENCIA
 // =============================================================================
 
-describe('Frequency One-Pole IIR Smoothing', () => {
+describe('Suavizado de la frecuencia', () => {
   
   describe('Inicialización', () => {
     
@@ -108,19 +107,6 @@ describe('Frequency One-Pole IIR Smoothing', () => {
       assert.equal(proc._smoothedFreq, 440);
     });
     
-    it('_smoothAlpha existe y es un número positivo pequeño', () => {
-      const proc = new SynthOscillatorProcessor();
-      assert.ok(typeof proc._smoothAlpha === 'number');
-      assert.ok(proc._smoothAlpha > 0, 'alpha debe ser positivo');
-      assert.ok(proc._smoothAlpha < 0.01, 'alpha debe ser pequeño (~0.00065 para 5Hz)');
-    });
-    
-    it('_smoothAlpha corresponde a un cutoff de ~5Hz', () => {
-      const proc = new SynthOscillatorProcessor();
-      const expected = 1 - Math.exp(-2 * Math.PI * 5 / sampleRate);
-      assert.ok(Math.abs(proc._smoothAlpha - expected) < 1e-10);
-    });
-    
     it('Todos los _smoothed* de nivel se inicializan en sus defaults', () => {
       const proc = new SynthOscillatorProcessor();
       assert.equal(proc._smoothedGain, 1.0);
@@ -133,7 +119,7 @@ describe('Frequency One-Pole IIR Smoothing', () => {
     });
   });
   
-  describe('Convergencia exponencial (modo single)', () => {
+  describe('Convergencia (modo single)', () => {
     
     it('Con frecuencia constante, _smoothedFreq converge al target', () => {
       const proc = new SynthOscillatorProcessor({
@@ -146,12 +132,12 @@ describe('Frequency One-Pole IIR Smoothing', () => {
         `Debe mantenerse en 440, got ${freqs[2].toFixed(4)}`);
     });
     
-    it('Salto de frecuencia: _smoothedFreq converge exponencialmente', () => {
+    it('Salto de frecuencia: _smoothedFreq llega poco a poco', () => {
       const proc = new SynthOscillatorProcessor({
         processorOptions: { frequency: 440, waveform: 'sine' }
       });
       
-      // Tras 1 bloque a 880Hz: convergencia parcial (~64% con alpha~0.008)
+      // Tras 1 bloque a 880Hz: convergencia parcial
       const freqs = processBlocks(proc, 1, 880);
       assert.ok(freqs[0] > 440, 'Debe avanzar desde 440');
       assert.ok(freqs[0] < 880, 'No debe saltar instantáneamente a 880');
@@ -236,7 +222,7 @@ describe('Frequency One-Pole IIR Smoothing', () => {
   
   describe('Modo multi', () => {
     
-    it('_smoothedFreq converge exponencialmente en modo multi', () => {
+    it('_smoothedFreq llega poco a poco en modo multi', () => {
       const proc = new SynthOscillatorProcessor({
         processorOptions: { frequency: 200, mode: 'multi' }
       });
@@ -285,36 +271,9 @@ describe('Frequency One-Pole IIR Smoothing', () => {
     });
   });
   
-  describe('Derivada continua (sin esquinas)', () => {
-    
-    it('One-pole no tiene salto de pendiente en fronteras de bloque', () => {
-      const proc = new SynthOscillatorProcessor({
-        processorOptions: { frequency: 440, waveform: 'sine' }
-      });
-      
-      // Procesar 3 bloques: estable → salto → continuación
-      processBlocks(proc, 1, 440); // estabilizar
-      
-      // Bloque 2: salto a 880
-      const smoothBefore = proc._smoothedFreq;
-      processBlocks(proc, 1, 880);
-      const smoothAfter1 = proc._smoothedFreq;
-      
-      // Bloque 3: sigue a 880 → debe seguir convergiendo, no saltar
-      processBlocks(proc, 1, 880);
-      const smoothAfter2 = proc._smoothedFreq;
-      
-      // La velocidad debe ir DECRECIENDO (exponencial, no lineal)
-      const speed1 = smoothAfter1 - smoothBefore;
-      const speed2 = smoothAfter2 - smoothAfter1;
-      assert.ok(speed2 < speed1,
-        `Velocidad decreciente: bloque2=${speed1.toFixed(2)}, bloque3=${speed2.toFixed(2)}`);
-    });
-  });
-
   describe('Suavizado de gain (modo single)', () => {
     
-    it('_smoothedGain converge exponencialmente al cambiar gain', () => {
+    it('_smoothedGain llega poco a poco al cambiar gain', () => {
       const proc = new SynthOscillatorProcessor({
         processorOptions: { frequency: 440, waveform: 'sine' }
       });
@@ -346,7 +305,7 @@ describe('Frequency One-Pole IIR Smoothing', () => {
 
   describe('Suavizado de niveles (modo multi)', () => {
     
-    it('_smoothedSineLevel converge exponencialmente', () => {
+    it('_smoothedSineLevel llega poco a poco', () => {
       const proc = new SynthOscillatorProcessor({
         processorOptions: { frequency: 440, mode: 'multi' }
       });

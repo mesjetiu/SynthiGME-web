@@ -1415,13 +1415,9 @@ class App {
    * @param {number} oscIndex - Índice del oscilador (0-based)
    * @param {number} dialPosition - Posición del dial (0-10)
    * @param {boolean} [rangeLow] - Si se especifica, usa este valor. Si no, lee del UI.
-   * @param {Object} [options] - Opciones adicionales
-   * @param {number} [options.ramp=0] - Tiempo de rampa en segundos (0 = instantáneo)
    * @private
    */
-  _updatePanelOscFreq(panelIndex, oscIndex, dialPosition, rangeLow = undefined, options = {}) {
-    const { ramp = 0 } = options;
-    
+  _updatePanelOscFreq(panelIndex, oscIndex, dialPosition, rangeLow = undefined) {
     // Leer el estado del switch HI/LO desde el componente UI
     const oscId = `panel${panelIndex}-osc-${oscIndex + 1}`;
     const oscUI = this._oscillatorUIs?.[oscId];
@@ -1441,11 +1437,10 @@ class App {
     if (!node || !node.multiOsc) return;
     
     // Actualizar frecuencia en el worklet multiOsc (única fase maestra)
-    // ramp > 0: rampa suave para knob manual; ramp = 0: instantáneo para CV
     if (node.multiOsc.setFrequency) {
       // El margen, detrás: es lo que le dice al worklet que salte, a la frecuencia que ya tenga. Al revés, si el sonido
       // coge un bloque entre las dos órdenes, salta a la de antes y se desliza a la nueva
-      node.multiOsc.setFrequency(freq, ramp);
+      node.multiOsc.setFrequency(freq);
       node.multiOsc.setFrequencyLimits?.(limitesDeFrecuencia(isRangeLow));
     }
   }

@@ -122,7 +122,7 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
     sawLevel: state.sawLevel || 0,
     triLevel: state.triLevel || 0,
     pulseLevel: state.pulseLevel || 0,
-    // Tiempo de suavizado para cambios de parámetros
+    // Del ancho de pulso; los demás mandos los suaviza el worklet
     smoothingTime: audioConfig.smoothingTime ?? 0.01
   });
 
@@ -190,25 +190,23 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
       console.warn('[Dormancy] Failed to send message to worklet:', e);
     }
 
-    const rampTime = 0.01;
-
     if (dormant) {
       // DORMANT: Silenciar todos los niveles en el worklet
       try {
-        multiOsc.setSineLevel(0, rampTime);
-        multiOsc.setSawLevel(0, rampTime);
-        multiOsc.setTriLevel(0, rampTime);
-        multiOsc.setPulseLevel(0, rampTime);
+        multiOsc.setSineLevel(0);
+        multiOsc.setSawLevel(0);
+        multiOsc.setTriLevel(0);
+        multiOsc.setPulseLevel(0);
       } catch { /* Ignorar errores */ }
     } else {
       // ACTIVE: Restaurar niveles desde el estado
       const oscState = panelAudio.state?.[oscIndex];
       if (oscState) {
         try {
-          if (Number.isFinite(oscState.oscLevel)) multiOsc.setSineLevel(oscState.oscLevel, rampTime);
-          if (Number.isFinite(oscState.sawLevel)) multiOsc.setSawLevel(oscState.sawLevel, rampTime);
-          if (Number.isFinite(oscState.triLevel)) multiOsc.setTriLevel(oscState.triLevel, rampTime);
-          if (Number.isFinite(oscState.pulseLevel)) multiOsc.setPulseLevel(oscState.pulseLevel, rampTime);
+          if (Number.isFinite(oscState.oscLevel)) multiOsc.setSineLevel(oscState.oscLevel);
+          if (Number.isFinite(oscState.sawLevel)) multiOsc.setSawLevel(oscState.sawLevel);
+          if (Number.isFinite(oscState.triLevel)) multiOsc.setTriLevel(oscState.triLevel);
+          if (Number.isFinite(oscState.pulseLevel)) multiOsc.setPulseLevel(oscState.pulseLevel);
         } catch { /* Ignorar errores */ }
       }
     }
@@ -237,7 +235,6 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
 export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   const config = panelIndex === 3 ? app._getOscConfig(oscIndex) : oscillatorConfig.defaults;
   const knobsConfig = config?.knobs || {};
-  const audioConfig = config?.audio || {};
 
   const knobOptions = [];
 
@@ -423,9 +420,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     pixelsForFullRange: frequencyCfg.pixelsForFullRange ?? 10000,
     scaleDecimals: frequencyCfg.scaleDecimals ?? 3,
     onChange: value => {
-      // Rampa desde config para suavizar cambios manuales del knob (evita saltos audibles)
-      const ramp = audioConfig.frequencyRampTime ?? 0.2;
-      app._updatePanelOscFreq(panelIndex, oscIndex, value, undefined, { ramp });
+      app._updatePanelOscFreq(panelIndex, oscIndex, value);
       if (panelIndex === 3 && !oscillatorOSCSync.shouldIgnoreOSC()) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 6, value);
       }

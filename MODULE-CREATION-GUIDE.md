@@ -163,7 +163,7 @@ this._smoothedMyParam += this._smoothAlpha * (rawParam - this._smoothedMyParam);
 // Usar this._smoothedMyParam en lugar de rawParam
 ```
 
-Ver `synthOscillator.worklet.js` como referencia (suaviza 8 parámetros). Coste: 1 mul + 1 add por muestra por parámetro → despreciable. En Chrome (a-rate nativo), α≈0.00065 es transparente.
+Un solo suavizado por mando: o este, o la rampa del engine, no los dos seguidos. `synthOscillator.worklet.js` lleva otro más rápido, una recta de 50 ms (`_girar()`). Coste: 1 mul + 1 add por muestra por parámetro → despreciable. En Chrome (a-rate nativo), α≈0.00065 es transparente.
 - Las conversiones dial→parámetro interno se hacen aquí (ej: exponencial, lineal, etc.)
 - La variable global `sampleRate` está disponible automáticamente en el contexto del worklet
 

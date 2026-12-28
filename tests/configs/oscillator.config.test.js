@@ -42,8 +42,7 @@ describe('Oscillator Config', () => {
     assert.equal(knobs.sineSymmetry.initial, 0.5);
   });
 
-  it('tiene los tiempos de suavizado que usa el motor', () => {
+  it('tiene el suavizado del ancho de pulso, que es el único que pone el motor', () => {
     assert.ok(audio.smoothingTime >= 0.005 && audio.smoothingTime <= 0.1);
-    assert.ok(audio.frequencyRampTime > 0);
   });
 });

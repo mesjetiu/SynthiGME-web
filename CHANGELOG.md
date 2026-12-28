@@ -114,6 +114,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Los mandos de los osciladores contestan antes**: al girar la frecuencia, la nota llega en unos 50 ms, igual subiendo que bajando (antes, más de 300, y más bajando), sin escalones. Los niveles y la forma del seno, también en 50.
 - **Los demás mandos también contestan antes**: el filtro y el pan de las salidas llegan en unos 75 ms (antes, más de 900), y los niveles, los filtros, el banco, las entradas, los retornos y el margen del joystick, en menos de 100 (en Firefox, unos 50 ms más). Girar de golpe
   el filtro de una salida ya no da escalones. El número está en un solo sitio (`configs/suavizado.js`).
+- **Y los que suavizaban por su cuenta**: el retardo, la mezcla y la realimentación del eco, el Slew Limiter y el seguidor de envolvente llegan en unos 70 ms (antes, 115). Los dos niveles de las envolventes, que iban a 23 y 46, van
+  a lo mismo que los demás; su ataque no pasa por ahí.
 - **En Firefox, apagar el Synthi con algo sonando ya no da un golpe**: el sonido se va en un cuarto de segundo, como en los demás navegadores.
 - **En Firefox, silenciar o mover de golpe un mando (filtros, eco, muelle, margen del joystick) ya no da un chasquido**, y cargar un patch lo da mucho menor. A cambio, allí esos mandos responden unos 50 ms más tarde. Tampoco va ya a saltos la palanca del
   joystick, ni chascan el reparto de las entradas y de las pistas de la grabación.

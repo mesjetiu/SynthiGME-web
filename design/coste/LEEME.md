@@ -1212,7 +1212,7 @@ En Firefox son los mismos 50 más unos 37 que tarda en llegar el valor, o que at
 | Envolventes: niveles | dentro del worklet, 5 y 10 → 15 |
 | Teclados, secuenciador, tiempos de las envolventes; pines y repartos | nada |
 
-El retardo del eco cambia la altura de lo que hay dentro: no se ha calculado qué hace al acortarlo. Oírlo antes de darlo por bueno.
+El retardo del eco cambia la altura de lo que hay dentro: calculado en F1i3c2, más abajo.
 
 **Hecho lo de las rampas (F1i3c1, 28-dic-2026)**: todo menos eco (salvo su nivel), slew, seguidor y envolventes, que son de F1i3c2. El número, en `configs/suavizado.js`. Ms desde el gesto hasta quedarse a menos de un 2 % del camino (`mandos.mjs`), antes → ahora:
 
@@ -1231,6 +1231,31 @@ El retardo del eco cambia la altura de lo que hay dentro: no se ha calculado qu�
 - WebKit se cae a veces al abrir la página, aquí: 3 de 20 veces con lo de antes y 2 de 10 con esto.
 
 **Sin probar**: ruido, azar, invertor, conversor, banco, anillo, entradas y retornos no se han medido en un navegador, solo que toman el número. Ni un MIDI de verdad, ni oído. La escalera del corte es con cuentas. Para lo de F1i3c2, `chasquidos.mjs`, `mandos.mjs` y `al_cargar.mjs`. Para oírlo sin el Synthi, `suavizado_audio.mjs`: hoy, 50 y 80 ms, con MIDI y arrastrando, y un nivel.
+
+**Hecho lo de los worklets (F1i3c2, 28-dic-2026)**: eco, slew, seguidor y niveles de las envolventes, a 15 ms. El número les llega en sus opciones; sin él, el worklet no suaviza.
+
+Primero, la altura del eco (`eco_altura.mjs`, con cuentas; el worklet de verdad, con un seno de 1 kHz, da lo mismo a un 5 %). Lo que ya está en la línea suena a «reloj al salir / reloj al entrar», así que **mover el
+retardo desafina siempre, también en la máquina, y mientras dura el giro y lo que tarde en vaciarse**. El suavizado solo redondea la entrada. Cents en el pico; ms a más de 5 cents; y escalera, cents eficaces por ir a pasos:
+
+| | sin suavizar | 25 ms | 15 ms | recta |
+|---|---|---|---|---|
+| un paso de MIDI, en 5 | 28; 52 ms | 24; 87 ms | 27; 74 ms | 28; 84 ms |
+| un paso de MIDI, en 8,5 | 97; 186 ms | 97; 259 ms | 97; 230 ms | 97; 231 ms |
+| ratón, de 4 a 6 en 0,5 s | 113; 547 ms; 11 | 103; 600 ms; 4,0 | 106; 575 ms; 4,8 | 105; 581 ms; 1,5 |
+| MIDI, de 4 a 6, a 10 s la vuelta | 34; 1306 ms; 13 | 33; 1991 ms; 5,6 | 34; 1857 ms; 7,8 | 27; 2006 ms; 2,7 |
+| salto de 2 a 8 | 2437; 130 ms | 2014; 304 ms | 2418; 235 ms | 2437; 180 ms |
+
+De 25 a 15, en un paso o arrastrando, el pico cambia de 0 a 3 cents y acaba de 13 a 30 ms antes, sobre desvíos de 24 a 113 que pone el propio giro. Lo que más cambia es el salto grande: dos octavas en vez de una y dos tercios, más
+cerca de lo que da el mando sin suavizar. Por eso se ha puesto a 15 sin audios para elegir. **Lo que empeora es la escalera con un MIDI muy despacio**, de 5,6 a 7,8 (pico a pico, de 34 a 44); alargándolo como el corte de los
+filtros (`suavizadoSegunLlegan`) quedaría en 5,0. No se ha hecho.
+
+- **Envolventes**: el suavizado es solo de los dos mandos de nivel; la envolvente se multiplica después. Un golpe con y sin él sale idéntico, muestra a muestra, y ninguno de los dos niveles tiene entrada de tensión.
+- **Antes y ahora, en Node**, los cuatro: quietos, por voltaje y al cargar un patch, idénticos muestra a muestra. Solo cambia al girar.
+- **En Chromium, Firefox y WebKit** (`mandos.mjs`, `SOLO='del eco,envolvente,worklet'`), lo mismo los tres. Llega en: retardo, de 212–219 ms a 148–151; mezcla, de 117–122 a 71–73; señal de una envolvente, de 40–44 a 60–63. Escalón del eco,
+  de golpe 0,14 → 0,15 % (quieto, 0,12); de los demás, el de quieto. En las tensiones, el mayor salto entre dos muestras: seguidor, de 0,0029 a 0,0048; envolvente, de 0,0071 a 0,0024.
+- **Al cargar un patch** (`chasquidos.mjs`, una pasada): Chromium, 0,5–0,6 % las dos. En WebKit y Firefox sigue saliendo algún salto suelto, antes y ahora (15 % en WebKit antes; 3,7 en Firefox antes y 12,8 ahora), como ya se vio en F1i3c1.
+
+**Sin probar**: el slew, en un navegador (en Node, sí); un MIDI de verdad; y nadie lo ha oído. Que lo del eco no se nota sale de las cuentas.
 
 De paso, en `ui/knob.js`: si llegan varios `pointermove` en un fotograma, solo cuenta el último, porque cada uno resta del anterior pero suma sobre el valor sin actualizar. Con 125 por segundo, la prueba avanza la mitad de lo que debería. Chromium los junta antes de darlos; Firefox, según el propio comentario del fichero, no. Leído y visto con movimientos de mentira, no con un ratón.
 
@@ -1305,6 +1330,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando y el interruptor de un canal.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
+- `eco_altura.mjs [worklet]`: lo que se desvía la altura dentro del eco al mover su retardo, con cada suavizado, en Node.
 - `suavizado.mjs`: hoy contra otras maneras de suavizar un mando, en Node; las formas y los gestos, en `suavizado.js`; para oírlas, `suavizado_audio.mjs <carpeta>`. `gestos.mjs`: con qué cadencia llega un arrastre.
 - `al_cargar.mjs`: lo que tardan los mandos en llegar a su sitio al cargar un patch; con `EJEMPLOS=1`, cuántos valores se deslizan y si acaban donde antes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.

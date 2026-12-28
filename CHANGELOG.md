@@ -254,6 +254,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Los conmutadores cambian al momento.** El interruptor de un canal de salida pasaba por el suavizado de los mandos, que es para la mano: ahora corta y vuelve en un bloque (3 ms), sin chasquido. Y HI/LO, si el sonido se colaba
+  entre sus órdenes, ya no desliza la nota.
 - **Al cargar un patch ya no se oye un glissando.** El suavizado de los mandos, que es para la mano, corría también al cargar, y el sonido volvía con los valores aún de camino: la altura tardaba entre 0,3 y 0,5 s, y el
   filtro de cada salida, más de medio segundo. Ahora, al cargar un patch o un sonido de ejemplo, al reiniciar y al abrir la sesión anterior, todo está en su sitio cuando vuelve el sonido. A mano, por MIDI, por OSC y en la
   sala, igual que antes (`utils/deGolpe.js`).

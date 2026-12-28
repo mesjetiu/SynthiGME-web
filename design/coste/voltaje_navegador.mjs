@@ -68,25 +68,41 @@ const r = await page.evaluate(async ([vivo, veces]) => {
   const nodos = app._ensurePanel3Nodes(0); nodos.multiOsc.port.postMessage({ type: 'setDormant', dormant: false });
   nodos.sineSawOut.connect(graba);
   const soltar = () => new Promise(s => { graba.port.onmessage = (m) => s(m.data); graba.port.postMessage(0); });
-  /** Cambia algo y dice cuántos ms tarda la sierra en ir de como estaba a como se queda. */
-  const cambio = async (i, f) => {
-    await soltar(); await espera(1 + (i * 7) % 11);
-    f(); await espera(230);
-    const y = altura(await soltar()), a = y[0], b = y.at(-1); let k = y.length - 1; while (k > 0 && Math.abs(y[k] - b) < 0.03 * Math.abs(a - b)) k--;
-    let q = k; while (q > 0 && Math.abs(y[q] - a) > 0.03 * Math.abs(a - b)) q--;
+  /** Cambia algo y dice cuántos ms tarda la sierra en ir de como estaba a como se queda. Con la máquina cargada el cambio puede tardar en llegar: se espera a verlo. */
+  const cambio = async (i, f, margen) => {
+    const x = (await soltar()).slice(-20 * MS);  // lo de justo antes: el cambio puede caer en la primera muestra de lo que venga
+    await espera(1 + (i * 7) % 11); f(); await espera(230);
+    x.push(...await soltar()); let y = altura(x);
+    for (let n = 0; n < 20 && Math.abs(y[0] - y.at(-1)) < 0.5 * Math.max(y[0], y.at(-1)); n++) { await espera(230); x.push(...await soltar()); y = altura(x); }
+    const a = y[0], b = y.at(-1), cerca = (v, w) => Math.abs(v - w) < margen * Math.abs(a - b); let k = y.length - 1; while (k > 0 && cerca(y[k], b)) k--;
+    let q = k; while (q > 0 && !cerca(y[q], a)) q--;
     return k - q;
   };
-  await espera(500); let desliza = 0; const ms = [];
-  for (let i = 0; i < veces; i++) { ms.push(await cambio(i, () => mandos.get('osc/1/range').poner(i % 2 ? 'hi' : 'lo'))); if (ms.at(-1) > 5) desliza++; }
-  o[`HI/LO en vivo, ${veces} veces: se desliza`] = [desliza, `lo que más, ${Math.max(...ms)} ms`];
+  await espera(500);
+  // Seguido, de 20 en 20 y sin partir la grabación por en medio: cada vez que la nota no está ni en HI ni en LO, cuántos ms
+  let desliza = 0, saltos = 0, peor = 0;
+  for (let i = 0; i < veces; i += 20) {
+    await soltar(); await espera(60);
+    for (let j = 0; j < 20; j++) { mandos.get('osc/1/range').poner(j % 2 ? 'hi' : 'lo'); await espera(230 + (j * 7) % 11); }
+    const y = altura(await soltar()), alta = Math.max(y[0], y.at(-1)), baja = Math.min(...y), cerca = (v, w) => Math.abs(v - w) < 0.03 * (alta - baja);
+    let en = 'hi', fuera = 0;
+    for (const v of y) {
+      const donde = cerca(v, alta) ? 'hi' : cerca(v, baja) ? 'lo' : null;
+      if (!donde) { fuera++; continue; }
+      if (donde !== en) { saltos++; en = donde; }
+      peor = Math.max(peor, fuera); if (fuera > 5) desliza++;
+      fuera = 0;
+    }
+  }
+  o[`HI/LO en vivo, ${veces} veces: se desliza`] = [desliza, `lo que más, ${peor} ms; cambios oídos, ${saltos}`];
   nodos.sineSawOut.disconnect(graba);
   const pin = (await js('tutoriales/filas.js')).celdaDe(['audio', 'osc/1/sineSaw', 'salida/1']);
   mandos.get('salida/1/level').poner(9); mandos.get('salida/1/power').poner(true); mandos.get('osc/1/range').poner('hi');
   app.largeMatrixAudio.ponerPin(pin.r, pin.c, 'GREY'); app.engine.outputBuses[0].channelNode.connect(graba, 1);
   await espera(1000); const corta = [];
-  for (let i = 0; i < veces / 10; i++) corta.push(await cambio(i, () => mandos.get('salida/1/power').poner(!!(i % 2))));
+  for (let i = 0; i < veces / 10; i++) corta.push(await cambio(i, () => mandos.get('salida/1/power').poner(!!(i % 2)), 0.12));  // tras los filtros del canal, la sierra ondula un 8 %
   corta.sort((a, b) => a - b);
-  o[`el interruptor de un canal, ${corta.length} veces: ms`] = [corta[corta.length >> 1], `de ${corta[0]} a ${corta.at(-1)}`];
+  o[`el interruptor de un canal, ${corta.length} veces: ms del 12 al 88 %`] = [corta[corta.length >> 1], `de ${corta[0]} a ${corta.at(-1)}`];
   return o;
 }, [!!process.env.VIVO, Number(process.env.VECES ?? 300)]);
 for (const [k, v] of Object.entries(r)) console.log(k.padEnd(44), String(v[0]).padStart(5), ' ', v[1]);

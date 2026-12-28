@@ -989,16 +989,20 @@ Lo demás de las matrices son señales (entradas de filtro, anillo, eco, muelle,
 
 En los tres navegadores, iguales (`voltaje_navegador.mjs`, ms al 99 %): frecuencia 0, ancho de pulso 5, nivel de un canal 1, corte de un filtro 4.
 
-**Los conmutadores: dos, mal, y sin arreglar todavía (F1i2b).**
+**Los conmutadores, al momento (F1i2b, 28-dic-2026).** El tiempo del interruptor, del 12 al 88 % del camino, en vivo:
 
-| Conmutador | Hoy | Ha de quedar |
+| Conmutador | Antes | Ahora |
 |---|---|---|
-| HI/LO de un oscilador | salta; pero **3 de cada 100 veces la nota se desliza**, hasta 183 ms (Chromium, 9 de 300) | salta siempre |
-| Interruptor de un canal de salida | 141 ms, con la rampa de los mandos (y 50 más en Firefox) | un bloque, 3 ms |
+| HI/LO de un oscilador, si el sonido coge un bloque entre sus órdenes | la nota se desliza 149 ms | un bloque, 3 ms |
+| Interruptor de un canal de salida: Chromium / Firefox / WebKit | 56 / 55-76 / 56 ms | 2 / 2 / 2 ms |
 | Modo de las envolventes, palancas y botones del secuenciador, disparo de los teclados | al momento | igual |
 
-HI/LO: el worklet sabe que ha de saltar porque cambia el suelo, y salta a la frecuencia que haya *en ese bloque*. Se pone primero el suelo y luego la frecuencia, y si el sonido coge un bloque entre las dos órdenes, salta a la de antes y se desliza a la nueva: 149 ms, en los tres navegadores, con las órdenes puestas así a propósito. Con el suelo el último, en esa misma prueba, lo peor es un bloque (3 ms).
-El interruptor de la máquina corta en seco; aquí, aun poniendo el valor de golpe, el worklet reparte el cambio en un bloque. Falta oír con `chasquidos.mjs` que siga limpio.
+HI/LO: el worklet salta cuando cambia el suelo, a la frecuencia que haya *en ese bloque*. Se ponía primero el suelo; ahora va el último.
+**Lo de «9 de cada 300» estaba mal medido**: el guion partía la grabación en cada cambio y, con la máquina cargada, contaba como deslizamiento cambios que no llegaba a ver. Grabando seguido y contando los cambios oídos (300 de 300):
+antes, 0 de 600 en Chromium y 0 de 100 en Firefox; ahora, 1 de 600 en Chromium, de 10 ms, y 0 de 100 en Firefox y en WebKit. O sea, que coincidir en medio de las órdenes es raro, y en vivo no se ha visto mejora: lo que cambia es que, cuando pasa, ya no dura
+150 ms. El de 10 ms es, seguramente, eso mismo: el navegador calcula varios bloques de una vez, y la nota empieza a deslizarse hasta que llega el suelo (sin comprobar).
+El interruptor de la máquina corta en seco; aquí el worklet reparte el cambio en un bloque. `chasquidos.mjs`, al apagar y al encender, en los tres: 0,3 %, lo mismo que sin tocar nada y que antes; un corte en seco daría hasta un 30.
+A mano, sin cambios: arrastrando y de un toque, la frecuencia de un oscilador y el nivel de una salida dan las mismas muestras que antes, una a una (en Node). Lo fija `tests/integration/conmutadoresAlMomento.test.js`.
 
 `tests/integration/tensionSinSuavizar.test.js` recorre los destinos de las dos matrices, y uno nuevo que no esté apuntado lo hace caer. Probado metiendo a mano un suavizado en la frecuencia, el eco, el slew y el nivel de un canal: cae en cada uno.
 
@@ -1144,7 +1148,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `ganancias.mjs`: cada nodo despierto que no es un worklet, de qué línea sale, lo que vale y lo que lleva. `ganancias_tope.mjs`: lo que bajaría sin cada montón; busca los sumadores por su línea de `core/engine.js`, así que si ese fichero cambia hay que repasarla. `cables.js`: los cables apuntados, que usan ellos y `quitando.mjs`.
 - `reparto.mjs`: si chasquea un reparto al subir de cero y al volver, y si lo de detrás sigue en marcha. En los tres navegadores. Lo que gastan las 16 salidas: `design/multicanal/aplicacion/gasto.mjs`.
 - `llave.mjs`: girar la llave, de una en una y dos veces seguidas, con varias maneras de pedir la rampa.
-- `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando.
+- `voltaje.mjs`: en cuánto manda una tensión que llega de golpe por la matriz, entrada a entrada, en Node. `voltaje_navegador.mjs`: la frecuencia, el corte, el nivel y HI/LO en los tres navegadores; con `VIVO=1`, HI/LO 300 veces con el sonido andando y el interruptor de un canal.
 - `palanca.mjs`: arrastrar la palanca del joystick, con varias maneras de llevar su tensión.
 - `montajes.mjs`: los montajes.
 - `suavizado.mjs`: hoy contra otras maneras de suavizar un mando, en Node; las formas y los gestos, en `suavizado.js`; para oírlas, `suavizado_audio.mjs <carpeta>`. `gestos.mjs`: con qué cadencia llega un arrastre.

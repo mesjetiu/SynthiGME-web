@@ -16,8 +16,9 @@ struct Teclado {                                           // manda la tecla má
   void nuevo(double fs) { for (bool& x : puesta) x = false; puerta = alto = false; hueco = pulso = 0; tono = 0; espera = int(floor(fabrica::HUECO_MS * fs / 1000 + .5)); }
   int aguda() const { for (int i = 127; i >= 0; i--) if (puesta[i]) return i; return -1; }
   void afina(int n) { tono = float((n - fabrica::PIVOTE) / 12 / V); }
-  void pulsa(int n) { puesta[n] = true; afina(aguda()); if (!puerta) { puerta = true; if (alto) hueco = espera; pulso = 256; } }
-  void suelta(int n) { puesta[n] = false; const int a = aguda(); if (a < 0) puerta = false; else afina(a); }
+  static bool es(int n) { return n >= fabrica::PIVOTE && n <= fabrica::ULTIMA; }   // 61 teclas: de lo demás, la web no hace caso
+  void pulsa(int n) { if (!es(n)) return; puesta[n] = true; afina(aguda()); if (!puerta) { puerta = true; if (alto) hueco = espera; pulso = 256; } }
+  void suelta(int n) { if (!es(n)) return; puesta[n] = false; const int a = aguda(); if (a < 0) puerta = false; else afina(a); }
   void bloque(float* p, float* g) {
     for (int i = 0; i < N; i++) {
       p[i] = tono; alto = hueco == 0 && (puerta || pulso > 0); g[i] = alto ? 1.25f : 0;     // Env. Control a 5: 5 V
@@ -113,16 +114,21 @@ struct Voz {
     __builtin_memcpy(&c, fabrica::FILTRO, sizeof c);
     osc = oscilador_nuevo(fs, fabrica::P_HZ); filtro = filtro_nuevo(&c, fs); teclado.nuevo(fs); env.nuevo(fs);
     env.vAttack = mando(fabrica::P_ATAQUE); env.vRelease = mando(fabrica::P_CAIDA);
-    hz = float(fabrica::P_HZ); suelo = 1; techo = 20000; medio = .5f; uno = 1; onda(0);
+    hz = float(fabrica::P_HZ); suelo = float(fabrica::SUELO); techo = float(fabrica::TECHO_HZ); medio = .5f; uno = 1; onda(0);
     corteYa = corteVa = tension(fabrica::P_CORTE); respYa = respVa = fabrica::P_RESONANCIA;
     aMando = paso(fabrica::TAU_MANDO, fs); aBloque = 1 - ::exp(-N / (fabrica::TAU_MANDO * fs)); quedan = 0;
   }
+  // Los mandos, de 0 a 10, como los de la web cuando los mueve una mano
+  void ponCorte(double dial) { corteVa = tension(dial); }
+  void ponResonancia(double dial) { respVa = dial; }
+  void ponAtaque(double dial) { env.vAttack = mando(dial); }
+  void ponCaida(double dial) { env.vRelease = mando(dial); }
   /** 0 sierra, 1 seno, 2 triángulo, 3 pulso. El oscilador lleva los niveles en 50 ms, como en la web. */
   void onda(int cual) { for (int i = 0; i < 4; i++) ondas[i] = i == cual; }
   void bloque() {
     teclado.bloque(tono, puerta);
-    for (int i = 0; i < N; i++) { cents[i] = tono[i] * 4800; corteYa += aMando * (corteVa - corteYa); corte[i] = float(corteYa); }
-    respYa += aBloque * (respVa - respYa); resp = float(respYa);
+    for (int i = 0; i < N; i++) { cents[i] = tono[i] * 4800; corte[i] = float(corteYa); corteYa += aMando * (corteVa - corteYa); }   // como setTargetAtTime: la primera muestra aún es la de antes
+    resp = float(respYa); respYa += aBloque * (respVa - respYa);
     const Parametros p = {{&hz, 1}, {&suelo, 1}, {&techo, 1}, {cents, N}, {&medio, 1}, {&medio, 1}, {&uno, 1}, {ondas + 1, 1}, {ondas, 1}, {ondas + 2, 1}, {ondas + 3, 1}};
     oscilador_bloque(osc, nullptr, &p, a, b, N);
     for (int i = 0; i < N; i++) entra[i] = a[i] + b[i];

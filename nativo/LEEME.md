@@ -80,25 +80,21 @@ En la melodía de `melodia.mjs` (18,5 s, con más mandos) la salida da también 
     nativo/compilar.sh igual <carpeta> && node nativo/igual.mjs <carpeta>/igual         la tabla, módulo a módulo
     node nativo/melodia.mjs <carpeta>/igual <carpeta>                                   voz-web.wav y voz-programa.wav
 
-## Tocarla desde la ventana (W2b2a): diseño, sin código todavía
+## Tocarla desde la ventana (W2b2a)
 
-Escrito el 29-dic-2026 tras leer el código; **nada de esto está hecho ni probado**. Con esto y las líneas citadas no hace falta releer los ficheros enteros.
+El 29-dic-2026 están **el puente, el desvío y el callarse**, con sus tests (W2b2a1). **Nadie lo enciende todavía**: falta la opción, y no se ha probado con Electron de verdad.
 
-**El puente**, `electron/sonidoNativo.cjs` (clase, con `spawn` sustituible para los tests):
-- Busca el programa en `SYNTHIGME_SONIDO` y, si no, en `process.resourcesPath/nativo/synthigme-sonido`: fuera del `asar`, que de dentro no se puede ejecutar (para empaquetarlo, `extraResources`; eso es de W2b2b). Sin Linux o sin fichero, `posible: false`.
-- Argumentos, `--bloque 128`; para las pruebas, `SYNTHIGME_SONIDO_OPCIONES`, separadas por espacios (`--salida nada`). La tarjeta elegida en Ajustes no vale tal cual: el programa busca un trozo del nombre de JACK (`salida_jack.h:41-50`), y Chromium enseña otro.
-- El entorno se copia **antes** de `multicanal.arrancar()` (`main.cjs:53`), que cambia `PULSE_SERVER`; y sin `LD_LIBRARY_PATH`, como en `multicanal.cjs:191`.
-- No está activo hasta leer `listo`, con un plazo; entonces manda `motor synthi`. Si no arranca, contesta `error` o se va sin que se le pida: `alCaer(motivo)`. Escuchar también `error` en `stdin` (EPIPE).
-- Parar: `fin`, cerrar la tubería y, si al segundo sigue, matarlo. En `will-quit`, junto a `multicanal.parar()`; y también al recargarse la ventana o caerse su proceso (`render-process-gone`), o quedaría una nota pegada. Si la aplicación muere de golpe, la tubería se cierra y el programa sale solo.
-- En `preload.cjs`, `window.sonidoNativoAPI`, como `multicanalAPI`: estado por `sendSync`, encender por `invoke`, y las órdenes por `send`.
+- **El puente**, `electron/sonidoNativo.cjs`. Busca el programa en `SYNTHIGME_SONIDO` y, si no, en `resources/nativo/synthigme-sonido` (para empaquetarlo, `extraResources`: W2b2b). Lo lanza con `--bloque 128` y lo de `SYNTHIGME_SONIDO_OPCIONES` (`--salida nada`), con el entorno de antes del multicanal. No está en marcha hasta que dice `listo` (5 s de plazo). Cuando se queda sin programa sin pedirlo, también si no arranca, da el motivo por `alCaer`, una sola vez; en español y tal como lo dice el programa. Al pararlo, `fin`, y al segundo se le mata; al salir de la aplicación se espera a que se vaya. Se para también al recargarse la ventana (`did-navigate`) o caerse su proceso. En `main.cjs`, las líneas con `sonidoNativo`; en la página, `window.sonidoNativoAPI`.
+- **El desvío**, `desviar()` en `modules/keyboard.js`: solo cambia a dónde van `noteOn` y `noteOff`; la cuenta de teclas y la nota retenida, que comparte la sala, siguen igual. Lo pulsado al cambiar se suelta donde sonaba y no pasa al otro lado. Desviado, `_enviarMemoria()` manda la lista vacía.
+- **Quien los une**, `src/assets/js/sonidoNativo.js`: `new SonidoNativo({ teclado, engine, alCaer })`, `encender()` (contesta si ha quedado en marcha) y `apagar()`. Con el altavoz en silencio, la llave apagada o el motor quitado, `nivel 0`; al volver, 0.2. **No lo importa nadie todavía**.
+- **El programa de verdad**, sin tarjeta y llevado por el puente desde Node: `tests/nativo/puente.test.js`.
+- **Sin comprobar**: que el programa salga solo si la aplicación muere de golpe, y que `did-navigate` llegue como se espera al recargar. La grabación no lleva esta voz.
+- La tarjeta elegida en Ajustes no vale tal cual: el programa busca un trozo del nombre de JACK (`salida_jack.h:41-50`), y Chromium enseña otro.
 
-**El desvío**, en `modules/keyboard.js`: solo el envío al worklet de `noteOn` y `noteOff`. La cuenta de teclas y la nota retenida, que comparte la sala, siguen igual.
-- Encender con teclas pulsadas: `noteOff` de cada una al worklet, y no se pasan al programa.
-- Apagar o caerse: `fuera` de cada una al programa, vaciar `_teclas` y `_enviarMemoria()`; así la web se queda con la altura y sin disparo. El `noteOff` que llegue después no hace nada.
-- `_enviarMemoria()` manda `_teclas` (también al nacer los nodos): desviado, ha de mandar la lista vacía o la web sonaría a la vez.
+### Lo que le queda a W2b2a2
 
-**Lo que no pasa por los paneles, pero sí ha de callar.** El altavoz y la llave del Synthi actúan sobre los nodos de la web (`core/engine.js`, `setMute`, `_nivelMaestro` y `seguirLaLlave`), así que el programa seguiría sonando. Con silencio o apagado, `nivel 0`; al volver, el de fábrica, 0.2. Avisan `synth:muteChanged` y lo que mueva `encendido.js`. También es de decidir el motor quitado (`dspEnabled`). Y la grabación no llevará esta voz.
+**Encenderlo**: en `uiInitializer.js`, junto a `multicanalAPI.alCaer` (línea 385), crear el `SonidoNativo` con `app._keyboardModules.upper` (nace en `panelAssembler.js:2566`) y `app.engine`; si la opción está guardada, `encender()`. Su `alCaer` apaga la opción y dice el motivo con un `showToast`.
 
-**La opción**: clave nueva en `STORAGE_KEYS` (`utils/constants.js`, junto a `LATENCY_MODE`); la fila, un `interruptor()` de `ui/ajustes/piezas.js` en el grupo de la salida de `audioSettingsModal.js` (línea 624), escondida sin `sonidoNativoAPI?.posible`; los textos, en `i18n/translations.yaml` (junto a `audio.mode.unavailable`) y `npm run build:i18n`, que los ficheros de `locales/` son generados. El arranque y el aviso de caída, junto al de `multicanalAPI.alCaer` en `uiInitializer.js:382`; al caer, la opción se apaga y se dice el motivo.
+**La opción**: clave nueva en `STORAGE_KEYS` (`utils/constants.js:163`, junto a `LATENCY_MODE`); la fila, un `interruptor()` de `ui/ajustes/piezas.js:56` en el grupo de la salida de `audioSettingsModal.js` (línea 624), escondida sin `sonidoNativoAPI?.posible`; los textos, en `i18n/translations.yaml` (línea 2082, junto a `audio.mode.unavailable`) y `npm run build:i18n`, que los ficheros de `locales/` son generados.
 
 **La medida**: sellar en la ventana el suceso de la tecla y en un programa de mentira la llegada de la línea, con el mismo reloj (`performance.timeOrigin + event.timeStamp` en los dos lados; `Date.now()` solo da milisegundos enteros; comprobar antes el desfase entre procesos). Regla puesta de antemano: mediana de 2 ms o menos y el 99 % en 5 o menos, con 200 pulsaciones.

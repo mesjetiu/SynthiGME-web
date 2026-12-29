@@ -9,7 +9,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Añadido
 - **El teclado superior, por un programa de sonido aparte** (en pruebas; solo la aplicación de escritorio en Linux, en Ajustes → Audio y en el menú Audio): busca que la nota salga antes al tocar. Apagado de fábrica. Suena con una voz fija, que no
-  obedece a los mandos ni entra en la grabación. Si el programa se para, la opción se apaga, lo dice y el teclado vuelve al Synthi. Los instaladores aún no llevan el programa, y sin él la opción no aparece.
+  obedece a los mandos ni entra en la grabación. Si el programa se para, la opción se apaga, lo dice y el teclado vuelve al Synthi. El programa viene dentro del AppImage y del `.deb`, y pide un Linux con glibc 2.35 o posterior (Ubuntu 22.04, Debian 12); sin él la opción no aparece.
 - **La mejor latencia para cada aparato** (☰ → Ajustes → Audio → «Buscar la mejor para este aparato»; en el escritorio, también en el menú Audio): una prueba en silencio que busca el colchón de sonido más corto
   que aguanta sin cortes, con módulos del Synthi trabajando. Enseña por dónde va, se puede cancelar, y al acabar propone: solo cambia si se acepta. En los navegadores que no dejan elegir la latencia o no dicen sus cortes, lo explica
   (`utils/pruebaLatencia.js`).

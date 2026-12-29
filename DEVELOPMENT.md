@@ -114,6 +114,10 @@ imagen de electron-builder (4,8 GB):
 podman run --rm -v "$PWD":/project -w /project docker.io/electronuserland/builder:wine npm run build:electron:win
 ```
 
+**Los de Linux llevan el programa de sonido** (`nativo/`), y la construcción lo compila antes de
+empaquetar (`scripts/compilar-sonido.mjs`). Pide `g++` y, la primera vez, red para bajar miniaudio;
+si no se puede, falla y dice por qué. Solo sale para el procesador del ordenador que construye.
+
 Para empaquetar, `node_modules` tiene que ser una carpeta de verdad, no un enlace a otra.
 Los de Windows no van firmados: `design/electron/FIRMA-WINDOWS.md`.
 

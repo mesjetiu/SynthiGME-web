@@ -14,7 +14,7 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 
 ## Comprobado, el 29-dic-2026
 
-- Compila para Linux (g++ 13) y para Windows (zig 0.17.1). **El de Windows no se ha abierto nunca**, tampoco en Wine.
+- Compila para Linux (g++ 13) y para Windows (zig 0.17.1; sin repetir desde que `principal.cpp` dejó `<iostream>`, en W2b2b1). **El de Windows no se ha abierto nunca**, tampoco en Wine.
 - Por JACK sobre PipeWire, en un contenedor y con salida nula: ver abajo. Es comprobar que funciona, no una medida: el ordenador estaba ocupado con otras cosas.
 
 | Bloque, con `carga 25`, unos 8 s | Gasto: mediana, 99,9 % y peor | Llegaron tarde | Saltos y muestras perdidas |
@@ -82,12 +82,12 @@ En la melodía de `melodia.mjs` (18,5 s, con más mandos) la salida da también 
 
 ## Tocarla desde la ventana (W2b2a)
 
-Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de verdad y la salida nula. Ningún instalador lleva todavía el programa (W2b2b): hasta entonces la opción solo sale con `SYNTHIGME_SONIDO`.
+Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de verdad y la salida nula. El programa va dentro de los instaladores de Linux desde W2b2b1 (abajo); sin empaquetar, la opción solo sale con `SYNTHIGME_SONIDO`.
 
 - **La opción**, en Ajustes → Audio y en el menú Audio, apagada de fábrica (`STORAGE_KEYS.SONIDO_NATIVO`). Sin el programa no hay ni fila. La une `setupSonidoNativo()` en `uiInitializer.js`; si el programa se cae o no arranca, se apaga y lo dice con el motivo.
 - **Probarla**: `nativo/compilar.sh linux && node scripts/build.mjs --outdir=dist-app`, y `xvfb-run -a node design/nativo/ventana.mjs <carpeta>`. Comprueba que una tecla llega (las órdenes escritas y los bytes que lee el programa), que al recargar se va y arranca otro, que si se le mata la opción se apaga y avisa, y que al cerrar la aplicación, o al matarla de golpe, no queda ninguno (unos 50 ms).
 
-- **El puente**, `electron/sonidoNativo.cjs`. Busca el programa en `SYNTHIGME_SONIDO` y, si no, en `resources/nativo/synthigme-sonido` (para empaquetarlo, `extraResources`: W2b2b). Lo lanza con `--bloque 128` y lo de `SYNTHIGME_SONIDO_OPCIONES` (`--salida nada`), con el entorno de antes del multicanal. No está en marcha hasta que dice `listo` (5 s de plazo). Cuando se queda sin programa sin pedirlo, también si no arranca, da el motivo por `alCaer`, una sola vez; en español y tal como lo dice el programa. Al pararlo, `fin`, y al segundo se le mata; al salir de la aplicación se espera a que se vaya. Se para también al recargarse la ventana (`did-navigate`) o caerse su proceso. En `main.cjs`, las líneas con `sonidoNativo`; en la página, `window.sonidoNativoAPI`.
+- **El puente**, `electron/sonidoNativo.cjs`. Busca el programa en `SYNTHIGME_SONIDO` y, si no, en `resources/nativo/synthigme-sonido` (ahí lo deja `extraResources`, en `package.json`). Lo lanza con `--bloque 128` y lo de `SYNTHIGME_SONIDO_OPCIONES` (`--salida nada`), con el entorno de antes del multicanal. No está en marcha hasta que dice `listo` (5 s de plazo). Cuando se queda sin programa sin pedirlo, también si no arranca, da el motivo por `alCaer`, una sola vez; en español y tal como lo dice el programa. Al pararlo, `fin`, y al segundo se le mata; al salir de la aplicación se espera a que se vaya. Se para también al recargarse la ventana (`did-navigate`) o caerse su proceso. En `main.cjs`, las líneas con `sonidoNativo`; en la página, `window.sonidoNativoAPI`.
 - **El desvío**, `desviar()` en `modules/keyboard.js`: solo cambia a dónde van `noteOn` y `noteOff`; la cuenta de teclas y la nota retenida, que comparte la sala, siguen igual. Lo pulsado al cambiar se suelta donde sonaba y no pasa al otro lado. Desviado, `_enviarMemoria()` manda la lista vacía.
 - **Quien los une**, `src/assets/js/sonidoNativo.js`: `new SonidoNativo({ teclado, engine, alCaer })`, `encender()` (contesta si ha quedado en marcha) y `apagar()`. Con el altavoz en silencio, la llave apagada o el motor quitado, `nivel 0`; al volver, 0.2.
 - **El programa de verdad**, sin tarjeta y llevado por el puente desde Node: `tests/nativo/puente.test.js`.
@@ -99,3 +99,10 @@ Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de
 El guion `design/nativo/ventana.mjs` ya abre la aplicación, enciende la opción y pulsa una tecla: sirven tal cual `abrir()` (recibe el programa que ha de lanzar: ahí va el de mentira), `lista()` y `tocar()`, que la pulsa con `sendInputEvent`. Entra por el proceso principal, como la entrada del sistema, pero no pasa por el teclado ni por el ratón de verdad: eso no lo mide.
 
 **La medida** (W2b2a3): sellar en la ventana el suceso de la tecla y en un programa de mentira la llegada de la línea, con el mismo reloj (`performance.timeOrigin + event.timeStamp` en los dos lados; `Date.now()` solo da milisegundos enteros; comprobar antes el desfase entre procesos). Regla puesta de antemano: mediana de 2 ms o menos y el 99 % en 5 o menos, con 200 pulsaciones.
+
+## Dentro de los instaladores de Linux (W2b2b1)
+
+- `npm run build:electron:linux` lo compila antes de empaquetar (`scripts/compilar-sonido.mjs`) y va a `resources/nativo/synthigme-sonido` en el AppImage y en el `.deb`; los de Windows no lo llevan. Sin g++, sin red para miniaudio o para otro procesador, no se construye nada y dice por qué. Lo fija `tests/electron/sonidoEnElInstalador.test.js`.
+- **Lo mínimo que pide: glibc 2.35** (Ubuntu 22.04, Debian 12) y nada de libstdc++ ni libgcc, que van dentro; libjack y las de la tarjeta se buscan al arrancar. Antes pedía glibc 2.38 y la libstdc++ de GCC 13. Lo han bajado `glibc.h`, quitar `<iostream>` y `--gc-sections`. Para volver a mirarlo: `objdump -T synthigme-sonido | grep -oE 'GLIBC(XX)?_[0-9.]+' | sort -Vu | tail -1`.
+- **Comprobado el 29-dic-2026**, con la salida nula: la voz, idéntica a la de antes muestra a muestra en los siete casos de `igual.mjs`; el programa arranca en contenedores de Ubuntu 22.04 y Debian 12; y la aplicación instalada, el `.deb` en Ubuntu 24.04 con el sandbox puesto y el AppImage sin él, pasa entero `APLICACION=<la aplicación> xvfb-run -a node design/nativo/ventana.mjs <carpeta>`: sale la opción, el programa arranca desde `resources`, le llega una tecla y no queda ninguno vivo.
+- **Sin comprobar**: con una tarjeta de verdad (W2b2b2), y la aplicación entera en otro Linux que Ubuntu 24.04.

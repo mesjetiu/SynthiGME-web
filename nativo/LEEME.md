@@ -54,3 +54,10 @@ Lo que se espera, **sin medir**: la sonda por JACK dio 53 y 56 ms frente a los 9
 5. `bash g/banco_libre.sh <c>/b para`, borrar `<c>` y dejarlo todo como estaba.
 
 **El guion, probado el 29-dic-2026** en un contenedor con PipeWire y salida nula: con el bloque de 128 encontró las 12 peticiones de 12. Con 64 y `carga 25`, 15 s, contó 133 saltos el programa y 117 cortes lo grabado, y el hilo iba sin tiempo real (`TS`): concuerda con que los huecos sean de eso, pero no lo demuestra.
+
+## La voz (W2b1), a medias: escrita y sin comprobar
+
+- `voz.h`: teclado → oscilador → filtro → envolvente. `fabrica.mjs` escribe `fabrica.h` con los números de la web y los mandos del patch. **`motor.h` aún no la usa**: el programa sigue sonando con el relleno.
+- El colchón es `Voz::una()`: calcula de 128 en 128 y solo al acabarse lo que hay. Por la cuenta, sin medir: una orden espera como mucho 128 − mcd(bloque, 128) muestras; con 64, hasta 64 (1,33 ms a 48 kHz); con 128 y 256, nada. No darle al oscilador trozos de tamaño cambiante: `Mando::llenar` (oscilador.cpp) solo mira la primera y la última muestra, y puede dejar valores viejos en medio (leído, no reproducido).
+- **Falta**: en `motor.h`, `motor synthi|relleno`, `corte`, `resonancia`, `onda`, `ataque` y `caida`; `-ffp-contract=off` en `compilar.sh`; el test frente a los worklets, módulo a módulo y con trozos de 64, 100 y 480, y que `fabrica.h` esté al día; Windows; el gasto; los WAV.
+- Mirar: `TAU_MANDO` (0,015) y los límites del oscilador (1 y 20.000 Hz) están puestos a mano; el golpe de la tecla no va a ningún sitio; el worklet del oscilador tiene un parámetro `sinMano` que `oscilador.cpp` no lleva.

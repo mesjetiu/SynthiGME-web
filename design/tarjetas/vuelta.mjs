@@ -5,6 +5,7 @@
 //   WEB=<dirección>   el ruido, por el contexto del Synthi de verdad, abierto allí y casi mudo, en vez de por uno pelado
 //   SONIDO=ritmo SEGUNDOS=90   con WEB: después de medir, lo deja sonando y cuenta los huecos (VECES=0, solo eso) · ANTES=<orden> lo que se hace aquí al empezar a contar
 //   APP=1              la aplicación de escritorio, por su puerto: su propia ventana, en vez de una pestaña nueva, y sin la norma que no le deja preguntar la hora · CANAL=4   con los 16: el ruido, por la entrada 4 de su mezcla, que es Out 1
+//   con WEB o APP dice además cuándo cae cada hueco, en segundos desde que el sonido arranca (mira el contador cada medio segundo)
 //   SALIDA=<trozo del nombre>   la tarjeta; sin ella, la de por omisión
 import { writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -43,6 +44,8 @@ const res = await page.evaluate(async ({ VECES, COLCHON, NIVEL, WEB, CANAL, hora
     window._synthApp.ensureAudio();
     while (window._synthApp.engine.audioCtx?.state !== 'running' || !window._synthApp.engine.workletReady) await espera(200);
     c = window._synthApp.engine.audioCtx;
+    const caen = window._caen = []; let van = 0, ms = 0;
+    setInterval(() => { const p = c.playbackStats; if (p && p.underrunEvents !== van) { caen.push([+c.currentTime.toFixed(1), p.underrunEvents - van, +(1000 * p.underrunDuration - ms).toFixed(1)]); van = p.underrunEvents; ms = 1000 * p.underrunDuration; } }, 500);
     for (const g of window._synthApp.engine.masterGains) g.gain.value = 0.0005;
   } else {
     c = new AudioContext({ latencyHint: isNaN(COLCHON) ? COLCHON : Number(COLCHON) }); await c.resume();
@@ -65,14 +68,15 @@ const res = await page.evaluate(async ({ VECES, COLCHON, NIVEL, WEB, CANAL, hora
 writeFileSync(fuera, JSON.stringify(res.pide));
 console.log(`${nav.version()} · colchón ${COLCHON}: base ${res.base.toFixed(1)}, declara ${res.sale.toFixed(1)} ms, ${res.hz} Hz, ${res.estado}, huecos ${res.huecos} (${res.perdido?.toFixed(0)} ms) · reloj ±${(res.a1.v / 2).toFixed(2)}, deriva ${(res.a2.d - res.a1.d).toFixed(2)} ms`);
 if (WEB && SONIDO) {
-  await page.evaluate((id) => { document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })); }, SONIDO);
+  const pide = await page.evaluate((id) => { document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id } })); return window._synthApp.engine.audioCtx.currentTime; }, SONIDO);
   await page.waitForTimeout(6000);
   const pines = await page.evaluate(() => Object.keys(window._synthApp._panel3Routing.connections).length + Object.keys(window._synthApp._panel6Routing.connections).length);
   if (!pines) throw new Error(`${SONIDO}: no hay ningún pin puesto`);
   if (ANTES) { console.log(`  ${execSync(ANTES, { encoding: 'utf8' }).trim()}`); await page.waitForTimeout(3000); }
   const mira = () => page.evaluate(() => { const c = window._synthApp.engine.audioCtx, p = c.playbackStats; return { t: c.currentTime, r: performance.now() / 1000, base: 1000 * c.baseLatency, sale: 1000 * c.outputLatency, n: p?.underrunEvents ?? null, d: 1000 * (p?.underrunDuration ?? 0) }; });
   const a = await mira(); await page.waitForTimeout(1000 * SEGUNDOS); const z = await mira();
-  console.log(`${SONIDO}, ${pines} pines, colchón ${COLCHON}: base ${z.base.toFixed(1)}, declara ${z.sale.toFixed(1)} · reloj ${(100 * (z.t - a.t) / (z.r - a.r)).toFixed(2)} % · ${z.n === null ? 'huecos: no los dice' : `${z.n - a.n} huecos (${(z.d - a.d).toFixed(1)} ms) en ${(z.r - a.r).toFixed(0)} s`}`);
+  console.log(`${SONIDO}, ${pines} pines, colchón ${COLCHON}: base ${z.base.toFixed(1)}, declara ${z.sale.toFixed(1)} · reloj ${(100 * (z.t - a.t) / (z.r - a.r)).toFixed(2)} % · ${z.n === null ? 'huecos: no los dice' : `${z.n - a.n} huecos (${(z.d - a.d).toFixed(1)} ms) en ${(z.r - a.r).toFixed(0)} s`} · pedido en el segundo ${pide.toFixed(1)}, contado del ${a.t.toFixed(1)} al ${z.t.toFixed(1)}`);
 }
+if (WEB) console.log(`huecos, [segundo, cuántos, ms]: ${JSON.stringify(await page.evaluate(() => window._caen))}`);
 if (!APP) await page.close();
 await nav.close();

@@ -19,6 +19,7 @@ struct Teclado {                                           // manda la tecla má
   static bool es(int n) { return n >= fabrica::PIVOTE && n <= fabrica::ULTIMA; }   // 61 teclas: de lo demás, la web no hace caso
   void pulsa(int n) { if (!es(n)) return; puesta[n] = true; afina(aguda()); if (!puerta) { puerta = true; if (alto) hueco = espera; pulso = 256; } }
   void suelta(int n) { if (!es(n)) return; puesta[n] = false; const int a = aguda(); if (a < 0) puerta = false; else afina(a); }
+  void sueltaTodo() { for (bool& x : puesta) x = false; puerta = false; }
   void bloque(float* p, float* g) {
     for (int i = 0; i < N; i++) {
       p[i] = tono; alto = hueco == 0 && (puerta || pulso > 0); g[i] = alto ? 1.25f : 0;     // Env. Control a 5: 5 V
@@ -135,6 +136,8 @@ struct Voz {
     filtro_bloque(filtro, entra, corte, N, resp, &nivelFiltro, 1, filtrado, N);
     env.bloque(filtrado, puerta, sale);
   }
+  /** Ha acabado de caer (a menos de un milivoltio el amplificador deja pasar lo mismo que cerrado, −86 dB), y no queda nada por dar. */
+  bool callada() const { return !quedan && !teclado.puerta && !teclado.pulso && !env.nudo && env.v < 1e-3; }
   /** La muestra que sigue. Se calcula siempre de 128 en 128, como un worklet, y solo al acabarse lo que hay: no se adelanta nada. */
   float una() { if (!quedan) { bloque(); quedan = N; } return sale[N - quedan--]; }
 };

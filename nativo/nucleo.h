@@ -23,7 +23,11 @@ inline int64_t trabajado() {
 inline bool lee(const char* linea, Orden& o) {
   static const struct { const char* nombre; Que que; int datos; float de, a; } TABLA[] = {
     {"nota", Que::nota, 2, 0, 127}, {"fuera", Que::fuera, 1, 0, 127}, {"altura", Que::altura, 1, 0, 24000}, {"nivel", Que::nivel, 1, 0, 1},
-    {"ruido", Que::ruido, 1, 0, 1}, {"carga", Que::carga, 1, 0, 95}, {"cero", Que::cero, 0, 0, 0}};
+    {"ruido", Que::ruido, 1, 0, 1}, {"carga", Que::carga, 1, 0, 95}, {"cero", Que::cero, 0, 0, 0},
+    {"corte", Que::corte, 1, 0, 10}, {"resonancia", Que::resonancia, 1, 0, 10}, {"ataque", Que::ataque, 1, 0, 10}, {"caida", Que::caida, 1, 0, 10}};
+  static const struct { const char* linea; Que que; float a; } PALABRAS[] = {{"motor relleno", Que::motor, 0}, {"motor synthi", Que::motor, 1},
+    {"onda sierra", Que::onda, 0}, {"onda seno", Que::onda, 1}, {"onda triangulo", Que::onda, 2}, {"onda pulso", Que::onda, 3}};
+  for (auto& p : PALABRAS) if (!std::strcmp(linea, p.linea)) { o = {p.que, p.a, 0, ahora()}; return true; }
   char que[16], sobra[2]; float a = 0, b = 0;
   const int n = std::sscanf(linea, "%15s %f %f %1s", que, &a, &b, sobra);
   for (auto& t : TABLA) if (n >= 1 && !std::strcmp(que, t.nombre)) {

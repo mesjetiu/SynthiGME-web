@@ -32,6 +32,18 @@ int main() {
   n.bloque(p, 2, 480, 0); n.bloque(p, 2, 480, 480); n.bloque(p, 2, 480, 1440);
   VALE(n.cuentas.saltos == 1 && n.cuentas.perdidas == 480 && n.cuentas.bloques == 3);
   manda("carga 50"); manda("cero"); suena(480, 20); VALE(n.cuentas.parte(.5) >= 50 && n.cuentas.bloques == 20);
+  // La voz del Synthi: en el programa sale la de voz.h, sin tocarla (igual.mjs dice que es la de la web), y al volver al relleno cae y se calla
+  for (const char* mal : {"motor", "motor 1", "motor otro", "onda", "onda 2", "onda sierra 1", "corte 11", "corte", "resonancia -1", "ataque 5 5"}) VALE(!lee(mal, o));
+  manda("carga 0"); n.prepara(48000);
+  for (const char* l : {"motor synthi", "corte 6", "onda pulso", "ataque 3", "caida 6", "nota 60 1"}) manda(l);
+  v = suena(480, 20); manda("fuera 60"); { const auto w = suena(480, 40); v.insert(v.end(), w.begin(), w.end()); }
+  static voz::Voz sola; sola.nuevo(48000); sola.ponCorte(6); sola.onda(3); sola.ponAtaque(3); sola.ponCaida(6); sola.teclado.pulsa(60);
+  bool misma = true; alto = 0;
+  for (size_t i = 0; i < v.size(); i++) { if (i == 9600) sola.teclado.suelta(60); misma = misma && v[i] == sola.una() * .2f; alto = std::fmax(alto, std::fabs(v[i])); }
+  VALE(misma); VALE(alto > .05f && alto < .25f);
+  manda("caida 5"); manda("nota 60 100"); suena(128, 100); manda("motor relleno"); v = suena(100, 10); VALE(std::fabs(v[500]) + std::fabs(v[520]) > 0);   // no se corta en seco
+  v = suena(128, 1500); VALE(v.back() == 0 && v[v.size() - 77] == 0);
+  manda("nota 69 127"); v = suena(128, 40); VALE(v[4000] != 0); manda("fuera 69"); suena(128, 40);
   // La cola: llena, lo dice; y entre dos hilos no pierde ni desordena
   int caben = 0; while (cola.pon({Que::nota, 0, 0, 0})) caben++; VALE(caben == 1024); while (cola.quita(o)) {}
   std::thread t([] { for (int i = 0; i < 200000;) if (cola.pon({Que::nota, 0, 0, i})) i++; else std::this_thread::yield(); });

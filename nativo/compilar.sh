@@ -5,7 +5,7 @@
 set -euo pipefail
 que=${1:-linux}; aqui=$(cd "$(dirname "$0")" && pwd); fuera=$(realpath -m "${2:-$aqui/salida}"); mini=$aqui/terceros/miniaudio.h
 VERSION=0.11.26 SUMA=6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e
-mkdir -p "$fuera"; comunes=(-std=c++17 -O2 -Wall -Wextra -ffp-contract=off)   # sin juntar cuentas: la voz da lo mismo en todas partes
+mkdir -p "$fuera"; comunes=(-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -D_USE_MATH_DEFINES)   # sin juntar cuentas: la voz da lo mismo en todas partes
 if [ "$que" = linux ] || [ "$que" = windows ]; then
   mkdir -p "$aqui/terceros"
   [ -f "$mini" ] || { curl -sfL -o "$mini.tmp" "https://raw.githubusercontent.com/mackron/miniaudio/$VERSION/miniaudio.h" && mv "$mini.tmp" "$mini"; }

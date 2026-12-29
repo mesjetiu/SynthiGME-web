@@ -58,6 +58,21 @@ window.multicanalAPI = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// El programa que suena (sonidoNativo.cjs); quien lo usa es sonidoNativo.js
+// ─────────────────────────────────────────────────────────────────────────────
+window.sonidoNativoAPI = {
+  /** { posible }: si es Linux y el programa está */
+  ...ipcRenderer.sendSync('sonidoNativo:estado'),
+  /** Contesta si ha quedado en marcha; si no, el motivo llega por alCaer */
+  encender: () => ipcRenderer.invoke('sonidoNativo:encender'),
+  apagar: () => ipcRenderer.send('sonidoNativo:apagar'),
+  /** Una línea de las de nativo/LEEME.md: «nota 60 100» */
+  ordenar: (linea) => ipcRenderer.send('sonidoNativo:orden', linea),
+  /** Se ha quedado sin programa sin pedirlo */
+  alCaer: (callback) => ipcRenderer.on('sonidoNativo:caido', (event, motivo) => callback(motivo))
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // API de Menú nativo (comunicación bidireccional con el menú de Electron)
 // ─────────────────────────────────────────────────────────────────────────────
 window.descargasAPI = {

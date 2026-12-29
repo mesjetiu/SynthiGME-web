@@ -13,6 +13,7 @@ const { readFileSync } = require('fs');
 const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
+const { SonidoNativo } = require('./sonidoNativo.cjs');
 const { abrirAlSalir } = require('./reabrir.cjs');
 const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, confirmarReinicio, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
@@ -49,6 +50,13 @@ const multicanal = new Multicanal({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:cables', estado);
   },
   esNuestro: (pid) => app.getAppMetrics().some(p => p.pid === pid)
+});
+// Antes de arrancar el multicanal, que cambia PULSE_SERVER: el programa que suena va al servidor del sistema
+const sonidoNativo = new SonidoNativo({
+  env: { ...process.env },
+  alCaer: (motivo) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('sonidoNativo:caido', motivo);
+  }
 });
 if (esLaPrimera) multicanal.arrancar();
 let volverAAbrir = false;
@@ -328,6 +336,8 @@ async function createWindow() {
     }
   });
 
+  sonidoNativo.seguirA(mainWindow.webContents);
+
   // Si la página se cae (sin memoria, por ejemplo) la ventana se queda en blanco
   mainWindow.webContents.on('render-process-gone', async (e, { reason }) => {
     if (reason === 'clean-exit' || isQuitConfirmed()) return;
@@ -532,6 +542,15 @@ ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
 ipcMain.handle('multicanal:cables', () => multicanal.cables?.estado() ?? { vivo: false });
 ipcMain.handle('multicanal:ponerCables', (event, toma, sitios) => multicanal.cables?.poner(toma, sitios));
 
+// ─────────────────────────────────────────────────────────────────────────────
+// El programa que suena (sonidoNativo.cjs)
+// ─────────────────────────────────────────────────────────────────────────────
+
+ipcMain.on('sonidoNativo:estado', (event) => { event.returnValue = sonidoNativo.estado(); });
+ipcMain.handle('sonidoNativo:encender', () => sonidoNativo.encender());
+ipcMain.on('sonidoNativo:apagar', () => sonidoNativo.parar());
+ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
+
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {
   if (!esLaPrimera) return;
@@ -572,6 +591,7 @@ app.on('will-quit', async () => {
   // Liberar atajos globales
   globalShortcut.unregisterAll();
 
+  sonidoNativo.pararYa();
   multicanal.parar();
   if (volverAAbrir) {
     const args = process.argv.slice(1);

@@ -134,13 +134,35 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 | Chromium 156 | Resultado |
 |---|---|
 | Sin freno, dos veces, y otra con `ritmo` sonando | 12 ms las tres |
-| `FRENO=2` (el navegador en un núcleo, con dos estorbos), tres veces | **41, 20 y 32 ms** |
-| `FRENO=3` y `4`, tres veces cada uno | ninguno aguanta, las seis |
+| `ESTORBOS=2` (entonces, `FRENO=2`: el navegador en un núcleo, con dos estorbos), tres veces | **41, 20 y 32 ms** |
+| `ESTORBOS=3` y `4`, tres veces cada uno | ninguno aguanta, las seis |
 
 - **Donde va holgado se repite; en el límite baila un escalón arriba o abajo**, y falta saber cuánto es del freno, que es irregular. Allí conviene pasarla dos veces y quedarse con el mayor.
 - **Silencio**: grabada la salida, abrir y cerrar incluidos, ni un byte distinto de cero (82 s).
 - **Con el Synthi sonando** gastan los dos, cada uno en su hilo. En una de las cuatro pasadas con `ritmo`, el Synthi tuvo un hueco; en las otras, ninguno. No se sabe si fue la prueba: antes de un concierto, no durante.
-- **Sin probar**: Android y Safari. El escritorio con una tarjeta de verdad, más abajo. Sin comparar con el banco de huecos de `ritmo` y el freno proporcional.
+- **Sin probar**: Android y Safari. El escritorio con una tarjeta de verdad, más abajo. Comparada con los huecos de los sonidos, aquí debajo.
+
+### ¿Basta lo que propone? Con el mismo freno, propone de más (F2c3, 29-dic-2026)
+
+La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1` y PulseAudio con salida nula, Chromium 156. Los sonidos (`ritmo`, `secuencia`, `viento`), girando la llave, siempre el primero de la página, con `OYE=1` y 30 s ya puestos; de una a tres páginas de cada sonido y colchón, compañía de 20 % o menos:
+
+| Freno | Propone hoy (7 voces) | Basta ya puesto | Basta al abrir | Con 5 voces | Con 4 |
+|---|---|---|---|---|---|
+| 4, y a 12 durante 40 ms cada segundo | 61 · 81 · 61 · 61 · 41 · 41 ms | **32** (con 20, de 0 a 4 huecos) | 32 (con 20, un colchón con sonido) | 32 · 32 · 32 | 20 · 20 · 20 |
+| 5 | ninguno · 20 · ninguno | **20** (con 12, `ritmo` 7 · 2 · 0) | 20 | 12 · 20 · 12 | 12 · 20 · 12 |
+| 5,5 | ninguno, las tres | **41** (con 20, 9 y 10 huecos en dos páginas de seis) | 41 | 12 · 12 · 20 | 12 · 12 · 12 |
+| 7 | ninguno, las dos | 61 o menos: no se ha probado más corto | con 102 aún se pierden de 0 a 6 colchones, casi todos callados | ninguno · ninguno · 32 | 12 · 20 · 20 |
+
+- **La prueba se pasa**: propone de uno a tres escalones de más, o dice que no vale ninguno donde `ritmo` va bien con 41 o con 61 ms. Solo una vez propuso lo justo (freno 5, 20 ms), y nunca se quedó corta.
+- **Por qué**: su carga gasta un 22 % de un núcleo, y `ritmo`, un 11-12. Cinco veces más despacio, ella llena el núcleo y no hay colchón que lo arregle. Con los frenos lisos salta por eso de lo más corto a «ninguno»: 12 ms hasta el freno 4,6 y nada desde 5,5. Solo da valores intermedios si hay parones.
+- **El peso de abrir no lo mira, y con el volumen esperando al motor (`ponerseAlDia.js`) hoy casi no importa**: con 7 se pierden hasta diez colchones al abrir, y de ellos, con sonido dentro, uno en dos páginas de diez y ninguno en las demás. Lo que cambia es que el sonido tarda más en salir (hasta 1,4 s). Los colchones con sonido, según la regla de `oye.mjs`.
+- **Quitarle carga y nada más no basta**: con 5 voces acierta con parones y se queda corta con los lisos; con 4, corta en casi todos.
+- **Una página suelta rompe la regla**: freno 5, `ritmo` a 32 ms, cuatro huecos al abrir (tres con sonido) y uno puesto; las otras dos, ninguno, y con 20 tampoco. Parece un tropiezo del PC, sin comprobar.
+- **Cuidado con el freno**: el mismo número no aprieta igual. Por lo que espera en la cola del núcleo, con 5,5 la prueba va de 4,6 a 5,8 veces más despacio (una vez, 3,5) y los sonidos, de 2,9 a 4,7, que trabajan menos rato seguido. Así, parte de lo que se pasa la prueba lo pone el banco; cuánto, sin separar.
+- **Sin probar**: 6 voces; los sonidos con freno 7 por debajo de 61 ms; tocar las teclas mientras; una tarjeta de verdad, un móvil, Windows. Cero huecos en 30 s y en dos o tres páginas no es «nunca».
+
+    FRENO=4,12,40,1000 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<copia de src con VOCES = 5>
+    OYE=1 FRENO=5.5 DESPEJA=1 APAGADO=1 ANTES=@design/coste/girar.js PULSE_SERVER=unix:<socket> node design/coste/abriendo.mjs ../../src ritmo:30 40
 
 **Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:
 
@@ -1402,7 +1424,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.
 - `sueltos.mjs`: con el sonido ya puesto, los colchones que llegan tarde y de quién es la culpa; también en una página sin el Synthi. `quieta.js`: la página, sin pintar.
-- **`DESPEJA=1`**, en `sueltos.mjs` y `abriendo.mjs`: echa a los hilos que pintan del núcleo del sonido. Ponerlo siempre que se frene, con `FRENO=5.5`. `huecos.mjs`, `aplicacion.mjs` y `latencia.mjs` no lo tienen.
+- **`DESPEJA=1`**, en `sueltos.mjs` y `abriendo.mjs`: echa a los hilos que pintan del núcleo del sonido. Ponerlo siempre que se frene, con `FRENO=5.5`. `huecos.mjs` y `aplicacion.mjs` no lo tienen.
 - `alternadas.sh`: páginas nuevas de `abriendo.mjs`, alternando condiciones, con el cerrojo por vueltas. `mano.js`: las copias a mano, sin girar la llave.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
@@ -1425,5 +1447,5 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `al_cargar.mjs`: lo que tardan los mandos en llegar a su sitio al cargar un patch; con `EJEMPLOS=1`, cuántos valores se deslizan y si acaban donde antes.
 - `vivo.mjs`: si el visor, los pilotos y las luces siguen moviéndose con un sonido puesto; también en el escritorio.
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.
-- `latencia.mjs`: la prueba de la latencia, varias veces seguidas; con `FRENO=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
+- `latencia.mjs`: la prueba de la latencia, varias veces seguidas; `FRENO` y `DESPEJA`, como en `abriendo.mjs`; `WEB=`, otra versión; con `ESTORBOS=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.

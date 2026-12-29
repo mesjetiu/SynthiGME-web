@@ -1,5 +1,5 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
-import { alAcabarElMomento, deGolpe, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
+import { deGolpe, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -90,34 +90,37 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
 
 /** Los osciladores avisados de que se está cargando: al acabar hay que decírselo. */
 const cargando = new Set();
-/** Y los que se han movido sin una mano y con el sonido puesto: nodo → { mando: valor }. */
-const alMomentoDe = new Map();
-alAcabarElMomento(() => {
-  for (const [{ port }, mandos] of alMomentoDe) port.postMessage({ type: 'alMomento', mandos });
-  alMomentoDe.clear();
-});
+/** De cada mando de un oscilador, su bit en el parámetro `sinMano` del worklet: puesto, el último en moverlo no ha sido una mano. */
+export const BIT_SIN_MANO = { frequency: 1, symmetry: 2, gain: 4, sineLevel: 8, sawLevel: 16, triLevel: 32, pulseLevel: 64 };
+const sinMano = new WeakMap();
+/** Se apunta antes de poner el valor, y por el mismo camino: si el sonido se cuela en medio, el aviso ya está. */
+function apuntarSiEsMano(node, nombre, esMano, ctx) {
+  const antes = sinMano.get(node) ?? 0, bit = BIT_SIN_MANO[nombre];
+  const bits = esMano ? antes & ~bit : antes | bit;
+  if (bits === antes) return;
+  sinMano.set(node, bits);
+  node.parameters.get('sinMano')?.setValueAtTime(bits, ctx.currentTime);
+}
 
 /**
  * Un mando de un oscilador. Llega sin rampa y sin adelanto: lo suaviza su worklet, que es quien sabe por dónde va el
  * valor (`MANDO_S`, en synthOscillator.worklet.js). Con `ramp`, solo el ancho de pulso, que comparte parámetro con la
  * tensión de la matriz. Al cargar un patch se avisa al worklet, para que tampoco suavice; y si lo mueve otra cosa que no es
- * una mano, se le dice qué valor ha de poner ya: ese y no más, que a la vez puede haber alguien girando otro.
+ * una mano, se le dice de qué mando: ese y no más, que a la vez puede haber alguien girando otro.
  */
-function moverOscilador(node, nombre, valor, ctx, ramp) {
+export function moverOscilador(node, nombre, valor, ctx, ramp) {
   const param = node.parameters.get(nombre);
   const marca = deGolpe();
   if (marca === MOMENTO) {
     if (ramp !== undefined) { setParamSmooth(param, valor, ctx, { ramp }); return; }
+    apuntarSiEsMano(node, nombre, false, ctx);
     param.setValueAtTime(valor, ctx.currentTime);
-    const mandos = alMomentoDe.get(node) ?? {};
-    // Como le llega al worklet: recortado al margen del parámetro y en 32 bits
-    mandos[nombre] = Math.fround(Math.max(param.minValue ?? -Infinity, Math.min(param.maxValue ?? Infinity, valor)));
-    alMomentoDe.set(node, mandos);
   } else if (marca) {
     ponerDeGolpe(param, valor, ctx);
     if (!cargando.has(node)) node.port.postMessage({ type: 'deGolpe', si: true });
     cargando.add(node);
   } else if (ramp === undefined) {
+    apuntarSiEsMano(node, nombre, true, ctx);
     param.setValueAtTime(valor, ctx.currentTime);
   } else {
     param.setTargetAtTime(valor, ctx.currentTime, ramp);

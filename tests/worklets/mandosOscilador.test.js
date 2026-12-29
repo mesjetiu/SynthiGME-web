@@ -4,7 +4,8 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { AudioEngine } from '../../src/assets/js/core/engine.js';
+import { AudioEngine, BIT_SIN_MANO, moverOscilador } from '../../src/assets/js/core/engine.js';
+import { alMomento } from '../../src/assets/js/utils/deGolpe.js';
 import { applyOscStateImmediate } from '../../src/assets/js/core/oscillatorState.js';
 
 globalThis.AudioWorkletProcessor ??= class { constructor() { this.port = { onmessage: null, postMessage() {} }; } };
@@ -16,9 +17,9 @@ await import('../../src/assets/js/worklets/synthOscillator.worklet.js?mandos');
 globalThis.registerProcessor = registrar;
 
 const N = 128, BLOQUE_MS = 1000 * N / sampleRate;
-const REPOSO = { frequency: 440, minFrequency: 1, maxFrequency: 20000, detune: 0, pulseWidth: 0.5, symmetry: 0.5, gain: 1, sineLevel: 1, sawLevel: 0, triLevel: 0, pulseLevel: 0 };
-function oscilador(cambios = {}) {
-  const osc = new Oscilador({ processorOptions: { mode: 'multi' } }), p = { ...REPOSO, ...cambios };
+const REPOSO = { frequency: 440, minFrequency: 1, maxFrequency: 20000, detune: 0, pulseWidth: 0.5, symmetry: 0.5, gain: 1, sineLevel: 1, sawLevel: 0, triLevel: 0, pulseLevel: 0, sinMano: 0 };
+function oscilador(cambios = {}, mode = 'multi') {
+  const osc = new Oscilador({ processorOptions: { mode } }), p = { ...REPOSO, ...cambios };
   /** Pasa `ms` y devuelve las muestras del mando `campo`. */
   const pasar = (ms, campo = '_smoothedFreq') => {
     const sale = [];
@@ -92,36 +93,45 @@ describe('los mandos de los osciladores, al girarlos', () => {
   });
 
   describe('sin una mano (deshacer, un tutorial, reiniciar)', () => {
-    const avisar = (osc, mandos) => osc.port.onmessage({ data: { type: 'alMomento', mandos } });
-    for (const antes of [true, false]) it(`la altura, de golpe, y el nivel, en 5 ms y sin escalón, llegue el aviso ${antes ? 'antes' : 'después'} que el valor`, () => {
-      const { osc, p, pasar } = oscilador(), mandos = { frequency: 880, sineLevel: Math.fround(0.2) };
-      pasar(16);
-      if (antes) { avisar(osc, mandos); pasar(8); }
+    it('la altura, en la misma muestra en que llega el valor; el nivel, en 5 ms y sin escalón', () => {
+      const { p, pasar } = oscilador();
+      p.sinMano = BIT_SIN_MANO.frequency | BIT_SIN_MANO.sineLevel;
       p.frequency = 880; p.sineLevel = 0.2;
-      if (!antes) { pasar(BLOQUE_MS); avisar(osc, mandos); }
-      const nivel = [...pasar(BLOQUE_MS, '_smoothedSineLevel')];
-      assert.ok(osc._blocks._smoothedFreq.every(v => v === 880));
-      nivel.push(...pasar(8, '_smoothedSineLevel'));
+      assert.ok(pasar(BLOQUE_MS).every(v => v === 880));
+      const otro = oscilador();
+      otro.p.sinMano = BIT_SIN_MANO.sineLevel; otro.p.sineLevel = 0.2;
+      const nivel = otro.pasar(16, '_smoothedSineLevel');
       assert.ok(Math.max(...nivel.slice(1).map((v, i) => Math.abs(v - nivel[i]))) < 0.005);
       assert.equal(nivel[Math.round(0.0051 * sampleRate)], Math.fround(0.2));
     });
 
+    for (const [nombre, bit] of Object.entries(BIT_SIN_MANO)) it(`cada mando mira su bit: ${nombre}`, () => {
+      const campo = nombre === 'frequency' ? '_smoothedFreq' : `_smoothed${nombre[0].toUpperCase()}${nombre.slice(1)}`;
+      const llega = (sinMano) => {
+        const { p, pasar } = oscilador({}, nombre === 'gain' ? 'single' : 'multi');
+        p.sinMano = sinMano; p[nombre] = nombre === 'frequency' ? 880 : 0.3;
+        return pasar(8, campo).at(-1) === Math.fround(p[nombre]);
+      };
+      assert.ok(llega(bit));
+      assert.ok(!llega(127 & ~bit), 'los de los demás no le alcanzan');
+    });
+
     it('la mano que gira a la vez otro mando, o el mismo después, sigue suave', () => {
-      const { osc, p, pasar } = oscilador();
-      pasar(16);
-      avisar(osc, { frequency: 880 });
+      const { p, pasar } = oscilador();
+      p.sinMano = BIT_SIN_MANO.frequency;
       p.frequency = 880; p.sineLevel = 0.2;
       assert.ok(pasar(16, '_smoothedSineLevel').at(-1) > 0.6);
-      p.frequency = 440;
+      p.sinMano = 0; p.frequency = 440;
       assert.ok(pasar(16).at(-1) > 600);
     });
 
-    it('un aviso cuyo valor no llega, caduca', () => {
-      const { osc, p, pasar } = oscilador();
-      avisar(osc, { frequency: 880 });
-      pasar(300);
-      p.frequency = 880;
-      assert.ok(pasar(16).at(-1) < 600);
+    it('el aviso sale antes que el valor y por el mismo camino, y la mano lo quita', () => {
+      const pedido = [], parametro = (k) => ({ setValueAtTime: (v) => pedido.push(`${k} ${v}`) });
+      const nodo = { parameters: new Map(['frequency', 'sineLevel', 'sinMano'].map(k => [k, parametro(k)])), port: { postMessage: () => pedido.push('mensaje') } };
+      const ctx = { currentTime: 0 }, mover = (k, v) => moverOscilador(nodo, k, v, ctx);
+      alMomento(() => { mover('frequency', 880); mover('sineLevel', 0.2); });
+      mover('frequency', 440); mover('frequency', 450);
+      assert.deepEqual(pedido, ['sinMano 1', 'frequency 880', 'sinMano 9', 'sineLevel 0.2', 'sinMano 8', 'frequency 440', 'frequency 450']);
     });
   });
 });

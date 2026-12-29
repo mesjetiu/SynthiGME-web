@@ -51,8 +51,8 @@ const MANDO_TOPE_S = 0.12;
 const MANDO_ESPERA = 1.1;
 /** Lo que tarda un nivel que no mueve una mano (s), como `FUNDIDO_S` de utils/deGolpe.js; la altura, nada. */
 const FUNDIDO_S = 0.005;
-/** Lo que se espera a que llegue el valor anunciado (s): el aviso y el parámetro van por caminos distintos. */
-const ANUNCIO_S = 0.2;
+/** Qué mandos no los mueve ahora una mano: los bits del parámetro `sinMano`, los de `BIT_SIN_MANO` en engine.js. */
+const BITS = { _smoothedFreq: 1, _smoothedSymmetry: 2, _smoothedGain: 4, _smoothedSineLevel: 8, _smoothedSawLevel: 16, _smoothedTriLevel: 32, _smoothedPulseLevel: 64 };
 
 // Sincronismo: IC 2 recorta la señal y C3 (1 nF) solo deja pasar los flancos.
 /** Ganancia de IC 2 por debajo del recorte: R5/100K · (1 + R6/R7). */
@@ -100,7 +100,9 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
       { name: 'pulseWidth', defaultValue: 0.5, minValue: -8, maxValue: 8, automationRate: 'a-rate' },
       { name: 'symmetry', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'a-rate' },
       { name: 'gain', defaultValue: 1, minValue: 0, maxValue: 1, automationRate: 'a-rate' },
-      nivel('sineLevel'), nivel('sawLevel'), nivel('triLevel'), nivel('pulseLevel')
+      nivel('sineLevel'), nivel('sawLevel'), nivel('triLevel'), nivel('pulseLevel'),
+      // Va por un parámetro y no por un mensaje para llegar a la vez que el valor, y no detrás (design/coste/LEEME.md, F1i6)
+      { name: 'sinMano', defaultValue: 0, minValue: 0, maxValue: 127, automationRate: 'k-rate' }
     ];
   }
 
@@ -117,7 +119,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
     // haría escalones. Solo aquí: engine.js los pone sin rampa.
     this._mandoMuestras = Math.round(MANDO_S * sampleRate);
     this._mandoTope = Math.round(MANDO_TOPE_S * sampleRate);
-    this._anunciados = {};             // de cada mando, el valor que ha de ir ya, y hasta cuándo se le espera
+    this._sinMano = 0;                 // los bits de los mandos que han de ir ya
     this._rectas = {};                 // de cada mando, adónde va y lo que le queda
     this._ahora = 0;                   // muestras que han pasado
     this._smoothedFreq = opciones.frequency ?? 440;
@@ -161,11 +163,6 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
       } else if (data.type === 'deGolpe') {
         // Dura lo que dure la carga, y 50 ms más por si algún valor llega detrás del aviso
         this._sinSuavizar = data.si ? Infinity : Math.ceil(0.05 * sampleRate / 128);
-      } else if (data.type === 'alMomento') {
-        const hasta = this._ahora + ANUNCIO_S * sampleRate;
-        for (const [mando, valor] of Object.entries(data.mandos)) {
-          this._anunciados[mando === 'frequency' ? '_smoothedFreq' : `_smoothed${mando[0].toUpperCase()}${mando.slice(1)}`] = { valor, hasta };
-        }
       } else if (data.type === 'setDormant') {
         // Dormido no se suavizan los parámetros: al despertar se parte de lo
         // que valen ahora, sin barrer desde la frecuencia que tenía antes.
@@ -295,17 +292,11 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
       recta.meta = meta;
       recta.desde = this._ahora;
     }
-    // Este valor no lo mueve una mano. Si el parámetro llegó antes que el aviso, se acorta lo que quede
-    const anunciado = this._anunciados[campo];
-    if (anunciado) {
-      if (meta === anunciado.valor) {
-        if (enOctavas) this._saltar(campo, v = meta);
-        else if (recta.quedan > 0) {
-          const dura = Math.min(recta.quedan, Math.round(FUNDIDO_S * sampleRate));
-          Object.assign(recta, { quedan: dura, paso: (meta - v) / dura });
-        }
-      }
-      if (meta === anunciado.valor || this._ahora > anunciado.hasta) delete this._anunciados[campo];
+    // Este no lo mueve una mano: lo que quede por recorrer, ya
+    if (recta.quedan > 0 && this._sinMano & BITS[campo]) {
+      const dura = Math.round(FUNDIDO_S * sampleRate);
+      if (enOctavas) this._saltar(campo, v = meta);
+      else if (recta.quedan > dura) Object.assign(recta, { quedan: dura, paso: (meta - v) / dura });
     }
     // Quieto, que es casi siempre, no se recalcula: son nueve por oscilador, y doce osciladores
     if (recta.quedan === 0) {
@@ -516,6 +507,7 @@ class SynthOscillatorProcessor extends AudioWorkletProcessor {
 
     const numSamples = outputs[0]?.[0]?.length || 128;
     this._ahora += numSamples;
+    this._sinMano = parameters.sinMano?.[0] ?? 0;
 
     if (!this._smoothInitialized || this._sinSuavizar > 0) {
       if (this._sinSuavizar > 0) this._sinSuavizar--;

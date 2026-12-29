@@ -21,10 +21,6 @@ let marca = false;
 export const deGolpe = () => marca;
 export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; };
 
-/** Lo que hay que hacer al acabar cada `alMomento` (los osciladores avisan a sus worklets, core/engine.js). */
-const alAcabar = new Set();
-export const alAcabarElMomento = (fn) => { alAcabar.add(fn); };
-
 /**
  * Hace un cambio que no es de una mano, para que llegue ya. `cambiar` ha de ser síncrono: así ningún gesto puede caer en
  * medio y llevarse la marca.
@@ -39,7 +35,6 @@ export function alMomento(cambiar) {
     return cambiar();
   } finally {
     marca = false;
-    for (const fn of alAcabar) fn();
   }
 }
 

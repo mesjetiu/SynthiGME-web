@@ -23,7 +23,7 @@ import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from './aplicacion.mjs';
 import { VIGIA, calentado } from './calor.mjs';
-import { apartar, dentroDeUnGrupo, frenar } from './freno.mjs';
+import { apartar, dentroDeUnGrupo, frenar, marchas } from './freno.mjs';
 import { ANTES_DE_LA_PAGINA, CABECERAS, cronometrar } from './cronometro.mjs';
 import { colchones, contar, escuchar } from './oye.mjs';
 
@@ -63,7 +63,7 @@ for (let v = 0; v < +veces; v++) {
     const crono = CRONO && await cronometrar(page);
     const hilo = [...hilos()].filter(([, h]) => /Realtime Audio/.test(h.nombre)).sort((a, b) => b[1].ns - a[1].ns)[0];
     if (process.env.DESPEJA) apartar([...hilos()].filter(([, h]) => h.nombre !== 'node').map(([k]) => k.split('/')[0]), +NUCLEO);
-    if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { veces: +FRENO, nucleo: +NUCLEO });
+    if (grupo) quitar = frenar(grupo, [hilo[0].split('/')[1]], { ...marchas(FRENO), nucleo: +NUCLEO });
     if (PANTALLA) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +PANTALLA });
     await espera(3000);
     if (ANTES) { await page.evaluate(`(async () => { const app = window._synthApp, c = app.engine.audioCtx; globalThis.SIN_CALENTAR = ${!!SIN_CALENTAR}; ${ANTES} })()`); await espera(3000); console.log(await page.evaluate(() => window.__antes) ?? ''); }
@@ -94,15 +94,15 @@ for (let v = 0; v < +veces; v++) {
       if (CRONO) { const l = await crono(); writeFileSync(`${CRONO}-${v}-${id}-${pedido}.json`, JSON.stringify({ pedido, porTanda, cero, ms, l })); }
       if (+dejarlo) {
         await recoge();
-        const h = await huecos(), ajeno = otros(), g = hilos().get(hilo[0]).ns, desde = process.hrtime.bigint();
+        const h = await huecos(), ajeno = otros(), { ns: g, cola } = hilos().get(hilo[0]), desde = process.hrtime.bigint();
         await espera(1000 * dejarlo);
-        const gasta = 100 * (hilos().get(hilo[0]).ns - g) / Number(process.hrtime.bigint() - desde);
+        const fin = hilos().get(hilo[0]), gasta = 100 * (fin.ns - g) / Number(process.hrtime.bigint() - desde), enCola = 1 + (fin.cola - cola) / (fin.ns - g);
         const z = await huecos(), compañia = 100 * (otros() - ajeno) / Number(process.hrtime.bigint() - desde), d = await recoge(), t = [];
         // La misma cuenta que al abrir: del primer bloque de cada tanda al último
         while (d.length && d[0] % porTanda !== cero) d.splice(0, 2);
         for (let i = 0; i + 2 * porTanda <= d.length; i += 2 * porTanda) t.push(100 * (d[i + 2 * porTanda - 1] - d[i + 1]) * porTanda / (porTanda - 1) / (porTanda * 128 / kHz));
         t.sort((x, y) => x - y);
-        console.log(`  puesto ${id.padEnd(10)} ${z[0] - h[0]} huecos (${(z[1] - h[1]).toFixed(0)} ms) en ${dejarlo} s · ${t.length} tandas: normal ${t[t.length >> 1].toFixed(0)} (gasta ${gasta.toFixed(1)}: ${(t[t.length >> 1] / gasta).toFixed(1)} veces más despacio), el 1 % pasa de ${t[Math.floor(t.length * 0.99)].toFixed(0)}, la peor ${t.at(-1).toFixed(0)}, de más de 100: ${t.filter(x => x > 100).length} · compañía ${compañia.toFixed(0)}`);
+        console.log(`  puesto ${id.padEnd(10)} ${z[0] - h[0]} huecos (${(z[1] - h[1]).toFixed(0)} ms) en ${dejarlo} s · ${t.length} tandas: normal ${t[t.length >> 1].toFixed(0)} (gasta ${gasta.toFixed(1)}: ${(t[t.length >> 1] / gasta).toFixed(1)} veces más despacio; por la cola, ${enCola.toFixed(1)}), el 1 % pasa de ${t[Math.floor(t.length * 0.99)].toFixed(0)}, la peor ${t.at(-1).toFixed(0)}, de más de 100: ${t.filter(x => x > 100).length} · compañía ${compañia.toFixed(0)}`);
       }
       if (BLOQUES) { const caros = b.slice(1).map((x, i) => [x[1] - b[i][1], x[1] - pedido, x[0] % porTanda === cero]).filter(x => !x[2] && x[1] > 0).sort((x, y) => y[0] - x[0]).slice(0, 8); console.log('           bloques más caros: ' + caros.map(x => `${x[0]} ms (a los ${x[1]})`).join(', ')); }
     }

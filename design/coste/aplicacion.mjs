@@ -53,7 +53,9 @@ export function hilos() {
   for (const pid of [...de.keys()].filter(mio)) {
     try {
       for (const t of readdirSync(`/proc/${pid}/task`)) {
-        r.set(`${pid}/${t}`, { nombre: readFileSync(`/proc/${pid}/task/${t}/comm`, 'utf8').trim(), ns: Number(readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]) });
+        // ns, lo que ha trabajado; cola, lo que ha esperado, con trabajo por hacer, a que le dejaran el núcleo
+        const [ns, cola] = readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ').map(Number);
+        r.set(`${pid}/${t}`, { nombre: readFileSync(`/proc/${pid}/task/${t}/comm`, 'utf8').trim(), ns, cola });
       }
     } catch { /* se ha ido */ }
   }

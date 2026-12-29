@@ -42,6 +42,15 @@ export function apartar(pids, nucleo = 5) {
   for (const p of new Set(pids)) try { execFileSync('taskset', ['-acp', los, String(p)], { stdio: 'ignore' }); } catch { /* se ha ido */ }
 }
 
+/** Lo que se pide en FRENO: `7`, o `5,20,60,1000`, a cinco y, cada segundo de media, 60 ms a veinte. */
+export const marchas = (texto) => { const [veces, lento, tramo, cada] = texto.split(',').map(Number); return { veces, lento, tramo, cada }; };
+
+/** Mete un hilo con el compañero, en su núcleo: también uno que nace después de `frenar()`. */
+export function meter(grupo, tid, nucleo = 5) {
+  execFileSync('taskset', ['-cp', String(nucleo), String(tid)], { stdio: 'ignore' });
+  writeFileSync(`${grupo}/audio/cgroup.threads`, String(tid));
+}
+
 /** Frena estos hilos en el núcleo `nucleo`. Devuelve cómo quitarlo. */
 export function frenar(grupo, tids, { veces = 4, lento = 0, tramo = 0, cada = 0, nucleo = 5, hueco = 60 } = {}) {
   for (const n of ['audio', 'freno']) {
@@ -53,10 +62,7 @@ export function frenar(grupo, tids, { veces = 4, lento = 0, tramo = 0, cada = 0,
   writeFileSync(`${grupo}/freno/cpu.weight`, '10000');
   const c = spawn('taskset', ['-c', nucleo, process.execPath, '-e', COMPAÑERO, hueco, veces, lento, tramo, cada].map(String), { stdio: 'ignore' });
   writeFileSync(`${grupo}/freno/cgroup.procs`, String(c.pid));
-  for (const t of tids) {
-    execFileSync('taskset', ['-cp', String(nucleo), String(t)], { stdio: 'ignore' });
-    writeFileSync(`${grupo}/audio/cgroup.threads`, String(t));
-  }
+  for (const t of tids) meter(grupo, t, nucleo);
   const quitar = () => { c.kill('SIGKILL'); process.off('exit', quitar); };
   process.on('exit', quitar);
   return quitar;

@@ -182,7 +182,7 @@ La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1`
 | La de antes | **3** | 1 | 0 | 8 |
 | La nueva | **4** | 1 | 7 | 0 |
 
-- **Era azar, y se ha publicado.** Compañía de 3-4 % en todas; no se repitió ninguna. Las 9 y 6 de F2c7 no están sumadas.
+- **No se ve diferencia entre las dos, y se ha publicado**: el 7 de 9 contra 1 de 6 sería azar. Compañía de 3-4 % en todas; no se repitió ninguna. Las 9 y 6 de F2c7 no están sumadas.
 - **Queda corta una de cada tres o cuatro veces, antes y ahora**: es de la primera pasada, que si el primer colchón aguanta 36 s lo da por bueno sin otra vuelta. Sin arreglar.
 - **Por qué ahí, seguramente**: el freno 5 está en el borde. En las pasadas que dan 12, la carga fue solo 2,9-3,1 veces más despacio, y con los colchones largos, de 4 a 5. `ritmo` con 12 tuvo ahí 7, 2 y 0 huecos en 30 s.
 - **Si la primera pasada propone algo y la segunda vuelta, con 7 voces, no aguanta ninguno, entra también la de 5** (F2c7b), y nunca se propone menos de lo que salió en la primera. Pasó una vez de las doce, y propuso 61.

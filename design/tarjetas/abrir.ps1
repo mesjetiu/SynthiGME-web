@@ -2,12 +2,14 @@
 # cierra solo lo suyo y borra el perfil. Uso: abrir.ps1 edge|firefox [puerto] [salida]
 # `-Ventana`, solo en Edge: con ventana, y sin que se duerma ni calle, para que haga de el que suena (../concierto/sala_tocando.mjs)
 # `salida`, solo en Firefox: por qué tarjeta suena, con su nombre de Windows; sin ella, la de por omisión
-param([string]$Cual = 'edge', [int]$Puerto = 9333, [string]$Salida = '', [switch]$Ventana)
+# `-Mas`, solo en Edge: más opciones de Chromium, separadas por espacios (vuelta.mjs)
+param([string]$Cual = 'edge', [int]$Puerto = 9333, [string]$Salida = '', [switch]$Ventana, [string]$Mas = '')
 $d = "$env:TEMP\p1\perfil-$Cual"
 Remove-Item -Recurse -Force $d, "$d.fin" -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $d | Out-Null
 if ($Cual -eq 'edge') {
   $exe = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
   $a = '--headless=new', "--remote-debugging-port=$Puerto", "--user-data-dir=$d", '--no-first-run', '--use-fake-ui-for-media-stream', '--window-size=1440,900', 'about:blank'
+  if ($Mas) { $a = @($Mas -split ' ' | Where-Object { $_ }) + $a }
   if ($Ventana) {
     $a = @($a | Where-Object { $_ -notlike '--headless*' -and $_ -ne 'about:blank' }) + '--autoplay-policy=no-user-gesture-required', '--enable-blink-features=AudioContextPlaybackStats',
       '--disable-features=WebRtcHideLocalIpsWithMdns', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'

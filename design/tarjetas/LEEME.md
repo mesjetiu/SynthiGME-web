@@ -66,6 +66,10 @@ El mismo ordenador y la misma tarjeta, con la misma fuga (ruido a −30 dBFS, **
     pw-jack python3 vuelta_linux.py <prefijo> --sonda 14 --nivel .03   allí: el suelo, por JACK y sin navegador
     node design/tarjetas/vuelta.mjs 9333 peticiones.json             aquí, por el túnel; la aplicación, con APP=1 y su puerto, y CANAL=4 con los 16
     python3 vuelta.py <prefijo> peticiones.json                      la vuelta entera; con <prefijo>m, solo hasta que PipeWire se lo da a la tarjeta
+    python3 vuelta_nativo.py <synthigme-sonido> peticiones.json      allí: lo de vuelta.mjs, con el programa de nativo/ en vez de un navegador
+    python3 vuelta_nativo.py <synthigme-sonido> <prefijo> --aguanta 600 --carga 25    allí: los huecos en ese tiempo, contados de tres maneras, y con qué prioridad corre
+
+`vuelta_nativo.py` pide el mismo ruido, al mismo nivel, las mismas veces y con las mismas esperas que `vuelta.mjs`, y graba el mismo `vuelta_linux.py`. **Lo que no es igual**: la hora se apunta en el propio ordenador, sin la ida y vuelta por http con que se ajusta el reloj de una página (unas décimas de ms), y va antes de escribir en la tubería, que queda dentro de la cuenta.
 
 **Medido** el 29-dic-2026: Ubuntu 26.04, PipeWire 1.6.2, Chromium 156 sin ventana y Electron 45, a 48000, el programa de órgano abierto y **el bloque del sistema forzado a 1024** (21,3 ms). Media de 12 peticiones por tanda, en ms:
 

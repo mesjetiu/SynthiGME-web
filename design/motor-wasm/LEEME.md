@@ -93,3 +93,77 @@ Con ziglang 0.17.1 y g++ 13.3. Sin zig también se puede medir: `motor.wasm` va 
     node igual.mjs
     node medir.mjs seguido|worklet|primeros chromium|firefox|webkit ["caso"] [aperturas]
     node medir.mjs seguido node        ·        node medir.mjs seguido nativo ./nativo
+
+# La cadena entera (W1b, 29-dic-2026)
+
+¿Con cuánto menos colchón suena sin huecos si todo va en C++ dentro de un solo worklet? `cadena.js` monta `ritmo` sin el secuenciador ni las envolventes, y con dos osciladores más en su sitio: 10 módulos y 103 nodos (`ritmo` tiene 114).
+**A**, los worklets de ahora con las ganancias del navegador; **B**, todo en C++ en un worklet; **C**, el JavaScript de `src/` tal cual, en un worklet. C es el testigo: dice si lo que se gana es por el C++ o por juntar.
+
+## En corto
+
+- **Con freno, la pregunta queda sin resolver**: A y C no llegaron a cero huecos con ningún colchón, y el PC estuvo ocupado toda la prueba. No hay cociente que dar.
+- **Lo que sí se ve es que B aguanta mucho más**: donde A pierde cientos de bloques, B pierde ninguno o unos pocos.
+- **En Chromium y WebKit B gasta unas dos quintas partes de A. Juntar sin reescribir (C) solo ahorra entre un 13 y un 22 %**: casi todo lo que se gana es del C++.
+- **En Firefox B gasta el doble que A**, y no se sabe por qué. Hay que aclararlo antes de decidir nada.
+- Las tres suenan **idénticas, muestra a muestra** (10 s, en Chromium, con los mismos dados; no hay lazos).
+
+## El gasto
+
+Sin conexión, 20 s, mediana de 7 en tandas alternadas, quitado el montaje vacío: µs por bloque (de la menor a la mayor) y % de un núcleo.
+
+| | A | B | C | B/A | C/A |
+|---|---|---|---|---|---|
+| Chromium | 422 (338-458), 15,8 % | 155 (131-177), 5,8 % | 328 (263-394), 12,3 % | 0,37 | 0,78 |
+| WebKit | 488 (467-556), 18,3 % | 201 (166-245), 7,5 % | 423 (384-479), 15,8 % | 0,41 | 0,87 |
+| Firefox | 367 (319-522), 13,8 % | **779** (659-876), 29,2 % | 367 (341-453), 13,8 % | **2,1** | 1,0 |
+
+En directo, el hilo del sonido de Chromium: A, de 13 a 17,5 %; B, de 5,8 a 6,6; C, de 10,3 a 12,6.
+
+## Los huecos
+
+Chromium. Huecos **al abrir** (6 s) + **ya puesto** (60 s), una cifra por apertura. Con más de 20 en una, esa casilla ya no se repite; con dos colchones seguidos a cero, ese modo se deja.
+
+| Freno | Colchón | A | B | C |
+|---|---|---|---|---|
+| Sin freno | 10 ms | 1+0 · 3+0 · 3+0 | **0 · 0 · 0** | 0 · 1+0 · 0 |
+| | 21 y 32 ms | **0 · 0 · 0** | 0 · 0 · 0 (con 32, sin medir) | **0 · 0 · 0** |
+| 4 | 10 ms | 172+51 | 0+6 · 0+6 · 18+3 | 101+14 |
+| | 21 ms | 53+3 | 4+2 · 0 · 0+8 | 29+3 |
+| | 32 ms | 60+2 | 0 · 0 · 0+2 | 10+17 |
+| | 45 ms | 120+61 | 0+3 · 1+0 · 0 | 35+6 |
+| | 64 ms | 39+3 | **0 · 0 · 0** | 13+1 · 8+0 · 9+0 |
+| | 85 ms | 9+0 · 29+10 | 0 · 0 · 0 | 19+0 · 12+0 · 11+0 |
+| | 128 ms | 17+1 · 0 · 0 | 0 · 0 · 0 | 8+0 · 0 · 0 |
+| | 171 ms | 0 · 9+2 · 4+0 | | 0 · 2+0 · 0 |
+| 5,5 | 10 ms | 516+5792 | 0+6 · 0+23 | 292+105 |
+| | 21 ms | 251+2813 | 0+1 · 0+3 · 0+6 | 97+12 |
+| | 32 ms | 167+1878 | 0+5 · 0+5 · 0 | 45+5 |
+| | 45 ms | 116+1326 | 0 · 0+5 · 0 | 68+10 |
+| | 64 ms | 83+939 | **0 · 0 · 0** | 25+15 |
+| | 85 ms | 59+445 | 0+1 · 0+1 · 0 | 24+0 |
+| | 128 ms | 39+470 | 0 · 0 · 0 | 16+0 · 19+0 · 11+6 |
+
+**El menor colchón sin huecos**: sin freno, A 21, B 10, C 21. Con freno 4, B 64; A y C, ninguno hasta 171. Con freno 5,5, B 64 (con 85 volvió a tener dos sueltos); A y C, ninguno hasta 128.
+Se eligieron 4 y 5,5 porque con la cadena de A dejan el hilo a unos dos tercios y cerca del tope.
+
+## La lectura, puesta antes de medir
+
+«Drástico»: con freno, la mitad de colchón o menos. «Merece la pena»: una cuarta parte menos. «No compensa por la latencia»: menos que eso.
+
+- **B frente a A, con freno: no resuelve.** Falta el colchón de A. Si el PC hubiera estado libre, los 64 de B contra más de 171 pasarían el listón de «drástico»; pero A pudo salir peor parado por la carga, y B, que necesita menos hilo, la nota menos. Es un indicio, no la respuesta.
+- **C frente a A: tampoco resuelve, y no apunta a que baste con juntar.** Abre con menos huecos que A, pero no llega a cero y ahorra poco.
+- **Sin freno**, 10 frente a 21 es la mitad, pero es un solo escalón, por 1 a 3 huecos al abrir y con el PC cargado. Ya puesto, ninguna de las tres los tiene con 10.
+
+## Dudas
+
+- **La carga**: de 9 a 13,6 durante toda la prueba, por un programa ajeno que ocupaba más de tres de los seis núcleos, también el del freno a ratos. El freno real fue, pues, mayor que el pedido.
+- **Firefox**: en W1a cada módulo en C++ salía más barato en el worklet. Lo que ha cambiado es que aquí el módulo se compila fuera y se pasa hecho, y que va la cadena entera. Sin comprobar cuál es; lo primero, pasarle los octetos.
+- El canal y el ruido en C++ llevan los mandos quietos, y el canal no lleva medidor ni control por tensión.
+- En Firefox y WebKit no se ha medido el colchón ni los primeros bloques. En un móvil, nada.
+
+## Lo que falta
+
+Con el PC libre (carga por debajo de 2), una hora larga; con esto se contesta:
+
+    flock <cerrojo> timeout 6000 node cadena.mjs colchon 4 10,21,32,43,64,85,128,200 3 60
+    flock <cerrojo> timeout 6000 node cadena.mjs colchon 5.5 10,21,32,43,64,85,128,200 3 60

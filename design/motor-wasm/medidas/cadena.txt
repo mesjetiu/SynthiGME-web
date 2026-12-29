@@ -1,0 +1,63 @@
+# W1b, 29-dic-2026, todo con otro programa ocupando más de tres de los seis núcleos
+chromium A: 422 µs por bloque (de 338 a 458), 15.8 %
+chromium B: 155 µs por bloque (de 131 a 177), 5.8 %
+chromium C: 328 µs por bloque (de 263 a 394), 12.3 %
+firefox A: 367 µs por bloque (de 319 a 522), 13.8 %
+firefox B: 779 µs por bloque (de 659 a 876), 29.2 %
+firefox C: 367 µs por bloque (de 341 a 453), 13.8 %
+webkit A: 488 µs por bloque (de 467 a 556), 18.3 %
+webkit B: 201 µs por bloque (de 166 a 245), 7.5 %
+webkit C: 423 µs por bloque (de 384 a 479), 15.8 %
+freno 4 · 10 ms · A · al abrir 172 · puesto 51 · gasta 16.0 % · carga 9.15
+freno 4 · 10 ms · B · al abrir 0,0,18 · puesto 6,6,3 · gasta 6.4 % · carga 9.15
+freno 4 · 10 ms · C · al abrir 101 · puesto 14 · gasta 11.7 % · carga 9.15
+freno 4 · 21 ms · A · al abrir 53 · puesto 3 · gasta 14.8 % · carga 9.12
+freno 4 · 21 ms · B · al abrir 4,0,0 · puesto 2,0,8 · gasta 6.0 % · carga 9.12
+freno 4 · 21 ms · C · al abrir 29 · puesto 3 · gasta 10.3 % · carga 9.12
+freno 4 · 32 ms · A · al abrir 60 · puesto 2 · gasta 15.3 % · carga 11.92
+freno 4 · 32 ms · B · al abrir 0,0,0 · puesto 0,0,2 · gasta 5.9 % · carga 11.92
+freno 4 · 32 ms · C · al abrir 10 · puesto 17 · gasta 11.1 % · carga 11.92
+freno 4 · 45 ms · A · al abrir 120 · puesto 61 · gasta 17.5 % · carga 11.36
+freno 4 · 45 ms · B · al abrir 0,1,0 · puesto 3,0,0 · gasta 5.8 % · carga 11.36
+freno 4 · 45 ms · C · al abrir 35 · puesto 6 · gasta 11.3 % · carga 11.36
+freno 4 · 64 ms · A · al abrir 39 · puesto 3 · gasta 16.9 % · carga 12.36
+freno 4 · 64 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 5.9 % · carga 12.36
+freno 4 · 64 ms · C · al abrir 13,8,9 · puesto 1,0,0 · gasta 11.6 % · carga 12.36
+freno 5.5 · 10 ms · A · al abrir 516 · puesto 5792 · gasta 16.7 % · carga 12.20
+freno 5.5 · 10 ms · B · al abrir 0,0 · puesto 6,23 · gasta 6.6 % · carga 12.20
+freno 5.5 · 10 ms · C · al abrir 292 · puesto 105 · gasta 12.0 % · carga 12.20
+freno 5.5 · 21 ms · A · al abrir 251 · puesto 2813 · gasta 17.3 % · carga 11.58
+freno 5.5 · 21 ms · B · al abrir 0,0,0 · puesto 1,3,6 · gasta 6.2 % · carga 11.58
+freno 5.5 · 21 ms · C · al abrir 97 · puesto 12 · gasta 11.4 % · carga 11.58
+freno 5.5 · 32 ms · A · al abrir 167 · puesto 1878 · gasta 16.7 % · carga 10.72
+freno 5.5 · 32 ms · B · al abrir 0,0,0 · puesto 5,5,0 · gasta 6.1 % · carga 10.72
+freno 5.5 · 32 ms · C · al abrir 45 · puesto 5 · gasta 11.5 % · carga 10.72
+freno 5.5 · 45 ms · A · al abrir 116 · puesto 1326 · gasta 16.9 % · carga 11.52
+freno 5.5 · 45 ms · B · al abrir 0,0,0 · puesto 0,5,0 · gasta 5.9 % · carga 11.52
+freno 5.5 · 45 ms · C · al abrir 68 · puesto 10 · gasta 11.8 % · carga 11.52
+freno 5.5 · 64 ms · A · al abrir 83 · puesto 939 · gasta 16.8 % · carga 12.48
+freno 5.5 · 64 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 6.0 % · carga 12.48
+freno 5.5 · 64 ms · C · al abrir 25 · puesto 15 · gasta 12.0 % · carga 12.48
+freno 1 · 10 ms · A · al abrir 1,3,3 · puesto 0,0,0 · gasta 15.2 % · carga 11.84
+freno 1 · 10 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 6.2 % · carga 11.84
+freno 1 · 10 ms · C · al abrir 0,1,0 · puesto 0,0,0 · gasta 11.4 % · carga 11.84
+freno 1 · 21 ms · A · al abrir 0,0,0 · puesto 0,0,0 · gasta 13.0 % · carga 9.49
+freno 1 · 21 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 5.9 % · carga 9.49
+freno 1 · 21 ms · C · al abrir 0,0,0 · puesto 0,0,0 · gasta 10.9 % · carga 9.49
+freno 1 · 32 ms · A · al abrir 0,0,0 · puesto 0,0,0 · gasta 13.9 % · carga 9.24
+freno 1 · 32 ms · C · al abrir 0,0,0 · puesto 0,0,0 · gasta 10.8 % · carga 9.24
+# segunda tanda, colchones largos (cortada: falta 200 con freno 5,5)
+freno 4 · 85 ms · A · al abrir 9,29 · puesto 0,10 · gasta 17.5 % · carga 11.62
+freno 4 · 85 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 6.0 % · carga 11.62
+freno 4 · 85 ms · C · al abrir 19,12,11 · puesto 0,0,0 · gasta 11.9 % · carga 11.62
+freno 4 · 128 ms · A · al abrir 17,0,0 · puesto 1,0,0 · gasta 16.6 % · carga 11.17
+freno 4 · 128 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 6.0 % · carga 11.17
+freno 4 · 128 ms · C · al abrir 8,0,0 · puesto 0,0,0 · gasta 12.0 % · carga 11.17
+freno 4 · 171 ms · A · al abrir 0,9,4 · puesto 0,2,0 · gasta 17.2 % · carga 11.49
+freno 4 · 171 ms · C · al abrir 0,2,0 · puesto 0,0,0 · gasta 11.8 % · carga 11.49
+freno 5.5 · 85 ms · A · al abrir 59 · puesto 445 · gasta 15.8 % · carga 12.25
+freno 5.5 · 85 ms · B · al abrir 0,0,0 · puesto 1,1,0 · gasta 6.2 % · carga 12.25
+freno 5.5 · 85 ms · C · al abrir 24 · puesto 0 · gasta 12.4 % · carga 12.25
+freno 5.5 · 128 ms · A · al abrir 39 · puesto 470 · gasta 16.5 % · carga 13.59
+freno 5.5 · 128 ms · B · al abrir 0,0,0 · puesto 0,0,0 · gasta 6.3 % · carga 13.59
+freno 5.5 · 128 ms · C · al abrir 16,19,11 · puesto 0,0,6 · gasta 12.6 % · carga 13.59

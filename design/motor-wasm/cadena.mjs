@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // La cadena de las tres maneras: A, los worklets de ahora; B, todo en C++ en uno solo; C, el JavaScript de ahora en uno solo.
-//   node cadena.mjs igual|gasto [chromium|firefox|webkit] [vueltas=7]
+//   node cadena.mjs igual|gasto [chromium|firefox|webkit] [vueltas=7]     NAVEGADOR=<ruta>, si Playwright busca otro
 //   node cadena.mjs colchon <frenos=1,4,5.5> <colchones en ms=10,21,32,43,64> [aperturas=3] [segundos=60]     huecos al abrir (6 s) y ya puesto
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -29,7 +29,7 @@ const url = `http://127.0.0.1:${servidor.address().port}/`, mediana = (l) => l.s
 const abre = async (b) => { const p = await b.newPage(); p.on('console', (m) => console.log('  página:', m.text())); await p.goto(url); return p; };
 
 if (que === 'igual' || que === 'gasto') {
-  const b = await navegadores[x || 'chromium'].launch(), p = await abre(b);
+  const b = await navegadores[x || 'chromium'].launch({ executablePath: process.env.NAVEGADOR }), p = await abre(b);
   if (que === 'igual') console.log(await p.evaluate(async () => {
     const m = await import('/design/motor-wasm/cadena.js'), r = {};
     for (const k of 'ABC') r[k] = (await m.sinConexion(k, 10, true)).canales;

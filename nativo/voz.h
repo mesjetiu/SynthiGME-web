@@ -104,7 +104,7 @@ struct Envolvente {
 
 struct Voz {
   Teclado teclado; Envolvente env; Oscilador* osc; Filtro* filtro;
-  float hz, suelo, techo, medio, uno, ondas[4], tono[N], puerta[N], cents[N], a[N], b[N], entra[N], corte[N], resp, filtrado[N], sale[N];
+  float hz, suelo, techo, medio, uno, nivelFiltro, ondas[4], tono[N], puerta[N], cents[N], a[N], b[N], entra[N], corte[N], resp, filtrado[N], sale[N];
   double corteYa, corteVa, respYa, respVa, aMando, aBloque; int quedan;
   static double tension(double dial) { return fabrica::CORTE_0 + (fabrica::CORTE_10 - fabrica::CORTE_0) * dial / 10; }
   static double mando(double dial) { return fabrica::VCC * dial / 10; }
@@ -114,7 +114,7 @@ struct Voz {
     __builtin_memcpy(&c, fabrica::FILTRO, sizeof c);
     osc = oscilador_nuevo(fs, fabrica::P_HZ); filtro = filtro_nuevo(&c, fs); teclado.nuevo(fs); env.nuevo(fs);
     env.vAttack = mando(fabrica::P_ATAQUE); env.vRelease = mando(fabrica::P_CAIDA);
-    hz = float(fabrica::P_HZ); suelo = float(fabrica::SUELO); techo = float(fabrica::TECHO_HZ); medio = .5f; uno = 1; onda(0);
+    hz = float(fabrica::P_HZ); suelo = float(fabrica::SUELO); techo = float(fabrica::TECHO_HZ); medio = .5f; uno = 1; nivelFiltro = float(fabrica::P_NIVEL_FILTRO); onda(0);
     corteYa = corteVa = tension(fabrica::P_CORTE); respYa = respVa = fabrica::P_RESONANCIA;
     aMando = paso(fabrica::TAU_MANDO, fs); aBloque = 1 - ::exp(-N / (fabrica::TAU_MANDO * fs)); quedan = 0;
   }
@@ -132,7 +132,7 @@ struct Voz {
     const Parametros p = {{&hz, 1}, {&suelo, 1}, {&techo, 1}, {cents, N}, {&medio, 1}, {&medio, 1}, {&uno, 1}, {ondas + 1, 1}, {ondas, 1}, {ondas + 2, 1}, {ondas + 3, 1}};
     oscilador_bloque(osc, nullptr, &p, a, b, N);
     for (int i = 0; i < N; i++) entra[i] = a[i] + b[i];
-    filtro_bloque(filtro, entra, corte, N, resp, &uno, 1, filtrado, N);
+    filtro_bloque(filtro, entra, corte, N, resp, &nivelFiltro, 1, filtrado, N);
     env.bloque(filtrado, puerta, sale);
   }
   /** La muestra que sigue. Se calcula siempre de 128 en 128, como un worklet, y solo al acabarse lo que hay: no se adelanta nada. */

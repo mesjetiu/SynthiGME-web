@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { FS, cargar } from '../design/motor-wasm/banco.js';
-import { PATCH, control, limites, opcionesEnvolvente, opcionesFiltro } from './fabrica.mjs';
+import { PATCH, control, limites, nivelFiltro, opcionesEnvolvente, opcionesFiltro } from './fabrica.mjs';
 import { SUAVIZADO_MANDO_S } from '../src/assets/js/configs/suavizado.js';
 import tec from '../src/assets/js/configs/modules/keyboard.config.js';
 export { FS };
@@ -57,7 +57,7 @@ export function web(ordenes, muestras) {
       osc.process([[]], [[a], [b]], { frequency: uno(PATCH.hz), minFrequency: uno(limites.min), maxFrequency: uno(limites.max), detune: altura.map((x) => x * 4800),
         pulseWidth: uno(0.5), symmetry: uno(0.5), gain: uno(1), sinMano: uno(0), ...niveles });
       const c = Float32Array.from({ length: N }, (_, i) => corte.vale(m + i)), r = uno(resonancia.vale(m));
-      filtro.process([[a.map((x, i) => x + b[i])]], [[filtrado]], { cutoffControl: c, response: r, level: uno(1) });
+      filtro.process([[a.map((x, i) => x + b[i])]], [[filtrado]], { cutoffControl: c, response: r, level: uno(nivelFiltro) });
       env.process([[filtrado], [], [puerta]], [[curva], [sale]]);
       const etapa = env.nudo + 2 * env.subiendo + 4 * env.enDelay;
       for (let i = 0; i < N; i++) fuera.set([altura[i], puerta[i], a[i], b[i], c[i], r[0], filtrado[i], etapa, env.curva[i], sale[i]], (m + i) * MODULOS.length);

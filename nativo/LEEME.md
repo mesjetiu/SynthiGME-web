@@ -24,14 +24,33 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 - **Con 64 hubo huecos, y JACK no avisó de ninguno** (`huecos_avisados`, 0): el que vale es `saltos`. Lo más probable es que sea del contenedor, sin prioridad de tiempo real, pero no se ha mirado.
 - Si se pide una tarjeta que no está, dice cuáles hay y sale con error; si la tarjeta desaparece a medias, también.
 
-- **Con una tarjeta de verdad, nada**: ni ha sonado ni se ha medido. El ordenador de clase estaba en una clase, grabando, y no se tocó.
+- **Con una tarjeta de verdad, nada**: ni ha sonado ni se ha medido. El ordenador estaba ocupado.
 
 ## Sin medir: por aquí se sigue (W2a2)
 
 La lectura, puesta antes de medir, de pedir la nota a la tarjeta y frente a la aplicación de hoy: **«salto grande»**, la mitad o menos y ningún hueco en 10 minutos; **«merece la pena»**, una cuarta parte menos o más; **«no compensa»**, menos que eso. Con el bloque de 1024 forzado y con él libre, por separado.
 
-1. En el Linux del ordenador de clase, con la tarjeta y el 1024 forzado: aperturas alternas de la aplicación y de este programa. Graba `vuelta_linux.py` (`--entrada pw:…`, igual para los dos). Quien pide apunta la hora (`time.monotonic_ns() // 100`) **antes** de escribir `ruido 0.03`, y con esa lista, `vuelta.py`.
+Con la tarjeta, lo que se compara es **la vuelta entera** («de verdad, con la entrada dentro», en `design/tarjetas/LEEME.md`): lleva dentro la cola de la tarjeta, que es la misma para los dos y no la quita ningún programa. En el banco no hay tarjeta, y se compara **hasta dárselo a ella**; con la tarjeta, esa cifra se da también, al lado.
+
+1. En el Linux del ordenador de clase, con la tarjeta y el 1024 forzado: aperturas alternas de la aplicación y de este programa. Graba `vuelta_linux.py` (`--entrada pw:…`, igual para los dos). Pide `design/tarjetas/vuelta_nativo.py`, que apunta la hora **antes** de escribir `ruido 0.03`, y con esa lista, `vuelta.py`.
 2. En `banco_libre.sh`, con `--tarjeta tarjeta` y bloques de 64, 128 y 256, frente al navegador.
-3. Diez minutos con el bloque más corto que vaya bien, `carga 25` y `carga 50`; contrastar los huecos con `pw-top`.
+3. Diez minutos con el bloque más corto que vaya bien, `carga 25` y `carga 50`: `vuelta_nativo.py … --aguanta 600`, que contrasta los huecos con `pw-top` y con lo grabado.
 
 Lo que se espera, **sin medir**: la sonda por JACK dio 53 y 56 ms frente a los 93-100 de la aplicación, y este programa hace lo mismo que la sonda.
+
+### Las órdenes de la sesión, en orden
+
+**Sin probar todavía en aquel ordenador**; los tiempos son un cálculo por las esperas, no medidos. Todo se copia a una carpeta de allí, `<c>`, y corre en la sesión gráfica, con los altavoces sin corriente.
+
+- **Se lleva**: `design/tarjetas/` a `<c>/g`; `synthigme-sonido`, de `nativo/compilar.sh linux`; la aplicación sin empaquetar (`node scripts/build.mjs --outdir=…/dist-app`, con `package.json`, `electron/` y las dependencias, Electron incluido) y un Chromium. Allí hace falta `numpy`.
+- **Una apertura** (cerca de 1 min): el que graba, `python3 g/vuelta_linux.py m/x --entrada pw:alsa_input.hw_U192k_0:capture_AUX --reloj 9555 --seg 150`; quien pide; al acabar, `touch m/x.fin`; y `python3 g/vuelta.py m/x x.json`, y lo mismo con `m/xm`.
+  - Pide la aplicación: abierta con `--remote-debugging-port=9222`, y desde aquí, por el túnel, `APP=1 node design/tarjetas/vuelta.mjs 9222 x.json`.
+  - Pide el programa: `python3 g/vuelta_nativo.py synthigme-sonido x.json --bloque 128 --tarjeta alsa_output.hw_U192k_0`.
+
+1. **Con la tarjeta** (unos 12 min): seis aperturas de cada uno, alternas.
+2. **En el banco** (unos 25 min): `bash g/banco_libre.sh <c>/b arranca`, y cinco vueltas de aplicación, navegador (puerto 9333, sin `APP`) y programa con `--bloque` 64, 128 y 256 y `--tarjeta tarjeta`. Todo lleva delante `bash g/banco_libre.sh <c>/b con`, y el que graba, `--entrada '' --monitor tarjeta --tomas monitor_FL,monitor_FR`; solo se mira `m/xm`.
+3. **Qué bloque aguanta** (unos 4 min), en el banco: `python3 g/vuelta_nativo.py synthigme-sonido m/c --bloque 64 --tarjeta tarjeta --aguanta 60 --carga 50`, y con 128 y 256.
+4. **Los huecos** (unos 31 min): con el más corto que vaya bien, `--aguanta 600` con `--carga 25` y con `--carga 50`; y otros 600 con la tarjeta y `--carga 50`. La línea `hilos:` dice la prioridad: `FF` o `RR` es tiempo real; `TS`, no.
+5. `bash g/banco_libre.sh <c>/b para`, borrar `<c>` y dejarlo todo como estaba.
+
+**El guion, probado el 29-dic-2026** en un contenedor con PipeWire y salida nula: con el bloque de 128 encontró las 12 peticiones de 12. Con 64 y `carga 25`, 15 s, contó 133 saltos el programa y 117 cortes lo grabado, y el hilo iba sin tiempo real (`TS`): concuerda con que los huecos sean de eso, pero no lo demuestra.

@@ -39,7 +39,7 @@ const filas = await page.evaluate(async ([CASOS, solo]) => {
   const soltar = () => new Promise(r => { graba.port.onmessage = (e) => r(e.data); graba.port.postMessage(0); });
   const poner = (o) => { for (const [k, v] of Object.entries(o)) mandos.get(k).poner(v); };
   const pin = ([m, r, c], si) => app[m === 'audio' ? 'largeMatrixAudio' : 'largeMatrixControl'].ponerPin(r, c, si ? 'GREY' : null);
-  const base = { 'osc/1/frequency': 7, 'osc/1/sineLevel': 1, 'salida/1/level': 9, 'salida/1/filter': 0, 'salida/1/pan': 0, 'salida/1/power': true, 'lp/1/frequency': 9, 'lp/1/response': 0, 'lp/1/level': 6 };
+  const base = { 'osc/1/frequency': 7, 'osc/1/sineLevel': 1, 'osc/1/sineSymmetry': 0.5, 'osc/1/pulseLevel': 0, 'osc/1/pulseWidth': 0.5, 'joystick/left/y': 0, 'joystick/left/rangeY': 0, 'salida/1/level': 9, 'salida/1/filter': 0, 'salida/1/pan': 0, 'salida/1/power': true, 'lp/1/frequency': 9, 'lp/1/response': 0, 'lp/1/level': 6 };
   let puestos = [];
   const cablear = async (pines) => { puestos.forEach(p => pin(p, false)); puestos = pines; pines.forEach(p => pin(p, true)); await espera(100); };
   const patch = async (o) => { poner({ ...base, ...o }); await espera(100); return structuredClone(app._serializeCurrentState()); };

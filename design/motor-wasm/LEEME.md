@@ -94,7 +94,7 @@ Con ziglang 0.17.1 y g++ 13.3. Sin zig también se puede medir: `motor.wasm` va 
     node medir.mjs seguido|worklet|primeros chromium|firefox|webkit ["caso"] [aperturas]
     node medir.mjs seguido node        ·        node medir.mjs seguido nativo ./nativo
 
-# La cadena entera (W1b y W1b2, 29-dic-2026)
+# La cadena entera (W1b, W1b2 y W1b3, 29-dic-2026)
 
 ¿Con cuánto menos colchón suena sin huecos si todo va en C++ dentro de un solo worklet? `cadena.js` monta `ritmo` sin el secuenciador ni las envolventes, y con dos osciladores más en su sitio: 10 módulos y 103 nodos (`ritmo` tiene 114).
 **A**, los worklets de ahora con las ganancias del navegador; **B**, todo en C++ en un worklet; **C**, el JavaScript de `src/` tal cual, en un worklet. C es el testigo: dice si lo que se gana es por el C++ o por juntar.
@@ -103,6 +103,7 @@ Con ziglang 0.17.1 y g++ 13.3. Sin zig también se puede medir: `motor.wasm` va 
 
 - **Con freno, B necesita 10 ms de colchón y A, 45 o 64: «drástico»**, según la regla puesta antes de medir.
 - **Pero todo eso es al abrir.** Ya puesto, con freno 4 ninguna tuvo un solo hueco, ni con 10 ms. Lo que B quita, sobre todo, son los tropiezos del arranque.
+- **Y esos se quitan también sin reescribir nada**: montada poco a poco o en silencio, a A le bastan 10 y 21 ms (abajo, «Abrir sin tropezar»).
 - **Juntar sin reescribir (C) ya baja el colchón a 21 y 45**: un 53 y un 30 % menos que A.
 - **B gasta más o menos la mitad que A en los tres navegadores** (de 0,43 a 0,51); C, entre nada y un 18 % menos.
 - **Firefox tiene arreglo**: gastaba el doble porque se le pasaba el módulo ya compilado. Con los octetos, B gasta 0,45 de A.
@@ -156,6 +157,45 @@ Sin freno (W1b, con el PC cargado): A 21 ms, B 10 y C 21.
 - Los escalones son gruesos, pero en B frente a A no cambian nada: contra el escalón de debajo de A (32 y 45) también sale menos de la mitad. En C frente a A sí podrían.
 - La regla cuenta los huecos al abrir. **Contando solo lo ya puesto no saldría «drástico»**: con freno 4, las tres se quedan en 10 ms; con 5,5, A y C fallaron con 21 y no con 10 (A, en una sola apertura) ni con 32, así que ahí no hay un orden claro.
 
+## Abrir sin tropezar, con los worklets de ahora (W1b3)
+
+La misma A, sin tocar un worklet, abierta de otras dos maneras. **P**, poco a poco: los módulos de uno en uno, cada 100 ms (1 s en total), con la salida ya conectada.
+**S**, en silencio: de golpe, con la salida a cero, y abierta al segundo. La regla, puesta antes: si A baja a 22 ms o menos con freno 4 **y** a 32 o menos con 5,5, basta con eso para abrir, y el C++ se decide por lo demás.
+
+| Menor colchón sin huecos | A | P | S | La regla pide | |
+|---|---|---|---|---|---|
+| Freno 4 | 45 | **10** | **10** | 22 | se cumple |
+| Freno 5,5 | 64 | **21** | **21** | 32 | se cumple |
+
+**Se cumple con los dos frenos y de las dos maneras.** A vuelve a dar 45 y 64, como en W1b2.
+
+Huecos al abrir + ya puesto, una cifra por apertura, como arriba. En P, los de mientras se monta cuentan. En S, los de antes de abrir van aparte: no se oyen.
+
+| Freno | Colchón | A | P | S | S, en silencio |
+|---|---|---|---|---|---|
+| 4 | 10 ms | 8+0 · 7+0 · 9+0 | **0 · 0 · 0** | **0 · 0 · 0** | 7 · 8 · 8 |
+| | 21 ms | 2+0 · 0 · 4+0 | 0 · 0 · 0 | 0 · 0 · 0 | 3 · 3 · 0 |
+| | 32 ms | 0 · 1+0 · 0 | — | — | |
+| | 45 ms | **0 · 0 · 0** | — | — | |
+| | 64 ms | 0 · 0 · 0 | — | — | |
+| 5,5 | 10 ms | 12+0 · 31+0 | 0 · 1+0 · 0 | 0 · 0 · 0+1 | 15 · 12 · 8 |
+| | 21 ms | 5+0 · 1+0 · 3+0 | **0 · 0 · 0** | **0 · 0 · 0** | 14 · 5 · 6 |
+| | 32 ms | 4+0 · 10+0 · 8+0 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 11 · 4 |
+| | 45 ms | 2+0 · 1+0 · 3+0 | — | — | |
+| | 64 ms | **0 · 0 · 0** | — | — | |
+| | 85 ms | 0 · 0 · 0 | — | — | |
+
+- **P quita el tropiezo; S solo lo esconde**, y únicamente si no está sonando ya otra cosa: los huecos son de todo el sonido de la página. Para añadir algo a lo que ya suena, vale P y no S.
+- Gastan lo mismo que A (de 11,2 a 11,6 % del hilo las tres).
+- Suenan a lo mismo (Chromium, sin conexión). S, ya abierta, a −150 dB de A. El montaje de P sin respiros, entre idéntico y −150 dB. Con respiros cada módulo arranca a otra hora y las ondas no coinciden, pero el nivel, entero y de los agudos, es el mismo a 0,01 dB.
+- El respiro se eligió antes de medir, con `subida`: poner un módulo cuesta un pico que casi siempre se ha pasado a los 25 o 50 ms. Se montan desde la salida hacia atrás, para que cada uno tenga camino y trabaje al momento; un canal duerme hasta que le llega algo, un respiro después.
+
+Lo que no dice:
+
+- **Que el C++ sobre.** Dice que abrir no es razón para hacerlo. B sigue gastando la mitad y, con freno 5,5, aguantó con 10 ms donde P y S tuvieron un hueco cada una en tres aperturas. B no se ha repetido en esta tanda.
+- Es un PC frenado a mano y sin tarjeta, solo en Chromium y con tres aperturas por casilla: un hueco raro se puede escapar.
+- Ni respiros más cortos, ni silencios más cortos, ni el instrumento entero: con más módulos, P tardaría más en estar puesta.
+
 ## ¿Suena igual?
 
 `cadena.mjs igual`, 10 s con los mismos dados: en WebKit, idénticas muestra a muestra; en Chromium, a −147 y −150 dB de A; en Firefox, a −97. C, que es el JavaScript de siempre, se separa de A lo mismo que B: la diferencia no viene del C++. (W1b apuntó «idénticas» en Chromium; repetido con su mismo guion, no sale.)
@@ -166,10 +206,11 @@ Sin freno (W1b, con el PC cargado): A 21 ms, B 10 y C 21.
 - **Los huecos en Firefox y WebKit**: el colchón solo se ha medido en Chromium.
 - **El arranque con los octetos**: se compilan en el hilo del sonido, que es justo donde duele (de 8 a 25 ms en W1a, en Firefox y WebKit). Habría que hacerlo antes de que suene nada, o pasar octetos solo a Firefox. Sin medir.
 - **El instrumento entero**: faltan el secuenciador y las envolventes; en C++ los mandos del canal y del ruido van quietos, y el canal, sin medidor ni control por tensión. Tampoco se conecta ni se desconecta nada sobre la marcha.
-- **Si a A se le puede quitar el tropiezo de abrir sin reescribir nada**, montando la cadena poco a poco o en silencio. No se ha probado, y es la alternativa barata.
 - Tres aperturas por casilla son pocas para un hueco raro: A, con 32 ms y freno 4, falló en una de tres.
 
-Los datos: `medidas/cadena-libre.txt`; los de W1b, con el PC ocupado, en `medidas/cadena.txt`. Para repetirlo:
+Los datos: `medidas/cadena-libre.txt`; los de W1b, con el PC ocupado, en `medidas/cadena.txt`; los de W1b3, en `medidas/cadena-poco-a-poco.txt`. Para repetirlo:
 
     node cadena.mjs colchon 4 10,21,32,43,64,85,128,200 3 60       # y con 5.5: unos 40 minutos cada una, con el PC libre
+    MODOS=APS node cadena.mjs colchon 4 10,21,32,43,64,85 3 60     # abrir poco a poco (P) o en silencio (S)
+    node cadena.mjs subida 5.5 10                                  # P: lo que cuesta poner cada módulo
     MODOS=ABCO node cadena.mjs gasto firefox 7                     # O: B con los octetos

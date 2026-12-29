@@ -2,17 +2,20 @@
 // tecla pulsada con el ratón que llega al programa, la recarga, la caída y que al acabar no quede ninguno en marcha.
 // Uso: nativo/compilar.sh linux && node scripts/build.mjs --outdir=dist-app
 //      xvfb-run -a node design/nativo/ventana.mjs <carpeta para las fotos>
+// La que sale del instalador, con el programa que lleva dentro: APLICACION=<el AppImage, o synthigme> delante de node, y
+// sin compilar nada. El .deb, en un contenedor (DEVELOPMENT.md, «Probar la aplicación de verdad»).
 // Va por el inspector del proceso principal, como design/sesion/escritorio.mjs. Que la tecla llega se ve por los dos
 // lados: lo que Electron escribe y los bytes que el programa ha leído (/proc/<pid>/io).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import WebSocket from 'ws';
 
 const carpeta = resolve(process.argv[2]);
-const PROGRAMA = resolve('nativo/salida/synthigme-sonido');
+const INSTALADA = process.env.APLICACION;
+const PROGRAMA = INSTALADA ? null : resolve('nativo/salida/synthigme-sonido');
 const PUERTO = 9332;
 const datos = mkdtempSync(join(tmpdir(), 'synthi-nativo-'));
 const dormir = (ms) => new Promise(r => setTimeout(r, ms));
@@ -25,7 +28,7 @@ const hasta = async (que, mira, ms = 20000) => {
   }
 };
 
-let proceso, ws, fin, turno = 0;
+let proceso, ws, fin, elPrincipal, turno = 0;
 const esperan = new Map();
 async function principal(fn, ...args) {
   const id = ++turno;
@@ -48,11 +51,13 @@ const pulsarMenu = (id) => principal(({ Menu, BrowserWindow }, id) => {
   Menu.getApplicationMenu().getMenuItemById(id).click({}, w, w.webContents);
 }, id);
 
+/** Si es de esta aplicación: el AppImage tiene otro proceso por delante, y lo que no cambia es la carpeta de datos. */
+const esDeAqui = (pid) => { try { return readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(datos); } catch { return false; } };
 /** Los programas de sonido en marcha que cuelgan de esta aplicación, y de ninguna otra. */
-const programas = (padre = proceso.pid) => readdirSync('/proc').filter(p => /^\d+$/.test(p)).filter(p => {
+const programas = () => readdirSync('/proc').filter(p => /^\d+$/.test(p)).filter(p => {
   try {
     const [, nombre, estado, ppid] = readFileSync(`/proc/${p}/stat`, 'utf8').match(/^\d+ \((.*)\) (\S) (\d+)/);
-    return nombre.startsWith('synthigme-sonid') && estado !== 'Z' && Number(ppid) === padre;
+    return nombre.startsWith('synthigme-sonid') && estado !== 'Z' && esDeAqui(ppid);
   } catch { return false; }
 }).map(Number);
 const enMarcha = (pid) => { try { return !/\) [ZX] /.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return false; } };
@@ -66,10 +71,12 @@ const lista = async () => {
   await dormir(1500);
   await pagina(() => document.querySelector('.confirm-dialog__btn--cancel')?.click());
 };
+const matar = async () => { process.kill(elPrincipal, 'SIGKILL'); await fin; };
 async function abrir(programa = PROGRAMA) {
-  proceso = spawn('node_modules/electron/dist/electron', ['.', '--no-sandbox', `--inspect=${PUERTO}`, `--user-data-dir=${datos}`,
+  const { SYNTHIGME_SONIDO, ...entorno } = process.env;
+  proceso = spawn(INSTALADA ?? 'node_modules/electron/dist/electron', [...INSTALADA ? [] : ['.', '--no-sandbox'], `--inspect=${PUERTO}`, `--user-data-dir=${datos}`,
     '--enable-unsafe-swiftshader', '--mute-audio'], {
-    stdio: 'ignore', env: { ...process.env, SYNTHIGME_SONIDO: programa, SYNTHIGME_SONIDO_OPCIONES: '--salida nada' }
+    stdio: 'ignore', env: { ...entorno, ...programa && { SYNTHIGME_SONIDO: programa }, SYNTHIGME_SONIDO_OPCIONES: '--salida nada' }
   });
   fin = new Promise(r => proceso.once('exit', (codigo, senal) => r(senal ?? codigo)));
   const [{ webSocketDebuggerUrl }] = await hasta('el inspector', () => fetch(`http://127.0.0.1:${PUERTO}/json/list`).then(r => r.json(), () => null), 60000);
@@ -77,7 +84,7 @@ async function abrir(programa = PROGRAMA) {
   ws.on('message', (m) => { const r = JSON.parse(m); esperan.get(r.id)?.bien(r); esperan.delete(r.id); });
   ws.on('close', () => { for (const { mal } of esperan.values()) mal(new Error('la aplicación se ha cerrado')); esperan.clear(); });
   await new Promise((bien, mal) => { ws.on('open', bien); ws.on('error', mal); });
-  await hasta('la aplicación', () => principal(() => true).catch(() => false));
+  elPrincipal = await hasta('la aplicación', () => principal(() => process.pid).catch(() => false));
   await principal(() => {
     globalThis.__escrito = [];
     const { Socket } = process.mainModule.require('net');
@@ -121,16 +128,24 @@ const paso = async (texto, fn) => {
 };
 
 try {
-  await abrir('/no/esta');
-  await paso('sin el programa no hay ni fila ni opción en el menú', async () => {
-    assert.equal(await opcion(), null);
-    assert.equal(await menu('sonidoNativoCheckbox'), null);
-  });
-  ws.close();
-  proceso.kill('SIGKILL');
-  await fin;
+  if (!INSTALADA) {
+    await abrir('/no/esta');
+    await paso('sin el programa no hay ni fila ni opción en el menú', async () => {
+      assert.equal(await opcion(), null);
+      assert.equal(await menu('sonidoNativoCheckbox'), null);
+    });
+    ws.close();
+    await matar();
+  }
 
   await abrir();
+  if (INSTALADA) {
+    console.log('  ', await principal(({ app, BrowserWindow }) => {
+      const pagina = BrowserWindow.getAllWindows()[0].webContents.getOSProcessId();
+      const filtro = process.mainModule.require('fs').readFileSync(`/proc/${pagina}/status`, 'utf8').match(/Seccomp:\s*(\d)/)[1];
+      return `empaquetada: ${app.isPackaged} · versión ${app.getVersion()} · sandbox: ${filtro === '2' && !app.commandLine.hasSwitch('no-sandbox') ? 'puesto' : 'NO'}`;
+    }));
+  }
   let pid;
   await paso('con él sale, apagada, y no arranca nada', async () => {
     assert.deepEqual(await opcion(), { puesta: false, escondida: false, guardada: null });
@@ -150,6 +165,8 @@ try {
     await dormir(800);
     await pagina(() => document.getElementById('sonidoNativoCheckbox').click());
     pid = await unPrograma();
+    const suyo = readlinkSync(`/proc/${pid}/exe`);
+    if (INSTALADA) assert.ok(suyo.endsWith('/resources/nativo/synthigme-sonido'), suyo);
     await hasta('el nivel', () => principal(() => globalThis.__escrito.some(l => l.startsWith('nivel'))));
     await dormir(1500); // el interruptor llega despacio a su sitio
     await foto('opcion');
@@ -162,7 +179,7 @@ try {
     assert.match(ordenes.join(), /^nota \d+ \d+,fuera \d+$/);
     await hasta('que lo lea', () => leido(pid) - antes >= ordenes.join('\n').length + 1, 2000);
     assert.equal((await menu('sonidoNativoCheckbox')).checked, true);
-    return `${alEncender.join(' · ')} · ${ordenes.join(' · ')}: ${leido(pid) - antes} bytes leídos`;
+    return `${suyo} · ${alEncender.join(' · ')} · ${ordenes.join(' · ')}: ${leido(pid) - antes} bytes leídos`;
   });
   await paso('al recargar la ventana, el programa se va y arranca otro; con el Synthi encendido, con volumen', async () => {
     await pagina(() => localStorage.setItem('synthigme-encender-al-abrir', 'true'));
@@ -207,8 +224,7 @@ try {
     await abrir();
     pid = await unPrograma();
     ws.close();
-    proceso.kill('SIGKILL');
-    await fin;
+    await matar();
     const t = Date.now();
     await hasta('que se vaya', () => !enMarcha(pid), 5000);
     return `se ha ido en ${Date.now() - t} ms`;
@@ -218,7 +234,9 @@ try {
   console.log('✖', e.message);
 } finally {
   if (proceso?.exitCode === null && proceso.signalCode === null) proceso.kill('SIGKILL');
+  if (elPrincipal && enMarcha(elPrincipal) && esDeAqui(elPrincipal)) process.kill(elPrincipal, 'SIGKILL');
   await dormir(1000);
+  for (const p of programas()) { fallos++; console.log('✖ queda vivo', p); }
   rmSync(datos, { recursive: true, force: true });
 }
 console.log(fallos ? `MAL: ${fallos}` : 'bien');

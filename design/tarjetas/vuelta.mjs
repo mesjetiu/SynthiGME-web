@@ -4,15 +4,19 @@
 //   VECES=12 · COLCHON=interactive|0.003|… · NIVEL=0.03 (por debajo no se ve la fuga; con los altavoces sin corriente y nadie con cascos)
 //   WEB=<dirección>   el ruido, por el contexto del Synthi de verdad, abierto allí y casi mudo, en vez de por uno pelado
 //   SONIDO=ritmo SEGUNDOS=90   con WEB: después de medir, lo deja sonando y cuenta los huecos (VECES=0, solo eso) · ANTES=<orden> lo que se hace aquí al empezar a contar
+//   APP=1              la aplicación de escritorio, por su puerto: su propia ventana, en vez de una pestaña nueva, y sin la norma que no le deja preguntar la hora · CANAL=4   con los 16: el ruido, por la entrada 4 de su mezcla, que es Out 1
 //   SALIDA=<trozo del nombre>   la tarjeta; sin ella, la de por omisión
 import { writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { chromium } from 'playwright';
 const [puerto = 9333, fuera = 'peticiones.json'] = process.argv.slice(2);
-const { VECES = 12, COLCHON = 'interactive', NIVEL = 0.03, WEB, SALIDA = '', RELOJ = 9555, SONIDO, SEGUNDOS = 90, ANTES } = process.env;
+const { VECES = 12, COLCHON = 'interactive', NIVEL = 0.03, APP, CANAL, SALIDA = '', RELOJ = 9555, SONIDO, SEGUNDOS = 90, ANTES } = process.env;
+let { WEB } = process.env;
 const hora = `http://127.0.0.1:${RELOJ}/`;
 const nav = await chromium.connectOverCDP(`http://127.0.0.1:${puerto}`);
-const page = await nav.contexts()[0].newPage();
+while (APP && !nav.contexts()[0].pages().length) await new Promise(r => setTimeout(r, 500));
+const page = APP ? nav.contexts()[0].pages()[0] : await nav.contexts()[0].newPage();
+if (APP) { WEB = page.url(); await (await nav.contexts()[0].newCDPSession(page)).send('Page.setBypassCSP', { enabled: true }); }
 // La salida, al nacer el contexto, y que nadie la cambie: el Synthi vuelve solo a la que tiene guardada
 await page.addInitScript(() => { window._salida = sessionStorage._salida; const A = window.AudioContext; window.AudioContext = class extends A { constructor(o) { super({ ...o, ...(window._salida ? { sinkId: window._salida } : {}) }); } setSinkId(id) { return window._salida ? Promise.resolve() : super.setSinkId(id); } }; });
 if (WEB) {
@@ -32,7 +36,7 @@ if (SALIDA) await page.evaluate(async (t) => {
 // El Synthi crea el suyo al cargar: se recarga con la salida ya sabida
 if (SALIDA && WEB) { await page.reload({ timeout: 120000 }); await page.waitForFunction(() => window._synthApp?.audioSettingsModal && !document.querySelector('.splash, #splash'), null, { timeout: 120000 }); await page.waitForTimeout(3000); }
 await page.mouse.click(720, 3);
-const res = await page.evaluate(async ({ VECES, COLCHON, NIVEL, WEB, hora }) => {
+const res = await page.evaluate(async ({ VECES, COLCHON, NIVEL, WEB, CANAL, hora }) => {
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
   let c;
   if (WEB) {
@@ -52,12 +56,12 @@ const res = await page.evaluate(async ({ VECES, COLCHON, NIVEL, WEB, hora }) => 
   await espera(2500);
   const a1 = VECES ? await ajusta() : { v: 0, d: 0 }, pide = [];
   for (let i = 0; i < VECES; i++) {
-    const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination);
+    const s = c.createBufferSource(); s.buffer = b; if (CANAL) s.connect(window._synthApp.engine.merger, 0, Number(CANAL)); else s.connect(c.destination);
     const t = performance.now(); s.start(); pide.push(t); await espera(1250 + Math.random() * 40);
   }
   const a2 = VECES ? await ajusta() : a1, p = c.playbackStats;
   return { a1, a2, base: 1000 * c.baseLatency, sale: 1000 * c.outputLatency, hz: c.sampleRate, estado: c.state, huecos: p?.underrunEvents ?? null, perdido: p ? 1000 * p.underrunDuration : null, pide: pide.map(t => Math.round((t + (a1.d + a2.d) / 2) * 1e4)) };
-}, { VECES: Number(VECES), COLCHON, NIVEL: Number(NIVEL), WEB, hora });
+}, { VECES: Number(VECES), COLCHON, NIVEL: Number(NIVEL), WEB, CANAL, hora });
 writeFileSync(fuera, JSON.stringify(res.pide));
 console.log(`${nav.version()} · colchón ${COLCHON}: base ${res.base.toFixed(1)}, declara ${res.sale.toFixed(1)} ms, ${res.hz} Hz, ${res.estado}, huecos ${res.huecos} (${res.perdido?.toFixed(0)} ms) · reloj ±${(res.a1.v / 2).toFixed(2)}, deriva ${(res.a2.d - res.a1.d).toFixed(2)} ms`);
 if (WEB && SONIDO) {
@@ -70,4 +74,5 @@ if (WEB && SONIDO) {
   const a = await mira(); await page.waitForTimeout(1000 * SEGUNDOS); const z = await mira();
   console.log(`${SONIDO}, ${pines} pines, colchón ${COLCHON}: base ${z.base.toFixed(1)}, declara ${z.sale.toFixed(1)} · reloj ${(100 * (z.t - a.t) / (z.r - a.r)).toFixed(2)} % · ${z.n === null ? 'huecos: no los dice' : `${z.n - a.n} huecos (${(z.d - a.d).toFixed(1)} ms) en ${(z.r - a.r).toFixed(0)} s`}`);
 }
-await page.close(); await nav.close();
+if (!APP) await page.close();
+await nav.close();

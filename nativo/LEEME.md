@@ -82,19 +82,20 @@ En la melodía de `melodia.mjs` (18,5 s, con más mandos) la salida da también 
 
 ## Tocarla desde la ventana (W2b2a)
 
-El 29-dic-2026 están **el puente, el desvío y el callarse**, con sus tests (W2b2a1). **Nadie lo enciende todavía**: falta la opción, y no se ha probado con Electron de verdad.
+Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de verdad y la salida nula. Ningún instalador lleva todavía el programa (W2b2b): hasta entonces la opción solo sale con `SYNTHIGME_SONIDO`.
+
+- **La opción**, en Ajustes → Audio y en el menú Audio, apagada de fábrica (`STORAGE_KEYS.SONIDO_NATIVO`). Sin el programa no hay ni fila. La une `setupSonidoNativo()` en `uiInitializer.js`; si el programa se cae o no arranca, se apaga y lo dice con el motivo.
+- **Probarla**: `nativo/compilar.sh linux && node scripts/build.mjs --outdir=dist-app`, y `xvfb-run -a node design/nativo/ventana.mjs <carpeta>`. Comprueba que una tecla llega (las órdenes escritas y los bytes que lee el programa), que al recargar se va y arranca otro, que si se le mata la opción se apaga y avisa, y que al cerrar la aplicación, o al matarla de golpe, no queda ninguno (unos 50 ms).
 
 - **El puente**, `electron/sonidoNativo.cjs`. Busca el programa en `SYNTHIGME_SONIDO` y, si no, en `resources/nativo/synthigme-sonido` (para empaquetarlo, `extraResources`: W2b2b). Lo lanza con `--bloque 128` y lo de `SYNTHIGME_SONIDO_OPCIONES` (`--salida nada`), con el entorno de antes del multicanal. No está en marcha hasta que dice `listo` (5 s de plazo). Cuando se queda sin programa sin pedirlo, también si no arranca, da el motivo por `alCaer`, una sola vez; en español y tal como lo dice el programa. Al pararlo, `fin`, y al segundo se le mata; al salir de la aplicación se espera a que se vaya. Se para también al recargarse la ventana (`did-navigate`) o caerse su proceso. En `main.cjs`, las líneas con `sonidoNativo`; en la página, `window.sonidoNativoAPI`.
 - **El desvío**, `desviar()` en `modules/keyboard.js`: solo cambia a dónde van `noteOn` y `noteOff`; la cuenta de teclas y la nota retenida, que comparte la sala, siguen igual. Lo pulsado al cambiar se suelta donde sonaba y no pasa al otro lado. Desviado, `_enviarMemoria()` manda la lista vacía.
-- **Quien los une**, `src/assets/js/sonidoNativo.js`: `new SonidoNativo({ teclado, engine, alCaer })`, `encender()` (contesta si ha quedado en marcha) y `apagar()`. Con el altavoz en silencio, la llave apagada o el motor quitado, `nivel 0`; al volver, 0.2. **No lo importa nadie todavía**.
+- **Quien los une**, `src/assets/js/sonidoNativo.js`: `new SonidoNativo({ teclado, engine, alCaer })`, `encender()` (contesta si ha quedado en marcha) y `apagar()`. Con el altavoz en silencio, la llave apagada o el motor quitado, `nivel 0`; al volver, 0.2.
 - **El programa de verdad**, sin tarjeta y llevado por el puente desde Node: `tests/nativo/puente.test.js`.
-- **Sin comprobar**: que el programa salga solo si la aplicación muere de golpe, y que `did-navigate` llegue como se espera al recargar. La grabación no lleva esta voz.
+- **Sin comprobar**: cómo suena desde la ventana, con una tarjeta, y a la vez que el multicanal. La grabación no lleva esta voz.
 - La tarjeta elegida en Ajustes no vale tal cual: el programa busca un trozo del nombre de JACK (`salida_jack.h:41-50`), y Chromium enseña otro.
 
-### Lo que le queda a W2b2a2
+### Lo que le queda a W2b2a3
 
-**Encenderlo**: en `uiInitializer.js`, junto a `multicanalAPI.alCaer` (línea 385), crear el `SonidoNativo` con `app._keyboardModules.upper` (nace en `panelAssembler.js:2566`) y `app.engine`; si la opción está guardada, `encender()`. Su `alCaer` apaga la opción y dice el motivo con un `showToast`.
-
-**La opción**: clave nueva en `STORAGE_KEYS` (`utils/constants.js:163`, junto a `LATENCY_MODE`); la fila, un `interruptor()` de `ui/ajustes/piezas.js:56` en el grupo de la salida de `audioSettingsModal.js` (línea 624), escondida sin `sonidoNativoAPI?.posible`; los textos, en `i18n/translations.yaml` (línea 2082, junto a `audio.mode.unavailable`) y `npm run build:i18n`, que los ficheros de `locales/` son generados.
+El guion `design/nativo/ventana.mjs` ya abre la aplicación, enciende la opción y pulsa una tecla: sirven tal cual `abrir()` (recibe el programa que ha de lanzar: ahí va el de mentira), `lista()` y `tocar()`, que la pulsa con `sendInputEvent`. Entra por el proceso principal, como la entrada del sistema, pero no pasa por el teclado ni por el ratón de verdad: eso no lo mide.
 
 **La medida** (W2b2a3): sellar en la ventana el suceso de la tecla y en un programa de mentira la llegada de la línea, con el mismo reloj (`performance.timeOrigin + event.timeStamp` en los dos lados; `Date.now()` solo da milisegundos enteros; comprobar antes el desfase entre procesos). Regla puesta de antemano: mediana de 2 ms o menos y el 99 % en 5 o menos, con 200 pulsaciones.

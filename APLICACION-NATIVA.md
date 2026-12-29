@@ -16,7 +16,7 @@ El plan, del 29-dic-2026. El porqué: al tocar un teclado, la mayor parte de la 
 | | Qué se hace | Qué se oye al acabar |
 |---|---|---|
 | 1 (W2a) | La salida, con un sonido de relleno. `nativo/` | Una nota simple. Hecho el programa; **falta medirlo** |
-| 2 (W2b1, W2b2) | Una voz de verdad (oscilador y filtro de W1a) tocada desde la ventana | El teclado, con una voz del Synthi. **Hecha la voz**, idéntica a la de la web muestra a muestra; falta la ventana |
+| 2 (W2b1, W2b2) | Una voz de verdad (oscilador y filtro de W1a) tocada desde la ventana | El teclado, con una voz del Synthi. **Hecha la voz**, idéntica a la de la web muestra a muestra, y **la ventana**, con una opción en Ajustes; falta medir y empaquetarlo |
 | 3 | La matriz y los módulos, uno a uno, con los tests de audio como listón: la misma salida que la web | Cada vez más patches; los que usen algo sin portar siguen por el camino de hoy, y se dice |
 | 4 | Los 16 canales, las entradas y grabar; los medidores y el osciloscopio, de vuelta a la ventana | El Synthi entero. Se ofrece como opción, y luego, si va bien, de fábrica |
 

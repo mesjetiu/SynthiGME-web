@@ -41,6 +41,9 @@ class Tope {
         sale += giro * falta * falta * falta / 6;
         y += giro * resto * resto * resto / 6;
       }
+      // Redondear nunca saca del techo; con saltos de más de cien voltios en una muestra, la cuenta sí
+      sale = sale > techo ? techo : (sale < -techo ? -techo : sale);
+      y = y > techo ? techo : (y < -techo ? -techo : y);
     }
     this.crudo = x;
     this.sale = y;
@@ -216,6 +219,9 @@ class OutputChannelProcessor extends AudioWorkletProcessor {
     }
     this.cuantas += n;
     if (this.cuantas < this.cadaCuanto) return;
+    // Una medida rota no se cuenta: la aguja, que va suavizada, no volvería a moverse
+    if (!Number.isFinite(this.suma2 + this.sumaSenal)) this.vaciarMedida();
+    if (!this.cuantas) return;
     this.port.postMessage({
       type: 'meter',
       peak: this.pico,

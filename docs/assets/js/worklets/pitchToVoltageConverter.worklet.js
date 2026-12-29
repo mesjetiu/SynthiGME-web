@@ -70,7 +70,7 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
   constructor({ processorOptions: { circuito: c } }) {
     super();
     this.c = c;
-    const { diodo, entrada, filtro, lazo, rampa } = c;
+    const { diodo, entrada, filtro, lazo } = c;
     this.nvt = diodo.n * diodo.vt;
 
     this.aC1 = paso(entrada.acoplo);
@@ -78,26 +78,13 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
     this.aC4 = paso(entrada.tauC4);
     // Lo que ha de dar el rectificador para que A3 salga de 0: PR1, ajustado «sin señal»
     this.cero = entrada.ganancia * this.log(entrada.minima / entrada.r);
-    this.c1 = this.c3 = this.c4 = 0;
-    this.hay = false;
 
     this.h = 1 / (sampleRate * PASOS);
     this.aC12 = paso(filtro.tauMedia, sampleRate * PASOS);
     this.aC13 = paso(filtro.acoplo, sampleRate * PASOS);
-    this.d1 = this.d2 = this.d3 = this.d4 = 0;
-    this.media = 0;
-    this.c13 = 0;
-    this.sale = 0;
-    this.salePasado = 0;          // lo mismo, detrás de C13
-    this.antes = 0;               // la muestra anterior de la entrada
     this.aC17 = paso(lazo.r * lazo.c17);
-    this.c17 = this.c18 = lazo.arranque;
-
-    this.t = rampa.larga;         // lo que hace del último disparo
-    this.integral = this.area(this.t);
-    this.a10 = new DosPolos(c.a10);
     this.aC16 = paso(c.tauC16);
-    this.c16 = 0;
+    this.vaciar();
     this.aC22 = paso(c.tauSalida);
     this.c22 = this.c23 = 0;      // lo que se retiene: 0 V, 320 Hz
 
@@ -107,6 +94,24 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
       if (data.type === 'setDormant') this.dormido = !!data.dormant;
       else if (data.type === 'stop') this.parado = true;
     };
+  }
+
+  /** Como recién encendido, menos la nota que se retiene. */
+  vaciar() {
+    const { lazo, rampa, a10 } = this.c;
+    this.c1 = this.c3 = this.c4 = 0;
+    this.hay = false;
+    this.d1 = this.d2 = this.d3 = this.d4 = 0;
+    this.media = 0;
+    this.c13 = 0;
+    this.sale = 0;
+    this.salePasado = 0;          // lo mismo, detrás de C13
+    this.antes = 0;               // la muestra anterior de la entrada
+    this.c17 = this.c18 = lazo.arranque;
+    this.t = rampa.larga;         // lo que hace del último disparo
+    this.integral = this.area(this.t);
+    this.a10 = new DosPolos(a10);
+    this.c16 = 0;
   }
 
   /** Lo que cae en un diodo por el que pasan `i` amperios. */
@@ -151,7 +156,8 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
 
     for (let i = 0; i < sale.length; i++) {
       // ── C1, A2 y A3: el logaritmo de la señal, y lo fuerte que es ──
-      const x = entra ? entra[i] * V_UNIDAD : 0;
+      // Mil voltios no los hay en la máquina: es para que un número disparatado no tarde medio minuto en irse de C1
+      const x = entra ? Math.max(-1000, Math.min(1000, entra[i] * V_UNIDAD)) : 0;
       this.c1 += this.aC1 * (x - this.c1);
       const ahora = (x - this.c1) / entrada.r;                    // la corriente por R6
       this.c3 += this.aC3 * (this.log(Math.abs(ahora)) - this.c3);
@@ -212,6 +218,8 @@ class PitchToVoltageConverterProcessor extends AudioWorkletProcessor {
       }
       sale[i] = this.c23 * (spread.length > 1 ? spread[i] : spread[0]) / V_UNIDAD;
     }
+    // Una muestra rota de otro módulo no puede dejarlo sordo para siempre
+    if (!Number.isFinite(this.c1 + this.c4 + this.antes + this.d1 + this.d4 + this.sale + this.c13 + this.c18 + this.c16)) this.vaciar();
     return true;
   }
 }

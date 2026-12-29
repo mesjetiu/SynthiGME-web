@@ -152,7 +152,7 @@ como dio `secuencia` en el móvil, en seis segundos se escapan la mitad de las v
 | Lo mismo, y el Edge entero en un solo hilo | **20 ms, las dos**, con segunda vuelta | 118 y 100 s | 0 en 31 s | **10 ms: 0 en 31 s** |
 
 - **Acierta, y peca de prudente donde va justo**: lo que propone suena sin huecos y se repite; con el Edge en un hilo, `ritmo` aguantó también el escalón de debajo, donde la carga de la prueba, 1,8 veces mayor, perdió de 230 a 510 ms en 1-3 s. Es el margen, que es lo que se quería; en 31 s no se sabe si `ritmo` tendría alguno suelto.
-- **Lo que dice que tarda en sonar**: `outputLatency` es el colchón más unos 32 ms fijos (42, 52, 62, 72, 132 y 202 ms con 10, 20, 30, 40, 100 y 170), y por el cable, de 98 a 134 con 10. No se ha comparado con lo que tarda de verdad. «0.2» son aquí 170 ms, y no 186.
+- **Lo que dice que tarda en sonar**: `outputLatency` es el colchón más unos 32 ms fijos (42, 52, 62, 72, 132 y 202 ms con 10, 20, 30, 40, 100 y 170), y por el cable, de 98 a 134 con 10. Lo que tarda de verdad, medido el 29-dic-2026, son de 49 a 57 desde que se pide la nota (`design/tarjetas/LEEME.md`, «Lo que tarda de verdad, en Windows»). «0.2» son aquí 170 ms, y no 186.
 - **Un sonido caído pasaba por bueno** (corregido en F2c1b): en la última vuelta del caso justo, Chromium dio «error from the audio device or the WebAudio renderer», con `outputLatency` a 0 y cero huecos. Abajo.
 - **Con el procesador ya al 100 %, la página no llega a abrirse** en dos minutos (48 bucles): la carga se pone con el Synthi abierto (`ESTORBAR=`).
 - **Firefox 162** dice que no se puede elegir, en 5 s.

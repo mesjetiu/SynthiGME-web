@@ -137,6 +137,35 @@ La aplicación en ese banco, medida después (W2a4): 37,0, como el navegador, qu
 - **Sin probar**: el bloque libre con la tarjeta de verdad (la suma daría unos 78 como hoy y 67 con 128, si la cola no cambia; con bloques menores podría bajar); el margen de 512 de PipeWire, que también es del sistema; Firefox; y de la tecla a la petición.
 - **Con `pw-top`, los programas enseñan el bloque que piden, no el que hay**: manda el de la tarjeta.
 
+## En un portátil con Linux: la aplicación y el programa de sonido
+
+29-dic-2026 (W2c2a, W2c2b y W2c2c de `CADENA-2.md`, donde están las reglas). La tarjeta de dentro, a 48 kHz y con el bloque de PipeWire libre; la aplicación, empaquetada. «El programa» es el de `nativo/`, que abre la aplicación.
+
+**Diez minutos tocando sin parar**, con la tarjeta de verdad y el altavoz mudo. La carga es fingida: lo que gastaría el instrumento entero, en % de cada bloque.
+
+| | Huecos |
+|---|---|
+| El programa, bloque de 128, carga 25 | 0 |
+| El programa, bloque de 128, carga 50 | **2 la primera vez** (uno, de 2,7 ms) y 0 la segunda |
+| La aplicación con `--audio-buffer-size=128`, un sonido muy ligero (el hilo del sonido, al 13 % de un núcleo) | 0, y 7 al abrir |
+| El programa, bloque de 256, carga 50, dos veces | sin hacer |
+| La aplicación con `--audio-buffer-size=128` y `organo` | sin hacer |
+
+**De la tecla al sonido**, con la tarjeta y el micrófono, media de tres aperturas de 12 teclas, en ms: el programa, 15,4; la aplicación de ahora, 58,9; la web, 57,9; la aplicación con bloques de 128, 37,1.
+**Con una reserva**: al abrir el micrófono todo pasa a bloques de 256, así que solo la última se midió con el suyo. La aplicación de ahora y la web van a 512, y el programa, a 128. No se ha repetido.
+
+**Solo hasta dárselo a la tarjeta, en silencio**, por un sumidero nulo y cada una con su bloque. Una apertura de cada, media de 12 teclas:
+
+| | Bloque | ms |
+|---|---|---|
+| El programa | 128 | 6,4 |
+| El programa, con `--bloque 256` | 256 | **10,2** |
+| La aplicación de ahora | 512 | 39,1 |
+
+- **El sonido pesado**: `organo` gasta el 21,1 % de un núcleo en el hilo del sonido, y `ritmo`, el 20,2 (60 s de cada uno, con bloques de 128). Son casi iguales, y los otros doce no se han medido ahí. Ningún hueco en esos 60 s; al abrir, 7 y 10.
+- **Pedir otro bloque sin recompilar**: `SYNTHIGME_SONIDO_OPCIONES="--bloque 256"`. Va detrás del 128 que pone la aplicación, y vale el último.
+- **Sin medir**: con 256, la parte de la tarjeta; y los tres largos que faltan.
+
 ## La aplicación, en un Linux de allí
 
 **`aplicacion.mjs`** lo recorre entero: estéreo, multicanal por Ajustes, la reapertura, las 16 tomas, el desfase, la tarjeta y las 12 entradas. Lo medido, en `MULTICANAL-WEB.md`, «Con una tarjeta de verdad».

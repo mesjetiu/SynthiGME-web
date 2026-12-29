@@ -164,7 +164,7 @@ La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1`
     FRENO=4,12,40,1000 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<copia de src con VOCES = 5>
     OYE=1 FRENO=5.5 DESPEJA=1 APAGADO=1 ANTES=@design/coste/girar.js PULSE_SERVER=unix:<socket> node design/coste/abriendo.mjs ../../src ritmo:30 40
 
-**Cuando no vale ninguno, otra pasada con 5 voces (F2c7, 29-dic-2026): hecha y medida, sin publicar.** Está en la rama `f2c7`. Si la primera pasada acaba en «ninguno», pasa otra con 5 voces desde 41 ms y propone un escalón más que el que aguanta; en lo demás, igual que hoy. La prueba entera (`ENTERA=1`, como en Ajustes), en el mismo banco:
+**Cuando no vale ninguno, otra pasada con 5 voces (F2c7 y F2c7b, 29-dic-2026).** Si la primera pasada acaba en «ninguno», pasa otra con 5 voces desde 41 ms y propone un escalón más que el que aguanta; en lo demás, igual que hoy. La prueba entera (`ENTERA=1`, como en Ajustes), en el mismo banco:
 
 | Freno | Basta | Propone la nueva | Propone la publicada |
 |---|---|---|---|
@@ -175,9 +175,18 @@ La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1`
 | 7 | 61 o menos | ninguno · 61 · 61 | |
 
 - **Lo añadido no se quedó corto nunca**: entró en siete pasadas, propuso 61 en seis y «ninguno» en una.
-- **No se publica porque con el freno 5 propone 12 donde hacen falta 20**, siete veces de nueve. Los 12 salen de la primera pasada, la de 7 voces, que la rama no cambia; un escalón más en la segunda, o empezarla en 61, no lo arregla. La publicada también lo hizo, una de seis. Que sea 7 de 9 contra 1 de 6 no tiene explicación en el código, y con tan pocas pasadas no se sabe si es azar.
+- **Con el freno 5, siete de esas nueve propusieron 12 donde hacen falta 20**, y la publicada una de seis. Los 12 salen de la primera pasada, la de 7 voces, que no ha cambiado. Para saber si era azar, doce de cada una (F2c7b), alternadas y empezando cada vez por la otra, con la regla puesta antes: se publica si la nueva se queda corta, como mucho, cuatro veces más.
+
+| Freno 5, doce pasadas | 12 ms (corta) | 20 (lo justo) | 61 | Ninguno |
+|---|---|---|---|---|
+| La de antes | **3** | 1 | 0 | 8 |
+| La nueva | **4** | 1 | 7 | 0 |
+
+- **Era azar, y se ha publicado.** Compañía de 3-4 % en todas; no se repitió ninguna. Las 9 y 6 de F2c7 no están sumadas.
+- **Queda corta una de cada tres o cuatro veces, antes y ahora**: es de la primera pasada, que si el primer colchón aguanta 36 s lo da por bueno sin otra vuelta. Sin arreglar.
 - **Por qué ahí, seguramente**: el freno 5 está en el borde. En las pasadas que dan 12, la carga fue solo 2,9-3,1 veces más despacio, y con los colchones largos, de 4 a 5. `ritmo` con 12 tuvo ahí 7, 2 y 0 huecos en 30 s.
-- **Queda un «ninguno» de más**: si la primera pasada propone algo y la segunda vuelta, con 7 voces, no aguanta ninguno, la de 5 no entra (freno 5, la segunda de todas).
+- **Si la primera pasada propone algo y la segunda vuelta, con 7 voces, no aguanta ninguno, entra también la de 5** (F2c7b), y nunca se propone menos de lo que salió en la primera. Pasó una vez de las doce, y propuso 61.
+- **Una pasada más de cada**, con lo publicado: sin freno, 12; con 5,5, 61; con 7, ninguno (antes, una de tres).
 - **La ventana de Ajustes**, con un banco fingido: la barra no retrocede y propone el escalón siguiente. Firefox y WebKit dicen que no se puede elegir, como antes.
 
     ENTERA=1 FRENO=5 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<otro src> para comparar

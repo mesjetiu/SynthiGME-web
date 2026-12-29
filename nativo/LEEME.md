@@ -1,11 +1,12 @@
 # El programa que suena, sin navegador
 
-Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, recibe notas por una tubería y las saca. Suena con un **relleno** (un seno); el motor de verdad va en `motor.h`, en `procesa` (n muestras, 128 como mucho, un canal por tira). La aplicación publicada no lo usa.
+Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, recibe notas por una tubería y las saca. Arranca con un **relleno** (un seno); con la orden `motor synthi` suena una voz del Synthi (abajo del todo). El motor está en `motor.h`, en `procesa` (n muestras, 128 como mucho, un canal por tira). La aplicación publicada no lo usa.
 
-    nativo/compilar.sh [linux|windows|prueba] <carpeta>          para windows, con zig: lo dice el guion
+    nativo/compilar.sh [linux|windows|prueba|igual] <carpeta>          para windows, con zig: lo dice el guion
     synthigme-sonido [--bloque 128] [--canales 2] [--tarjeta <trozo del nombre>] [--salida sola|jack|mini|nada] [--exclusivo] [--tarjetas]
 
 - **Órdenes**, una por línea: `nota 60 100` · `fuera 60` · `altura 440` (Hz) · `nivel 0.2` · `ruido 0.03` (el segundo de ruido de `design/tarjetas/vuelta.py`) · `carga 25` (gasta ese tanto por ciento de cada bloque) · `cuentas` · `cero` (el recuento) · `fin`.
+- **De la voz**: `motor synthi` o `motor relleno` · `corte`, `resonancia`, `ataque` y `caida`, del 0 al 10 de los mandos · `onda sierra`, `seno`, `triangulo` o `pulso`. `nota`, `fuera` y `nivel` valen para los dos motores; la voz no hace caso de la pulsación, ni de teclas fuera de 36 a 96, como en la web.
 - **Contesta** un JSON por línea: `listo`, `cuentas`, `aviso`, `error`. Sale con 0 al cerrarse la tubería, con 2 si no abre la tarjeta y con 3 si la pierde.
 - **`cuentas`**: lo que gasta cada bloque, en % de lo que dura (mediana, 99,9 % y peor), los que llegaron tarde y, por JACK, los huecos que avisa el servidor y las muestras perdidas. Con miniaudio, los huecos no se saben.
 - En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado, y `listo` dice el que hay.
@@ -55,9 +56,26 @@ Lo que se espera, **sin medir**: la sonda por JACK dio 53 y 56 ms frente a los 9
 
 **El guion, probado el 29-dic-2026** en un contenedor con PipeWire y salida nula: con el bloque de 128 encontró las 12 peticiones de 12. Con 64 y `carga 25`, 15 s, contó 133 saltos el programa y 117 cortes lo grabado, y el hilo iba sin tiempo real (`TS`): concuerda con que los huecos sean de eso, pero no lo demuestra.
 
-## La voz (W2b1), a medias: escrita y sin comprobar
+## La voz (W2b1 y W2b1b): suena igual que la web
 
-- `voz.h`: teclado → oscilador → filtro → envolvente. `fabrica.mjs` escribe `fabrica.h` con los números de la web y los mandos del patch. **`motor.h` aún no la usa**: el programa sigue sonando con el relleno.
-- El colchón es `Voz::una()`: calcula de 128 en 128 y solo al acabarse lo que hay. Por la cuenta, sin medir: una orden espera como mucho 128 − mcd(bloque, 128) muestras; con 64, hasta 64 (1,33 ms a 48 kHz); con 128 y 256, nada. No darle al oscilador trozos de tamaño cambiante: `Mando::llenar` (oscilador.cpp) solo mira la primera y la última muestra, y puede dejar valores viejos en medio (leído, no reproducido).
-- **Falta**: en `motor.h`, `motor synthi|relleno`, `corte`, `resonancia`, `onda`, `ataque` y `caida`; `-ffp-contract=off` en `compilar.sh`; el test frente a los worklets, módulo a módulo y con trozos de 64, 100 y 480, y que `fabrica.h` esté al día; Windows; el gasto; los WAV.
-- Mirar: `TAU_MANDO` (0,015) y los límites del oscilador (1 y 20.000 Hz) están puestos a mano; el golpe de la tecla no va a ningún sitio; el worklet del oscilador tiene un parámetro `sinMano` que `oscilador.cpp` no lleva.
+- `voz.h`: teclado → oscilador → filtro → envolvente, con el oscilador y el filtro de `design/motor-wasm/`. `fabrica.mjs` escribe `fabrica.h` con los números de la web y los mandos del patch; si la web los cambia, `npm test` lo dice.
+- **Comprobado el 29-dic-2026** frente a los worklets de verdad, encadenados fuera del navegador (`igual.mjs`), con las mismas órdenes y los mismos números al azar. La regla, puesta antes: −120 dB del pico o menos en cada módulo, y la salida en trozos de 64, 100 y 480, idéntica a la de 128. **Sale idéntica, muestra a muestra**:
+
+| Caso | Altura, puerta, oscilador | Corte y resonancia | Filtro | Envolvente | Salida |
+|---|---|---|---|---|---|
+| una corta; una larga con su caída; dos ligadas; repetida sin soltar del todo; las cuatro ondas; ataque y caída movidos | idéntico | idéntico | idéntico | idéntico | idéntica |
+| el corte y la resonancia, con la nota sonando | idéntico | −555 dB | idéntico | idéntico | idéntica |
+
+En la melodía de `melodia.mjs` (18,5 s, con más mandos) la salida da también lo mismo.
+
+- **Lo que ha corregido la comparación**: el corte se adelantaba una muestra y la resonancia un bloque (con `setTargetAtTime`, al llegar aún vale lo de antes); los límites del oscilador, a mano, son ahora los del margen HI; y las teclas de fuera del teclado, que la web no toca, sonaban. Con el corte de antes, la prueba falla: no pasa por pasar.
+- El patch de fábrica de W2b1 recortaba en el amplificador de la envolvente y pitaba; ahora lleva el corte a 5,4, la resonancia a 2 y el nivel del filtro a 7,5. No es un fallo del C++: la web, con aquellos mandos, hacía lo mismo.
+- **Lo que no se ha comprobado**: con el navegador y la tarjeta por medio, nada (`igual.mjs` hace los `AudioParam` por la fórmula de la norma); a otra frecuencia que 48.000, tampoco.
+- **Lo que la voz no lleva**: la constante más larga del corte cuando los valores llegan despacio (`suavizadoSegunLlegan`), y `sinMano`, el aviso de que un mando no lo mueve una mano: aquí los mueve siempre una, y entonces vale 0.
+- El colchón es `Voz::una()`: calcula de 128 en 128 y solo al acabarse lo que hay. Por la cuenta, sin medir: una orden espera como mucho 128 − mcd(bloque, 128) muestras; con 64, hasta 64 (1,33 ms a 48 kHz); con 128 y 256, nada. Con 64, el gasto va a bloques alternos: uno calcula 128 y el siguiente nada. No darle al oscilador trozos de tamaño cambiante: `Mando::llenar` (oscilador.cpp) solo mira la primera y la última muestra, y puede dejar valores viejos en medio (leído, no reproducido).
+- **Lo que gasta**: unos 63 µs de procesador por cada 128 muestras, el 2,4 % de lo que duran (`igual … medir`, cuatro veces, entre 62 y 63), con el ordenador cargado (11,7 de carga en 6 núcleos). En el programa, sin tarjeta y con bloques de 128, mediana del 1,6 %.
+- Al volver al relleno, lo que sonaba cae con su caída y entonces la voz deja de calcularse. El relleno da lo mismo que antes, octeto a octeto.
+- Compila para Windows, sin abrirlo allí. **Falta**: oírla por una tarjeta, y tocarla desde la ventana (W2b2).
+
+    nativo/compilar.sh igual <carpeta> && node nativo/igual.mjs <carpeta>/igual         la tabla, módulo a módulo
+    node nativo/melodia.mjs <carpeta>/igual <carpeta>                                   voz-web.wav y voz-programa.wav

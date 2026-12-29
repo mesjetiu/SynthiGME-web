@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Compila el programa y sus pruebas:  nativo/compilar.sh [linux|windows|prueba] <carpeta>     (por omisión, linux en nativo/salida, que git no guarda)
+#   windows, desde Linux, con zig (python3 -m venv zig && zig/bin/pip install ziglang):  ZIG="zig/bin/python -m ziglang" nativo/compilar.sh windows
+# miniaudio (un solo fichero, dominio público o MIT-0) se baja la primera vez, en su versión fija y comprobando que es la misma.
+set -euo pipefail
+que=${1:-linux}; aqui=$(cd "$(dirname "$0")" && pwd); fuera=$(realpath -m "${2:-$aqui/salida}"); mini=$aqui/terceros/miniaudio.h
+VERSION=0.11.26 SUMA=6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e
+mkdir -p "$fuera"; comunes=(-std=c++17 -O2 -Wall -Wextra)
+if [ "$que" != prueba ]; then
+  mkdir -p "$aqui/terceros"
+  [ -f "$mini" ] || { curl -sfL -o "$mini.tmp" "https://raw.githubusercontent.com/mackron/miniaudio/$VERSION/miniaudio.h" && mv "$mini.tmp" "$mini"; }
+  echo "$SUMA  $mini" | sha256sum -c --quiet
+fi
+case $que in
+prueba) g++ "${comunes[@]}" -pthread "$aqui/prueba.cpp" -o "$fuera/prueba" ;;
+linux) g++ "${comunes[@]}" -pthread "$aqui/principal.cpp" -o "$fuera/synthigme-sonido" -ldl -lm ;;
+windows) ${ZIG:-python3 -m ziglang} c++ -target x86_64-windows-gnu "${comunes[@]}" -s "$aqui/principal.cpp" -o "$fuera/synthigme-sonido.exe" -lole32 ;;
+*) echo "no entiendo «$que»" >&2; exit 2 ;;
+esac

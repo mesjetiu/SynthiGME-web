@@ -9,6 +9,7 @@ import { execSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { compilarSonido } from './compilar-sonido.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -33,6 +34,14 @@ function getBuildVersion() {
 
 // Obtener argumentos para electron-builder (--linux, --win, etc.)
 const args = process.argv.slice(2).join(' ');
+
+// Lo primero, y antes de lo que tarda: el programa de sonido de los instaladores de Linux
+try {
+  if (compilarSonido(process.argv.slice(2))) console.log('Programa de sonido compilado en nativo/salida/\n');
+} catch (err) {
+  console.error(`\n${err.message}`);
+  process.exit(1);
+}
 
 // Hacer build a dist-app/ (separado de docs/)
 console.log(`Ejecutando build de la aplicación en ${APP_DIR}/...\n`);

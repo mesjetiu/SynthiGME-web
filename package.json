@@ -77,6 +77,12 @@
       "synopsis": "EMS Synthi 100 emulator",
       "description": "Emulation of the EMS Synthi 100 at the Gabinete de Música Electroacústica (GME) of Cuenca, Spain",
       "category": "Audio",
+      "extraResources": [
+        {
+          "from": "nativo/salida/synthigme-sonido",
+          "to": "nativo/synthigme-sonido"
+        }
+      ],
       "icon": "resources/icons/icon.png",
       "artifactName": "${productName}-${env.BUILD_VERSION}-${arch}.${ext}"
     },

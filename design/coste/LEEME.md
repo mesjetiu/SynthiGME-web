@@ -548,12 +548,26 @@ Lo que añade, sin tocar nada tras la llave (`encendiendo.mjs`; de cinco a seis 
 
   - **Firefox**: donde más se nota, y sin que se crucen las páginas. **WebKit**: en `secuencia`, claro; en `ritmo` se rozan, y con cinco páginas solo vale decir que apunta a lo mismo.
   - **Una tecla tocada mientras calienta**: el hilo ya lleva encima lo de `ritmo` puesto (Firefox) o vez y media (WebKit), y al empezar un pico como el de abrir un sonido en frío, o mayor en WebKit. El riesgo de Chromium (F1e3i2a2) está también allí, y lo que se haga con él vale para los tres. La tecla en sí no se ha probado, ni se han contado huecos: esos dos navegadores no los dicen.
-  - **Cargado el ordenador, el sonido de Chromium arranca tarde**: el contexto dice «running» y su reloj sigue parado hasta más de un segundo (`DETALLE=1`). Como calentar cuenta los segundos por el reloj de la página, en seis de quince páginas el primero se le fue sin que el hilo trabajase. En Firefox y WebKit no se ha visto.
+  - **El reloj del sonido de Chromium arranca tarde**: el contexto dice «running» y sigue parado hasta más de un segundo (`DETALLE=1`). Como calentar cuenta los segundos por el reloj de la página, la primera copia se gasta casi sin trabajar.
+    No es la carga, como se creyó: es tener un servidor de sonido delante (F1e3g3b6, abajo). En Firefox y WebKit no se ha visto.
   - **Con otro trabajo en casa** todo el rato (entre dos y cinco núcleos): valen las comparaciones, no las cifras sueltas. Por eso en Chromium la diferencia de `ritmo` sale menor que la conocida; contando colchones enteros, que es lo suyo allí, el peor sale en 18-24 % calentado y 25-29 sin calentar (cuatro páginas de cada). WebKit se cayó en tres páginas, dos sin calentar y una de las otras.
 
     FRENO=5.5 DESPEJA=1 APAGADO=1 CERROJO=<fichero> design/coste/alternadas.sh <salida> 3 "sin|100|@design/coste/girar.js|../../src|SIN_CALENTAR=1" "con|100|@design/coste/girar.js|../../src"
 
     BANCO=<carpeta con pw/>; . design/multicanal/aplicacion/banco.sh; arranca; node design/coste/calentando.mjs; para      # NAVEGADOR=, ESCRITORIO=<perfil>, CANALES=1, SOLO=<texto>
+
+**Contar el calentamiento por el reloj del sonido: arregla la primera copia, pero no se nota al abrir, y no se publica** (F1e3g3b6, 29-dic-2026). `primer_sonido.mjs ritmo`, Chromium, alternadas; medianas; «entera», la primera copia sonó al menos un segundo:
+
+| | Páginas: antes y con el cambio | La primera, entera | Calentar dura | Peor tramo de 100 ms al abrir | Su peor colchón |
+|---|---|---|---|---|---|
+| Servidor de sonido, PC libre | 10 y 10 | 0 y 10 | 2,1 y 3,0 s | 21 y 20 % | 17,5 y 17 |
+| Servidor de sonido, cuatro núcleos ocupados | 10 y 10 | 2 y 10 | 2,2 y 2,8 s | 20 y 20 % | 18 y 16 |
+| Sin servidor, cuatro ocupados | 7 y 7 | 7 y 7 | 2,2 y 2,2 s | 21 y 19 % | 18 y 16 |
+
+  - **Con servidor falla casi siempre**, 18 de 20, y también con el PC libre: suena 0,1-0,4 s de su segundo. Sin él, en ninguna de 15. Se ha visto con PulseAudio y una salida nula; con una tarjeta de verdad, en Windows o en un móvil, sin mirar. Con los cuatro núcleos ocupados, otro trabajo del ordenador gastaba además unos tres.
+  - **La segunda copia ya calienta casi todo**: por eso al abrir `ritmo` las páginas se cruzan. `secuencia` no se ha medido, ni los huecos.
+  - Firefox: 26 ms más en total (2006 y 2032). WebKit: 2 menos (2015 y 2013). Tres páginas de cada; siguen calentando y sin errores, salvo una caída de WebKit con lo de antes.
+  - El cambio, con sus tests, en `calentar_por_el_reloj_del_sonido.patch` (`git am`): un segundo del reloj del sonido por copia, y un tope de cinco del de la página.
 
 **Qué colchón cabe ya: 73 ms sí, 55 no, y solo por el primer sonido** (F1e3f2, 28-dic-2026). Lo publicado, girando la llave, con `DESPEJA=1`, y el freno **igualado para cada colchón** (abajo). Primero `ritmo`, detrás `secuencia` y `viento`; páginas nuevas, alternadas; compañía, de -3 a 15 %:
 

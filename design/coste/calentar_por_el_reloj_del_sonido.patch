@@ -1,0 +1,212 @@
+From 6a1c5a3ea843db6ef4d28a16d6c5f36a96116a02 Mon Sep 17 00:00:00 2001
+From: Carlos Arturo Guerra Parra <carlosarturoguerra@gmail.com>
+Date: Mon, 28 Dec 2026 23:57:09 +0100
+Subject: [PATCH] =?UTF-8?q?Calentar=20cuenta=20sus=20segundos=20por=20el?=
+ =?UTF-8?q?=20reloj=20del=20sonido,=20no=20por=20el=20de=20la=20p=C3=A1gin?=
+ =?UTF-8?q?a?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Con el ordenador cargado, el navegador da el sonido por arrancado y su reloj
+sigue parado hasta más de un segundo: la primera copia se gastaba sin haber
+trabajado, y el primer sonido salía en frío. Ahora cada copia dura un segundo
+del reloj del sonido, con un tope de cinco del de la página: si no anda o va a
+tirones, se suelta y se deja.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ src/assets/js/utils/calentar.js | 32 +++++++++++---
+ tests/utils/calentar.test.js    | 74 +++++++++++++++++++++++++++++++--
+ 2 files changed, 97 insertions(+), 9 deletions(-)
+
+diff --git a/src/assets/js/utils/calentar.js b/src/assets/js/utils/calentar.js
+index 39972b8e..b882ec32 100644
+--- a/src/assets/js/utils/calentar.js
++++ b/src/assets/js/utils/calentar.js
+@@ -23,8 +23,15 @@ import { createLogger } from './logger.js';
+ 
+ const log = createLogger('Calentar');
+ 
+-/** Lo que suena, callada, cada copia (ms). Con 300, `ritmo` se queda a medias. */
++/**
++ * Lo que suena, callada, cada copia (ms), por el reloj del sonido y no por el de la página: con el ordenador cargado, Chromium
++ * dice «running» con el suyo parado hasta más de un segundo, y la copia se gastaba sin trabajar. Con 300, `ritmo` se queda a medias.
++ */
+ export const CADA_UNA_MS = 1000;
++/** Lo más que se espera a que lo haga, este sí por el de la página: si el del sonido no anda, o va a tirones, no se le carga más. */
++export const TOPE_MS = 5000;
++/** Lo menos que se tarda en volver a mirar el reloj del sonido, que anda a saltos de lo que mida el colchón (ms). */
++const MIRAR_MS = 20;
+ 
+ /** Lo que, al tocarlo, corta. Pasear la vista no corta: es lo primero que se hace en un móvil tras girar la llave. */
+ export const SE_TOCA = ['button', 'input', 'select', 'textarea', 'a', '.knob', '.knob-wrap', '.slider', '.fader', '.output-fader',
+@@ -159,7 +166,7 @@ function ritmo(p, sale) {
+   return { sec, envs, bombo, caja, plato, ruidos };
+ }
+ 
+-/** Lo que tarda la aplicación entre quitar los pines de un sonido y poner los del otro (ms). */
++/** Lo que tarda la aplicación entre quitar los pines de un sonido y poner los del otro (ms). Por el reloj de la página, como en ella. */
+ export const HUECO_MS = 10;
+ 
+ /** De `ritmo` a `secuencia` sin soltar nada: los mismos módulos, que se duermen, pierden los pines, cambian de mandos y despiertan. */
+@@ -249,12 +256,13 @@ export const calentar = (ctx) => calentarCuando(null, () => ctx);
+ export function calentarCuando(listo, contexto) {
+   if (enMarcha) return Promise.resolve('no');
+   return new Promise((acaba) => {
+-    let copia = null, reloj = null, dedo = false, empezado = false;
++    let copia = null, reloj = null, tope = null, dedo = false, empezado = false;
+     const terminar = (como) => {
+       // La suya, no la que haya: una que ya acabó no puede dar por acabada a la siguiente
+       if (enMarcha !== esta) return;
+       enMarcha = null;
+       clearTimeout(reloj);
++      clearTimeout(tope);
+       copia?.soltar();
+       copia = null;
+       for (const [t, f] of ESCUCHAS) window.removeEventListener(t, f, { capture: true });
+@@ -277,17 +285,29 @@ export function calentarCuando(listo, contexto) {
+     for (const [t, f] of ESCUCHAS) window.addEventListener(t, f, { capture: true });
+     for (const a of AVISOS) document.addEventListener(a, cortar);
+ 
+-    let quedan;
++    let quedan, ctx;
+     const siguiente = () => {
++      clearTimeout(tope);
+       const paso = quedan.shift();
+       if (!paso) return terminar('hecho');
+       try { paso(); } catch (e) { return fallar(e); }
+-      if (enMarcha === esta) reloj = setTimeout(siguiente, CADA_UNA_MS);
++      if (enMarcha !== esta) return;
++      const desde = ctx.currentTime;   // ya montada, que montarla también lleva su rato
++      // Se vuelve a mirar cuando, yendo todo bien, ya debería haber acabado: sin despertar a la página cada poco
++      const mirar = () => {
++        const faltan = Math.ceil(CADA_UNA_MS - (ctx.currentTime - desde) * 1000 - 0.5);
++        if (faltan <= 0) siguiente(); else reloj = setTimeout(mirar, Math.max(faltan, MIRAR_MS));
++      };
++      mirar();
++      tope = setTimeout(() => {
++        log.warn(`Se deja a medias: en ${TOPE_MS} ms, el reloj del sonido solo ha andado ${Math.round((ctx.currentTime - desde) * 1000)}`);
++        terminar('no');
++      }, TOPE_MS);
+     };
+     const empezar = () => {
+       if (enMarcha !== esta) return;
+       if (dedo) return cortar();
+-      const ctx = contexto();
++      ctx = contexto();
+       if (!ctx || ctx.state !== 'running' || hechos.has(ctx)) return terminar('no');
+       hechos.add(ctx);
+       empezado = true;
+diff --git a/tests/utils/calentar.test.js b/tests/utils/calentar.test.js
+index f304a563..4bc212f7 100644
+--- a/tests/utils/calentar.test.js
++++ b/tests/utils/calentar.test.js
+@@ -34,11 +34,17 @@ globalThis.AudioWorkletNode = class extends Nodo {
+     this.parameters = { get: () => this.param ??= Object.assign(new AudioParam(), { setValueAtTime() {}, setTargetAtTime() {} }) };
+   }
+ };
+-const { CADA_UNA_MS, HUECO_MS, calentar, calentarCuando, dejarDeCalentar } = await import('../../src/assets/js/utils/calentar.js');
++const { CADA_UNA_MS, HUECO_MS, TOPE_MS, calentar, calentarCuando, dejarDeCalentar } = await import('../../src/assets/js/utils/calentar.js');
+ const { abrirApagado, calentarAlSonar, encender, iniciarEncendido, setEncenderAlAbrir } = await import('../../src/assets/js/encendido.js');
+ const { isEncendido, setEncendido } = await import('../../src/assets/js/utils/corriente.js');
+ 
+-const contexto = (state = 'running') => ({ state, destination: {} });
++/** El reloj del sonido anda con el de la página, salvo mientras esté `parado`. */
++const contexto = (state = 'running') => ({
++  state, destination: {}, de: Date.now(), hasta: null, andado: 0,
++  get currentTime() { return (this.andado + (this.hasta ?? Date.now()) - this.de) / 1000; },
++  parar() { this.hasta = Date.now(); },
++  seguir() { this.andado += this.hasta - this.de; this.de = Date.now(); this.hasta = null; }
++});
+ const worklets = () => nodos.filter(n => n.nombre);
+ const todoSuelto = () => nodos.every(n => n.suelto) && worklets().every(n => n.mensajes.at(-1).type === 'stop');
+ /** Cuántas escuchas tiene puestas en la pantalla y en la aplicación. */
+@@ -54,7 +60,7 @@ const pulsar = (que) => {
+   window.dispatchEvent(e);
+ };
+ 
+-beforeEach(() => { nodos = []; mock.timers.enable({ apis: ['setTimeout'] }); });
++beforeEach(() => { nodos = []; mock.timers.enable({ apis: ['setTimeout', 'Date'] }); });
+ afterEach(() => { dejarDeCalentar(); mock.timers.reset(); });
+ 
+ describe('Calentar', () => {
+@@ -96,6 +102,54 @@ describe('Calentar', () => {
+     } finally { dicho.mock.restore(); }
+   });
+ 
++  // Con el ordenador cargado, Chromium dice «running» y su reloj sigue parado hasta más de un segundo: la copia no trabaja
++  const ecos = () => worklets().filter(n => n.nombre === 'echo-adl').length;
++  const correr = (ms) => { for (let i = 0; i < ms; i += 10) mock.timers.tick(10); };
++  it('cada copia suena su segundo entero, aunque el reloj del sonido tarde en andar', async () => {
++    const ctx = contexto(); ctx.parar();
++    const acaba = calentar(ctx);
++    correr(1.5 * CADA_UNA_MS);
++    assert.equal(ecos(), 0, 'parado, no se da por hecha');
++    ctx.seguir(); correr(CADA_UNA_MS - 50);
++    assert.equal(ecos(), 0, 'le falta un poco');
++    correr(100 + HUECO_MS);
++    assert.equal(ecos(), 1, 'ha sonado su segundo, y pasa a la otra');
++    ctx.parar(); correr(CADA_UNA_MS);
++    assert.ok(!todoSuelto(), 'la segunda, igual');
++    ctx.seguir(); correr(CADA_UNA_MS);
++    assert.equal(await acaba, 'hecho');
++    assert.ok(todoSuelto());
++  });
++
++  for (const [cual, antes] of [['la primera', 0], ['la segunda', CADA_UNA_MS + 5 * HUECO_MS]]) {
++    it(`si el reloj del sonido no anda, se deja: no se queda montada ${cual}, y se dice`, async () => {
++      const dicho = mock.method(console, 'warn', () => {});
++      try {
++        const ctx = contexto(), acaba = calentar(ctx);
++        correr(antes); ctx.parar();
++        assert.equal(ecos(), antes ? 1 : 0);
++        correr(TOPE_MS - 100);
++        assert.ok(!todoSuelto(), 'todavía se le espera');
++        correr(100);
++        assert.equal(await acaba, 'no');
++        assert.ok(todoSuelto());
++        assert.equal(cables(), 0);
++        assert.equal(escuchas(), 0);
++        const cuantos = nodos.length;
++        ctx.seguir(); correr(2 * TOPE_MS);
++        assert.equal(nodos.length, cuantos, 'y no vuelve');
++      } finally { dicho.mock.restore(); }
++    });
++  }
++
++  it('acabado un paso, su tope no corta el siguiente', async () => {
++    const ctx = contexto(); ctx.parar();
++    const acaba = calentar(ctx);
++    correr(TOPE_MS - 1.5 * CADA_UNA_MS); ctx.seguir();
++    correr(2.5 * CADA_UNA_MS);
++    assert.equal(await acaba, 'hecho');
++  });
++
+   it('una vez por contexto', async () => {
+     const ctx = contexto(), acaba = calentar(ctx);
+     mock.timers.tick(CADA_UNA_MS); mock.timers.tick(CADA_UNA_MS);
+@@ -144,6 +198,20 @@ describe('Calentar', () => {
+         assert.deepEqual(worklets().map(n => n.mensajes.length), dichos, 'ni les dice nada más');
+       });
+     }
++    it(`lo corta en el acto ${que}, con el reloj del sonido parado`, async () => {
++      const ctx = contexto(); ctx.parar();
++      const acaba = calentar(ctx);
++      correr(2 * CADA_UNA_MS);
++      assert.ok(!todoSuelto(), 'sigue esperando');
++      hacer();
++      assert.ok(todoSuelto());
++      assert.equal(cables(), 0);
++      assert.equal(escuchas(), 0);
++      assert.equal(await acaba, 'cortado');
++      const cuantos = nodos.length;
++      ctx.seguir(); correr(2 * TOPE_MS);
++      assert.equal(nodos.length, cuantos, 'y no vuelve');
++    });
+   }
+ 
+   it('pasear la vista, o la repetición de una tecla que ya estaba, no lo cortan', () => {
+-- 
+2.43.0
+

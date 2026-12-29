@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Répondre plus vite au jeu (blocs de son courts)",
   "audio.shortBlocks.description": "Les touches sonnent plus tôt, mais les sons lourds peuvent avoir quelques coupures. Prend effet à la réouverture de l'application",
   "audio.shortBlocks.error": "Impossible d'enregistrer le réglage des blocs de son courts. Raison : {reason}",
+  "startup.portInUse": "Synthi GME ne peut pas démarrer : il est déjà ouvert, ou un autre programme utilise le port {port}. Fermez-le et réessayez.",
+  "startup.failed": "Synthi GME ne peut pas démarrer : {reason}",
   "audio.outputs.title": "Connexions de sortie",
   "audio.outputs.description": "Vers quel canal de la carte va chaque sortie du Synthi",
   "audio.outputs.reset": "Rétablir l'origine",

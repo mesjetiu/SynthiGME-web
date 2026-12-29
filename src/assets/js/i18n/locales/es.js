@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Responder antes al tocar (bloques de sonido cortos)",
   "audio.shortBlocks.description": "Las teclas suenan antes, pero con sonidos pesados puede haber algún corte. Vale al volver a abrir la aplicación",
   "audio.shortBlocks.error": "No se ha podido guardar el ajuste de los bloques de sonido cortos. Motivo: {reason}",
+  "startup.portInUse": "Synthi GME no puede abrirse: ya hay otro abierto, u otro programa usa el puerto {port}. Ciérralo y vuelve a intentarlo.",
+  "startup.failed": "Synthi GME no puede abrirse: {reason}",
   "audio.outputs.title": "Conexiones de salida",
   "audio.outputs.description": "A qué canal de la tarjeta va cada salida del Synthi",
   "audio.outputs.reset": "Dejar como de serie",

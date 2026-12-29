@@ -15,6 +15,7 @@ const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
 const { SonidoNativo } = require('./sonidoNativo.cjs');
 const { BloquesCortos } = require('./bloquesCortos.cjs');
+const { AvisosDeArranque } = require('./avisosDeArranque.cjs');
 const { abrirAlSalir } = require('./reabrir.cjs');
 const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, confirmarReinicio, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
@@ -38,6 +39,7 @@ app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 
 const bloquesCortos = new BloquesCortos({ fichero: path.join(app.getPath('userData'), 'bloques-cortos.json') });
 bloquesCortos.arrancar(app.commandLine);
+const avisosDeArranque = new AvisosDeArranque(path.join(app.getPath('userData'), 'avisos-de-arranque.json'));
 
 // Una sola copia: el puerto del servidor local es fijo y la segunda no podría usarlo. Abrirla
 // otra vez trae al frente la que ya está.
@@ -195,11 +197,10 @@ async function createWindow() {
   try {
     port = await startServer(appPath);
   } catch (err) {
-    // Antes de que cargue la web no hay textos traducidos: en inglés, como el menú mínimo
     console.error('No se pudo abrir el servidor local:', err);
     dialog.showErrorBox('Synthi GME', err.code === 'EADDRINUSE'
-      ? `Synthi GME cannot start: another program is using port ${FIXED_PORT}. Close it and try again.`
-      : `Synthi GME cannot start: ${err.message}`);
+      ? avisosDeArranque.texto('startup.portInUse', { port: FIXED_PORT })
+      : avisosDeArranque.texto('startup.failed', { reason: err.message }));
     app.exit(1);
     return;
   }
@@ -375,6 +376,7 @@ ipcMain.on('menu:syncState', (event, state) => {
 // Renderer → Main: sincronizar traducciones del menú
 ipcMain.on('menu:syncTranslations', (event, nuevos) => {
   updateTranslations(nuevos);
+  avisosDeArranque.guardar(nuevos.textos);
   // Actualizar título de la ventana con la traducción del idioma activo
   const titulo = nuevos.textos['app.windowTitle'];
   if (mainWindow && titulo) mainWindow.setTitle(titulo);

@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Responder mais depressa ao tocar (blocos de som curtos)",
   "audio.shortBlocks.description": "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Vale ao voltar a abrir a aplicação",
   "audio.shortBlocks.error": "Não foi possível guardar a definição dos blocos de som curtos. Motivo: {reason}",
+  "startup.portInUse": "O Synthi GME não pode abrir: já há outro aberto, ou outro programa usa a porta {port}. Feche-o e tente novamente.",
+  "startup.failed": "O Synthi GME não pode abrir: {reason}",
   "audio.outputs.title": "Ligações de saída",
   "audio.outputs.description": "Para que canal da placa vai cada saída do Synthi",
   "audio.outputs.reset": "Repor o original",

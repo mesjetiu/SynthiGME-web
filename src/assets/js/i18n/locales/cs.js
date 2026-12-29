@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Rychlejší odezva při hraní (krátké zvukové bloky)",
   "audio.shortBlocks.description": "Klávesy se ozvou dříve, ale u náročných zvuků může zvuk občas vypadnout. Projeví se po novém otevření aplikace",
   "audio.shortBlocks.error": "Nastavení krátkých zvukových bloků se nepodařilo uložit. Důvod: {reason}",
+  "startup.portInUse": "Synthi GME nelze spustit: už je otevřené, nebo port {port} používá jiný program. Zavřete ho a zkuste to znovu.",
+  "startup.failed": "Synthi GME nelze spustit: {reason}",
   "audio.outputs.title": "Výstupní propojení",
   "audio.outputs.description": "Na který kanál karty jde každý výstup Synthi",
   "audio.outputs.reset": "Vrátit výchozí",

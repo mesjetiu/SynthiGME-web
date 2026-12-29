@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Schneller ansprechen beim Spielen (kurze Klangblöcke)",
   "audio.shortBlocks.description": "Die Tasten klingen früher, aber bei aufwendigen Klängen kann es zu Aussetzern kommen. Gilt nach dem erneuten Öffnen der Anwendung",
   "audio.shortBlocks.error": "Die Einstellung für kurze Klangblöcke konnte nicht gespeichert werden. Grund: {reason}",
+  "startup.portInUse": "Synthi GME kann nicht starten: Es ist bereits geöffnet, oder ein anderes Programm verwendet Port {port}. Schließen Sie es und versuchen Sie es erneut.",
+  "startup.failed": "Synthi GME kann nicht starten: {reason}",
   "audio.outputs.title": "Ausgangsverbindungen",
   "audio.outputs.description": "Zu welchem Kartenkanal jeder Ausgang des Synthi geht",
   "audio.outputs.reset": "Auf Standard zurück",

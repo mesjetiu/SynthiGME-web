@@ -2142,6 +2142,25 @@ audio.shortBlocks.error:
   pt: "Não foi possível guardar a definição dos blocos de som curtos. Motivo: {reason}"
   cs: "Nastavení krátkých zvukových bloků se nepodařilo uložit. Důvod: {reason}"
 
+# Avisos del escritorio de antes de que cargue la página (electron/avisosDeArranque.cjs)
+startup.portInUse:
+  en: "Synthi GME cannot start: it is already open, or another program is using port {port}. Close it and try again."
+  es: "Synthi GME no puede abrirse: ya hay otro abierto, u otro programa usa el puerto {port}. Ciérralo y vuelve a intentarlo."
+  fr: "Synthi GME ne peut pas démarrer : il est déjà ouvert, ou un autre programme utilise le port {port}. Fermez-le et réessayez."
+  de: "Synthi GME kann nicht starten: Es ist bereits geöffnet, oder ein anderes Programm verwendet Port {port}. Schließen Sie es und versuchen Sie es erneut."
+  it: "Synthi GME non può avviarsi: è già aperto, o un altro programma usa la porta {port}. Chiudilo e riprova."
+  pt: "O Synthi GME não pode abrir: já há outro aberto, ou outro programa usa a porta {port}. Feche-o e tente novamente."
+  cs: "Synthi GME nelze spustit: už je otevřené, nebo port {port} používá jiný program. Zavřete ho a zkuste to znovu."
+
+startup.failed:
+  en: "Synthi GME cannot start: {reason}"
+  es: "Synthi GME no puede abrirse: {reason}"
+  fr: "Synthi GME ne peut pas démarrer : {reason}"
+  de: "Synthi GME kann nicht starten: {reason}"
+  it: "Synthi GME non può avviarsi: {reason}"
+  pt: "O Synthi GME não pode abrir: {reason}"
+  cs: "Synthi GME nelze spustit: {reason}"
+
 # Sección salidas
 audio.outputs.title:
   en: "Output connections"

@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Quicker response when playing (short sound blocks)",
   "audio.shortBlocks.description": "The keys sound sooner, but heavy sounds may have the odd dropout. Takes effect when you reopen the application",
   "audio.shortBlocks.error": "The short sound blocks setting could not be saved. Reason: {reason}",
+  "startup.portInUse": "Synthi GME cannot start: it is already open, or another program is using port {port}. Close it and try again.",
+  "startup.failed": "Synthi GME cannot start: {reason}",
   "audio.outputs.title": "Output connections",
   "audio.outputs.description": "Which card channel each output of the Synthi goes to",
   "audio.outputs.reset": "Back to default",

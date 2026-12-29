@@ -241,6 +241,8 @@ export default {
   "audio.shortBlocks.title": "Rispondere prima quando si suona (blocchi audio corti)",
   "audio.shortBlocks.description": "I tasti suonano prima, ma con suoni pesanti può esserci qualche interruzione. Vale alla riapertura dell'applicazione",
   "audio.shortBlocks.error": "Impossibile salvare l'impostazione dei blocchi audio corti. Motivo: {reason}",
+  "startup.portInUse": "Synthi GME non può avviarsi: è già aperto, o un altro programma usa la porta {port}. Chiudilo e riprova.",
+  "startup.failed": "Synthi GME non può avviarsi: {reason}",
   "audio.outputs.title": "Connessioni d'uscita",
   "audio.outputs.description": "A quale canale della scheda va ogni uscita del Synthi",
   "audio.outputs.reset": "Torna al predefinito",

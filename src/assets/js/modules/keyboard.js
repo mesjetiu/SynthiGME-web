@@ -117,6 +117,10 @@ export class KeyboardModule extends Module {
     /** La nota que ha de quedar al soltarlo todo, «nota/velocidad»: la que comparte la sala */
     this._retenida = SIN_NOTA;
 
+    /** Desviado: quien le lleva las órdenes al programa que suena, y las teclas que él tiene pulsadas */
+    this._programa = null;
+    this._enElPrograma = new Set();
+
     this.isStarted = false;
   }
 
@@ -207,6 +211,11 @@ export class KeyboardModule extends Module {
     this._nota = Math.max(...this._teclas);
     if (!ligada || (this.values.retrigger === 1 && this._nota > antes)) this._velocidad = velocity;
     if (!ajena) this._retener();
+    if (this._programa) {
+      this._enElPrograma.add(note);
+      this._programa(`nota ${note} ${velocity}`);
+      return;
+    }
     if (!this.workletNode) return;
     sendWorkletMessage(this.workletNode, { type: 'noteOn', note, velocity });
   }
@@ -220,8 +229,34 @@ export class KeyboardModule extends Module {
     this._teclas.delete(note);
     if (this._teclas.size) this._nota = Math.max(...this._teclas);
     if (!ajena) this._retener();
-    sendWorkletMessage(this.workletNode, { type: 'noteOff', note });
+    if (!this._programa) sendWorkletMessage(this.workletNode, { type: 'noteOff', note });
+    else if (this._enElPrograma.delete(note)) this._programa(`fuera ${note}`);
     if (ajena) this._ponerRetenida();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // DESVÍO AL PROGRAMA QUE SUENA (sonidoNativo.js)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Las notas van al programa en vez de al worklet, que se queda con la altura y sin disparo. La cuenta de
+   * teclas y la nota retenida siguen igual. Lo que esté pulsado al cambiar se suelta donde sonaba, y no pasa al otro.
+   * @param {((orden: string) => void)|null} mandar - null: las notas vuelven al worklet
+   */
+  desviar(mandar) {
+    if (!!mandar === !!this._programa) return;
+    if (mandar) {
+      // De grave a aguda: manda la más aguda, y así la altura no se mueve al soltar
+      for (const note of [...this._teclas].sort((a, b) => a - b)) sendWorkletMessage(this.workletNode, { type: 'noteOff', note });
+      this._programa = mandar;
+      return;
+    }
+    for (const note of this._enElPrograma) this._programa(`fuera ${note}`);
+    this._enElPrograma.clear();
+    this._programa = null;
+    this._teclas.clear();
+    this._ponerRetenida();
+    this._enviarMemoria();
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -256,7 +291,9 @@ export class KeyboardModule extends Module {
   }
 
   _enviarMemoria() {
-    sendWorkletMessage(this.workletNode, { type: 'setMemoria', teclas: [...this._teclas], nota: this._nota, velocidad: this._velocidad });
+    // Desviado, ninguna: si no, la web sonaría a la vez que el programa
+    const teclas = this._programa ? [] : [...this._teclas];
+    sendWorkletMessage(this.workletNode, { type: 'setMemoria', teclas, nota: this._nota, velocidad: this._velocidad });
   }
 
   // ─────────────────────────────────────────────────────────────────────────

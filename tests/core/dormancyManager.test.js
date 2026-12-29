@@ -605,6 +605,33 @@ describe('DormancyManager — agrupación por requestAnimationFrame', () => {
     assert.deepEqual(app._panel3LayoutData.noiseAudioModules.noise1.calls, [false]);
   });
 
+  it('con la página escondida no hay frames: el pin que llega de fuera despierta al módulo en el acto', () => {
+    const { manager, app } = freshManager();
+    document.hidden = true;
+    try {
+      app._panel3Routing.connections['22:36'] = {};
+      manager.onConnectionChange();
+      assert.equal(pendingFrames.size, 0);
+      assert.equal(manager.isDormant('noise-1'), false);
+      assert.equal(manager.isDormant('output-channel-1'), false);
+    } finally { document.hidden = false; }
+  });
+
+  it('el pin que esperaba al frame cuando se esconde la página no se queda esperando', () => {
+    const oyentes = [];
+    document.addEventListener = (tipo, f) => { if (tipo === 'visibilitychange') oyentes.push(f); };
+    try {
+      const { manager, app } = freshManager();
+      app._panel3Routing.connections['22:36'] = {};
+      manager.onConnectionChange();
+      assert.equal(pendingFrames.size, 1);
+      document.hidden = true;
+      oyentes.forEach(f => f());
+      assert.equal(pendingFrames.size, 0);
+      assert.equal(manager.isDormant('noise-1'), false);
+    } finally { document.hidden = false; delete document.addEventListener; }
+  });
+
   it('flushPendingUpdate sin frame pendiente también actualiza', () => {
     const { manager } = freshManager();
     manager.flushPendingUpdate();

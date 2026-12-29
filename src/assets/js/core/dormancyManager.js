@@ -64,6 +64,11 @@ export class DormancyManager {
     // Flag para mostrar indicadores visuales de debug
     this._debugIndicators = localStorage.getItem(STORAGE_KEYS.DORMANCY_DEBUG) === 'true';
     
+    // El que estuviera esperando al fotograma, si se esconde entretanto
+    globalThis.document?.addEventListener?.('visibilitychange', () => {
+      if (document.hidden && this._pendingUpdate) this.flushPendingUpdate();
+    });
+    
     log.info(`Initialized (enabled: ${this._enabled}, debug: ${this._debugIndicators})`);
   }
   
@@ -175,6 +180,9 @@ export class DormancyManager {
    */
   onConnectionChange() {
     if (!this._enabled) return;
+    
+    // Con la página escondida no hay fotogramas, y un pin puesto desde fuera (la sala, OSC) se quedaría mudo hasta volver a ella
+    if (globalThis.document?.hidden) return this.flushPendingUpdate();
     
     // Usar requestAnimationFrame para agrupar múltiples cambios rápidos
     if (this._pendingUpdate) return;

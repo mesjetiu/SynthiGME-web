@@ -3,6 +3,7 @@
 //   node design/coste/latencia.mjs [veces=3]                NAVEGADOR=firefox | webkit (con WEBKIT=<su pw_run.sh>)
 //   FRENO=7 DESPEJA=1   el hilo del sonido de cada contexto que abre la prueba, frenado como en abriendo.mjs (freno.mjs), y los demás hilos fuera de su
 //                    núcleo. De cada colchón dice cuántas veces más despacio ha ido, por lo que ha esperado en la cola del núcleo
+//   ENTERA=1         como en Ajustes (`buscarLatencia`): con la segunda vuelta y, si no vale ninguno, la de cinco voces. Sin él, una sola pasada
 //   ESTORBOS=2       el freno de antes: Chromium entero en un núcleo, con dos procesos más dando vueltas en él
 //   WEB=<src>        otra versión de la aplicación, por ejemplo una copia con otra carga en la prueba
 //   SONANDO=ritmo    con el Synthi abierto y ese sonido en marcha: cuenta además los huecos que le hace la prueba a él
@@ -56,17 +57,17 @@ for (let i = 0; i < veces; i++) {
   const ver = () => new Map([...hilos()].filter(([, h]) => /Realtime Audio|AudioWorklet/.test(h.nombre)).map(([k, h]) => [k, h.ns]));
   const reloj = setTimeout(() => { const a = ver(), t0 = Date.now(); setTimeout(() => { const z = ver(), ms = Date.now() - t0;
     gasto = [...z].map(([k, ns]) => (ns - (a.get(k) ?? ns)) / 1e4 / ms).filter(x => x > 1).map(x => x.toFixed(1)).join(' y '); }, 8000); }, 8000);
-  const r = await page.evaluate(async () => {
-    const { probarLatencia } = await import('/assets/js/utils/pruebaLatencia.js');
+  const r = await page.evaluate(async (cual) => {
+    const prueba = await import('/assets/js/utils/pruebaLatencia.js');
     const principal = window._synthApp?.engine?.audioCtx, estado = principal?.state;
-    const r = await probarLatencia({ sampleRate: principal?.sampleRate });
+    const r = await prueba[cual]({ sampleRate: principal?.sampleRate });
     return { ...r, igual: principal?.state === estado };
-  });
+  }, process.env.ENTERA ? 'buscarLatencia' : 'probarLatencia');
   await new Promise(r => setTimeout(r, 1200));
   clearTimeout(reloj);
   const z = await suyos();
   console.log(`${process.env.NAVEGADOR ?? 'chromium'}${FRENO ? ` freno ${FRENO}` : ''}${ESTORBOS ? ` estorbos ${ESTORBOS}` : ''}${SONANDO ? ` con ${SONANDO}` : ''} · ${r.estado}${r.motivo ? ` (${r.motivo})` : ''}${r.valor ? ` · ${r.valor}, ${r.ms.toFixed(0)} ms` : ''} · ${((Date.now() - t) / 1000).toFixed(0)} s · carga ${loadavg()[0].toFixed(1)}`
-    + `${SONANDO ? ` · huecos del Synthi: ${z - antes}` : ''}${gasto ? ` · % de un núcleo, por hilo: ${gasto}` : ''}${r.igual ? '' : ' · EL SYNTHI HA CAMBIADO DE ESTADO'}\n   ${r.medidas.map(m => `${m.ms.toFixed(0)} ms: ${m.huecos} en ${m.segundos} s, salida ${m.salida.toFixed(0)}`).join(' · ')}${grupo ? `\n   veces más despacio: ${despacio()}` : ''}`);
+    + `${SONANDO ? ` · huecos del Synthi: ${z - antes}` : ''}${gasto ? ` · % de un núcleo, por hilo: ${gasto}` : ''}${r.igual ? '' : ' · EL SYNTHI HA CAMBIADO DE ESTADO'}\n   ${r.medidas.map(m => `${m.ms.toFixed(0)} ms${m.voces ? ` (${m.voces} voces)` : ''}: ${m.huecos} en ${m.segundos} s, salida ${m.salida.toFixed(0)}`).join(' · ')}${grupo ? `\n   veces más despacio: ${despacio()}` : ''}`);
 }
 await cerrar();
 process.exit(0);

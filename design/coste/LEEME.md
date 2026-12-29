@@ -164,6 +164,24 @@ La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1`
     FRENO=4,12,40,1000 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<copia de src con VOCES = 5>
     OYE=1 FRENO=5.5 DESPEJA=1 APAGADO=1 ANTES=@design/coste/girar.js PULSE_SERVER=unix:<socket> node design/coste/abriendo.mjs ../../src ritmo:30 40
 
+**Cuando no vale ninguno, otra pasada con 5 voces (F2c7, 29-dic-2026): hecha y medida, sin publicar.** Está en la rama `f2c7`. Si la primera pasada acaba en «ninguno», pasa otra con 5 voces desde 41 ms y propone un escalón más que el que aguanta; en lo demás, igual que hoy. La prueba entera (`ENTERA=1`, como en Ajustes), en el mismo banco:
+
+| Freno | Basta | Propone la nueva | Propone la publicada |
+|---|---|---|---|
+| Sin freno | 12 | 12 | |
+| 4, con parones | 32 | 61 · 81 · 41 | |
+| 5 | **20** | **12** · ninguno · **12** // 61 · **12** · **12** // **12** · **12** · **12** | ninguno, las tres // ninguno · 41 · **12** |
+| 5,5 | 41 | 61 · 61 · 61 | |
+| 7 | 61 o menos | ninguno · 61 · 61 | |
+
+- **Lo añadido no se quedó corto nunca**: entró en siete pasadas, propuso 61 en seis y «ninguno» en una.
+- **No se publica porque con el freno 5 propone 12 donde hacen falta 20**, siete veces de nueve. Los 12 salen de la primera pasada, la de 7 voces, que la rama no cambia; un escalón más en la segunda, o empezarla en 61, no lo arregla. La publicada también lo hizo, una de seis. Que sea 7 de 9 contra 1 de 6 no tiene explicación en el código, y con tan pocas pasadas no se sabe si es azar.
+- **Por qué ahí, seguramente**: el freno 5 está en el borde. En las pasadas que dan 12, la carga fue solo 2,9-3,1 veces más despacio, y con los colchones largos, de 4 a 5. `ritmo` con 12 tuvo ahí 7, 2 y 0 huecos en 30 s.
+- **Queda un «ninguno» de más**: si la primera pasada propone algo y la segunda vuelta, con 7 voces, no aguanta ninguno, la de 5 no entra (freno 5, la segunda de todas).
+- **La ventana de Ajustes**, con un banco fingido: la barra no retrocede y propone el escalón siguiente. Firefox y WebKit dicen que no se puede elegir, como antes.
+
+    ENTERA=1 FRENO=5 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<otro src> para comparar
+
 **Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:
 
 | | Propone | Tarda | `ritmo` con lo propuesto | Con el escalón vecino |

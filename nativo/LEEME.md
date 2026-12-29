@@ -148,11 +148,24 @@ Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de
 | La tubería, hasta que el programa la lee | 0,15 |
 
 - Lo propio de este camino, los dos últimos tramos, son **0,6 ms**. Los dos primeros van antes del desvío: la tecla los paga igual con el motor de la web, así que no quitan ventaja a uno frente al otro.
-- **Dentro de la página** lo más probable es `rebuildKeyCache()` (`keyboardWindow.js`), que en cada pulsación vuelve a preguntar dónde está cada tecla: hacer esa misma lectura una vez más (`SONDA=1`) cuesta 2 ms. No se ha probado a quitarla.
+- **Dentro de la página** lo más probable es `rebuildKeyCache()` (`keyboardWindow.js`), que en cada pulsación vuelve a preguntar dónde está cada tecla: hacer esa misma lectura una vez más (`SONDA=1`) cuesta 2 ms. Probado después: abajo.
 - **El primer tramo** es casi constante, y no se ha mirado por qué; puede ser en parte de `sendInputEvent`, con el que se pulsa.
 - El máximo de la tanda 2 es casi todo de ese primer tramo (14,9 ms): la página estaba ocupada.
 - **Los relojes** (`performance.timeOrigin + performance.now()` en los tres procesos), comparados antes y después de cada tanda: la ventana y el principal, iguales con ±0,12 ms de duda; el principal y el programa, a 0,002 ms. No cambia la lectura.
 - **No se mide** lo de antes (el ratón o el teclado de verdad y el sistema) ni lo de después (la tarjeta), ni una nota que entre por MIDI, que no pasa por los dos primeros tramos de la misma manera.
+
+**Después, sin medir todas las teclas en cada pulsación (W2b2a4, 29-dic-2026): 2,4 ms, y la regla sigue sin cumplirse.** Al pulsar se pregunta solo por la primera y la última blanca y por la tecla que sale; si alguna no está donde estaba, se miden todas (`teclaEn`, en `keyboardWindow.js`). Mismo guion, dos tandas antes y dos después:
+
+| ms | Mediana | 99 % | Máximo | Dentro de la página (mediana) | Carga de 5 min, antes y después |
+|---|---|---|---|---|---|
+| Antes, 1 | 3,19 | 3,96 | 19,57 (una sola) | 1,52 | 0,88 y 0,76 |
+| Antes, 2 | 3,18 | 3,91 | 4,03 | 1,53 | 0,93 y 0,82 |
+| Después, 1 | **2,41** | 2,96 | 2,97 | 0,74 | 0,61 y 0,53 |
+| Después, 2 | **2,44** | 3,23 | 3,87 | 0,74 | 1,48 y 1,29 |
+
+- Era la causa, pero de la mitad: de los 1,5 ms de la página se van 0,8. Los otros 0,74 no se han mirado; lo más probable, sin probar, es que la página tenga la maquetación pendiente y la pague la primera pregunta, sea una o sean todas.
+- Para llegar a 2 ms faltan 0,45. El tramo más largo es ahora el de antes de la página (1,05).
+- Que acierta con el teclado movido, girado, ampliado o con teclas retenidas: `tests/ui/tecladoEnMueble.test.js` y, en navegadores de verdad, `design/mueble/probar_teclas_en_su_sitio.mjs` (Chromium, Firefox y WebKit, con ratón y con pantalla táctil emulada). En Chromium táctil, con la ventana boca abajo, a una tecla no le llega el toque, y antes del cambio tampoco: no se ha mirado.
 
 ## Dentro de los instaladores de Linux (W2b2b1)
 

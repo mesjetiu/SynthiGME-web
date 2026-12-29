@@ -12,4 +12,6 @@ while (c.state !== 'running') await espera(5);
 const suena = performance.now() - t; await espera(globalThis.A_MEDIAS ?? 2600);
 globalThis.AudioWorkletNode = De;
 const calor = window.__calor;
+// Cuenta por el reloj del sonido: con el ordenador cargado dura más, y abriendo entonces se cortaría
+for (let i = 0; i < 1000 && !globalThis.A_MEDIAS && calor?.empieza && !calor.acaba; i++) await espera(10);
 window.__antes = `en marcha a los ${suena.toFixed(0)} ms · ${cuantos} copias ${JSON.stringify(nacen)} · ${!calor?.empieza ? 'SIN CALENTAR' : !calor.acaba ? 'SIGUE CALENTANDO' : `calentó ${(calor.acaba - calor.empieza).toFixed(0)} ms`}`;

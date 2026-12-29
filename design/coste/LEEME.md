@@ -1446,6 +1446,35 @@ va de 40 a 140 ms por detrás. La rampa, pedida para 50 ms después de esa hora,
 | El nivel de un oscilador, de 1 a 0,4 | 50 ms | 5 ms, **y chasca (18,6 %)** |
 | Reiniciar un oscilador | se apaga en 50 ms | sin medir |
 
+### Suave, solo a la mano (F1i6, 29-dic-2026; medido y **sin publicar**)
+
+**Por qué la altura tardaba a ratos 12-15 ms.** El aviso al worklet del oscilador iba por un mensaje al acabar de deshacer, y entraba 384-512 muestras (8-11 ms) detrás del valor, con el deslizamiento ya empezado. Ahora va por un
+AudioParam (`sinMano`, un bit por mando), puesto justo antes del valor; la mano quita el suyo. En Chromium, 72 deshaceres de 72 en 4 ms o menos, que es una vuelta de la onda de 250 Hz: más fino no mide.
+
+`sin_bajar.mjs` entero, seis veces cada caso, en Chromium / Firefox / WebKit, con la rama y con lo publicado, y otro trabajo ocupando a la vez más de cuatro de los seis núcleos. Regla puesta antes de medir esto: 10 ms o menos en todas las
+veces, y el escalón, a no más de 3 puntos del de la onda quieta. Lo de descontar la quieta se precisó después de ver una primera tanda. Los niveles se miran por trozos de 5 ms: no hay cifra más fina.
+
+| Al deshacer, la peor de las seis | ms | Escalón, % | Quieta, % | Publicado, ms |
+|---|---|---|---|---|
+| Altura, de 8 a 6 y de 6 a 8 | 4 / 4 / 4 | 4,6 / 5,0 / 4,8 | 3,6 | 50 |
+| Altura por el joystick | 2 / 1 / 1 | 5,1 | 5,1 | 99 / 149 / 99 |
+| Corte del filtro | 5 / 5 / 5 | 0,9 / 0,7 / 0,9 | 0,4 | 55 |
+| Nivel del oscilador | 10 / 10 / 10 | 1,0 | 1,0 | 45-50 |
+| Simetría; ancho del pulso | no se mira | 3,6; 7,5 / 6,4 / 5,0 | 1,0; 4,6 | |
+| Salida: nivel; filtro | 5; 10 / 5 / 5 | 1,1; 1,0 | 1,1; 1,0 | 35-50 |
+| Nivel del filtro, de la reverberación y del eco | 10 | 0,5; 1,9; 3,9 | 0,4; 1,9; 3,6 | 50-62 |
+| Respuesta del filtro, mezclas y retardo | no se mira | como la quieta | | |
+| Reiniciar el mando de la altura; el panel de salidas | 4; 10 | 4,6; 4,1 | 3,6 | 50; 5-10 |
+| **Pan de la salida** | **15 / 15 / 15** | 1,0 | 1,0 | 130 |
+| **Banco, todo de 7 a 4** | **15** / 10 / 10 | 0,6 / **12,4** / 0,6 | 0,6 | 60-65 |
+| **Nivel del anillo** | **125 / 130 / 125** | 0,9 | 0,8 | 140-145 |
+| **Reiniciar el oscilador 1** | **256 / 241 / 256** | 4,8 | 3,6 | 50 |
+
+- **A mano, como lo publicado** en los tres: ninguna mediana más de 5 ms por encima, ni un escalón más de 1 punto mayor.
+- **No cumplen los cuatro últimos**, y por eso no se ha publicado. El chasquido del banco en Firefox no lo impide: publicado ya da allí un 6,4 %.
+- **Sin comprobar**: si los 125 ms del anillo (publicado, 140) y los 256 del oscilador (que acaba en silencio) son del mando, o la cola de la componente continua en algún filtro de paso alto, que la medida del nivel no separa; y si los 15 del
+  pan son el fundido o los trozos de 5 ms.
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.

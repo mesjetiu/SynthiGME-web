@@ -189,6 +189,18 @@ La prueba y los sonidos en el mismo PC, con el freno de `freno.mjs`, `DESPEJA=1`
 - **Una pasada más de cada**, con lo publicado: sin freno, 12; con 5,5, 61; con 7, ninguno (antes, una de tres).
 - **La ventana de Ajustes**, con un banco fingido: la barra no retrocede y propone el escalón siguiente. Firefox y WebKit dicen que no se puede elegir, como antes.
 
+**Una segunda vuelta también cuando vale el primer colchón no lo arregla (F2c7c, 29-dic-2026): sin publicar.** Mismo banco, doce pasadas con el freno 5 y tres sin él, sin mirar nada hasta el final. La regla, puesta antes: se publica si como mucho 1 de las 12 propone menos de 20 ms, y sin freno sale 12, como hoy.
+
+| | 12 ms (corta) | 20 (lo justo) | 61 | Ninguno | Tarda |
+|---|---|---|---|---|---|
+| Freno 5, doce pasadas | **3** | 2 | 7 | 0 | de 71 a 136 s |
+| Sin freno, tres | 3 (lo de hoy) | 0 | 0 | 0 | 80 s; hoy, unos 38 |
+
+- **Falla la regla**: 3 de 12, y con lo publicado, 4 de 12. No se ve diferencia. Compañía de 3-5 %; no se repitió ninguna.
+- **La segunda vuelta no corrigió ninguna**: las tres veces que aguantó el primer colchón, aguantó también la segunda, 36 s más sin un hueco. Son solo tres, y no dicen que no pueda corregir alguna; sí que con esto no basta, y cuesta el doble de espera a quien va bien.
+- **Por qué, seguramente**: lo que baila es la pasada entera, no la vuelta. En esas tres la carga fue 2,9-3,0 veces más despacio en las dos vueltas; en las que falló el primero, de 3,0 a 4,0. Sin comprobar qué lo decide, ni cuánto pone el propio freno; tampoco se pasó `ritmo` con 12 ms en esas mismas pasadas, así que no se sabe si en ellas 12 se quedaba corto.
+- **El cambio está en la rama `f2c7c`**, con sus tests. Lleva aparte un arreglo de la ventana que no depende de esto: en la tercera vuelta decía «Probando con…», como si empezara de nuevo.
+
     ENTERA=1 FRENO=5 DESPEJA=1 PULSE_SERVER=unix:<socket> node design/coste/latencia.mjs 3          # WEB=<otro src> para comparar
 
 **Con una tarjeta de verdad, en Windows** (Edge 159, Ryzen 7 de 16 hilos, interfaz USB de 4 salidas y cable virtual de 16 canales; `design/tarjetas/latencia.mjs`, con la web publicada). Había abierto un programa de órgano que gasta alrededor de un 23 % de un núcleo. `ritmo`, un minuto o medio, con el Synthi casi mudo:

@@ -161,9 +161,21 @@ Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de
 - **Comprobado el 29-dic-2026**, con la salida nula: la voz, idéntica a la de antes muestra a muestra en los siete casos de `igual.mjs`; el programa arranca en contenedores de Ubuntu 22.04 y Debian 12; y la aplicación instalada, el `.deb` en Ubuntu 24.04 con el sandbox puesto y el AppImage sin él, pasa entero `APLICACION=<la aplicación> xvfb-run -a node design/nativo/ventana.mjs <carpeta>`: sale la opción, el programa arranca desde `resources`, le llega una tecla y no queda ninguno vivo.
 - **Sin comprobar**: la aplicación entera en otro Linux que Ubuntu 24.04 y el del ordenador de clase (abajo).
 
-### Con la tarjeta de verdad (W2b2b2, 29-dic-2026): empezado, sin ninguna cifra
+### Con la tarjeta de verdad (W2b2b2c, 29-dic-2026): de la tecla al sonido, merece la pena
 
-- **Visto en el ordenador de clase** (Ubuntu 26.04), una sola apertura con la opción y otra sin ella: el AppImage abre, la opción sale apagada, al encenderla el programa arranca desde `resources` y encuentra salida por JACK, y al cerrar no queda ninguno.
-- **No se ha medido nada todavía.** Las 12 pulsaciones que no llegaban eran del guion, no de la aplicación (W2b2b2b, 29-dic-2026): abre con el Synthi entero a la vista, donde las teclas del mueble son un dibujo y las de verdad están ocultas debajo, y se pulsaba encima; y los pines se contaban antes de que se conectaran. En casa y sin tarjeta ya llegan 12 de 12, con la opción y sin ella; con la opción apagada las toca el motor de la web, y encendida van al programa y la web calla. Al cerrar el AppImage con TERM sale un «Bus error» también en casa, sin dejar procesos; sin mirar por qué.
-- Al cerrarla matando el proceso salió un «Bus error (core dumped)», sin mirar por qué.
-- **Falta todo lo demás**: las seis aperturas de cada, los 10 minutos y dejarle el AppImage a Carlos. La regla no cambia: de la tecla al sonido, encendida frente a apagada, **«salto grande»**, la mitad o menos; **«merece la pena»**, una cuarta parte menos o más; las dos, sin ningún hueco en 10 minutos; si no, **«no compensa»**.
+Ordenador de clase, Ubuntu 26.04, el AppImage entero, el bloque del sistema **forzado a 1024** y el programa de órgano abierto. Seis aperturas alternas, tres con la opción y tres sin ella, de 12 teclas (36 y 36, encontradas todas). En ms; cada apertura cuenta por su media:
+
+| | Opción apagada: mediana (de - a) | Encendida: mediana (de - a) | Peor tecla |
+|---|---|---|---|
+| **De la tecla al sonido**, con los 11 que añade grabar por PipeWire | **110,8** (110,7 - 111,6) | **68,0** (67,8 - 71,9) | 122,1 y 80,8 |
+| La misma, sin esos 11 (medidos en F3b, no aquí) | 99,8 | 57,0 | 111 y 70 |
+| Hasta dárselo a la tarjeta | 54,0 (53,9 - 54,8) | 11,2 (11,0 - 15,1) | 65,3 y 24,0 |
+
+- **La lectura, con la regla: «merece la pena»**, 43 ms menos: un 39 %, o un 43 % sin los 11. **No es «salto grande»**: pedía la mitad.
+- **Los huecos**: 10 minutos tocando con la opción y la ventana a la vista, 1523 teclas y todas llegadas: **ninguno** (0 saltos y 0 bloques tarde de 28.129, 0 faltas en `pw-top`, 0 en el motor de la web). Aquí no se grabó: son las cuentas del programa y del sistema.
+- **Cuadra con lo de antes**: W2a3, sin la ventana, dio 110,9 y 67,7. De la ventana al programa se esperaban 3,2 ms más (W2b2a3) y salen 0,3. Lo supuesto: se pierden en el azar de dónde cae cada tecla dentro del bloque de 21 ms, que mueve casi 2 ms la media de 12.
+- **Cómo está medido**: desde la hora del suceso en la página (la tecla se pulsa con el ratón, desde el guion) hasta que la nota pasa del 30 % de su pico en lo que se da a la tarjeta, quitado lo que tarda la propia voz en llegar ahí. No incluye lo que tarde un teclado MIDI. La nota se cuela demasiado baja en las entradas para verla en todas, así que la parte de la tarjeta sale de un ruido conocido al final de cada apertura: **56,8 ms en las seis**, con la opción y sin ella, con los 11 de grabar dentro. La cifra entera es la suma de las dos.
+- **El umbral**: el programa de órgano sopla siempre a unos −42 dBFS y rozaba el límite de silencio del guion. Se cambió antes de la tanda, igual para los dos: el fondo, por debajo de la mitad del umbral que se mira. Con el del 10 %, sin la opción se quedan en 11 de 12 y da lo mismo (menos de 0,6 ms).
+- **El «Bus error» al cerrar era del guion**: Chromium borra su propio entorno, el guion no reconocía el proceso principal y mataba solo al que monta el AppImage. Con TERM, la aplicación pregunta si salir, y espera.
+- **Solo cabe una aplicación abierta**: la segunda no arranca (puerto 49371 ocupado) y saca un aviso, en inglés aunque el sistema esté en español.
+- **Sin comprobar**: que la oiga alguien; con el bloque libre y la tarjeta; con un teclado MIDI.

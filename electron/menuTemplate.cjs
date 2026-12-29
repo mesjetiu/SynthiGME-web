@@ -345,6 +345,8 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       raya,
       casilla('dspEnabledCheckbox', 'settings.dsp.enabled'),
       casilla('dspStartEnabledCheckbox', 'settings.dsp.startEnabled'),
+      // Solo si está el programa de sonido aparte
+      ...('sonidoNativoCheckbox' in ajustes ? [casilla('sonidoNativoCheckbox', 'audio.native.title')] : []),
       latencia,
       raya,
       conPuntos(ajustesDe('ajustesAudio', 'menu.settings.audio', 'audio'))

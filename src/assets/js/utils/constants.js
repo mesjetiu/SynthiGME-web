@@ -161,6 +161,9 @@ export const STORAGE_KEYS = {
   
   /** Latency Mode: 'playback' para móviles (estable), 'interactive' para desktop (baja latencia) */
   LATENCY_MODE: `${STORAGE_PREFIX}latency-mode`,
+
+  /** 'true': el teclado superior lo toca el programa de sonido aparte. Solo en la aplicación de escritorio */
+  SONIDO_NATIVO: `${STORAGE_PREFIX}sonido-nativo`,
   
   // ─────────────────────────────────────────────────────────────────────────
   // Emulación de voltajes (Synthi 100 Cuenca/Datanomics 1982)

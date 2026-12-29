@@ -23,7 +23,7 @@ import { latenciaElegida } from '../utils/audio.js';
 import { buscarLatencia } from '../utils/pruebaLatencia.js';
 import { TOMAS, esTarjetaNuestra, hayMulticanal } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
-import { el, grupo, fila, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
+import { el, grupo, fila, interruptor, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
 import { crearMatriz } from './ajustes/matrizConexiones.js';
 
 const log = createLogger('AudioSettingsModal');
@@ -546,6 +546,22 @@ export class AudioSettingsModal {
     this.onInputDeviceChange?.(deviceId);
   }
 
+  /** ¿Toca el teclado superior el programa aparte? De fábrica, no. */
+  get sonidoNativo() { return localStorage.getItem(STORAGE_KEYS.SONIDO_NATIVO) === 'true'; }
+
+  ponerSonidoNativo(si) {
+    localStorage.setItem(STORAGE_KEYS.SONIDO_NATIVO, String(si));
+    this.onSonidoNativoChange?.(si);
+  }
+
+  /** Se ha quedado sin programa. Va por el control, que así se entera también el menú de escritorio. */
+  apagarSonidoNativo() {
+    const control = this._vista?.nativo?.control;
+    if (!control) return this.ponerSonidoNativo(false);
+    control.checked = false;
+    control.dispatchEvent(new window.Event('change', { bubbles: true }));
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // LO QUE SE VE
   // ═══════════════════════════════════════════════════════════════════════════
@@ -560,6 +576,11 @@ export class AudioSettingsModal {
     modo.control.addEventListener('change', () => this.setOutputMode(modo.control.value));
     const salida = desplegable({ id: 'output-device', nombre: 'audio.device.output' });
     salida.control.addEventListener('change', () => this._elegirSalida(salida.control.value));
+    // Solo en el escritorio, y si el programa está: en los demás sitios no hay ni fila
+    const nativo = window.sonidoNativoAPI?.posible
+      ? interruptor({ id: 'sonidoNativoCheckbox', nombre: 'audio.native.title', detalle: 'audio.native.description' })
+      : null;
+    nativo?.control.addEventListener('change', () => this.ponerSonidoNativo(nativo.control.checked));
     const entrada = desplegable({ id: 'input-device', nombre: 'audio.device.input' });
     entrada.control.addEventListener('change', () => this._elegirEntrada(entrada.control.value));
     const permiso = filaBoton({
@@ -614,14 +635,14 @@ export class AudioSettingsModal {
     this.inputMatrixContainer = el('div', 'settings-connections');
 
     this._vista = {
-      modo, salida, entrada, permiso, latencia, total, ahora, prueba, barra, usar, resultado,
+      modo, salida, nativo, entrada, permiso, latencia, total, ahora, prueba, barra, usar, resultado,
       ahoraFila: fila({ nombre: 'audio.latency.now', detalle: 'audio.latency.now.onlyBuffer', control: [ahora] }),
       totalFila: fila({ nombre: 'audio.latency.total', control: [total] }),
       irSalida, irEntrada, tarjetaSalida, tarjetaEntrada, micros
     };
     const v = this._vista;
     const contenido = el('div', 'audio-settings-content',
-      grupo('audio.group.output', modo.fila, salida.fila, irSalida),
+      grupo('audio.group.output', modo.fila, salida.fila, nativo?.fila, irSalida),
       grupo('audio.group.input', permiso.fila, entrada.fila, irEntrada),
       grupo('audio.latency.title', latencia.fila, v.ahoraFila, v.totalFila, prueba.fila, resultado),
       subpagina('conexiones-salida', 'audio.outputs.title',
@@ -651,6 +672,8 @@ export class AudioSettingsModal {
     v.modo.control.value = this.outputMode;
     v.modo.control.options[1].disabled = !this.multichannelAvailable && !multi;
     escribir(detalleDe(v.modo.fila), multi ? t('audio.mode.multichannel.desc') : this.multichannelAvailable ? '' : t('audio.mode.unavailable'));
+
+    if (v.nativo) v.nativo.control.checked = this.sonidoNativo;
 
     this._ponerTarjetas(v.salida, this.availableOutputDevices, this.selectedOutputDevice);
     this._ponerTarjetas(v.entrada, this.availableInputDevices, this.selectedInputDevice);

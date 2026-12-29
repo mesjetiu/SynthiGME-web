@@ -25,6 +25,7 @@ import { PatchBrowser } from './ui/patchBrowser.js';
 import { latenciaElegida } from './utils/audio.js';
 import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
 import { hayMulticanal } from './multicanal.js';
+import { SonidoNativo } from './sonidoNativo.js';
 import { refrescarGananciaDePines } from './panelRouting.js';
 import { WakeLockManager } from './utils/wakeLock.js';
 import { STORAGE_KEYS } from './utils/constants.js';
@@ -100,6 +101,32 @@ export function setupUI(app) {
     app.regleta = iniciarRegleta(app, { sistema: cables ? new Sistema({ cables, historial: app.audioSettingsModal.historial }) : null });
   }
 
+
+/**
+ * El teclado superior por el programa de sonido aparte (Ajustes → Audio). Solo hay algo que hacer en la aplicación de
+ * escritorio, y si el programa está.
+ */
+export function setupSonidoNativo(app) {
+  if (!window.sonidoNativoAPI?.posible) return;
+  const ajustes = app.audioSettingsModal;
+  const alCaer = (motivo) => {
+    ajustes.apagarSonidoNativo();
+    showToast(t('toast.nativeSoundLost', { reason: motivo }), { level: 'error', duration: 10000 });
+  };
+  const sonido = app._sonidoNativo = new SonidoNativo({
+    teclado: app._keyboardModules.upper,
+    engine: app.engine,
+    alCaer
+  });
+  ajustes.onSonidoNativoChange = (si) => {
+    if (!si) return sonido.apagar();
+    sonido.encender().catch((err) => {
+      log.error(' Sonido nativo:', err);
+      alCaer(err.message);
+    });
+  };
+  if (ajustes.sonidoNativo) ajustes.onSonidoNativoChange(true);
+}
 
 /**
  * Conecta los voltímetros del panel 4 a la medida que hace el propio worklet del
@@ -387,6 +414,7 @@ export function setupAudioSettingsModal(app) {
         showToast(t('toast.multichannelLost'), { level: 'error', duration: 10000 });
       });
     }
+    setupSonidoNativo(app);
     navigator.mediaDevices?.addEventListener?.('devicechange', () => {
       atenderCambioDeDispositivos(app).catch(e => log.warn(' Device change:', e));
     });

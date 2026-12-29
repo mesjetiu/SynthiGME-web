@@ -56,6 +56,8 @@ window.menuAPI = {
   syncMenuState: (e) => { enviados.estado++; electronMenu.updateMenuState(structuredClone(e)); },
   syncTranslations: (x) => { enviados.textos++; electronMenu.updateTranslations(structuredClone(x)); }
 };
+// Con el programa de sonido aparte, que en la web no está
+window.sonidoNativoAPI = { posible: true, encender: async () => true, apagar() {}, ordenar() {}, alCaer() {} };
 window.oscAPI = {
   getStatus: async () => ({ running: false }), getTargets: async () => [], onMessage: () => () => {},
   start: async () => ({ success: true }), stop: async () => ({ success: true }), send: async () => {},

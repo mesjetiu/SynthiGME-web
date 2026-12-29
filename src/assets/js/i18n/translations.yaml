@@ -2088,6 +2088,24 @@ audio.mode.unavailable:
   pt: "O multicanal só funciona no Linux, com PipeWire"
   cs: "Vícekanálový režim funguje jen v Linuxu, s PipeWire"
 
+audio.native.title:
+  en: "Upper keyboard through the separate sound program (experimental)"
+  es: "Teclado superior por el programa de sonido aparte (en pruebas)"
+  fr: "Clavier supérieur par le programme de son séparé (à l'essai)"
+  de: "Oberes Manual über das separate Klangprogramm (im Test)"
+  it: "Tastiera superiore con il programma audio separato (in prova)"
+  pt: "Teclado superior pelo programa de som à parte (em testes)"
+  cs: "Horní klaviatura přes samostatný zvukový program (zkušební)"
+
+audio.native.description:
+  en: "Only the upper keyboard: it plays one fixed voice, which ignores the Synthi's knobs and is not recorded"
+  es: "Solo el teclado superior: suena con una voz fija, que no obedece a los mandos del Synthi ni entra en la grabación"
+  fr: "Seulement le clavier supérieur : il joue une voix fixe, qui n'obéit pas aux boutons du Synthi et n'est pas enregistrée"
+  de: "Nur das obere Manual: Es spielt eine feste Stimme, die nicht auf die Regler des Synthi reagiert und nicht aufgenommen wird"
+  it: "Solo la tastiera superiore: suona con una voce fissa, che non risponde alle manopole del Synthi e non viene registrata"
+  pt: "Só o teclado superior: toca com uma voz fixa, que não obedece aos botões do Synthi nem entra na gravação"
+  cs: "Jen horní klaviatura: hraje jedním pevným hlasem, který nereaguje na ovladače Synthi a nenahrává se"
+
 # Sección salidas
 audio.outputs.title:
   en: "Output connections"
@@ -2945,6 +2963,15 @@ toast.multichannelInputFailed:
   it: "Le uscite multicanale sono attive, ma non è stato possibile aprire gli ingressi."
   pt: "As saídas multicanal estão ativas, mas não foi possível abrir as entradas."
   cs: "Vícekanálové výstupy běží, ale vstupy se nepodařilo otevřít."
+
+toast.nativeSoundLost:
+  en: "The separate sound program has stopped, and its setting has been turned off. The upper keyboard plays through the Synthi again. Reason: {reason}"
+  es: "El programa de sonido aparte se ha parado, y su ajuste se ha apagado. El teclado superior vuelve a ir por el Synthi. Motivo: {reason}"
+  fr: "Le programme de son séparé s'est arrêté et son réglage a été désactivé. Le clavier supérieur repasse par le Synthi. Raison : {reason}"
+  de: "Das separate Klangprogramm ist beendet, und seine Einstellung wurde ausgeschaltet. Das obere Manual spielt wieder über den Synthi. Grund: {reason}"
+  it: "Il programma audio separato si è fermato e la sua impostazione è stata disattivata. La tastiera superiore torna a passare dal Synthi. Motivo: {reason}"
+  pt: "O programa de som à parte parou, e a sua opção foi desligada. O teclado superior volta a passar pelo Synthi. Motivo: {reason}"
+  cs: "Samostatný zvukový program se zastavil a jeho nastavení se vypnulo. Horní klaviatura hraje znovu přes Synthi. Důvod: {reason}"
 
 toast.multichannelLost:
   en: "The multichannel sound server has stopped. Restart the application to hear it again."

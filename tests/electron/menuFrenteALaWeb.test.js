@@ -209,8 +209,11 @@ describe('El menú de escritorio frente a la web', () => {
     const fuente = readFileSync(new URL('../../electron/menuTemplate.cjs', import.meta.url), 'utf8');
     // Los que solo se ponen si la web los trae: sin adónde enviar los reportes, su casilla no está
     const condicionales = [...fuente.matchAll(/'(\w+)' in ajustes/g)].map(m => m[1]);
-    assert.deepEqual(condicionales, ['telemetryEnabledCheckbox']);
-    for (const c of condicionales) assert.ok(!opcion(c), `${c} cuelga del menú sin estar en Ajustes`);
+    assert.deepEqual(condicionales, ['telemetryEnabledCheckbox', 'sonidoNativoCheckbox']);
+    for (const c of condicionales) {
+      assert.equal(!!opcion(c), controles.some(el => el.id === c), `${c}: o en Ajustes y en el menú, o en ninguno`);
+    }
+    assert.ok(opcion('sonidoNativoCheckbox'), 'aquí el programa de sonido está');
     const pedidos = [...fuente.matchAll(/(?:casilla|opciones|pasos)\('([^']+)'/g)].map(m => m[1])
       .filter(p => !condicionales.includes(p));
     assert.ok(pedidos.length > 30);

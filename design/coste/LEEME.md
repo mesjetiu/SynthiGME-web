@@ -1385,7 +1385,7 @@ De paso, en `ui/knob.js`: si llegan varios `pointermove` en un fotograma, solo c
 
 El suavizado de los mandos corría también al cargar, y el volumen vuelve a los 60 ms: se oía un glissando. Ahora `conElSonidoBajado` enciende una marca (`utils/deGolpe.js`) mientras el volumen está bajado: `setParamSmooth` y
 los osciladores ponen el valor con `setValueAtTime`, y a los worklets que suavizan por su cuenta (osciladores, eco, slew, seguidor y envolventes) se les dice en el mensaje. A los osciladores el aviso les dura lo que la carga y
-50 ms más, por si un valor llega detrás. Deshacer, los pasos de los tutoriales y reiniciar un solo panel o módulo no bajan el volumen, y ahí se sigue suavizando.
+50 ms más, por si un valor llega detrás. Deshacer, los pasos de los tutoriales y reiniciar un solo panel o módulo no bajan el volumen; en la rama de F1i6 van también al momento (más abajo).
 
 Desde que vuelve el volumen hasta que cada cosa está en su sitio, en ms (`al_cargar.mjs`, cuatro veces cada una; «nada», unos 30, es lo que tarda en subir el propio volumen):
 
@@ -1517,3 +1517,21 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `latencia_caida.mjs`: la misma prueba, tirando el sonido a media tanda; segundo a segundo, el reloj y los huecos.
 - `latencia.mjs`: la prueba de la latencia, varias veces seguidas; `FRENO` y `DESPEJA`, como en `abriendo.mjs`; `WEB=`, otra versión; con `ESTORBOS=2`, el navegador en un núcleo con dos estorbos, y con `SONANDO=ritmo`, los huecos que le hace al Synthi.
 - `../../capacitor/pruebas/sonidos.mjs`: los sonidos de ejemplo y las demos en un móvil de verdad; acaba mal si hay un hueco. Servir cada versión en un puerto distinto: el service worker guarda la anterior. Con `TRAZA=`, una traza para `traza.mjs`.
+
+**Los cuatro casos, averiguados (F1i6c, 29-dic-2026). Arreglados dos; sigue sin publicar por otro, el ancho del pulso en Firefox.**
+
+- **Del mando, el pan y el banco.** El pan acababa en silencio con una constante de tiempo, que no llega nunca: ahora queda clavado en su valor al acabar el fundido (`clavar`). Las bandas del banco salían según se aplicaba el patch, con el sonido
+  andando: hasta 34 ms de la primera a la última. Ahora `alMomento` guarda las órdenes y las da juntas al acabar (`aLaVez`).
+- **De la medida, el anillo y reiniciar el oscilador.** El mando llega en 5 ms; lo que seguía era la cola de los condensadores de acoplo, que el nivel a secas cuenta: en el anillo, el 26 % de lo que sonaba a los 20 ms y el 17 % a los 100.
+- **La vara se cambió después de ver los resultados de arriba**, por eso, y antes de medir estos: el mando, a 0,5 dB del final (si acaba en silencio, bajo el suelo que ya tenía el guion) en 10 ms; y el sonido sin su continua, en 15. La misma para lo publicado.
+
+| Deshacer, la peor de seis, Chromium / Firefox / WebKit | Mando, ms | Sin continua, ms | Vara vieja, ms | Publicado: mando; sin continua | Escalón, % (quieta) |
+|---|---|---|---|---|---|
+| Pan de la salida | 8,7 / 8,0 / 8,7 | 9,3 / 8,3 / 9,3 | 10 / 10 / 10 | 134-136; 126 | 1,0 (1,0) |
+| Banco, todo de 7 a 4 | 4,9 | 5,3 | 10 / 10 / 10 | 61-76; 62-73 | 0,7 / 12,3 / 0,6 (0,6) |
+| Nivel del anillo | 4,8 | 5,6 / 6,6 / 6,6 | 130 / 130 / 125 | 60; 61-64 | 0,8 (0,8) |
+| Reiniciar el oscilador 1 | 5,0 | 5,4 | 256 / 226 / 246 | 50; 45-48 | 4,8 / 3,6 / 3,9 (3,6) |
+
+- **El guion entero otra vez**, por ser código compartido: todo lo demás cumple, salvo el escalón del ancho del pulso al deshacer (quieta, 4,6; tope, 7,6). Chromium, 7,7 y, repetido, 5,1. **Firefox, 8,0 y, repetido, 7,9: no cumple.** Lo publicado da allí 8,1 y
+  en Chromium 8,2, y la tanda anterior de la rama, 6,4 y 7,5. Con otro trabajo ocupando la máquina (carga, 10-13).
+- **El chasquido del banco en Firefox** sale también en lo publicado (6,4 y 9,4) y a mano en la rama (5,0): apunta a Firefox, sin comprobar por qué.

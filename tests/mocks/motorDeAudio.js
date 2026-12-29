@@ -199,22 +199,25 @@ class Worklet extends Nodo {
     for (const [k, p] of this.parameters) params[k] = p.bloque();
     this.salidas = this.salidas.map(s => s.map(() => new Float32Array(BLOQUE)));
     globalThis.currentFrame = ctx.cuadro; globalThis.currentTime = ctx.currentTime;
+    if (ctx.azarPropio) s = this.suyo ??= [...this.nombre].reduce((t, l) => t * 31 + l.charCodeAt(0) | 0, 7) + ctx.worklets.filter(w => w.nombre === this.nombre).indexOf(this);
     this.azar = s;
     const t = ctx.medir ? process.hrtime.bigint() : 0n;
     this.muerto = this.procesador.process(entran, this.salidas, params) === false;
     this._comparar?.(entran, params);
     if (ctx.temblor && this.nombre === 'synth-oscillator') for (const s of this.salidas) for (let i = 0; i < BLOQUE; i += ctx.temblor) s[0][i] *= 1 + 2 ** -23;
     if (ctx.medir) this.ns += Number(process.hrtime.bigint() - t);
+    if (ctx.azarPropio) this.suyo = s;
   }
 }
 
 export class Contexto {
   /**
    * @param {{worklets?: string, gemelas?: Object, temblor?: number}} [o] - `gemelas`: { nombre: clase } de otra versión,
-   *   que corre al lado con las mismas entradas; `temblor`: mover el último bit de una de cada tantas muestras de los osciladores
+   *   que corre al lado con las mismas entradas; `temblor`: mover el último bit de una de cada tantas muestras de los osciladores;
+   *   `azarPropio`: cada worklet lleva su azar, y lo que tire otro no se lo mueve
    */
-  constructor({ worklets = path.join(SRC, 'assets/js/worklets'), gemelas = {}, temblor = 0 } = {}) {
-    Object.assign(this, { cuadro: 0, sampleRate: FS, state: 'running', baseLatency: 0, worklets: [], clases: {}, medir: false, gemelas, temblor });
+  constructor({ worklets = path.join(SRC, 'assets/js/worklets'), gemelas = {}, temblor = 0, azarPropio = false } = {}) {
+    Object.assign(this, { cuadro: 0, sampleRate: FS, state: 'running', baseLatency: 0, worklets: [], clases: {}, medir: false, gemelas, temblor, azarPropio });
     this.destination = new Destino(this);
     this.audioWorklet = { addModule: async (url) => { Object.assign(this.clases, await clasesDe(path.join(worklets, path.basename(url)))); } };
   }
@@ -313,15 +316,17 @@ export async function synthiQueSuena(opciones = {}) {
     _panel1FilterModules: Object.fromEntries(['lowpass', 'highpass'].flatMap(mode => n(4).map(i => [`f${mode === 'lowpass' ? 'lp' : 'hp'}${i}`, new (de('synthiFilter', 'Filter'))(engine, `${mode}-${i}`, { mode, index: i })]))),
     _panel1ReverbModule: new (de('springReverb', 'Reverb'))(engine, 'reverb'), _panel1EchoModule: new (de('echoADL', 'Echo'))(engine, 'eco'),
     _panel1RingModModules: n(3).map(i => new (de('ringModulator', 'Ring'))(engine, `anillo-${i}`, { index: i })), _envelopeShaperModules: n(3).map(i => new (de('envelopeShaper', 'Envelope'))(engine, `env-${i}`)),
-    octaveFilterBank: new (de('octaveFilterBank', 'Octave'))(engine, 'octava'),
+    octaveFilterBank: new (de('octaveFilterBank', 'Octave'))(engine, 'panel2-octave-filter-bank'),
     _panel3LayoutData: { noiseAudioModules: { noise1: new (de('noise', 'Noise'))(engine, 'ruido-1'), noise2: new (de('noise', 'Noise'))(engine, 'ruido-2') }, randomCVAudio: new (de('randomCV', 'Random'))(engine, 'azar') },
     _keyboardModules: { upper: new (de('keyboard', 'Keyboard'))(engine, 'kb-u', 'upper'), lower: new (de('keyboard', 'Keyboard'))(engine, 'kb-l', 'lower') },
     _slewLimiterModules: n(3).map(i => new (de('slewLimiter', 'Slew'))(engine, `slew-${i}`, i - 1)), _envelopeFollowerModules: n(2).map(i => new (de('envelopeFollower', 'Follower'))(engine, `seg-${i}`, i - 1)),
     _invertorBufferModule: new (de('invertorBuffer', 'Invertor'))(engine), _pvcModule: new (de('pitchToVoltageConverter', 'Pitch'))(engine, 'pvc'), _frequencyMeterModule: new (de('frequencyMeter', 'FrequencyMeterModule'))(engine, 'frec'),
     _joystickModules: { left: new (de('joystick', 'Joystick'))(engine, 'joy-l'), right: new (de('joystick', 'Joystick'))(engine, 'joy-r') }, _sequencerModule: new (de('sequencerModule', 'Sequencer'))(engine, 'sec'),
-    oscilloscope: new (de('oscilloscope', 'OscilloscopeModule'))(engine, 'osc')
+    oscilloscope: new (de('oscilloscope', 'OscilloscopeModule'))(engine, 'osc'), inputAmplifiers: new (de('inputAmplifier', 'InputAmplifier'))(engine, 'entradas'),
+    _treatmentSendModules: n(4).map(i => new (de('treatment', 'Send'))(engine, `envio-${i}`, i - 1)), _treatmentReturnModules: n(4).map(i => new (de('treatment', 'Return'))(engine, `retorno-${i}`, i - 1))
   };
   app._panel3Audio = app._panelAudios[3];
+  engine.addModule(app.octaveFilterBank);   // el único que el gestor busca por su nombre en el motor
   // Los que la aplicación enciende al abrir
   for (const m of [app.oscilloscope, app._sequencerModule, ...app._envelopeShaperModules]) m.start();
   const reposo = app.dormancyManager = new DormancyManager(app);

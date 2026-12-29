@@ -271,6 +271,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ### Corregido
 - **Un pin puesto con la página escondida ya suena.** Con el Synthi en otra pestaña o minimizado, el que llegaba de fuera (otro aparato de la sala, OSC) dejaba dormidos los módulos que unía hasta volver a la ventana:
   se esperaba a un fotograma, y escondida no los hay (`core/dormancyManager.js`).
+- **Un ruido muy fuerte por un filtro de paso alto, un anillo o el eco ya no da picos por encima de lo que da el circuito**: en una muestra suelta podían pasar del doble. Ahora ninguno pasa de su tope; lo que no llegaba a él suena igual.
+- **El conversor de altura a voltaje no se queda sordo** si por la matriz le llega una muestra rota, ni la aguja de un canal de salida se queda clavada.
 - **Abrir un sonido en Safari, el iPhone o el iPad ya no chasca de vez en cuando**: el volumen volvía de golpe porque su orden llegaba tarde. Ahora se pide con un poco de margen, y el sonido vuelve una décima después (`core/engine.js`). Medido en WebKit, no en un aparato de Apple.
 - **En Firefox, arrastrar un mando ya no se queda corto.** Si llegaban varios movimientos del ratón en un fotograma solo contaba el último: con dos, el mando avanzaba la mitad.
 - **En Firefox, cargar un patch casi nunca da ya un golpe de sonido** (de 16 de cada 60 cargas a 2, con el ordenador muy ocupado): el volumen caía y volvía con la hora atrasada. A cambio, el sonido vuelve una décima y media más tarde.

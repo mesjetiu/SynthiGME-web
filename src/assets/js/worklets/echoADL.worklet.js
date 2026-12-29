@@ -230,6 +230,9 @@ class Tope {
         sale += giro * falta * falta * falta / 6;
         y += giro * resto * resto * resto / 6;
       }
+      // Redondear nunca saca del techo; con saltos de más de cien voltios en una muestra, la cuenta sí
+      sale = sale > techo ? techo : (sale < -techo ? -techo : sale);
+      y = y > techo ? techo : (y < -techo ? -techo : y);
     }
     this.crudo = x;
     this.sale = y;
@@ -346,7 +349,7 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     // Cada flanco de reloj cae en t ∈ (0, 1] dentro de la muestra
     for (;;) {
       const t = t0 + (1 - phase) / inc;
-      if (t > 1) break;
+      if (!(t <= 1)) break;     // también si no es un número: si no, no acabaría nunca
       acc += held * (t - t0);
       const sampleIn = this._prevBbdIn + (u - this._prevBbdIn) * t;
       held = bbd[this._bbdIndex];
@@ -475,6 +478,7 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     this._bbd.fill(0);
     this._bbdHeld = 0;
     this._prevBbdIn = 0;
+    if (!Number.isFinite(this._clockPhase)) this._clockPhase = 0;
     this._echo = 0;
     this._otaOut = 0;
   }

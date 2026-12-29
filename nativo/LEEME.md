@@ -9,7 +9,7 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 - **De la voz**: `motor synthi` o `motor relleno` · `corte`, `resonancia`, `ataque` y `caida`, del 0 al 10 de los mandos · `onda sierra`, `seno`, `triangulo` o `pulso`. `nota`, `fuera` y `nivel` valen para los dos motores; la voz no hace caso de la pulsación, ni de teclas fuera de 36 a 96, como en la web.
 - **Contesta** un JSON por línea: `listo`, `cuentas`, `aviso`, `error`. Sale con 0 al cerrarse la tubería, con 2 si no abre la tarjeta y con 3 si la pierde.
 - **`cuentas`**: lo que gasta cada bloque, en % de lo que dura (mediana, 99,9 % y peor), los que llegaron tarde y, por JACK, los huecos que avisa el servidor y las muestras perdidas. Con miniaudio, los huecos no se saben.
-- En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado. **`listo` dice entonces el pedido, no el que hay** (visto el 29-dic-2026: decía 128 y eran 1024): lee el número antes de activarse. El de verdad sale de dividir las muestras entre los `bloques` de `cuentas`. Sin arreglar.
+- En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado. `listo` dice el que hay: espera a los primeros bloques, ya unido a la tarjeta (hasta el 29-dic-2026 decía el pedido, 128, siendo 1024: PipeWire contesta eso antes de activarse). Si en un segundo no llega ninguno, dice el pedido, con un `aviso` delante. Comprobado con una biblioteca de JACK de mentira (`tests/nativo/bloque.test.js`), no todavía con PipeWire. Si el sistema lo cambia después, el de ese momento está en `cuentas`.
 - Prueba sin tarjeta: `tests/nativo/`, dentro de `npm test` (sin g++ se salta).
 
 ## Comprobado, el 29-dic-2026
@@ -109,11 +109,32 @@ Hecho el 29-dic-2026 (W2b2a1 y W2b2a2), con sus tests, y probado con Electron de
 - **Sin comprobar**: cómo suena desde la ventana, con una tarjeta, y a la vez que el multicanal. La grabación no lleva esta voz.
 - La tarjeta elegida en Ajustes no vale tal cual: el programa busca un trozo del nombre de JACK (`salida_jack.h:41-50`), y Chromium enseña otro.
 
-### Lo que le queda a W2b2a3
+### De la tecla de la ventana al programa (W2b2a3, 29-dic-2026): 3,2 ms, y la regla no se cumple
 
-El guion `design/nativo/ventana.mjs` ya abre la aplicación, enciende la opción y pulsa una tecla: sirven tal cual `abrir()` (recibe el programa que ha de lanzar: ahí va el de mentira), `lista()` y `tocar()`, que la pulsa con `sendInputEvent`. Entra por el proceso principal, como la entrada del sistema, pero no pasa por el teclado ni por el ratón de verdad: eso no lo mide.
+`design/nativo/tuberia.mjs` abre la aplicación, con el Synthi encendido, y pulsa 200 teclas separadas de 150 a 350 ms; `programa_de_mentira.mjs` apunta la hora de cada línea al leerla. Dos tandas, cada una con la aplicación recién abierta, en casa, sin tarjeta y con pantalla virtual (xvfb); los datos, en `design/nativo/tuberia-tanda1.json` y `tuberia-tanda2.json`.
 
-**La medida** (W2b2a3): sellar en la ventana el suceso de la tecla y en un programa de mentira la llegada de la línea, con el mismo reloj (`performance.timeOrigin + event.timeStamp` en los dos lados; `Date.now()` solo da milisegundos enteros; comprobar antes el desfase entre procesos). Regla puesta de antemano: mediana de 2 ms o menos y el 99 % en 5 o menos, con 200 pulsaciones.
+| ms | Llegan | Mediana | 90 % | 99 % | Máximo | Carga de 5 min, antes y después |
+|---|---|---|---|---|---|---|
+| Tanda 1 | 200 de 200 | **3,22** | 3,43 | 4,10 | 4,32 | 1,83 y 1,57 |
+| Tanda 2 | 200 de 200 | **3,17** | 3,48 | 4,16 | 15,86 (una sola) | 1,62 y 1,36 |
+
+**La regla**, puesta de antemano: mediana de 2 ms o menos y el 99 % en 5 o menos. El 99 % entra; **la mediana, no**: no se cumple. No se ha tocado nada.
+
+**Dónde se va** (medianas, iguales en las dos tandas):
+
+| Tramo | ms |
+|---|---|
+| De nacer el suceso a que la página empieza a atenderlo | 1,05 |
+| Dentro de la página, hasta que pide la nota | 1,5 |
+| De la página al proceso principal, que la escribe | 0,45 |
+| La tubería, hasta que el programa la lee | 0,15 |
+
+- Lo propio de este camino, los dos últimos tramos, son **0,6 ms**. Los dos primeros van antes del desvío: la tecla los paga igual con el motor de la web, así que no quitan ventaja a uno frente al otro.
+- **Dentro de la página** lo más probable es `rebuildKeyCache()` (`keyboardWindow.js`), que en cada pulsación vuelve a preguntar dónde está cada tecla: hacer esa misma lectura una vez más (`SONDA=1`) cuesta 2 ms. No se ha probado a quitarla.
+- **El primer tramo** es casi constante, y no se ha mirado por qué; puede ser en parte de `sendInputEvent`, con el que se pulsa.
+- El máximo de la tanda 2 es casi todo de ese primer tramo (14,9 ms): la página estaba ocupada.
+- **Los relojes** (`performance.timeOrigin + performance.now()` en los tres procesos), comparados antes y después de cada tanda: la ventana y el principal, iguales con ±0,12 ms de duda; el principal y el programa, a 0,002 ms. No cambia la lectura.
+- **No se mide** lo de antes (el ratón o el teclado de verdad y el sistema) ni lo de después (la tarjeta), ni una nota que entre por MIDI, que no pasa por los dos primeros tramos de la misma manera.
 
 ## Dentro de los instaladores de Linux (W2b2b1)
 

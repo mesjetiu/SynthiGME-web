@@ -145,7 +145,8 @@ export async function DENTRO() {
       if (!H[que]()) { r.push({ clase: `${que} no quiere`, detalle: `en el paso ${i} de ${n}` }); break; }
       r.push(...await quieto()); await espera(4); r.push(...compara(`${que} no deja lo que dice su foto`, JSON.parse(H._currentSnapshot), lee(), `paso ${i + 1} de ${n}: `), ...pines());
     }
-    while (H.canRedo) H.redo(); r.push(...await quieto());
+    // Sin rehacer más de lo que se ha deshecho aquí: puede quedar algo por rehacer de antes, y no es de esta prueba
+    r.push(...await quieto());
     r.push(...compara('deshacer y rehacer todo no lo deja igual', ini, lee()), ...pines(), ...oir(), ...nuevos());
     return r;
   };

@@ -3,7 +3,7 @@ const mediana = (l, q = 0.5) => [...l].sort((x, y) => x - y)[Math.floor(q * (l.l
 const patron = () => { let x = globalThis.__x ?? 0.3; for (let i = 0; i < 2000; i++) x = x * 0.999 + 0.0001; globalThis.__x = x; };
 const ahora = () => performance.now();
 
-/** Tandas alternadas, ya calientes. µs por bloque: la mediana de las tandas y el peor 1 % de los bloques. */
+/** Tandas alternadas, ya calientes. µs por bloque: la mediana (de ocho en ocho bloques) y el peor 1 % de los bloques. */
 export function seguido({ textos, opciones, wasm, tandas = 15, N = 400 }) {
   const clases = Object.assign({}, ...textos.map(cargar)), sale = {};
   for (const [nombre, caso] of Object.entries(CASOS)) {
@@ -11,10 +11,13 @@ export function seguido({ textos, opciones, wasm, tandas = 15, N = 400 }) {
     const p = { js: crear(clases, 'js', caso, { opciones }), wasm: crear(clases, 'wasm', caso, { opciones, wasm }), patron: { process: patron } };
     const r = Object.fromEntries(Object.keys(p).map(k => [k, { medias: [], bloques: [] }]));
     for (let t = -5; t < tandas; t++) for (const k of Object.keys(p)) {
-      const de = p[k], l = [], t0 = ahora();
-      let antes = t0;
+      const de = p[k], l = [];
+      let antes = ahora();
       for (const { inputs, parameters } of entradas) { de.process(inputs, o, parameters); const b = ahora(); l.push(b - antes); antes = b; }
-      if (t >= 0) { r[k].medias.push((antes - t0) * 1000 / N); for (const x of l) r[k].bloques.push(x * 1000); }
+      if (t < 0) continue;
+      // De ocho en ocho: al reloj de los navegadores no le da para un bloque, y lo que se cuela de otro programa cae en pocos
+      for (let i = 0; i < N; i += 8) r[k].medias.push(l.slice(i, i + 8).reduce((x, y) => x + y) * 1000 / 8);
+      for (const x of l) r[k].bloques.push(x * 1000);
     }
     sale[nombre] = Object.fromEntries(Object.entries(r).map(([k, x]) => [k, [mediana(x.medias), mediana(x.bloques, 0.99)]]));
   }

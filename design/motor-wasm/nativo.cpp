@@ -7,14 +7,13 @@
 #include <vector>
 static double us() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
 template <class F> static void medir(const char* nombre, F bloque) {
-  std::vector<double> medias, uno;
+  std::vector<double> uno;
   for (int t = -5; t < 25; t++) {
-    const double t0 = us(); double antes = t0;
-    for (int b = 0; b < 400; b++) { bloque(b); const double y = us(); if (t >= 0) uno.push(y - antes); antes = y; }
-    if (t >= 0) medias.push((antes - t0) / 400);
+    double antes = us();
+    for (int b = 0; b < 400; b++) { bloque(b); const double y = us(); if (t >= 0) uno.push_back(y - antes); antes = y; }
   }
-  std::sort(medias.begin(), medias.end()); std::sort(uno.begin(), uno.end());
-  printf("%-24s%8.1f   p99 %6.1f\n", nombre, medias[medias.size() / 2], uno[uno.size() * 99 / 100]);
+  std::sort(uno.begin(), uno.end());
+  printf("%-24s%8.1f   p99 %6.1f\n", nombre, uno[uno.size() / 2], uno[uno.size() * 99 / 100]);
 }
 int main(int n, char** v) {
   double c[24];

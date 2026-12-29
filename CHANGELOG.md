@@ -112,6 +112,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Suave, solo a la mano**: deshacer, rehacer, los pasos de los tutoriales y reiniciar un mando, un módulo o un panel ponen el valor al momento, en 10 ms o menos, y todos los mandos a la vez. Antes se deslizaban de 45 a 135 ms.
 - **El primer sonido que se abre ya no entra a trozos** en los aparatos justos: el volumen, que se baja al cargar, espera a que el motor haya alcanzado su retraso (como mucho, 2,5 s). Donde no hay retraso entra casi igual que antes, y tocar una
   tecla o un mando lo devuelve en el acto. Solo en los navegadores de la familia de Chrome (`utils/ponerseAlDia.js`).
   Los que traen el secuenciador grabado, como «Ritmo» y «Secuencia», empiezan entonces por su primera nota: antes corrían mientras tanto y se la comían.

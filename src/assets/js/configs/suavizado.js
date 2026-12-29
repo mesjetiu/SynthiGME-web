@@ -4,7 +4,8 @@
  * que lo reciben en sus opciones: constante de tiempo en segundos, 63 % del camino. Con 15 ms, el 99 % a los 69.
  *
  * Es para la mano (y para lo que mueve un mando por ella: MIDI, OSC, la sala). Al cargar un patch se pone de golpe
- * (utils/deGolpe.js) y la tensión de la matriz no pasa por aquí. Los osciladores llevan una recta en su worklet
+ * (utils/deGolpe.js); al deshacer, en un paso de un tutorial o al reiniciar, al momento, con un fundido de 5 ms en los
+ * niveles (`alMomento`, allí mismo); y la tensión de la matriz no pasa por aquí. Los osciladores llevan una recta en su worklet
  * (`MANDO_S`); de dónde sale el número, en design/coste/LEEME.md.
  */
 export const SUAVIZADO_MANDO_S = 0.015;

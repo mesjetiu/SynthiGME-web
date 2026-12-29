@@ -38,7 +38,7 @@ public:
     for (int c = 0; c < canales; c++) if (!(puerto_[c] = llama<void*>("jack_port_register", cliente_, ("salida_" + std::to_string(c + 1)).c_str(), "32 bit float mono audio", 2ul, 0ul))) return "no se ha podido crear la salida " + std::to_string(c + 1);
     if (llama<int>("jack_activate", cliente_)) return "PipeWire o JACK no deja arrancar";
     if (trozo == "ninguna") return "";
-    const char** hay = llama<const char**>("jack_get_ports", cliente_, static_cast<const char*>(nullptr), "32 bit float mono audio", 4ul | 1ul);     // las entradas físicas: las tarjetas
+    const char** hay = llama<const char**>("jack_get_ports", cliente_, static_cast<const char*>(nullptr), "32 bit float mono audio", trozo.empty() ? 4ul | 1ul : 1ul);     // sin nombre, solo las tarjetas de verdad; con nombre, también una salida virtual
     std::string otras;
     for (int i = 0; hay && hay[i]; i++) {
       const std::string p = hay[i], suya = p.substr(0, p.rfind(':'));

@@ -11,8 +11,10 @@ repartir=(-include "$aqui/glibc.h" -static-libstdc++ -static-libgcc -Wl,--gc-sec
 if [ "$que" = linux ] || [ "$que" = windows ]; then
   mkdir -p "$aqui/terceros"
   if [ ! -f "$mini" ]; then
-    curl -sSfL -o "$mini.tmp" "https://raw.githubusercontent.com/mackron/miniaudio/$VERSION/miniaudio.h" || { echo 'No se ha podido bajar miniaudio, que el programa necesita para compilarse' >&2; exit 1; }
-    mv "$mini.tmp" "$mini"
+    bajando=$(mktemp "$mini.XXXXXX"); trap 'rm -f "$bajando"' EXIT   # cada compilación, el suyo: dos a la vez se pisaban
+    curl -sSfL -o "$bajando" "https://raw.githubusercontent.com/mackron/miniaudio/$VERSION/miniaudio.h" || { echo 'No se ha podido bajar miniaudio, que el programa necesita para compilarse' >&2; exit 1; }
+    echo "$SUMA  $bajando" | sha256sum -c --quiet
+    chmod 644 "$bajando"; mv "$bajando" "$mini"
   fi
   echo "$SUMA  $mini" | sha256sum -c --quiet
 fi

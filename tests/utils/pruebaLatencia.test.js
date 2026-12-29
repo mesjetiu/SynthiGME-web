@@ -141,8 +141,25 @@ describe('buscarLatencia', () => {
     assert.deepEqual([(await buscar(sube)).valor, sube.vueltas()], ['0.04', 2]);
     assert.deepEqual([(await buscar(baja)).valor, baja.vueltas()], ['0.04', 2]);
   });
-  it('si en la segunda ya no aguanta ninguno, es que ninguno aguanta', async () => {
-    assert.equal((await buscar(baila(40, 1000))).estado, 'ninguno');
+  it('si en la segunda ya no aguanta ninguno, y con cinco voces tampoco, es que ninguno aguanta', async () => {
+    const a = baila(40, 1000, 1000);
+    assert.deepEqual([(await buscar(a)).estado, a.vueltas()], ['ninguno', 3]);
+  });
+  it('si la primera propone y en la segunda no aguanta ninguno, pasa también la de cinco voces', async () => {
+    const a = baila(20, 1000, 40), r = await buscar(a);
+    assert.deepEqual([r.estado, r.motivo, r.valor, r.ms, a.abiertos], ['bien', null, '0.06', 64, 0]);
+    assert.deepEqual(r.medidas.map(m => m.voces), [...Array(2 + 8).fill(7), 5]);
+  });
+  it('y no propone menos de lo que salió en la primera', async () => {
+    assert.equal((await buscar(baila(100, 1000, 40))).valor, '0.1');
+    assert.equal((await buscar(baila(200, 1000, 200))).valor, '0.2');
+  });
+  it('con tres vueltas, la barra tampoco vuelve atrás', async () => {
+    const pasos = [];
+    await buscar(baila(20, 1000, 80), { alAvanzar: p => pasos.push(p) });
+    assert.deepEqual(pasos.map(p => p.hecho), pasos.map(p => p.hecho).toSorted((x, y) => x - y));
+    assert.deepEqual([...new Set(pasos.map(p => p.vuelta))], [1, 2, 3]);
+    assert.equal(pasos.at(-1).hecho, 1);
   });
   it('si en la segunda se cae en todos, no propone lo de la primera', async () => {
     let vuelta = 0;

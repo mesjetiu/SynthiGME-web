@@ -183,20 +183,30 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, vo
 /**
  * La prueba tal como se le ofrece a la persona. Donde el aparato va justo el resultado baila un escalón (41, 20 y 32 ms en
  * tres pasadas): si no vale el primer colchón, se pasa otra vez desde el que ha salido, y así manda el mayor de los dos.
- * Y si no vale ninguno, puede ser la carga, que gasta el doble que los sonidos, y no el aparato: se pasa la `APURADA`.
- * Lo mismo que `probarLatencia()`, y `alAvanzar` lleva además `vuelta`, con `hecho` contando las dos.
+ * Y si en alguna de las dos no vale ninguno, puede ser la carga, que gasta el doble que los sonidos, y no el aparato: se pasa la
+ * `APURADA`, sin proponer nunca menos de lo que salió en la primera.
+ * Lo mismo que `probarLatencia()`, y `alAvanzar` lleva además `vuelta`, con `hecho` contándolas todas y sin volver atrás.
  */
 export async function buscarLatencia({ alAvanzar, colchones = COLCHONES, ...resto } = {}) {
-  const vuelta = (n, lista, mas) => probarLatencia({ ...resto, ...mas, colchones: lista,
-    alAvanzar: p => alAvanzar?.({ ...p, vuelta: n, hecho: (n - 1 + p.hecho) / 2 }) });
-  const desde = (valor) => colchones.slice(Math.max(0, colchones.indexOf(valor)));
-  const primera = await vuelta(1, colchones);
-  const ninguno = primera.estado === 'ninguno';
-  if (!ninguno && (primera.estado !== 'bien' || primera.medidas.length === 1)) return primera;
-  const segunda = ninguno ? await vuelta(2, desde(APURADA.desde), { voces: APURADA.voces }) : await vuelta(2, desde(primera.valor));
-  const medidas = [...primera.medidas, ...segunda.medidas];
-  if (!ninguno || segunda.estado !== 'bien') return { ...segunda, medidas };
-  // La primera los ha medido todos, sin repetir los que aquí son el mismo colchón
-  const { valor, ms } = primera.medidas.find(m => m.ms > segunda.ms + 1) ?? segunda;
-  return { ...segunda, valor, ms, medidas };
+  const medidas = [];
+  let n = 0, va = 0;
+  const vuelta = async (desde, mas) => {
+    // La primera, media barra; las demás, lo que quede: de la tercera no se sabe hasta que hace falta
+    const de = n++ ? Math.max(va, 0.5) : 0, hasta = n === 1 ? 0.5 : 1;
+    const r = await probarLatencia({ ...resto, ...mas, colchones: colchones.slice(Math.max(0, colchones.indexOf(desde))),
+      alAvanzar: p => { va = de + (hasta - de) * p.hecho; alAvanzar?.({ ...p, vuelta: n, hecho: va }); } });
+    medidas.push(...r.medidas);
+    return { ...r, medidas };
+  };
+  const primera = await vuelta(colchones[0]);
+  if (primera.estado === 'bien') {
+    if (medidas.length === 1) return primera;
+    const segunda = await vuelta(primera.valor);
+    if (segunda.estado !== 'ninguno') return segunda;
+  } else if (primera.estado !== 'ninguno') return primera;
+  // Con siete voces ya están medidos todos, de menos a más y sin los que aquí son el mismo colchón
+  const medidos = [...medidas], apurada = await vuelta(APURADA.desde, { voces: APURADA.voces });
+  if (apurada.estado !== 'bien') return apurada;
+  const { valor, ms } = medidos.find(m => m.ms > apurada.ms + 1 && m.ms >= (primera.ms ?? 0)) ?? apurada;
+  return { ...apurada, valor, ms };
 }

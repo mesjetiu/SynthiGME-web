@@ -263,6 +263,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Abrir un sonido en Safari, el iPhone o el iPad ya no chasca de vez en cuando**: el volumen volvía de golpe porque su orden llegaba tarde. Ahora se pide con un poco de margen, y el sonido vuelve una décima después (`core/engine.js`). Medido en WebKit, no en un aparato de Apple.
 - **En Firefox, arrastrar un mando ya no se queda corto.** Si llegaban varios movimientos del ratón en un fotograma solo contaba el último: con dos, el mando avanzaba la mitad.
 - **En Firefox, cargar un patch casi nunca da ya un golpe de sonido** (de 16 de cada 60 cargas a 2, con el ordenador muy ocupado): el volumen caía y volvía con la hora atrasada. A cambio, el sonido vuelve una décima y media más tarde.
 - **Los conmutadores cambian al momento.** El interruptor de un canal de salida pasaba por el suavizado de los mandos, que es para la mano: ahora corta y vuelve en un bloque (3 ms), sin chasquido. Y HI/LO, si el sonido se colaba

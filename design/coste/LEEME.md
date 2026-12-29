@@ -1356,6 +1356,35 @@ va de 40 a 140 ms por detrás. La rampa, pedida para 50 ms después de esa hora,
 - Al volver, todo en su sitio igual que antes (`al_cargar.mjs`), menos el corte del filtro, que en Firefox a veces llega tarde, de 95 a 205 ms: 3 de 16 ahora y 1 de 12 antes. Pocas para decir si es lo mismo; parece la misma cola, sin comprobar.
 - **Sin probar**: una tarjeta de verdad, Firefox en Windows, Mac o Android, y una máquina sin carga.
 
+### El salto al cargar, contado otra vez, y en WebKit (F1i5, 29-dic-2026)
+
+**No ha empeorado con el suavizado nuevo de los mandos.** Lo de antes salía de una sola pasada. Saltos de más del 3 %, alternando versiones (`SOLO=patch DETALLE=1 chasquidos.mjs`), con otras pruebas corriendo a la vez en la máquina:
+
+| Navegador | Versión | Cargas | Saltos | El mayor |
+|---|---|---|---|---|
+| Firefox | antes del suavizado nuevo | 60 | 0 | 0,7 % |
+| Firefox | con él | 60 | 0 | 0,7 % |
+| WebKit | antes del suavizado nuevo | 60 | 3 | 19,4 % |
+| WebKit | con él | 60 | 1 | 4,8 % |
+| Chromium | con él | 12 | 0 | 0,6 % |
+| WebKit | sin margen | 120 | 4 | 10,9 % |
+| WebKit | **con 50 ms de margen** | 120 | **0** | 0,7 % |
+
+- **En WebKit es el volumen, que llega tarde**, y no los pines. El volumen gemelo, al que se le pide un instante antes, sube a su hora; el de verdad sigue a cero y aparece de golpe a los 3 ms (una vuelta: 4 o 5 %) o a los 30-38 (casi todo). La hora es buena (`currentTime`
+  va de 1 a 3 ms atrás): es la orden la que tarda, y WebKit, como Firefox, da la rampa por empezada. Chromium no.
+- **Arreglo**: `adelantoAlCargar` (`core/engine.js`), 50 ms al bajar y 50 al subir, solo en WebKit. El sonido vuelve 100 ms después que antes.
+- **Preguntar a los worklets si ya están no servía**: contestan antes de que el volumen empiece a subir también en las veces que salta. Uno de los 4 de sin margen (10,9 %, con el volumen ya arriba) sí parece un pin que entró tarde; con el margen no se ha visto ninguno.
+- **Sin probar**: Safari, el iPhone y el iPad de verdad (esto es el WebKit de Playwright en Linux, sin tarjeta), y los mandos y la llave en WebKit, que siguen sin margen.
+
+**Lo que cambia sin bajar el volumen** (`sin_bajar.mjs`, solo en Chromium, seis veces cada uno):
+
+| Gesto | Hoy | De golpe, tal cual |
+|---|---|---|
+| Deshacer, o un paso de un tutorial: la altura, de 8 a 6 y de 6 a 8 | 50 ms de glissando, sin chasquido | 3 ms, sin chasquido |
+| El corte del filtro, de 9 a 5 | 55 ms | 5 ms, sin chasquido (0,9 %) |
+| El nivel de un oscilador, de 1 a 0,4 | 50 ms | 5 ms, **y chasca (18,6 %)** |
+| Reiniciar un oscilador | se apaga en 50 ms | sin medir |
+
 ## Chasquidos
 
 Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del máximo. Sin tocar nada hay un 0,3.

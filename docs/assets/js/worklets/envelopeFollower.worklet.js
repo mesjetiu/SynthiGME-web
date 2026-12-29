@@ -208,6 +208,9 @@ class EnvelopeFollowerProcessor extends AudioWorkletProcessor {
     this._target = Number.isFinite(initialLevel) ? Math.max(0, Math.min(10, initialLevel)) : 5;
     this._smooth = this._target;
     this._smoothCoeff = 1 - Math.exp(-1 / (o.knobSmoothingMs / 1000 * fs));
+    // Sin una mano (utils/deGolpe.js), un fundido corto: constante de 1,2 ms, durante 10
+    this._coefRapido = Math.max(this._smoothCoeff, 1 - Math.exp(-1 / (0.0012 * fs)));
+    this._rapidas = 0;
 
     this._resetState();
 
@@ -222,7 +225,8 @@ class EnvelopeFollowerProcessor extends AudioWorkletProcessor {
           const v = Number(data.value);
           if (Number.isFinite(v)) {
             this._target = Math.max(0, Math.min(10, v));
-            if (data.deGolpe) this._smooth = this._target;
+            if (data.deGolpe === 'momento') this._rapidas = Math.round(0.01 * sampleRate);
+            else if (data.deGolpe) this._smooth = this._target;
           }
           break;
         }
@@ -268,7 +272,8 @@ class EnvelopeFollowerProcessor extends AudioWorkletProcessor {
       const Bd = this._Bd;
       const nVt = this._nVt;
       const invIs = this._invIs;
-      const sc = this._smoothCoeff;
+      const sc = this._rapidas > 0 ? this._coefRapido : this._smoothCoeff;
+      if (this._rapidas > 0) this._rapidas -= blockSize;
       const vpr = o.offsetV;
       let { _vc3: vc3, _v3: v3, _vc4: vc4 } = this;
 

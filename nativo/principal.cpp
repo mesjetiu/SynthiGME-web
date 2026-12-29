@@ -72,6 +72,7 @@ int main(int cuantos, char** v) {
   if (!lista && (salida == "sola" || salida == "jack")) {
     const std::string mal = jack.abre(nucleo, tarjeta, bloque, canales, conJack);
     if (!mal.empty() && (conJack || salida == "jack")) { jack.cierra(); return falla(2, mal); }
+    if (conJack && !jack.mideBloque()) di("{\"aviso\":\"la tarjeta no ha pedido sonido todavía: el bloque que se dice es el pedido\"}");
     if (conJack) std::snprintf(t, sizeof t, "{\"listo\":{\"por\":\"JACK\",\"hz\":%.0f,\"bloque\":%d,\"canales\":%d,\"tarjeta\":\"", jack.hz, jack.bloque, canales), di(t + limpia(jack.tarjeta) + "\"}}");
   }
 #else

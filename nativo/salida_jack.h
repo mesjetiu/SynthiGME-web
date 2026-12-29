@@ -6,6 +6,7 @@
 #include <dlfcn.h>
 #include <cstdlib>
 #include <string>
+#include <thread>
 #include "nucleo.h"
 
 class SalidaJack {
@@ -49,6 +50,14 @@ public:
     if (hay) llama<void>("jack_free", static_cast<void*>(hay));
     if (!unidos_) return trozo.empty() ? "no hay ninguna tarjeta de sonido" : "no hay ninguna tarjeta con «" + trozo + "»; hay: " + (otras.empty() ? "ninguna" : otras);
     return "";
+  }
+  /** El bloque de verdad, el que pide la tarjeta: antes de activarse, PipeWire contesta el pedido aunque haya otro forzado.
+   *  Al unirse a la tarjeta puede cambiar, y por eso no vale el primero. Falso si en un segundo no ha pedido ninguno. */
+  bool mideBloque() {
+    const uint32_t antes = n_->cuentas.bloques; const int64_t t = ahora();
+    while (n_->cuentas.bloques - antes < 5 && ahora() - t < 1000000000ll) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    if (n_->cuentas.bloques == antes) return false;
+    bloque = int(n_->cuentas.muestras); return true;
   }
   /** PipeWire no avisa de que la tarjeta se ha ido: solo suelta los cables. */
   bool sigue() { return !cayo_ && (!unidos_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }

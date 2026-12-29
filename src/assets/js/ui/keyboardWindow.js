@@ -472,23 +472,36 @@ function _setupKeyFeedback() {
   const INTERP_STEP = 3;
 
   // ── Cache de rectángulos de teclas (evita tocar el DOM en cada frame) ──
-  // Se reconstruye cuando cambia el tamaño de la ventana.
+  // Se reconstruye cuando cambia el tamaño de la ventana, y al pulsar si el teclado
+  // ya no está donde estaba (teclaEn).
   /** @type {{el: Element, left: number, right: number, top: number, bottom: number}[]} */
   let blackKeyRects = [];
   /** @type {{el: Element, left: number, right: number, top: number, bottom: number}[]} */
   let whiteKeyRects = [];
+
+  /**
+   * Las dos teclas de las puntas (la primera de un teclado y la última del otro) y dónde
+   * estaban al medir: si siguen ahí, no se ha movido, girado ni ampliado nada.
+   * @type {{el: Element, r: DOMRect}[]}
+   */
+  let testigos = [];
+  const sigueAhi = (el, r) => {
+    const a = el.getBoundingClientRect();
+    return a.left === r.left && a.top === r.top && a.right === r.right && a.bottom === r.bottom;
+  };
 
   function rebuildKeyCache() {
     blackKeyRects = [];
     whiteKeyRects = [];
     for (const k of svg.querySelectorAll('.black-key')) {
       const r = k.getBoundingClientRect();
-      blackKeyRects.push({ el: k, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      blackKeyRects.push({ el: k, left: r.left, right: r.right, top: r.top, bottom: r.bottom, medido: r });
     }
     for (const k of svg.querySelectorAll('.white-key')) {
       const r = k.getBoundingClientRect();
-      whiteKeyRects.push({ el: k, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      whiteKeyRects.push({ el: k, left: r.left, right: r.right, top: r.top, bottom: r.bottom, medido: r });
     }
+    testigos = [whiteKeyRects[0], whiteKeyRects.at(-1)].filter(Boolean).map(({ el, medido }) => ({ el, r: medido }));
     // Ordenar por x para poder hacer early-exit
     blackKeyRects.sort((a, b) => a.left - b.left);
     whiteKeyRects.sort((a, b) => a.left - b.left);
@@ -504,13 +517,18 @@ function _setupKeyFeedback() {
   const resizeObserver = new ResizeObserver(() => rebuildKeyCache());
   resizeObserver.observe(container);
 
+  const rectDe = (key) => {
+    const esEsta = (kr) => kr.el === key;
+    return blackKeyRects.find(esEsta) ?? whiteKeyRects.find(esEsta);
+  };
+
   /**
    * La fuerza de un dedo o del ratón, que no la tienen: según dónde se toca la
    * tecla. Arriba del todo, lo más flojo; en el borde de delante, lo más fuerte.
    * Solo se nota con Key Velocity fuera del centro.
    */
   function fuerzaEn(key, clientY) {
-    const { top, bottom } = [...blackKeyRects, ...whiteKeyRects].find((kr) => kr.el === key);
+    const { top, bottom } = rectDe(key);
     const t = (clientY - top) / (bottom - top || 1);
     // Con un margen en las puntas, para que los extremos se puedan dar
     return Math.round(1 + 126 * _clamp((t - 0.08) / 0.84, 0, 1));
@@ -534,6 +552,21 @@ function _setupKeyFeedback() {
       if (clientY >= kr.top && clientY <= kr.bottom) return kr.el;
     }
     return null;
+  }
+
+  /**
+   * La tecla que hay en un punto ahora mismo. Medirlas todas costaba más de un milisegundo en
+   * cada pulsación, justo antes de sonar: se pregunta solo por los testigos y por la tecla que
+   * sale (por si es ella la que se ha movido), y se miden todas si algo no está donde estaba o
+   * si no sale ninguna.
+   */
+  function teclaEn(clientX, clientY) {
+    if (testigos.length && testigos.every(({ el, r }) => sigueAhi(el, r))) {
+      const key = hitTestKey(clientX, clientY);
+      if (key && sigueAhi(key, rectDe(key).medido)) return key;
+    }
+    rebuildKeyCache();
+    return hitTestKey(clientX, clientY);
   }
 
   /** Dice que una mano baja o sube una tecla. Quién suena y cómo se pinta, core/teclasDeAqui.js. */
@@ -583,7 +616,7 @@ function _setupKeyFeedback() {
   // Exponer releaseKey para que _releaseAllLatched pueda usarla
   _releaseKeyFn = releaseKey;
   // Y qué tecla hay en un punto, para el menú: la rendija entre dos también suena
-  _teclaEnFn = (x, y) => { rebuildKeyCache(); return hitTestKey(x, y); };
+  _teclaEnFn = teclaEn;
 
   /**
    * Procesa un punto: compara con la tecla previa y actualiza estado visual.
@@ -655,9 +688,7 @@ function _setupKeyFeedback() {
     if (e.button !== 0) return;
     // En el mueble, solo de cerca; de lejos, el toque es para acercarlo
     if (!isOpen && !sitio?.vivo()) return;
-    // Recachear rects (la ventana, o la vista general, puede haberse movido)
-    rebuildKeyCache();
-    const key = hitTestKey(e.clientX, e.clientY);
+    const key = teclaEn(e.clientX, e.clientY);
     if (!key) return;
     e.preventDefault();
 

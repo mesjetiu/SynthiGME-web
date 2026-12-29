@@ -4,7 +4,7 @@
  * se queda con cada toque. El navegador de verdad: design/mueble/probar_teclado.mjs.
  */
 
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
@@ -266,5 +266,131 @@ describe('La rendija entre dos teclas blancas', () => {
     document.removeEventListener('synth:keyboardMIDI', oir);
     for (const id of ['upper-C4', 'upper-D4', 'lower-Fs3']) delete $(`#${id}`).getBoundingClientRect;
     assert.deepEqual(notas, [60]);
+  });
+});
+
+describe('Dónde está cada tecla al pulsarla (W2b2a4, 29-dic-2026)', () => {
+  // Tres teclas de verdad, con un sitio que se puede mover, ampliar y girar; y por cuáles se pregunta
+  const PLANO = { 'upper-C4': [0, 0, 20, 100], 'upper-D4': [21, 0, 41, 100], 'lower-Fs3': [10, 200, 20, 260] };
+  const IDS = Object.keys(PLANO);
+  let vista, sueltas, preguntas, notas;
+  const punto = (x, y) => vista(x, y);
+  function caja(id) {
+    const [l, t, r, b] = sueltas[id] ?? PLANO[id];
+    const p = [[l, t], [r, t], [l, b], [r, b]].map(([x, y]) => punto(x, y));
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+    const c = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    return { ...c, width: c.right - c.left, height: c.bottom - c.top };
+  }
+  const oir = ({ detail: { type, note, velocity } }) => notas.push([type, note, velocity]);
+  const manda = (tipo, [x, y], pointerId = 1) => {
+    const e = new dom.window.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperty(e, 'pointerId', { value: pointerId });
+    $('#upper-C4').dispatchEvent(e);
+  };
+  /** Pulsa y suelta en ese sitio del dibujo, y dice qué nota ha sonado y qué teclas se han medido */
+  function toca(x, y) {
+    notas = [];
+    preguntas = [];
+    manda('pointerdown', punto(x, y));
+    const medidas = new Set(preguntas);
+    manda('pointerup', punto(x, y));
+    return { nota: notas.find(n => n[0] === 'noteon')?.[1], fuerza: notas.find(n => n[0] === 'noteon')?.[2], medidas };
+  }
+
+  beforeEach(() => {
+    vista = (x, y) => [x, y];
+    sueltas = {};
+    notas = [];
+    for (const id of IDS) $(`#${id}`).getBoundingClientRect = () => { preguntas.push(id); return caja(id); };
+    ventana.openKeyboard();
+    document.addEventListener('synth:keyboardMIDI', oir);
+    toca(5, 50);
+  });
+  afterEach(() => {
+    ventana.ponerModoDeToque('normal');
+    document.removeEventListener('synth:keyboardMIDI', oir);
+    for (const id of IDS) delete $(`#${id}`).getBoundingClientRect;
+  });
+
+  it('si nada se ha movido, no se miden todas: solo las dos blancas de las puntas y la que se toca', () => {
+    for (const [x, y, nota, medidas] of [[5, 50, 60, 2], [30, 50, 62, 2], [15, 230, 54, 3]]) {
+      const r = toca(x, y);
+      assert.equal(r.nota, nota);
+      assert.equal(r.medidas.size, medidas);
+    }
+  });
+
+  const MOVIDAS = {
+    'movida': (x, y) => [x + 300, y - 40],
+    'ampliada': (x, y) => [x * 2.5, y * 2.5],
+    'ampliada desde una punta que no se mueve': (x, y) => [x * 1.1, y * 1.1],
+    'encogida': (x, y) => [x * 0.4 + 7, y * 0.4 + 9],
+    'estirada solo a lo ancho': (x, y) => [x * 2, y],
+    'puesta de lado': (x, y) => [300 - y, x],
+    'boca abajo': (x, y) => [500 - x, 500 - y]
+  };
+  it('movido, ampliado, encogido o girado, la primera pulsación ya acierta; y de vuelta en su sitio, también', () => {
+    const TOQUES = [[5, 50, 60], [30, 50, 62], [15, 230, 54]];
+    // La primera pulsación después de cada cambio, en cada una de las tres
+    for (const [como, f] of Object.entries(MOVIDAS)) {
+      for (const [x, y, nota] of TOQUES) {
+        vista = f;
+        assert.equal(toca(x, y).nota, nota, como);
+        vista = (x, y) => [x, y];
+        assert.equal(toca(x, y).nota, nota, `de vuelta de «${como}»`);
+      }
+    }
+  });
+
+  it('la fuerza sale de la tecla donde está ahora', () => {
+    vista = (x, y) => [x, y * 3 + 100];
+    assert.deepEqual([0, 50, 100].map(y => toca(5, y).fuerza), [1, 64, 127]);
+  });
+
+  it('si es una tecla suelta la que se ha movido, no suena donde ya no está, y sí donde está', () => {
+    // La negra, que no es de las puntas
+    sueltas['lower-Fs3'] = [500, 200, 510, 260];
+    assert.equal(toca(15, 230).nota, undefined);
+    assert.equal(toca(505, 230).nota, 54);
+    sueltas = {};
+    assert.equal(toca(15, 230).nota, 54);
+  });
+
+  it('con teclas retenidas (Latch y Legato), aunque se dibujen algo hundidas', () => {
+    ventana.ponerModoDeToque('latch');
+    toca(5, 50);
+    sueltas['upper-C4'] = [0, 1, 20, 101];
+    assert.equal(toca(30, 50).nota, 62);
+    toca(5, 50);
+    assert.deepEqual(notas.filter(n => n[0] === 'noteoff').map(n => n[1]), [60], 'la de Latch, otra vez, se suelta');
+    toca(30, 50);
+    ventana.ponerModoDeToque('legato');
+    assert.equal(toca(5, 50).nota, 60);
+    assert.equal(toca(30, 50).nota, 62);
+    assert.ok(notas.some(n => n[0] === 'noteoff' && n[1] === 60));
+  });
+
+  it('el glissando va por donde está el teclado ahora', () => {
+    vista = (x, y) => [x + 100, y + 100];
+    notas = [];
+    manda('pointerdown', punto(5, 50));
+    manda('pointermove', punto(35, 50));
+    manda('pointerup', punto(35, 50));
+    assert.deepEqual(notas.filter(n => n[0] === 'noteon').map(n => n[1]), [60, 62]);
+  });
+
+  it('el menú mira lo mismo: con el teclado movido, no sale en una tecla y sí fuera', async () => {
+    vista = (x, y) => [x + 100, y + 100];
+    $('.keyboard-context-menu')?.remove();
+    const madera = $('#front-panel rect');
+    const pide = ([x, y]) => madera.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    pide(punto(5, 50));
+    assert.equal($('.keyboard-context-menu'), null);
+    pide([5, 50]);
+    assert.ok($('.keyboard-context-menu'));
+    // Lo que deja para luego: el menú y levantar las teclas
+    await dormir(40);
+    $('.keyboard-context-menu').remove();
   });
 });

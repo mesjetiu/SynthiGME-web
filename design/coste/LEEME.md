@@ -187,8 +187,8 @@ Con los 16 encendidos, la prueba sale por la tarjeta de Out 1-8, que es la que u
 | Los 16, «segura» (101) | 295 | **452** | 530 |
 | Los 16, «máxima» (171) | 480 | **736** | 840 |
 
-- **Falta la cola de la tarjeta**, unos 54 ms más: el controlador dice tener de 1.570 a 2.600 muestras por delante. Así, de pedir una nota a oírla, en estéreo y con 10,7, serían **unos 107 ms**. Es lo que dice el controlador: no se ha comprobado con un micrófono ni con un cable.
-- **Cuánto es del bloque forzado a 1024**: de esas 2.600 muestras, 1.024 (21 ms) son el bloque. Las otras 1.570 (33 ms) son margen que ya había antes de escribirlo, y no se sabe si bajaría con un bloque menor. En los 53 de antes de la tarjeta tampoco se ha separado: habría que quitar el bloque forzado, y no se ha tocado.
+- **Falta la cola de la tarjeta.** Se calcularon unos 54 ms más, 107 en total. **Medido de vuelta el 29-dic-2026: 93 en la aplicación en estéreo, de 91 a 101 en el navegador, y de 116 a 118 con los 16.** La cola es de 40 a 46: en los 54 iba contado parte del bloque que ya estaba en los 53. Las tablas, en `design/tarjetas/LEEME.md`, «Lo que tarda de verdad, en Linux».
+- **Cuánto es del bloque forzado a 1024**: 17 ms antes de la tarjeta, medido en un PipeWire aparte con el bloque libre. De lo que cambiaría en la cola de la tarjeta no se sabe: habría que quitarlo, y no se ha tocado.
 - **Lo que añaden los 16**: 24 ms, y son justo las 1.152 muestras del cruce.
 - **La cifra de `outputLatency` no vale con los 16**: acaba en la tarjeta de la aplicación y no cuenta el cruce ni la de verdad. Dice 39 donde son más de 77. Es la que Ajustes enseña como lo que tarda en sonar. En estéreo se queda corta en unos 30, si el controlador no miente.
 - **Matando el servidor de sonido de la aplicación** a los cinco segundos, la prueba no propone nada y lo dice.

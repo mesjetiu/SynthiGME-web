@@ -58,6 +58,57 @@ Medido el 29-dic-2026: Edge 159, la interfaz USB de 4 y 4 con el controlador de 
 - **Propuestas, sin hacer**: (1) un escalón «mínima» de 2,6 ms por debajo de «interactive», que en las tarjetas que no lo dan se queda en 10 como hoy, y que la prueba de Ajustes lo mida; (2) con esta tarjeta, solo ganaría una salida propia del escritorio en
   exclusivo, fuera de Chromium: hasta unos 33 ms menos, a cambio de que esa salida deje de sonar para los demás programas; (3) ver qué bloque da con el controlador genérico de Windows, que es configuración del ordenador y lo decide Carlos.
 
+## Lo que tarda de verdad, en Linux
+
+El mismo ordenador y la misma tarjeta, con la misma fuga (ruido a −30 dBFS, **altavoces sin corriente**). `vuelta_linux.py` hace allí lo de `vuelta.ps1`; `vuelta.mjs` y `vuelta.py` son los mismos.
+
+    python3 vuelta_linux.py <prefijo> --reloj 9555 --seg 200         allí, en la sesión gráfica; acaba al aparecer <prefijo>.fin
+    pw-jack python3 vuelta_linux.py <prefijo> --sonda 14 --nivel .03   allí: el suelo, por JACK y sin navegador
+    node design/tarjetas/vuelta.mjs 9333 peticiones.json             aquí, por el túnel; la aplicación, con APP=1 y su puerto, y CANAL=4 con los 16
+    python3 vuelta.py <prefijo> peticiones.json                      la vuelta entera; con <prefijo>m, solo hasta que PipeWire se lo da a la tarjeta
+
+**Medido** el 29-dic-2026: Ubuntu 26.04, PipeWire 1.6.2, Chromium 156 sin ventana y Electron 45, a 48000, el programa de órgano abierto y **el bloque del sistema forzado a 1024** (21,3 ms). Media de 12 peticiones por tanda, en ms:
+
+| | Declara (`outputLatency`) | Hasta darlo a la tarjeta | De verdad, con la entrada dentro | Huecos |
+|---|---|---|---|---|
+| **Navegador como hoy** (2 tandas) | 72-80 | 55 y 54 | **101 y 100** | 0 |
+| **El Synthi publicado** (2) | 72 | 53 y 51 | **99 y 91** | 0 |
+| Pidiendo un colchón de 2,7 (3; una, el Synthi) o de 5,3 (2) | 72-80 | 53-55 | 100, 100 y 93; 101 y 100: **no hace nada** | 0 |
+| `PIPEWIRE_LATENCY=128/48000` | 72 | 52 | 98: nada | 0 |
+| `PULSE_LATENCY_MSEC` 10 y 30 | 80 y 88 | 52 y 65 | 98 y **110: peor** | 0 |
+| `--audio-buffer-size=128` (3; una, con colchón de 2,7) | 72-80 | 47, 44 y 47 | **93, 90 y 93** | 0 |
+| Las dos: 128 y `PULSE_LATENCY_MSEC=10` (2) | 72 | 45 y 44 | 90 y 90 | 0 |
+| **La aplicación, en estéreo** (2) | 72 | 54 y 54 | **93 y 93** * | 0 |
+| La aplicación, con 128 y `PULSE_LATENCY_MSEC=10` (2) | 79 | 46 y 45 | 85 y 85 * | **2 y 1 en unos 20 s** (en otra pasada, 5 y 3) |
+| **La aplicación, con los 16** (2; la primera, con 7 peticiones de 12) | 40 | 76 (la segunda) | **118 y 116** * | 0 |
+| La sonda por JACK, sin navegador | | 10-13, que es esperar al bloque | 56 y 53 | |
+
+\* La aplicación tiene abierto el micrófono, y la entrada hubo que leerla por PipeWire: se le han quitado 11 ms, que es lo que añade ese camino (la sonda, de las dos maneras: 39,9 y 50,9).
+
+**La cola de la tarjeta cambia de una vez a otra**: de dárselo a grabarlo hay 46 ms en unas tandas y 40 en otras, y no depende del navegador (la sonda da lo mismo). El controlador lo declara bien: de 2.030 a 1.740 muestras por delante de cada bloque nuevo, 42 y 36 ms.
+De ahí los 101 y los 91. No se ha buscado por qué cambia.
+
+**De dónde salen los 100** (deducido, restando lo medido): unos 11 de esperar al bloque siguiente, unos 43 entre Chromium y su colchón en PipeWire, y de 40 a 46 de la tarjeta (de ellos, 11 son los paquetes de USB ya enviados y 11 el margen de 512 que PipeWire pone a esta clase de tarjetas; los conversores y la entrada, unos 4).
+
+**Sin el bloque forzado**: medido en un PipeWire aparte, en ese mismo ordenador y con salida nula (`banco_libre.sh`), así que sin la cola de la tarjeta:
+
+| Hasta darlo a la tarjeta | Forzado a 1024 | Libre | El bloque que queda |
+|---|---|---|---|
+| Como hoy | 55 (con la tarjeta de verdad, 54) | **38, 38; el Synthi, 38** | 512 |
+| Colchón de 2,7 | | 38: nada | 512 |
+| `PULSE_LATENCY_MSEC=10` | | 37 | 256 |
+| `--audio-buffer-size=128` | | **27 y 27** | 256 |
+| Las dos | 47 | 27 y 26 | 256 |
+
+`ritmo` en ese banco, 90 s cada vez: **0 huecos** como hoy, con 128 y con las dos cosas; con las dos, uno antes de empezar a contar. Era el navegador, no la aplicación, y con una salida nula, que no es una tarjeta.
+
+- **El bloque está forzado en dos sitios**: `clock.force-quantum` y la variable `PIPEWIRE_QUANTUM=1024/48000` de la sesión, con la que cada programa que se abre lo vuelve a forzar. Quitar solo el primero no serviría.
+- **Qué merece la pena, sin hacer nada todavía**: (1) en la web, nada: en Linux, Chromium no baja de 512 se le pida lo que se le pida; (2) **en la aplicación, `--audio-buffer-size=128` solo en Linux**: 9 ms menos con el bloque forzado y 11 con él libre, pero en la aplicación
+  se han visto huecos en estéreo, y antes habría que saber si son del arranque; (3) lo que más baja es **soltar el bloque de 1024: 17 ms, y 28 con lo anterior**. Es configuración de ese ordenador, la necesita el programa de órgano, y lo decide Carlos; en un Linux corriente ya está suelto.
+  `PULSE_LATENCY_MSEC` y `PIPEWIRE_LATENCY`, no.
+- **Sin probar**: el bloque libre con la tarjeta de verdad (la suma daría unos 78 como hoy y 67 con 128, si la cola no cambia; con bloques menores podría bajar); el margen de 512 de PipeWire, que también es del sistema; la aplicación en el banco libre; Firefox; y de la tecla a la petición.
+- **Con `pw-top`, los programas enseñan el bloque que piden, no el que hay**: manda el de la tarjeta.
+
 ## La aplicación, en un Linux de allí
 
 **`aplicacion.mjs`** lo recorre entero: estéreo, multicanal por Ajustes, la reapertura, las 16 tomas, el desfase, la tarjeta y las 12 entradas. Lo medido, en `MULTICANAL-WEB.md`, «Con una tarjeta de verdad».

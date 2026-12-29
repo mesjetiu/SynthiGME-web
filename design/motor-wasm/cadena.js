@@ -37,15 +37,22 @@ const texto = fetch('/design/motor-wasm/cadena.wasm').then((r) => r.arrayBuffer(
 export const octetos = await texto, modulo = await WebAssembly.compile(octetos);
 export const WORKLETS = ['synthOscillator', 'noiseGenerator', 'synthiFilter', 'outputChannel'].map((n) => `/src/assets/js/worklets/${n}.worklet.js`);
 
+/** P, poco a poco: de uno en uno, cada RESPIRO ms, y cada módulo cuando ya está puesto aquello a lo que va, para que tenga camino a la salida y trabaje desde
+ *  que se monta. Por ramas: un canal sin nada enchufado duerme, y así ninguno espera más de un respiro. S, en silencio: de golpe, y abierta a los SILENCIO s. */
+export const RESPIRO = 100, SILENCIO = 1;
+const POCO_A_POCO = ['tres', 'alto', 'ruido2', 'dos', 'bajo', 'ruido1', 'uno', 'agudo', 'grave', 'lento'];
+/** Las que van con los worklets de ahora. `p`: como P pero sin respiros, para ver que el montaje es el mismo. */
+export const deAhora = (modo) => 'ASPp'.includes(modo);
+
 /** Lo que cada manera necesita cargado. `iguales`: con los dados sembrados. */
 export async function cargar(ctx, modo, iguales) {
-  if (modo === 'A' && iguales) await ctx.audioWorklet.addModule('/dados.js');
-  for (const f of modo === 'A' ? WORKLETS : modo === 'vacio' ? [] : [modo === 'C' ? '/junto.js' : '/design/motor-wasm/cadena.worklet.js']) await ctx.audioWorklet.addModule(f);
+  if (deAhora(modo) && iguales) await ctx.audioWorklet.addModule('/dados.js');
+  for (const f of deAhora(modo) ? WORKLETS : modo === 'vacio' ? [] : [modo === 'C' ? '/junto.js' : '/design/motor-wasm/cadena.worklet.js']) await ctx.audioWorklet.addModule(f);
 }
-/** Monta la cadena y la enchufa a la salida. Devuelve los nodos, para que nadie los recoja. */
+/** Monta la cadena y la enchufa a la salida. Devuelve los nodos, para que nadie los recoja; P, una promesa, que se cumple un respiro después del último. */
 export function montar(ctx, modo, cadena = CADENA) {
   if (modo === 'vacio') return [];
-  if (modo !== 'A') {
+  if (!deAhora(modo)) {
     const crear = (m) => new AudioWorkletNode(ctx, modo === 'C' ? 'cadena-js' : 'cadena-wasm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cadena, dados: cadena.modulos[0].semilla && octetos, ...(modo !== 'C' && { modulo: m }) } });
     let n;
     try { n = crear(modo === 'O' ? octetos : modulo); } catch (e) { console.warn(`el módulo no se puede pasar hecho: ${e.message}`); n = crear(octetos); }
@@ -59,16 +66,40 @@ export function montar(ctx, modo, cadena = CADENA) {
     for (let i = 0; i < c.n; i++) { const g = new GainNode(ctx, { gain: c.g }); todos.push(g); de.connect(g, sale); de = g; sale = 0; }
     if (a instanceof AudioParam) de.connect(a); else de.connect(a, 0, entra);
   };
-  for (const m of cadena.modulos) {
+  const poner = (m) => {
     const n = nodos[m.id] = new AudioWorkletNode(ctx, m.worklet, { ...(m.que !== 'ruido' && { channelCount: 1, channelCountMode: 'explicit' }), numberOfInputs: m.entradas, numberOfOutputs: m.salidas,
       outputChannelCount: Array(m.salidas).fill(1), parameterData: m.params, processorOptions: { ...m.opciones, semilla: m.semilla, dados: m.semilla && octetos } });
     n.onprocessorerror = (e) => { window.fallo = `se ha parado ${m.id}: ${e.message}`; };
-    for (const c of cadena.cables.filter((c) => c.a === m.id)) pasar(c, typeof c.entra === 'string' ? n.parameters.get(c.entra) : n, c.entra);
-  }
+  };
+  const llevar = (c) => pasar(c, typeof c.entra === 'string' ? nodos[c.a].parameters.get(c.entra) : nodos[c.a], c.entra);
   const junta = new ChannelMergerNode(ctx, { numberOfInputs: 2 });
+  if (modo === 'P' || modo === 'p') {
+    junta.connect(ctx.destination);
+    const uno = (id) => {
+      poner(cadena.modulos.find((m) => m.id === id));
+      for (const c of cadena.cables) if (c.de === id) llevar(c);
+      cadena.buses.forEach((b, k) => { for (const c of b) if (c.de === id) pasar(c, junta, k); });
+      (window.hitos ??= []).push({ id, hora: Date.now(), t: ctx.currentTime });
+    };
+    const lista = () => [...todos, ...Object.values(nodos), junta];
+    if (modo === 'p') { POCO_A_POCO.forEach(uno); return lista(); }
+    if (ctx instanceof OfflineAudioContext) {      // sin conexión no hay prisa: se para en cada respiro, se pone uno y se sigue
+      POCO_A_POCO.forEach((id, i) => { if (i) ctx.suspend(i * RESPIRO / 1000).then(() => { uno(id); ctx.resume(); }); else uno(id); });
+      return [nodos, todos, junta];
+    }
+    return (async () => { for (const id of POCO_A_POCO) { uno(id); await new Promise((r) => setTimeout(r, RESPIRO)); } return lista(); })();
+  }
+  for (const m of cadena.modulos) { poner(m); for (const c of cadena.cables) if (c.a === m.id) llevar(c); }
   cadena.buses.forEach((b, k) => { for (const c of b) pasar(c, junta, k); });
-  junta.connect(ctx.destination);
-  return [...todos, ...Object.values(nodos), junta];
+  let final = junta;
+  if (modo === 'S') {
+    const abre = window.abre = ctx.currentTime + SILENCIO;
+    final = new GainNode(ctx, { gain: 0 });
+    final.gain.setValueAtTime(0, abre); final.gain.linearRampToValueAtTime(1, abre + 0.02);
+    junta.connect(final);
+  }
+  final.connect(ctx.destination);
+  return [...todos, ...Object.values(nodos), junta, final];
 }
 /** Lo que suena, sin tarjeta, y lo que tarda (ms). */
 export async function sinConexion(modo, segundos, iguales) {

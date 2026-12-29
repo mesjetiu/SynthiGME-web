@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // La cadena de las tres maneras: A, los worklets de ahora; B, todo en C++ en uno solo; C, el JavaScript de ahora en uno solo.
-//   node cadena.mjs igual|gasto [chromium|firefox|webkit] [vueltas=7]     NAVEGADOR=<ruta>, si Playwright busca otro
+//   node cadena.mjs igual|gasto [chromium|firefox|webkit] [vueltas=7]     NAVEGADOR=<ruta>, si Playwright busca otro; MODOS=ABO, para elegir, A la primera (O: como B, pero con los octetos en vez del módulo ya compilado)
 //   node cadena.mjs colchon <frenos=1,4,5.5> <colchones en ms=10,21,32,43,64> [aperturas=3] [segundos=60]     huecos al abrir (6 s) y ya puesto
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -29,19 +29,19 @@ const url = `http://127.0.0.1:${servidor.address().port}/`, mediana = (l) => l.s
 const abre = async (b) => { const p = await b.newPage(); p.on('console', (m) => console.log('  página:', m.text())); await p.goto(url); return p; };
 
 if (que === 'igual' || que === 'gasto') {
-  const b = await navegadores[x || 'chromium'].launch({ executablePath: process.env.NAVEGADOR }), p = await abre(b);
-  if (que === 'igual') console.log(await p.evaluate(async () => {
+  const b = await navegadores[x || 'chromium'].launch({ executablePath: process.env.NAVEGADOR }), p = await abre(b), modos = [...(process.env.MODOS || 'ABC')];
+  if (que === 'igual') console.log(await p.evaluate(async (modos) => {
     const m = await import('/design/motor-wasm/cadena.js'), r = {};
-    for (const k of 'ABC') r[k] = (await m.sinConexion(k, 10, true)).canales;
+    for (const k of modos) r[k] = (await m.sinConexion(k, 10, true)).canales;
     const dB = (k) => { let d = 0, s = 0; r.A.forEach((c, q) => c.forEach((v, i) => { d += (r[k][q][i] - v) ** 2; s += v * v; })); return `${k} frente a A: ${d ? (10 * Math.log10(d / s)).toFixed(0) + ' dB' : 'idéntico'} (nivel de A ${(10 * Math.log10(s / r.A[0].length / 2)).toFixed(1)} dB)`; };
-    return [dB('B'), dB('C')].join('\n');
-  }));
+    return modos.slice(1).map(dB).join('\n');
+  }, modos));
   else {
-    const t = { vacio: [], A: [], B: [], C: [] };
-    for (let v = 0; v < +(y || 7); v++) for (const k of v % 2 ? ['C', 'B', 'A', 'vacio'] : ['vacio', 'A', 'B', 'C'])
+    const t = Object.fromEntries(['vacio', ...modos].map((k) => [k, []]));
+    for (let v = 0; v < +(y || 7); v++) for (const k of v % 2 ? [...modos.toReversed(), 'vacio'] : ['vacio', ...modos])
       t[k].push(await p.evaluate(async (k) => (await (await import('/design/motor-wasm/cadena.js')).sinConexion(k, 20)).tarda, k) / 7.5);   // 7.500 bloques en 20 s
     const cero = mediana(t.vacio);
-    for (const k of 'ABC') { const m = mediana(t[k]) - cero; console.log(`${x} ${k}: ${m.toFixed(0)} µs por bloque (de ${(t[k][0] - cero).toFixed(0)} a ${(t[k].at(-1) - cero).toFixed(0)}), ${(m / 26.67).toFixed(1)} %`); }
+    for (const k of modos) { const m = mediana(t[k]) - cero; console.log(`${x} ${k}: ${m.toFixed(0)} µs por bloque (de ${(t[k][0] - cero).toFixed(0)} a ${(t[k].at(-1) - cero).toFixed(0)}), ${(m / 26.67).toFixed(1)} %`); }
   }
   await b.close();
 } else {

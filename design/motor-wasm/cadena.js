@@ -46,9 +46,9 @@ export async function cargar(ctx, modo, iguales) {
 export function montar(ctx, modo, cadena = CADENA) {
   if (modo === 'vacio') return [];
   if (modo !== 'A') {
-    const crear = (m) => new AudioWorkletNode(ctx, modo === 'C' ? 'cadena-js' : 'cadena-wasm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cadena, dados: cadena.modulos[0].semilla && octetos, ...(modo === 'B' && { modulo: m }) } });
+    const crear = (m) => new AudioWorkletNode(ctx, modo === 'C' ? 'cadena-js' : 'cadena-wasm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cadena, dados: cadena.modulos[0].semilla && octetos, ...(modo !== 'C' && { modulo: m }) } });
     let n;
-    try { n = crear(modulo); } catch (e) { console.warn(`el módulo no se puede pasar hecho: ${e.message}`); n = crear(octetos); }
+    try { n = crear(modo === 'O' ? octetos : modulo); } catch (e) { console.warn(`el módulo no se puede pasar hecho: ${e.message}`); n = crear(octetos); }
     n.onprocessorerror = (e) => { window.fallo = `se ha parado ${modo}: ${e.message}`; };
     n.connect(ctx.destination);
     return [n];

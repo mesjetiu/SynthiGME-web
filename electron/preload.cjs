@@ -73,6 +73,16 @@ window.sonidoNativoAPI = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Los bloques de sonido cortos (bloquesCortos.cjs)
+// ─────────────────────────────────────────────────────────────────────────────
+window.bloquesCortosAPI = {
+  /** { posible, activo }: si es Linux, y si están pedidos */
+  ...ipcRenderer.sendSync('bloquesCortos:estado'),
+  /** Para la próxima vez que se abra. Contesta por qué no ha podido, o nada si ha ido bien */
+  poner: (si) => ipcRenderer.sendSync('bloquesCortos:poner', si)
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // API de Menú nativo (comunicación bidireccional con el menú de Electron)
 // ─────────────────────────────────────────────────────────────────────────────
 window.descargasAPI = {

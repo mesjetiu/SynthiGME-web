@@ -48,7 +48,7 @@ const datos = mkdtempSync(join(tmpdir(), 'synthi-datos-'));
 after(() => rmSync(datos, { recursive: true, force: true }));
 const app = Object.assign(new EventEmitter(), {
   getPath: () => datos, getVersion: () => '0', relaunch: () => nativo.salidas.push('otra vez'),
-  setName() {}, commandLine: { appendSwitch() {} }, whenReady: () => Promise.resolve(),
+  setName() {}, commandLine: { hasSwitch: () => false, appendSwitch() {} }, whenReady: () => Promise.resolve(),
   requestSingleInstanceLock: () => nativo.primera,
   quit: () => nativo.salidas.push('quit'), exit: (n) => nativo.salidas.push(n)
 });
@@ -236,7 +236,7 @@ describe('Escritorio: la ventana', () => {
     nativo.falloPuerto = Object.assign(new Error('ocupado'), { code: 'EADDRINUSE' });
     cargar(); await montada();
     assert.deepEqual([nativo.ventanas.length, nativo.salidas.at(-1)], [habia, 1]);
-    assert.match(nativo.errores[0], /49371/);
+    assert.match(nativo.errores[0], /ya hay otro abierto.* 49371/);
   });
 });
 

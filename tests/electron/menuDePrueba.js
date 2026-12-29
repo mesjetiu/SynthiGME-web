@@ -58,6 +58,8 @@ window.menuAPI = {
 };
 // Con el programa de sonido aparte, que en la web no está
 window.sonidoNativoAPI = { posible: true, encender: async () => true, apagar() {}, ordenar() {}, alCaer() {} };
+// Y en Linux, con los bloques cortos
+window.bloquesCortosAPI = { posible: true, activo: false, poner: () => '' };
 window.oscAPI = {
   getStatus: async () => ({ running: false }), getTargets: async () => [], onMessage: () => () => {},
   start: async () => ({ success: true }), stop: async () => ({ success: true }), send: async () => {},

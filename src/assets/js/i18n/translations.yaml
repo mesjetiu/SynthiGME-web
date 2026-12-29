@@ -2115,6 +2115,33 @@ audio.native.description:
   pt: "Só o teclado superior: toca com uma voz fixa, que não obedece aos botões do Synthi nem entra na gravação"
   cs: "Jen horní klaviatura: hraje jedním pevným hlasem, který nereaguje na ovladače Synthi a nenahrává se"
 
+audio.shortBlocks.title:
+  en: "Quicker response when playing (short sound blocks)"
+  es: "Responder antes al tocar (bloques de sonido cortos)"
+  fr: "Répondre plus vite au jeu (blocs de son courts)"
+  de: "Schneller ansprechen beim Spielen (kurze Klangblöcke)"
+  it: "Rispondere prima quando si suona (blocchi audio corti)"
+  pt: "Responder mais depressa ao tocar (blocos de som curtos)"
+  cs: "Rychlejší odezva při hraní (krátké zvukové bloky)"
+
+audio.shortBlocks.description:
+  en: "The keys sound sooner, but heavy sounds may have the odd dropout. Takes effect when you reopen the application"
+  es: "Las teclas suenan antes, pero con sonidos pesados puede haber algún corte. Vale al volver a abrir la aplicación"
+  fr: "Les touches sonnent plus tôt, mais les sons lourds peuvent avoir quelques coupures. Prend effet à la réouverture de l'application"
+  de: "Die Tasten klingen früher, aber bei aufwendigen Klängen kann es zu Aussetzern kommen. Gilt nach dem erneuten Öffnen der Anwendung"
+  it: "I tasti suonano prima, ma con suoni pesanti può esserci qualche interruzione. Vale alla riapertura dell'applicazione"
+  pt: "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Vale ao voltar a abrir a aplicação"
+  cs: "Klávesy se ozvou dříve, ale u náročných zvuků může zvuk občas vypadnout. Projeví se po novém otevření aplikace"
+
+audio.shortBlocks.error:
+  en: "The short sound blocks setting could not be saved. Reason: {reason}"
+  es: "No se ha podido guardar el ajuste de los bloques de sonido cortos. Motivo: {reason}"
+  fr: "Impossible d'enregistrer le réglage des blocs de son courts. Raison : {reason}"
+  de: "Die Einstellung für kurze Klangblöcke konnte nicht gespeichert werden. Grund: {reason}"
+  it: "Impossibile salvare l'impostazione dei blocchi audio corti. Motivo: {reason}"
+  pt: "Não foi possível guardar a definição dos blocos de som curtos. Motivo: {reason}"
+  cs: "Nastavení krátkých zvukových bloků se nepodařilo uložit. Důvod: {reason}"
+
 # Sección salidas
 audio.outputs.title:
   en: "Output connections"

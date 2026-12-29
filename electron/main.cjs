@@ -14,6 +14,7 @@ const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
 const { SonidoNativo } = require('./sonidoNativo.cjs');
+const { BloquesCortos } = require('./bloquesCortos.cjs');
 const { abrirAlSalir } = require('./reabrir.cjs');
 const { initMenu, rebuildMenu, updateMenuState, updateTranslations, confirmarSalida, confirmarSinGrabacion, avisarCaida, confirmarReinicio, abrirUrl, isQuitConfirmed, setQuitConfirmed } = require('./electronMenu.cjs');
 
@@ -34,6 +35,9 @@ app.commandLine.appendSwitch('disable-features', 'AudioServiceOutOfProcess');
 
 // Habilitar SharedArrayBuffer: por él se pasa el multicanal de una tarjeta a la otra
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
+
+const bloquesCortos = new BloquesCortos({ fichero: path.join(app.getPath('userData'), 'bloques-cortos.json') });
+bloquesCortos.arrancar(app.commandLine);
 
 // Una sola copia: el puerto del servidor local es fijo y la segunda no podría usarlo. Abrirla
 // otra vez trae al frente la que ya está.
@@ -550,6 +554,10 @@ ipcMain.on('sonidoNativo:estado', (event) => { event.returnValue = sonidoNativo.
 ipcMain.handle('sonidoNativo:encender', () => sonidoNativo.encender());
 ipcMain.on('sonidoNativo:apagar', () => sonidoNativo.parar());
 ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
+
+// Los bloques de sonido cortos (bloquesCortos.cjs)
+ipcMain.on('bloquesCortos:estado', (event) => { event.returnValue = bloquesCortos.estado(); });
+ipcMain.on('bloquesCortos:poner', (event, si) => { event.returnValue = bloquesCortos.poner(si); });
 
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {

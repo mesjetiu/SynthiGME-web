@@ -25,6 +25,7 @@ import { TOMAS, esTarjetaNuestra, hayMulticanal } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 import { el, grupo, fila, interruptor, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
 import { crearMatriz } from './ajustes/matrizConexiones.js';
+import { showToast } from './toast.js';
 
 const log = createLogger('AudioSettingsModal');
 
@@ -562,6 +563,21 @@ export class AudioSettingsModal {
     control.dispatchEvent(new window.Event('change', { bubbles: true }));
   }
 
+  /** Los bloques de sonido cortos: los guarda la aplicación de escritorio, y valen al volver a abrirla. */
+  _ponerBloquesCortos(control) {
+    const si = control.checked;
+    if (si === this._bloquesCortos) return;
+    const motivo = window.bloquesCortosAPI.poner(si);
+    if (!motivo) {
+      this._bloquesCortos = si;
+      return;
+    }
+    showToast(t('audio.shortBlocks.error', { reason: motivo }), { level: 'error', duration: 10000 });
+    control.checked = !si;
+    // Para el menú de escritorio, que ya la tiene cambiada
+    control.dispatchEvent(new window.Event('change', { bubbles: true }));
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // LO QUE SE VE
   // ═══════════════════════════════════════════════════════════════════════════
@@ -601,6 +617,15 @@ export class AudioSettingsModal {
       localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, latencia.control.value);
       this._refrescar();
     });
+    // Solo en el escritorio con Linux
+    const cortos = window.bloquesCortosAPI?.posible
+      ? interruptor({ id: 'bloquesCortosCheckbox', nombre: 'audio.shortBlocks.title', detalle: 'audio.shortBlocks.description' })
+      : null;
+    if (cortos) {
+      this._bloquesCortos ??= window.bloquesCortosAPI.activo;
+      cortos.control.checked = this._bloquesCortos;
+      cortos.control.addEventListener('change', () => this._ponerBloquesCortos(cortos.control));
+    }
     const total = el('span', 'settings-row__value');
     const ahora = el('span', 'settings-row__value');
     const prueba = filaBoton({
@@ -644,7 +669,7 @@ export class AudioSettingsModal {
     const contenido = el('div', 'audio-settings-content',
       grupo('audio.group.output', modo.fila, salida.fila, nativo?.fila, irSalida),
       grupo('audio.group.input', permiso.fila, entrada.fila, irEntrada),
-      grupo('audio.latency.title', latencia.fila, v.ahoraFila, v.totalFila, prueba.fila, resultado),
+      grupo('audio.latency.title', latencia.fila, v.ahoraFila, v.totalFila, prueba.fila, resultado, cortos?.fila),
       subpagina('conexiones-salida', 'audio.outputs.title',
         tarjetaSalida, parrafo('audio.outputs.description'), this.matrixContainer,
         el('div', 'settings-actions', boton('audio.outputs.reset', () => this.resetRoutingToDefaults()))),

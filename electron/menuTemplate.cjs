@@ -348,6 +348,8 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       // Solo si está el programa de sonido aparte
       ...('sonidoNativoCheckbox' in ajustes ? [casilla('sonidoNativoCheckbox', 'audio.native.title')] : []),
       latencia,
+      // Solo en Linux
+      ...('bloquesCortosCheckbox' in ajustes ? [casilla('bloquesCortosCheckbox', 'audio.shortBlocks.title')] : []),
       raya,
       conPuntos(ajustesDe('ajustesAudio', 'menu.settings.audio', 'audio'))
     ]

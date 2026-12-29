@@ -40,9 +40,27 @@ Ordenador de clase, Ubuntu 26.04, el bloque del sistema **forzado a 1024** y el 
 - De los 57, 11 son esperar al bloque de 1024 (medio bloque) y unos 46 están después de dárselo a la tarjeta: ninguno de los dos los quita el programa. Con el bloque libre sería menos; con la tarjeta no se ha medido.
 - Por la salida corriente del escritorio (la que se usa sin elegir nada), lo mismo: 65,7 en tres aperturas.
 - **La voz del Synthi** (`motor synthi`, el programa de main), la melodía entera por la tarjeta: 0 saltos, ningún chasquido ni tramo plano que no esté en la calculada, el mismo pico (−4,7 dB), y en 27 notas la altura se aparta 6,4 centésimas como mucho y el nivel 0,18 dB. Gasta el 1,6 % de cada bloque. **Está grabada en lo que se le da a la tarjeta** (su toma de escucha), no después de sus conversores: lo que se cuela hasta la entrada va demasiado bajo y ahí no se distingue la voz. Nadie la ha oído. Guion: `design/tarjetas/voz_tarjeta.py`.
-- **El banco, sin medir**: la tanda se paró sola antes, porque se movió algo en el teclado o el ratón (luego no se vio a nadie). Solo hay una apertura de prueba de cada uno, que no vale como medida: la aplicación 37,0, el navegador 37,0 y el programa con 64, 2,0 hasta dárselo a la tarjeta. Faltan las cinco vueltas, qué bloque aguanta y los 10 minutos con el bloque libre.
 
-## Lo que falta: el banco, con el bloque libre
+## Medido en el banco, con el bloque libre (W2a4, 29-dic-2026): salto grande
+
+El mismo ordenador y el mismo Linux, con el programa de órgano abierto, pero en un PipeWire aparte (`design/tarjetas/banco_libre.sh`): bloque libre y salida nula. Cinco vueltas alternas de 12 peticiones (60 de cada, encontradas todas; 0 huecos). **Hasta dárselo a la tarjeta**, en ms; cada apertura cuenta por su media:
+
+| | Mediana (de - a) | Peor petición | Frente a la aplicación |
+|---|---|---|---|
+| La aplicación de hoy | **37,0** (36,3 - 37,5) | 41,4 | |
+| El navegador | 37,1 (36,2 - 38,0) | 42,5 | igual |
+| El programa, bloque de 64 | **2,1** (2,0 - 2,3) | 2,7 | 35 menos |
+| El programa, 128 | 3,9 (3,6 - 4,2) | 5,3 | 33 menos |
+| El programa, 256 | 8,2 (7,6 - 9,3) | 10,7 | 29 menos |
+
+- **Qué bloque aguanta: los tres.** 60 s con `carga 50` en cada uno, sin un hueco. El más corto es 64.
+- **Los huecos, con 64**: 10 minutos con `carga 25` y otros 10 con `carga 50`, **ninguno**, de las tres maneras (0 saltos, 0 faltas en `pw-top` y 0 cortes en 602 s grabados), y 0 bloques tarde de 450.028 y de 450.025. El hilo va en tiempo real (`FF 83`).
+- **La lectura, con la regla de abajo: «salto grande»**, porque es menos de la mitad y sin huecos. También lo sería con 128 y con 256.
+- ⚠️ **Esos 2 ms no son lo que se oye.** El banco no lleva la cola de la tarjeta, que se suma a los dos y no la quita ningún programa. No se puede sumar aquí la que salió con el 1024 forzado: son medidas de sitios distintos, y con otro bloque la cola puede ser otra. Lo medido con tarjeta sigue siendo lo de arriba: 110,9 y 67,7, «merece la pena».
+- **Sin comprobar**: el bloque libre con una tarjeta de verdad, ni la vuelta entera ni si 64 aguanta (a la salida nula le marca el paso un reloj del ordenador, no una tarjeta USB); la voz del Synthi en estas condiciones (era el ruido de prueba, con una carga fingida); los 10 minutos con 128 y 256; la aplicación 10 minutos en el banco; y otro ordenador menos holgado.
+- La aplicación y el programa, los mismos que en W2a3: compilados del commit 815d62ea.
+
+## La regla y cómo se mide
 
 La lectura, puesta antes de medir, de pedir la nota a la tarjeta y frente a la aplicación de hoy: **«salto grande»**, la mitad o menos y ningún hueco en 10 minutos; **«merece la pena»**, una cuarta parte menos o más; **«no compensa»**, menos que eso. Con el bloque de 1024 forzado y con él libre, por separado.
 
@@ -52,11 +70,11 @@ Con la tarjeta, lo que se compara es **la vuelta entera** («de verdad, con la e
 2. En `banco_libre.sh`, con `--tarjeta tarjeta` y bloques de 64, 128 y 256, frente al navegador.
 3. Diez minutos con el bloque más corto que vaya bien, `carga 25` y `carga 50`: `vuelta_nativo.py … --aguanta 600`, que contrasta los huecos con `pw-top` y con lo grabado.
 
-El punto 1 y los 10 minutos con la tarjeta, hechos en W2a3 (arriba).
+Hecho todo: el punto 1 y los 10 minutos con la tarjeta, en W2a3; el resto, en W2a4 (arriba).
 
 ### Las órdenes de la sesión, en orden
 
-Probadas allí en W2a3; las del banco, con una sola apertura de cada. **Tres cosas que fallaban**: `--tarjeta` quiere la descripción que da JACK, no el nombre del nodo (si no acierta, el programa dice cuáles hay); la aplicación no se cierra por su inspector, hay que cerrarla por su proceso y mirar que no queda; y el banco muere con la orden de `systemd-run` que lo arranca, así que esa orden tiene que seguir viva. Todo se copia a una carpeta de allí, `<c>`, y corre en la sesión gráfica, con los altavoces sin corriente.
+Hechas allí enteras, las de la tarjeta en W2a3 y las del banco en W2a4. **Que nadie más use los puertos 9222, 9229 y 9333 mientras tanto**: otra prueba se conectó por el túnel a la aplicación que se medía y le cambió el perfil, y hubo que borrarlo y empezar de cero. **Tres cosas que fallaban**: `--tarjeta` quiere la descripción que da JACK, no el nombre del nodo (si no acierta, el programa dice cuáles hay); la aplicación no se cierra por su inspector, hay que cerrarla por su proceso y mirar que no queda; y el banco muere con la orden de `systemd-run` que lo arranca, así que esa orden tiene que seguir viva. Todo se copia a una carpeta de allí, `<c>`, y corre en la sesión gráfica, con los altavoces sin corriente.
 
 - **Se lleva**: `design/tarjetas/` a `<c>/g`; `synthigme-sonido`, de `nativo/compilar.sh linux`; la aplicación sin empaquetar (`node scripts/build.mjs --outdir=…/dist-app`, con `package.json`, `electron/` y las dependencias, Electron incluido) y un Chromium. Allí hace falta `numpy`.
 - **Una apertura** (cerca de 1 min): el que graba, `python3 g/vuelta_linux.py m/x --entrada pw:alsa_input.hw_U192k_0:capture_AUX --reloj 9555 --seg 150`; quien pide; al acabar, `touch m/x.fin`; y `python3 g/vuelta.py m/x x.json`, y lo mismo con `m/xm`.

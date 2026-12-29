@@ -128,11 +128,13 @@ De ahí los 101 y los 91. No se ha buscado por qué cambia.
 
 `ritmo` en ese banco, 90 s cada vez: **0 huecos** como hoy, con 128 y con las dos cosas; con las dos, uno antes de empezar a contar. Era el navegador, no la aplicación, y con una salida nula, que no es una tarjeta.
 
+La aplicación en ese banco, medida después (W2a4): 37,0, como el navegador, que dio 37,1; el programa de `nativo/`, de 2,1 a 8,2 según el bloque. En `nativo/LEEME.md`.
+
 - **El bloque está forzado en dos sitios**: `clock.force-quantum` y la variable `PIPEWIRE_QUANTUM=1024/48000` de la sesión, con la que cada programa que se abre lo vuelve a forzar. Quitar solo el primero no serviría.
 - **Qué merece la pena, sin hacer nada todavía**: (1) en la web, nada: en Linux, Chromium no baja de 512 se le pida lo que se le pida; (2) **en la aplicación, `--audio-buffer-size=128` solo en Linux**: 9 ms menos con el bloque forzado y 11 con él libre, pero en la aplicación
   hay huecos, y no solo al arrancar (F3c, arriba): como mucho, ofrecerlo; (3) lo que más baja es **soltar el bloque de 1024: 17 ms, y 28 con lo anterior**. Es configuración de ese ordenador, la necesita el programa de órgano, y lo decide Carlos; en un Linux corriente ya está suelto.
   `PULSE_LATENCY_MSEC` y `PIPEWIRE_LATENCY`, no.
-- **Sin probar**: el bloque libre con la tarjeta de verdad (la suma daría unos 78 como hoy y 67 con 128, si la cola no cambia; con bloques menores podría bajar); el margen de 512 de PipeWire, que también es del sistema; la aplicación en el banco libre; Firefox; y de la tecla a la petición.
+- **Sin probar**: el bloque libre con la tarjeta de verdad (la suma daría unos 78 como hoy y 67 con 128, si la cola no cambia; con bloques menores podría bajar); el margen de 512 de PipeWire, que también es del sistema; Firefox; y de la tecla a la petición.
 - **Con `pw-top`, los programas enseñan el bloque que piden, no el que hay**: manda el de la tarjeta.
 
 ## La aplicación, en un Linux de allí

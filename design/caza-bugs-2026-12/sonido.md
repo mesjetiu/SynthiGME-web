@@ -65,3 +65,48 @@ sección dice qué conviene escuchar.
 - Corregido: los amplificadores de entrada suenan también cuando solo se usan en la matriz de control.
 - Corregido: la aguja de los voltímetros vuelve a cero al desconectar el canal.
 - Mejorado: los módulos sin conectar gastan menos procesador.
+
+# Segundo repaso, 29 y 30 de diciembre
+
+Desde el 23 el código del sonido cambió en unas 12.000 líneas para gastar menos. `tests/worklets/batalla.test.js` golpea
+once worklets: mandos en sus extremos y a saltos, entradas vacías, enormes, NaN e infinitas, mensajes a destiempo, dormir y
+despertar, a 44100, 48000 y 96000 y con bloques de 128, 256 y 512. Con `SEMILLAS=25`, la batalla larga. **Nada de esto se ha oído.**
+
+## Arreglado
+
+| Qué pasaba | Causa | Se repite |
+|---|---|---|
+| Picos por encima del tope del circuito: ruido blanco de 8 V de pico por el paso alto (Response 5) daba 16 V, y de 12 V, 22 V, donde el operacional topa a 10,5 | la esquina redondeada de `Tope` se calcula con lo que salta la señal en una muestra, y con más de cien voltios la cuenta se sale. Estaba en siete worklets | sí, en patches con ruido muy fuerte; con senos y cuadradas, no |
+| El conversor de altura a voltaje, sordo para siempre tras una muestra rota | era el único que no se limpiaba | solo si algo le manda un NaN |
+| La aguja de un canal, clavada tras una muestra rota | la medida salía NaN, y la aguja va suavizada | ídem |
+| El eco, dando vueltas sin fin si el retardo no es un número | el bucle del reloj solo acababa con un número | no se ha visto: el navegador no debería dejarlo pasar |
+
+El tope nuevo está puesto también en los worklets congelados de `tests/worklets/referencia/`, y con él dan lo mismo que
+los de ahora, muestra a muestra: solo cambia lo que pasaba del techo.
+
+## Apuntado, sin tocar
+
+**Una envolvente en Free Run se para del todo si algo lento le mueve el Sustain.** Pasos: Free Run, Delay 0, Attack 0 a 5, Decay
+y Release 3, Sustain 0, y un seno o una cuadrada de ±4 V, de 0,7 a 2,9 Hz, en la entrada de su Sustain del panel 6. Se para en
+menos de segundo y medio (con Attack 7, casi siempre en unos segundos); de 5 Hz para arriba, no se ha parado en 40 s. Vuelve al cambiar de modo.
+
+Por qué: una tensión positiva deja el umbral de IC18 por debajo de cero, así que la curva llega al reposo con la puerta
+abierta; entonces la línea sube y se gasta el flanco. Cuando la tensión baja, IC18 cierra la puerta, pero la línea ya está
+alta y no hay flanco nuevo: ni Delay ni ataque. Está en `logica()` de `envelopeShaper.worklet.js`, y viene de antes de
+la aceleración: el worklet congelado hace lo mismo. **Falta saber si la máquina de Cuenca también se queda parada ahí**: hay que
+mirar en el D100-17 C1 si el biestable del Delay se arma por flanco o por nivel. Si es por nivel, es un fallo y tiene arreglo corto.
+
+## Mirado y sin fallos
+
+- Leídos enteros: canal de salida, cruce, oscilador, filtros, envolvente, anillo, muelle, eco, altura a voltaje, azar y ruido;
+  del secuenciador, el seguidor y el slew, lo cambiado; `core/reparto.js`, `core/lazos.js` y `core/origen.js`.
+- De entradas buenas no sale nunca un NaN en ninguno, así que los tres últimos arreglos de arriba son por si acaso.
+- El tono y el nivel no cambian con la frecuencia de muestreo. La reverberación, a 44100, da 0,5 dB menos con un seno de
+  330 Hz: sus muelles van a 11025 Hz y el seno cae en otro punto de su peine. No se toca.
+
+## Sin repasar
+
+- `core/engine.js`, `audioSetup.js` y `modules/` (unas 5.000 líneas de cambios), salvo cómo mandan sus valores la envolvente y el secuenciador.
+- El cruce está leído, pero no entra en la batalla: tiene su propio test. Tampoco el seguidor ni el slew.
+- Los números diminutos que no acaban de apagarse: solo mirados leyendo, sin medir lo que cuestan.
+- Si Firefox y WebKit cambian un NaN por el valor de fábrica en los parámetros, como manda la norma.

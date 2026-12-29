@@ -1,7 +1,7 @@
 // El programa que suena: abre la tarjeta, lee órdenes por la entrada, una por línea, y contesta por la salida, un JSON por línea. Uso y órdenes, en LEEME.md.
 // Sale con 0 al cerrarse la tubería o con «fin»; con 2 si no puede abrir la tarjeta, y con 3 si la pierde. Siempre diciendo por qué.
+#include <cstdio>                                          // sin <iostream>, que ata el programa a los sistemas más nuevos (LEEME.md)
 #include <cstdlib>
-#include <iostream>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -18,9 +18,10 @@ static Nucleo nucleo;
 static std::mutex habla;                                   // solo entre los hilos que escriben; el del sonido no escribe nunca
 static std::atomic<int> acaba{-1};
 static std::atomic<bool> parada{false};
-static void di(const std::string& s) { std::lock_guard<std::mutex> l(habla); std::cout << s << std::endl; }
+static void di(const std::string& s) { std::lock_guard<std::mutex> l(habla); std::fputs((s + "\n").c_str(), stdout); std::fflush(stdout); }
+static bool lee(std::string& l) { l.clear(); int c; while ((c = std::getchar()) != EOF && c != '\n') l += (char)c; return c != EOF || !l.empty(); }
 static std::string limpia(const std::string& s) { std::string r; for (char c : s) { if (c == '"' || c == '\\') r += '\\'; r += (unsigned char)c < 32 ? ' ' : c; } return r; }
-static int falla(int codigo, const std::string& por) { di("{\"error\":\"" + limpia(por) + "\"}"); std::cerr << "synthigme-sonido: " << por << std::endl; return codigo; }
+static int falla(int codigo, const std::string& por) { di("{\"error\":\"" + limpia(por) + "\"}"); std::fprintf(stderr, "synthigme-sonido: %s\n", por.c_str()); return codigo; }
 
 static void cuenta() {
   auto& c = nucleo.cuentas; char t[400];
@@ -29,7 +30,7 @@ static void cuenta() {
   di(t);
 }
 static void escucha() {
-  for (std::string l; std::getline(std::cin, l);) {
+  for (std::string l; lee(l);) {
     if (!l.empty() && l.back() == '\r') l.pop_back();
     Orden o;
     if (l.empty()) continue;
@@ -111,5 +112,5 @@ int main(int cuantos, char** v) {
   if (conJack && codigo == 0) jack.cierra();
 #endif
   if (conMini && codigo == 0) { ma_device_uninit(&aparato); ma_context_uninit(&contexto); }
-  std::cout.flush(); std::_Exit(codigo);                   // el hilo que lee puede seguir esperando una línea: no se le espera
+  std::_Exit(codigo);                                      // el hilo que lee puede seguir esperando una línea: no se le espera
 }

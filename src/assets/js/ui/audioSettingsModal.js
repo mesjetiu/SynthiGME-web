@@ -764,7 +764,7 @@ export class AudioSettingsModal {
     v.barra.value = p?.hecho ?? 0;
     v.usar.hidden = !propone;
     const clave = !enMarcha ? (r?.estado === 'bien' ? (propone ? 'found' : 'already') : r?.motivo ?? r?.estado)
-      : !p ? 'preparing' : p.vuelta === 2 ? 'trying2' : 'trying';
+      : !p ? 'preparing' : p.vuelta > 1 ? 'trying2' : 'trying';
     const dice = clave ? t(`audio.latency.test.${clave}`, { ms: Math.round((enMarcha ? p?.ms : r.ms) ?? 0) }) : '';
     // Solo si cambia: se lee en voz alta
     if (detalleDe(v.resultado).textContent !== dice) escribir(detalleDe(v.resultado), dice);

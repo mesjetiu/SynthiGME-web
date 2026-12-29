@@ -79,6 +79,14 @@ describe('la prueba de la latencia', () => {
     await v.p.acabar({ estado: 'bien', valor: '0.04', ms: 41 });
     assert.deepEqual([v.usar.hidden, v.barra.hidden, guardada()], [false, true, null]);
   });
+  it('de la segunda vuelta en adelante, dice que es otra: que no parezca que vuelve a empezar', async () => {
+    const v = montar(), dice = (vuelta) => { v.p.o.alAvanzar({ valor: '0.03', ms: 32, tanda: 'corta', hecho: 0.6, vuelta }); return v.fila.textContent; };
+    v.boton.click();
+    const [primera, segunda, tercera] = [1, 2, 3].map(dice);
+    assert.notEqual(segunda, primera);
+    assert.equal(tercera, segunda);
+    await v.p.acabar({ estado: 'cancelada' });
+  });
   it('aceptada, se guarda como si se hubiera elegido a mano, y avisa a quien escucha', async () => {
     const v = montar();
     let avisos = 0;

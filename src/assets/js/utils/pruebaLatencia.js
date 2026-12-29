@@ -181,8 +181,9 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, vo
 }
 
 /**
- * La prueba tal como se le ofrece a la persona. Donde el aparato va justo el resultado baila un escalón (41, 20 y 32 ms en
- * tres pasadas): si no vale el primer colchón, se pasa otra vez desde el que ha salido, y así manda el mayor de los dos.
+ * La prueba tal como se le ofrece a la persona. Donde el aparato va justo el resultado baila (41, 20 y 32 ms en tres pasadas): se
+ * pasa otra vez desde el que ha salido, y así manda el mayor de los dos. También si ha valido el primer colchón: con una sola vuelta,
+ * en un procesador en el borde salía el más corto una de cada tres o cuatro veces, y los sonidos necesitaban el siguiente.
  * Y si en alguna de las dos no vale ninguno, puede ser la carga, que gasta el doble que los sonidos, y no el aparato: se pasa la
  * `APURADA`, sin proponer nunca menos de lo que salió en la primera.
  * Lo mismo que `probarLatencia()`, y `alAvanzar` lleva además `vuelta`, con `hecho` contándolas todas y sin volver atrás.
@@ -200,7 +201,6 @@ export async function buscarLatencia({ alAvanzar, colchones = COLCHONES, ...rest
   };
   const primera = await vuelta(colchones[0]);
   if (primera.estado === 'bien') {
-    if (medidas.length === 1) return primera;
     const segunda = await vuelta(primera.valor);
     if (segunda.estado !== 'ninguno') return segunda;
   } else if (primera.estado !== 'ninguno') return primera;

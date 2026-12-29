@@ -132,11 +132,17 @@ describe('buscarLatencia', () => {
     a.vueltas = () => vuelta + 1;
     return a;
   };
-  it('si vale el primero, con una vuelta basta', async () => {
-    const a = baila(0);
-    assert.deepEqual([(await buscar(a)).valor, a.vueltas()], ['interactive', 1]);
+  it('si vale el primero, también dos: si vuelve a valer, ése', async () => {
+    const a = baila(0, 0), r = await buscar(a);
+    assert.deepEqual([r.valor, a.vueltas(), a.abiertos], ['interactive', 2, 0]);
+    assert.deepEqual(a.veces.filter((_, i) => a.opciones[i].conCarga !== false), ['interactive', 'interactive']);
   });
-  it('si no, dos, y se queda con el mayor: suba o baje la segunda', async () => {
+  it('y si a la segunda ya no vale, manda lo que salga en ella', async () => {
+    const a = baila(0, 20), ninguno = baila(0, 1000, 40);
+    assert.deepEqual([(await buscar(a)).valor, a.vueltas()], ['0.02', 2]);
+    assert.deepEqual([(await buscar(ninguno)).valor, ninguno.vueltas()], ['0.06', 3]);
+  });
+  it('se queda con el mayor: suba o baje la segunda', async () => {
     const sube = baila(20, 40), baja = baila(40, 20);
     assert.deepEqual([(await buscar(sube)).valor, sube.vueltas()], ['0.04', 2]);
     assert.deepEqual([(await buscar(baja)).valor, baja.vueltas()], ['0.04', 2]);
@@ -189,7 +195,7 @@ describe('buscarLatencia', () => {
     return a;
   };
   it('donde propone algo, todo con siete voces', async () => {
-    for (const a of [baila(0), baila(40, 60)]) {
+    for (const a of [baila(0, 0), baila(40, 60)]) {
       assert.equal((await buscar(a)).estado, 'bien');
       assert.ok(a.opciones.every(o => o.voces === 7));
     }

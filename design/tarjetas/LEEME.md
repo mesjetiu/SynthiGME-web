@@ -90,6 +90,24 @@ De ahí los 101 y los 91. No se ha buscado por qué cambia.
 
 **De dónde salen los 100** (deducido, restando lo medido): unos 11 de esperar al bloque siguiente, unos 43 entre Chromium y su colchón en PipeWire, y de 40 a 46 de la tarjeta (de ellos, 11 son los paquetes de USB ya enviados y 11 el margen de 512 que PipeWire pone a esta clase de tarjetas; los conversores y la entrada, unos 4).
 
+**La aplicación, con `--audio-buffer-size=128` solo** (F3c, 29-dic-2026; mismo ordenador, bloque forzado a 1024, sin `PULSE_LATENCY_MSEC`; aperturas alternas de la misma aplicación, sin empaquetar). Media de 12 peticiones por apertura, en ms:
+
+| | Hasta darlo a la tarjeta | De verdad, con la entrada dentro * | Huecos al encender | Huecos después, con `ritmo` |
+|---|---|---|---|---|
+| **Estéreo, como hoy** (2 aperturas; los huecos, en 7) | 53 y 54 | **99 y 100** | en 1 de 7 (uno, de 10,7 ms) | **0 en 1.050 s** |
+| **Estéreo, con 128** (2; los huecos, en 7) | 44 y 46 | **89 y 92** | **en las 7**, de 1 a 3, de 2,7 ms cada uno | **3 en 1.050 s**, sueltos, de 2,7 ms |
+| Los 16, como hoy (2) | 77 y 77 | 125 y 122 ** | 0 | 0 en 180 s |
+| Los 16, con 128 (2) | 69 y 68 | 114 y 114 ** | 3 y 4, en dos veces (segundos 9 y 16) | 0 en 180 s |
+
+\* Con los 11 ms de leer la entrada por PipeWire ya quitados, como arriba. \*\* Con los 16 la fuga se veía peor: 8, 7, 7 y 12 peticiones de 12.
+
+- **¿Quita los 9 ms? Sí**: de 8 a 11, en las dos columnas y también con los 16.
+- **¿Los huecos son solo del arranque? No del todo.** Los del arranque caen siempre hacia el segundo 8 o 9 del contexto, antes de pedir ningún sonido en las aperturas de solo `ritmo`: ahí no se oyen. Después hubo tres, a los 57, 60 y 72 s, en tres aperturas de 90 s de las cinco; en las dos de 300 s, ninguno.
+  Son pocos: tres contra ninguno, en el mismo tiempo, todavía podría ser casualidad.
+- **En Linux el sonido no va en un proceso aparte**: lo lleva el principal, que es el que tiene el interruptor. Se ve en lo que pide a PipeWire: `node.latency` 256 en vez de 512, y `baseLatency` 2,7 en vez de 10,7.
+- **Recomendación: no ponerlo de fábrica.** Un bloque perdido cada varios minutos es un posible chasquido, y son 9 ms de 99. Si se quiere, **ofrecerlo en Ajustes, solo en Linux y apagado**, avisando de que hay que volver a abrir la aplicación.
+- **Sin probar**: si esos huecos se oyen; con el bloque del sistema libre, que es lo corriente (deducido: menos margen, y puede haber más); con otra tarjeta; tocando el teclado a la vez, o con sonidos más pesados que `ritmo`.
+
 **Sin el bloque forzado**: medido en un PipeWire aparte, en ese mismo ordenador y con salida nula (`banco_libre.sh`), así que sin la cola de la tarjeta:
 
 | Hasta darlo a la tarjeta | Forzado a 1024 | Libre | El bloque que queda |
@@ -104,7 +122,7 @@ De ahí los 101 y los 91. No se ha buscado por qué cambia.
 
 - **El bloque está forzado en dos sitios**: `clock.force-quantum` y la variable `PIPEWIRE_QUANTUM=1024/48000` de la sesión, con la que cada programa que se abre lo vuelve a forzar. Quitar solo el primero no serviría.
 - **Qué merece la pena, sin hacer nada todavía**: (1) en la web, nada: en Linux, Chromium no baja de 512 se le pida lo que se le pida; (2) **en la aplicación, `--audio-buffer-size=128` solo en Linux**: 9 ms menos con el bloque forzado y 11 con él libre, pero en la aplicación
-  se han visto huecos en estéreo, y antes habría que saber si son del arranque; (3) lo que más baja es **soltar el bloque de 1024: 17 ms, y 28 con lo anterior**. Es configuración de ese ordenador, la necesita el programa de órgano, y lo decide Carlos; en un Linux corriente ya está suelto.
+  hay huecos, y no solo al arrancar (F3c, arriba): como mucho, ofrecerlo; (3) lo que más baja es **soltar el bloque de 1024: 17 ms, y 28 con lo anterior**. Es configuración de ese ordenador, la necesita el programa de órgano, y lo decide Carlos; en un Linux corriente ya está suelto.
   `PULSE_LATENCY_MSEC` y `PIPEWIRE_LATENCY`, no.
 - **Sin probar**: el bloque libre con la tarjeta de verdad (la suma daría unos 78 como hoy y 67 con 128, si la cola no cambia; con bloques menores podría bajar); el margen de 512 de PipeWire, que también es del sistema; la aplicación en el banco libre; Firefox; y de la tecla a la petición.
 - **Con `pw-top`, los programas enseñan el bloque que piden, no el que hay**: manda el de la tarjeta.

@@ -12,6 +12,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   que aguanta sin cortes, con módulos del Synthi trabajando. Enseña por dónde va, se puede cancelar, y al acabar propone: solo cambia si se acepta. En los navegadores que no dejan elegir la latencia o no dicen sus cortes, lo explica
   (`utils/pruebaLatencia.js`).
 - **Esa prueba ya no da por bueno un sonido que se ha parado**: si la salida de audio se cae mientras mide, descarta ese colchón, y si se cae en todos lo dice, sin proponer nada. Antes lo proponía, porque un sonido parado no tiene cortes.
+- **Esa prueba dice «ninguno» muchas menos veces**: si con toda su carga no vale ningún colchón, pasa otra vez con menos, que se parece más a lo que gastan los sonidos, y propone un escalón más que el que aguanta.
 - **Lo que tarda de verdad en sonar**, en Ajustes → Audio: lo dice el sonido en marcha, no lo elegido.
 - **Obras** (☰ → Aprender, al final): patches con interés musical, montados paso a paso desde el Synthi vacío. La primera, **«Viento y mar»**: una orilla hecha solo de ruido, con olas desiguales a un lado y, al otro, un viento que
   silba a rachas; se mueve sola, y al acabar dice qué tocar para hacerla propia. La segunda, **«Campana y gong»**: una campana que toca sola, sin compás y cada vez con otro metal, en una sala que le contesta, y de vez en cuando un gong.

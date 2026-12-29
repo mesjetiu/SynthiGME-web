@@ -25,6 +25,8 @@ export const TIEMPOS = { asentar: 2, corta: 6, larga: 30, atraso: 0.5 };
 const WORKLETS = ['synthOscillator', 'synthiFilter', 'noiseGenerator', 'outputChannel'];
 /** Voces de la carga: 1,8 veces lo que gasta `ritmo`, el sonido de ejemplo más pesado, medidos a la vez. Es el margen: con 4 gastaban lo mismo. */
 const VOCES = 7;
+/** Donde con ésas no vale ningún colchón, otra pasada con menos y desde éste: cinco voces se quedan cortas en un escalón, y se propone el siguiente. */
+const APURADA = { voces: 5, desde: '0.04' };
 const ARRANCAR_MS = 4000;
 const cancelada = () => Object.assign(new Error('cancelada'), { name: 'AbortError' });
 
@@ -39,14 +41,14 @@ function esperar(ms, señal) {
 }
 
 /** Lo que trabaja mientras se mide. Todo acaba en una ganancia a cero. */
-function ponerCarga(ctx) {
+function ponerCarga(ctx, voces) {
   const callada = new GainNode(ctx, { gain: 0 });
   callada.connect(ctx.destination);
   const mono = { channelCount: 1, channelCountMode: 'explicit' };
   const oscilador = (frequency) => new AudioWorkletNode(ctx, 'synth-oscillator',
     { ...mono, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { mode: 'multi', frequency } });
   const mueve = oscilador(3);
-  for (let i = 0; i < VOCES; i++) {
+  for (let i = 0; i < voces; i++) {
     const osc = oscilador(110 * (i + 1));
     const filtro = new AudioWorkletNode(ctx, 'synthi-filter', { outputChannelCount: [1], parameterData: { response: 6, level: 0.5 },
       processorOptions: opcionesDelWorklet(i % 2 ? filterConfig.highPass : filterConfig.lowPass) });
@@ -66,7 +68,7 @@ function ponerCarga(ctx) {
  * @returns {Promise<{base: number, salida: () => number, cuenta: () => ({huecos: number, perdido: number}|null), reloj: () => number, caido: () => boolean, cerrar: () => Promise<void>}>}
  *   `reloj`, en segundos; `caido`, si el navegador ha dado un error de sonido o lo ha parado
  */
-export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, señal } = {}) {
+export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, voces = VOCES, señal } = {}) {
   const Clase = globalThis.AudioContext || globalThis.webkitAudioContext;
   const ctx = new Clase({ latencyHint: comoLatencyHint(valor), ...(sinkId ? { sinkId } : {}), ...(sampleRate ? { sampleRate } : {}) });
   const cerrar = () => ctx.close().catch(() => {});
@@ -75,7 +77,7 @@ export async function abrirBanco(valor, { sinkId, sampleRate, conCarga = true, s
   try {
     if (conCarga) {
       await Promise.all(WORKLETS.map(w => ctx.audioWorklet.addModule(`./assets/js/worklets/${w}.worklet.js`)));
-      ponerCarga(ctx);
+      ponerCarga(ctx, voces);
     }
     // En un aparato sin salida, `resume()` puede no contestar nunca
     ctx.resume().catch(() => {});
@@ -116,14 +118,15 @@ async function porQueNo(abrir, opciones) {
  *   volver atrás: la prueba acaba en el primero que aguanta, así que cada tanda va hacia el final
  * @param {string} [o.sinkId] la salida del Synthi: cada una tiene su aguante
  * @param {number} [o.sampleRate] la frecuencia del contexto del Synthi
+ * @param {number} [o.voces] las de la carga
  * @param {string[]} [o.colchones]
  * @returns {Promise<{estado: 'bien'|'ninguno'|'noSeSabe'|'cancelada', motivo: ?string, valor: ?string, ms: ?number, medidas: Object[]}>}
  *   `bien`: `valor` es lo que hay que guardar, y `ms` su colchón. `ninguno`: ni el más largo aguanta. `noSeSabe`: `motivo` es
  *   `noSeElige` (el navegador pone la que quiere), `sinCuenta` (no dice sus huecos), `noArranca`, `seCae` (el sonido se ha caído
  *   también con el más largo) o `fallo`.
  */
-export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, colchones = COLCHONES, tiempos = TIEMPOS, abrir = abrirBanco } = {}) {
-  const medidas = [], opciones = { sinkId, sampleRate, señal };
+export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, voces = VOCES, colchones = COLCHONES, tiempos = TIEMPOS, abrir = abrirBanco } = {}) {
+  const medidas = [], opciones = { sinkId, sampleRate, voces, señal };
   const fin = (estado, resto = {}) => ({ estado, motivo: null, valor: null, ms: null, medidas, ...resto });
   try {
     if (señal?.aborted) throw cancelada();
@@ -137,7 +140,7 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
         // Dos valores que en este aparato son el mismo colchón: con uno basta
         if (banco.base <= anterior + 1) continue;
         anterior = banco.base;
-        const medida = { valor, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, caido: false, aguanta: false };
+        const medida = { valor, voces, ms: banco.base, salida: 0, segundos: 0, huecos: 0, perdido: 0, caido: false, aguanta: false };
         medidas.push(medida);
         const avisar = (tanda, parte) => {
           hecho = Math.max(hecho, 1 - (1 - i / colchones.length) * (1 - Math.min(1, parte)));
@@ -180,13 +183,20 @@ export async function probarLatencia({ señal, alAvanzar, sinkId, sampleRate, co
 /**
  * La prueba tal como se le ofrece a la persona. Donde el aparato va justo el resultado baila un escalón (41, 20 y 32 ms en
  * tres pasadas): si no vale el primer colchón, se pasa otra vez desde el que ha salido, y así manda el mayor de los dos.
+ * Y si no vale ninguno, puede ser la carga, que gasta el doble que los sonidos, y no el aparato: se pasa la `APURADA`.
  * Lo mismo que `probarLatencia()`, y `alAvanzar` lleva además `vuelta`, con `hecho` contando las dos.
  */
 export async function buscarLatencia({ alAvanzar, colchones = COLCHONES, ...resto } = {}) {
-  const vuelta = (n, lista) => probarLatencia({ ...resto, colchones: lista,
+  const vuelta = (n, lista, mas) => probarLatencia({ ...resto, ...mas, colchones: lista,
     alAvanzar: p => alAvanzar?.({ ...p, vuelta: n, hecho: (n - 1 + p.hecho) / 2 }) });
+  const desde = (valor) => colchones.slice(Math.max(0, colchones.indexOf(valor)));
   const primera = await vuelta(1, colchones);
-  if (primera.estado !== 'bien' || primera.medidas.length === 1) return primera;
-  const segunda = await vuelta(2, colchones.slice(colchones.indexOf(primera.valor)));
-  return { ...segunda, medidas: [...primera.medidas, ...segunda.medidas] };
+  const ninguno = primera.estado === 'ninguno';
+  if (!ninguno && (primera.estado !== 'bien' || primera.medidas.length === 1)) return primera;
+  const segunda = ninguno ? await vuelta(2, desde(APURADA.desde), { voces: APURADA.voces }) : await vuelta(2, desde(primera.valor));
+  const medidas = [...primera.medidas, ...segunda.medidas];
+  if (!ninguno || segunda.estado !== 'bien') return { ...segunda, medidas };
+  // La primera los ha medido todos, sin repetir los que aquí son el mismo colchón
+  const { valor, ms } = primera.medidas.find(m => m.ms > segunda.ms + 1) ?? segunda;
+  return { ...segunda, valor, ms, medidas };
 }

@@ -164,4 +164,57 @@ describe('buscarLatencia', () => {
     const r = await buscar(baila(40, 40), { señal: corte.signal, alAvanzar: p => { if (p.vuelta === 2) corte.abort(); } });
     assert.equal(r.estado, 'cancelada');
   });
+
+  /** Con siete voces no vale ninguno; con menos, desde `conCinco` ms. `ms`, el colchón que da cada valor. */
+  const justo = (conCinco, { ms = (v) => MS[v], ...mas } = {}) => {
+    const a = aparato({ ms, huecos: (m, n) => (a.opciones.at(-1).voces === 5 && m >= conCinco ? 0 : n), ...mas });
+    a.conCinco = () => a.veces.filter((_, i) => a.opciones[i].voces === 5 && a.opciones[i].conCarga !== false);
+    return a;
+  };
+  it('donde propone algo, todo con siete voces', async () => {
+    for (const a of [baila(0), baila(40, 60)]) {
+      assert.equal((await buscar(a)).estado, 'bien');
+      assert.ok(a.opciones.every(o => o.voces === 7));
+    }
+  });
+  it('si no vale ninguno, otra con cinco voces desde 41 ms, y propone un escalón más que el que aguanta', async () => {
+    const a = justo(0), r = await buscar(a);
+    assert.deepEqual([r.estado, r.motivo, r.valor, r.ms], ['bien', null, '0.06', 64]);
+    assert.deepEqual(a.conCinco(), ['0.04']);
+    assert.deepEqual(r.medidas.map(m => m.voces), [...Array(9).fill(7), 5]);
+    assert.equal(a.abiertos, 0);
+    assert.equal((await buscar(justo(80))).valor, '0.1');
+  });
+  it('del último no pasa', async () => {
+    const r = await buscar(justo(200));
+    assert.deepEqual([r.estado, r.valor, r.ms], ['bien', '0.2', 200]);
+  });
+  it('dos valores que aquí son el mismo colchón no cuentan como escalón', async () => {
+    const iguales = await buscar(justo(0, { ms: (v) => (v === '0.06' ? MS['0.04'] : MS[v]) }));
+    assert.deepEqual([iguales.valor, iguales.ms], ['0.08', 85]);
+    const deAbajo = await buscar(justo(0, { ms: (v) => Math.max(43, MS[v]) }));
+    assert.deepEqual([deAbajo.valor, deAbajo.ms], ['0.06', 64]);
+    const todos = await buscar(justo(0, { ms: (v) => Math.min(43, MS[v]) }));
+    assert.deepEqual([todos.estado, todos.ms], ['bien', 43]);
+  });
+  it('si con cinco tampoco, ninguno', async () => {
+    const a = justo(1000), r = await buscar(a);
+    assert.deepEqual([r.estado, r.valor, r.ms, a.conCinco().length, a.abiertos], ['ninguno', null, null, 6, 0]);
+  });
+  it('si con cinco se cae el sonido, no propone nada y dice por qué', async () => {
+    const a = justo(0, { caido: (_, n) => a.opciones.at(-1).voces === 5 && n > 1 }), r = await buscar(a);
+    assert.deepEqual([r.estado, r.motivo, r.valor, a.abiertos], ['noSeSabe', 'seCae', null, 0]);
+  });
+  it('cancelada en la de cinco, cancelada, y cierra lo abierto', async () => {
+    const corte = new AbortController(), a = justo(0);
+    const r = await buscar(a, { señal: corte.signal, alAvanzar: p => { if (p.vuelta === 2) corte.abort(); } });
+    assert.deepEqual([r.estado, r.valor, a.conCinco().length, a.abiertos], ['cancelada', null, 1, 0]);
+  });
+  it('y la barra tampoco vuelve atrás con la de cinco', async () => {
+    const pasos = [];
+    await buscar(justo(80), { alAvanzar: p => pasos.push(p) });
+    assert.deepEqual(pasos.map(p => p.hecho), pasos.map(p => p.hecho).toSorted((x, y) => x - y));
+    assert.deepEqual([...new Set(pasos.map(p => p.vuelta))], [1, 2]);
+    assert.equal(pasos.at(-1).hecho, 1);
+  });
 });

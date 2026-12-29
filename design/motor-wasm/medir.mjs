@@ -2,12 +2,16 @@
  * Cuánto gasta. node medir.mjs seguido|primeros|worklet  chromium|firefox|webkit|node  [caso] [aperturas]
  *   seguido: µs por bloque de 128, en tandas alternadas · primeros: un navegador nuevo cada vez, el bloque 1, los 100 y los 1.000
  *   worklet: la comprobación, dentro de un AudioWorklet de verdad (OfflineAudioContext, 20 s de sonido), quitando el montaje vacío
+ * Firefox va a pelo, sin Playwright: para descartar que su depurador cambie lo que se mide (no lo cambia).
+ * WEBKIT=ruta de pw_run.sh, si el instalado no es el que espera el Playwright del repo.
  * El nativo: node medir.mjs seguido nativo <el programa que deja compilar.sh>
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { loadavg } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { filterConfig } from '../../src/assets/js/configs/index.js';
 import { opcionesDelWorklet } from '../../src/assets/js/utils/filtroD100.js';
 const [modo = 'seguido', donde = 'node', caso = 'ruido', veces = 10] = process.argv.slice(2);
@@ -33,22 +37,41 @@ const tabla = (r) => {
 };
 if (donde === 'node') {
   const { seguido } = await import('./trabajador.js');
-  tabla(seguido({ textos, opciones, wasm }));
+  tabla(await seguido({ textos, opciones, wasm }));
 } else {
+  let pagina = '', alLlegar = null;
   const s = createServer((q, a) => {
+    if (q.method === 'POST') { let x = ''; q.on('data', y => { x += y; }).on('end', () => { a.end(); alLlegar?.(JSON.parse(x)); }); return; }
     const cabeceras = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Content-Type': 'text/javascript' };
     const de = { '/trabajador.js': './trabajador.js', '/banco.js': './banco.js', '/filtro.js': FICHEROS.filtro, '/oscilador.js': FICHEROS.oscilador, '/wasm.js': FICHEROS.wasm }[q.url];
     a.writeHead(200, de ? cabeceras : { ...cabeceras, 'Content-Type': 'text/html' });
-    a.end(de ? lee(de) : '<!doctype html><title>banco</title>');
+    a.end(de ? lee(de) : `<!doctype html><title>banco</title>${pagina}`);
   });
   await new Promise(f => s.listen(0, '127.0.0.1', f));
   const motor = (await import('playwright')).default[donde];
+  const aPelo = async (hacer, que) => {
+    const perfil = mkdtempSync(`${tmpdir()}/firefox-`);
+    writeFileSync(`${perfil}/user.js`, 'user_pref("privacy.reduceTimerPrecision", false);user_pref("browser.shell.checkDefaultBrowser", false);user_pref("datareporting.policy.dataSubmissionEnabled", false);');
+    const datos = JSON.stringify({ ...que, opciones, cede: process.env.CEDER !== '0', wasm: [...wasm] }).replaceAll('<', '\\u003c');
+    pagina = `<script type="module">let r; try { r = await (${hacer})(${datos}); } catch (e) { r = { error: String(e) }; } fetch('/', { method: 'POST', body: JSON.stringify(r) });</script>`;
+    const r = new Promise(f => { alLlegar = f; });
+    const p = spawn(motor.executablePath(), ['--headless', '--no-remote', '--profile', perfil, `http://127.0.0.1:${s.address().port}/`], { stdio: 'ignore' });
+    try {
+      const x = await r;
+      if (x.error) throw new Error(x.error);
+      return x.r;
+    } finally {
+      await new Promise(f => { p.on('exit', f); p.kill(); });
+      rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  };
   const abrir = async (hacer, que) => {
-    const b = await motor.launch(donde === 'firefox' ? { firefoxUserPrefs: { 'privacy.reduceTimerPrecision': false } } : {});
+    if (donde === 'firefox') return aPelo(hacer, que);
+    const b = await motor.launch(donde === 'webkit' && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {});
     try {
       const p = await b.newPage();
       await p.goto(`http://127.0.0.1:${s.address().port}/`);
-      const r = await p.evaluate(hacer, { ...que, opciones, wasm: [...wasm] });
+      const r = await p.evaluate(hacer, { ...que, opciones, cede: process.env.CEDER !== '0', wasm: [...wasm] });
       if (r.error) throw new Error(r.error);
       return r.r;
     } finally { await b.close(); }
@@ -95,3 +118,4 @@ if (donde === 'node') {
 }
 cargas.push(loadavg()[0]);
 console.log(`${donde} ${modo}; carga del ordenador, antes y después: ${cargas.map(x => x.toFixed(1)).join(' y ')}`);
+process.exit();

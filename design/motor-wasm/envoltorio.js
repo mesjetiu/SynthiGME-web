@@ -18,6 +18,7 @@ const poner = (en, param) => {
 };
 
 class FiltroWasm extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [['cutoffControl', 'a-rate'], ['response', 'k-rate'], ['level', 'a-rate']].map(([name, automationRate]) => ({ name, defaultValue: 0, automationRate })); }
   constructor({ processorOptions: o }) {
     super();
     const w = this.w = motorDe(o.wasm), c = o.circuito, f = c.frecuencia, r = c.resonancia;
@@ -48,6 +49,7 @@ class FiltroWasm extends AudioWorkletProcessor {
 
 const ORDEN = ['frequency', 'minFrequency', 'maxFrequency', 'detune', 'pulseWidth', 'symmetry', 'gain', 'sineLevel', 'sawLevel', 'triLevel', 'pulseLevel'];
 class OsciladorWasm extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return ORDEN.map((name) => ({ name, defaultValue: { frequency: 440, minFrequency: 0.01, maxFrequency: 22050, pulseWidth: 0.5, symmetry: 0.5, gain: 1 }[name] ?? 0, automationRate: /^m/.test(name) ? 'k-rate' : 'a-rate' })); }
   constructor({ processorOptions: o }) {
     super();
     const w = this.w = motorDe(o.wasm);

@@ -1,0 +1,35 @@
+µs por bloque                   js     p99    wasm     p99   veces  patrón
+seno                          47.5   140.0    37.5   100.0    0.79    12.5
+ruido                         47.5   160.0    37.5   120.0    0.79    12.5
+barrido del corte            100.0  1560.0    52.5   320.0    0.53    12.5
+corte a ritmo de audio        67.5  1960.0    52.5  1220.0    0.78    15.0
+resonancia alta               47.5   180.0    37.5   160.0    0.79    12.5
+seno fuerte, con topes        65.0   160.0    52.5   100.0    0.81    12.5
+silencio                      47.5   200.0    37.5   160.0    0.79    15.0
+paso alto, ruido              70.0   200.0    55.0   200.0    0.79    12.5
+paso alto, barrido            85.0  2700.0    65.0  1440.0    0.76    12.5
+oscila solo                   75.0  2520.0    35.0    60.0    0.47    12.5
+paso alto, oscila solo       105.0  2340.0    50.0   280.0    0.48    12.5
+cuatro ondas                   7.5    20.0     5.0    20.0    0.67    15.0
+cuatro ondas, vibrato         10.0    20.0     7.5    20.0    0.75    12.5
+FM a ritmo de audio           12.5    20.0    10.0    20.0    0.80    12.5
+sincronizado                  12.5    40.0     7.5    20.0    0.60    15.0
+girando la altura             12.5    20.0     5.0    20.0    0.40    12.5
+solo el seno                   7.5    20.0     5.0    20.0    0.67    12.5
+webkit seguido; carga del ordenador, antes y después: 11.2 y 11.4
+vacio                  3.3
+synthi-filter        120.6
+filtro-wasm           72.0
+synth-oscillator      33.2
+oscilador-wasm        23.5
+webkit worklet; carga del ordenador, antes y después: 11.4 y 11.2
+webkit, ruido: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        3320 (8300)    2860 (5880)   25800 (37960)   95180 (103340)    3760 (5960)
+wasm     25480 (52680)     620 (3080)    7240 (11180)   49460 (50780)     620 (3080)
+webkit primeros; carga del ordenador, antes y después: 11.2 y 12.3
+webkit, cuatro ondas, vibrato: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        4280 (4560)    6600 (10560)   14340 (20100)   42920 (47360)    6600 (10560)
+wasm     17860 (28940)     440 (4220)    7120 (12800)   25300 (29520)    2360 (4220)
+webkit primeros; carga del ordenador, antes y después: 12.3 y 10.9

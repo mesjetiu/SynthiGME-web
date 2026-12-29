@@ -1,0 +1,45 @@
+vacio                  3.1
+synthi-filter         66.6
+filtro-wasm           48.4
+synth-oscillator      48.3
+oscilador-wasm        17.5
+chromium worklet; carga del ordenador, antes y después: 12.3 y 11.4
+µs por bloque                   js     p99    wasm     p99   veces  patrón
+seno                          65.0    80.0   185.0   220.0    2.85     7.5
+ruido                         65.0    80.0   187.5  2540.0    2.88     7.5
+barrido del corte             85.0   160.0   242.5  2860.0    2.85     7.5
+corte a ritmo de audio        95.0   140.0   242.5   560.0    2.55     7.5
+resonancia alta               67.5   120.0   187.5   540.0    2.78     7.5
+seno fuerte, con topes        90.0   160.0   230.0   420.0    2.56     7.5
+silencio                      67.5    80.0   185.0   420.0    2.74     7.5
+paso alto, ruido              77.5  2300.0   217.5  3240.0    2.81     7.5
+paso alto, barrido            97.5   120.0   265.0  3260.0    2.72     7.5
+oscila solo                   67.5    80.0   185.0  3020.0    2.74     7.5
+paso alto, oscila solo        75.0  2080.0   217.5  3220.0    2.90     7.5
+cuatro ondas                  15.0    20.0    35.0    40.0    2.33     7.5
+cuatro ondas, vibrato         20.0    40.0    50.0    60.0    2.50     7.5
+FM a ritmo de audio           20.0    40.0    50.0    80.0    2.50     7.5
+sincronizado                  22.5    40.0    47.5    60.0    2.11     7.5
+girando la altura             17.5    20.0    37.5    60.0    2.14     7.5
+solo el seno                  10.0    20.0    25.0    40.0    2.50     7.5
+firefox seguido; carga del ordenador, antes y después: 11.4 y 9.9
+vacio                  1.8
+synthi-filter         88.0
+filtro-wasm           53.4
+synth-oscillator      30.6
+oscilador-wasm        16.3
+firefox worklet; carga del ordenador, antes y después: 9.9 y 9.5
+firefox, ruido: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        1520 (5300)    1560 (4320)   14720 (18800)   73900 (87180)    1980 (4320)
+wasm      5020 (9540)     280 (4020)   18920 (23120)  173820 (230020)     520 (4020)
+firefox primeros; carga del ordenador, antes y después: 9.5 y 7.8
+firefox, cuatro ondas, vibrato: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        4000 (5800)    2840 (8740)    9560 (13720)   34160 (39640)    2840 (8740)
+wasm      7240 (11460)     240 (280)    6960 (8040)   60340 (65480)     260 (900)
+firefox primeros; carga del ordenador, antes y después: 7.8 y 7.0
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123

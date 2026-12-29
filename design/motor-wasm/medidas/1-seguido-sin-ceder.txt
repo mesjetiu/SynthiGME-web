@@ -1,0 +1,69 @@
+ruido                       35.9   p99   47.0
+barrido del corte           42.5   p99   72.8
+cuatro ondas                 3.3   p99    4.1
+cuatro ondas, vibrato        6.3   p99    7.8
+ruido                       36.2   p99   44.2
+barrido del corte           44.0   p99   75.6
+cuatro ondas                 3.3   p99    3.9
+cuatro ondas, vibrato        6.2   p99    7.7
+µs por bloque                   js     p99    wasm     p99   veces  patrón
+seno                          44.2    76.1    37.2    49.6    0.84     5.2
+ruido                         45.6   257.4    38.6    54.7    0.85     5.3
+barrido del corte             64.2   170.7    52.2    87.7    0.81     5.4
+corte a ritmo de audio        62.2    95.9    55.5    70.4    0.89     5.3
+resonancia alta               44.8    64.1    37.6    45.0    0.84     5.4
+seno fuerte, con topes        60.9   519.5    53.9    68.3    0.89     5.4
+silencio                      44.8    59.4    37.3    43.5    0.83     5.3
+paso alto, ruido              61.9    78.6    54.4    67.0    0.88     5.4
+paso alto, barrido            73.7   104.0    64.0    82.9    0.87     5.3
+oscila solo                   43.2    59.1    35.2    44.5    0.81     5.4
+paso alto, oscila solo        56.4    75.4    47.9    60.2    0.85     5.3
+cuatro ondas                   9.0    14.6     5.5     8.1    0.62     5.6
+cuatro ondas, vibrato         16.8    23.9     7.2    10.0    0.43     4.9
+FM a ritmo de audio           17.4    27.9     7.3    10.2    0.42     4.8
+sincronizado                  12.3    16.2     7.4    10.7    0.60     5.1
+girando la altura              9.2    14.1     5.6     8.9    0.60     5.4
+solo el seno                   6.0     8.5     4.0     4.8    0.66     5.0
+node seguido; carga del ordenador, antes y después: 10.5 y 10.1
+µs por bloque                   js     p99    wasm     p99   veces  patrón
+seno                          43.8   150.0    36.9    45.0    0.84     5.6
+ruido                         43.1   105.0    36.9    50.0    0.86     5.6
+barrido del corte             60.6   120.0    48.7    80.0    0.80     5.6
+corte a ritmo de audio        60.6   110.0    53.8    70.0    0.89     5.6
+resonancia alta               42.5    55.0    36.3    45.0    0.85     5.6
+seno fuerte, con topes        58.8    75.0    52.5    65.0    0.89     5.6
+silencio                      42.5    60.0    36.2    50.0    0.85     5.6
+paso alto, ruido              59.4    75.0    51.3    65.0    0.86     5.6
+paso alto, barrido            72.5   100.0    62.5    80.0    0.86     5.6
+oscila solo                   40.0    80.0    33.1    50.0    0.83     5.6
+paso alto, oscila solo        55.6    75.0    46.3    65.0    0.83     5.6
+cuatro ondas                   8.7    15.0     5.6    10.0    0.64     5.6
+cuatro ondas, vibrato         13.1    20.0     8.1    15.0    0.62     5.6
+FM a ritmo de audio           13.1    25.0     8.7    15.0    0.67     5.6
+sincronizado                  12.5    20.0     8.7    15.0    0.70     5.6
+girando la altura             10.0    15.0     6.3    10.0    0.63     5.6
+solo el seno                   6.9    15.0     5.0    10.0    0.73     5.6
+chromium seguido; carga del ordenador, antes y después: 10.1 y 9.4
+node:internal/modules/run_main:123
+µs por bloque                   js     p99    wasm     p99   veces  patrón
+seno                          62.5    80.0   177.5  3180.0    2.84     7.5
+ruido                         62.5    80.0   175.0   220.0    2.80     7.5
+barrido del corte             82.5   140.0   230.0   400.0    2.79     7.5
+corte a ritmo de audio        92.5   120.0   230.0   300.0    2.49     7.5
+resonancia alta               65.0    80.0   177.5   220.0    2.73     7.5
+seno fuerte, con topes        85.0   100.0   217.5   280.0    2.56     7.5
+silencio                      65.0    80.0   175.0   220.0    2.69     7.5
+paso alto, ruido              77.5   100.0   210.0   260.0    2.71     7.5
+paso alto, barrido            92.5   140.0   252.5   640.0    2.73     7.5
+oscila solo                   67.5   100.0   180.0   300.0    2.67     7.5
+paso alto, oscila solo        75.0   120.0   212.5   320.0    2.83     7.5
+cuatro ondas                  15.0    20.0    32.5    60.0    2.17     7.5
+cuatro ondas, vibrato         17.5    40.0    47.5    80.0    2.71     7.5
+FM a ritmo de audio           20.0    40.0    50.0    60.0    2.50     7.5
+sincronizado                  20.0    40.0    45.0    60.0    2.25     7.5
+girando la altura             15.0    20.0    35.0    40.0    2.33     7.5
+solo el seno                   7.5    20.0    25.0    40.0    3.33     7.5
+firefox seguido; carga del ordenador, antes y después: 9.4 y 8.2
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123

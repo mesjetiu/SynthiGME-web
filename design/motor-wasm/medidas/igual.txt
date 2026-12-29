@@ -1,0 +1,17 @@
+seno                       idéntico  peor 0.0e+0  distintas 0.00 %
+ruido                      idéntico  peor 0.0e+0  distintas 0.00 %
+barrido del corte          idéntico  peor 0.0e+0  distintas 0.00 %
+corte a ritmo de audio     idéntico  peor 0.0e+0  distintas 0.00 %
+resonancia alta            idéntico  peor 0.0e+0  distintas 0.00 %
+seno fuerte, con topes     idéntico  peor 0.0e+0  distintas 0.00 %
+silencio                   idéntico  peor 0.0e+0  distintas 0.00 %
+paso alto, ruido           idéntico  peor 0.0e+0  distintas 0.00 %
+paso alto, barrido         idéntico  peor 0.0e+0  distintas 0.00 %
+oscila solo                 -290 dB  peor 1.8e-12  distintas 0.00 %  nivel 0.0000 dB  altura 1026.0 y 1026.0 Hz
+paso alto, oscila solo      -206 dB  peor 3.0e-8  distintas 0.00 %  nivel 0.0000 dB  altura 974.0 y 974.0 Hz
+cuatro ondas               idéntico  peor 0.0e+0  distintas 0.00 %
+cuatro ondas, vibrato      idéntico  peor 0.0e+0  distintas 0.00 %
+FM a ritmo de audio         -236 dB  peor 9.3e-10  distintas 0.00 %
+sincronizado               idéntico  peor 0.0e+0  distintas 0.00 %
+girando la altura          idéntico  peor 0.0e+0  distintas 0.00 %
+solo el seno               idéntico  peor 0.0e+0  distintas 0.00 %

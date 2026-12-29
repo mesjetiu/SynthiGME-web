@@ -1,0 +1,22 @@
+chromium, ruido: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        3765 (7385)    3585 (9115)   22100 (25700)   78655 (85760)    4125 (9115)
+wasm      4995 (12930)     355 (380)    5645 (9055)   52350 (55540)     365 (3535)
+chromium primeros; carga del ordenador, antes y después: 11.9 y 8.8
+chromium, cuatro ondas, vibrato: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        1615 (3975)    2490 (4310)   10240 (15050)   35225 (45925)    2715 (4310)
+wasm      3235 (7705)     385 (3490)    3380 (5800)   17705 (23130)     395 (3490)
+chromium primeros; carga del ordenador, antes y después: 8.8 y 9.1
+firefox, ruido: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        1740 (4300)    3780 (10660)   18760 (24300)   89880 (100280)    3780 (10660)
+wasm      8260 (10440)     280 (2420)   20760 (32520)  192140 (224280)     540 (6180)
+firefox primeros; carga del ordenador, antes y después: 9.1 y 8.9
+firefox, cuatro ondas, vibrato: mediana de 8 aperturas (y la peor), µs
+           hacerlo         bloque 1        los 100         los 1.000       el más largo de los 100
+js        1320 (4280)    4060 (4900)   10120 (13660)   40200 (44120)    4060 (4900)
+wasm      8100 (10400)     240 (240)    7260 (7580)   70120 (73300)     240 (280)
+firefox primeros; carga del ordenador, antes y después: 8.9 y 7.9
+node:internal/modules/run_main:123
+node:internal/modules/run_main:123

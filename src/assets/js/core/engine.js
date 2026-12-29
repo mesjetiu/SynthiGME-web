@@ -1,5 +1,5 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
-import { deGolpe, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
+import { aLaVez, deGolpe, FUNDIDO_S, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -75,18 +75,28 @@ export function relojDelSonido(ctx) {
  *   adelanto: en Firefox, quitar una rampa ya empezada devolvería el valor a donde estaba
  * @param {boolean} [options.tension=false] - Es una altura o una tensión: si no lo mueve una mano, va de golpe, sin el
  *   fundido corto de los niveles (utils/deGolpe.js)
+ * @param {boolean} [options.clavar=false] - Si no lo mueve una mano, al acabar el fundido queda en su valor justo. Una
+ *   constante de tiempo no llega nunca, y donde el final es silencio (el panorama a un lado) la cola se alarga
  */
-export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false, tension = false } = {}) {
+export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false, tension = false, clavar = false } = {}) {
   if (!param || !ctx) return;
+  if (aLaVez(() => setParamSmooth(param, value, ctx, { ramp, cancelar, tension, clavar }))) return;
   const marca = deGolpe();
   if (marca && (tension || marca !== MOMENTO)) { ponerDeGolpe(param, value, ctx); return; }
   if (marca) ramp = Math.min(ramp, FUNDIDO_TAU_S);
   const cuando = ctx.currentTime + adelanto();
-  if (cancelar) param.cancelScheduledValues(cuando);
+  // Un valor por clavar se llevaría por delante el que llega ahora
+  if (cancelar || clavados.get(param) >= cuando) param.cancelScheduledValues(cuando);
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
   // naturalmente al anterior. Evita IPC costoso en Firefox (~60x/s durante drag).
   param.setTargetAtTime(value, cuando, ramp);
+  if (clavar && marca) {
+    param.setValueAtTime(value, cuando + FUNDIDO_S);
+    clavados.set(param, cuando + FUNDIDO_S);
+  }
 }
+/** De cada parámetro que se clava, cuándo (s). */
+const clavados = new WeakMap();
 
 /** Los osciladores avisados de que se está cargando: al acabar hay que decírselo. */
 const cargando = new Set();
@@ -109,6 +119,7 @@ function apuntarSiEsMano(node, nombre, esMano, ctx) {
  * una mano, se le dice de qué mando: ese y no más, que a la vez puede haber alguien girando otro.
  */
 export function moverOscilador(node, nombre, valor, ctx, ramp) {
+  if (aLaVez(() => moverOscilador(node, nombre, valor, ctx, ramp))) return;
   const param = node.parameters.get(nombre);
   const marca = deGolpe();
   if (marca === MOMENTO) {
@@ -416,7 +427,7 @@ export class AudioEngine {
     if (!param) return;
     // Apartado, el navegador no mueve la rampa: la haría al despertar, y se oiría
     if (!ramp || (bus.latido && !bus.latido.late)) { ponerDeGolpe(param, valor, this.audioCtx); return; }
-    setParamSmooth(param, valor, this.audioCtx, { ramp });
+    setParamSmooth(param, valor, this.audioCtx, { ramp, clavar: nombre === 'pan' });
   }
 
   getOutputLevel(busIndex) {

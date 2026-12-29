@@ -17,6 +17,19 @@ export const FUNDIDO_S = 0.005;
 export const FUNDIDO_TAU_S = 0.0012;
 
 let marca = false;
+/** Las órdenes de `alMomento` a la espera de que acabe el cambio; null, fuera de él. */
+let cola = null;
+
+/**
+ * Dentro de `alMomento` guarda la orden para darla con las demás, y dice si la ha guardado. Aplicar un patch entero lleva
+ * tiempo, y el sonido sigue mientras: dadas según salen, las bandas del banco llegaban hasta 30 ms unas detrás de otras.
+ * @param {() => void} orden
+ */
+export function aLaVez(orden) {
+  if (!cola || marca !== MOMENTO) return false;
+  cola.push(orden);
+  return true;
+}
 
 export const deGolpe = () => marca;
 export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; };
@@ -31,15 +44,19 @@ export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; };
 export function alMomento(cambiar) {
   if (marca) return cambiar();
   marca = MOMENTO;
+  const ordenes = cola = [];
   try {
     return cambiar();
   } finally {
-    marca = false;
+    cola = null;
+    marca = MOMENTO;
+    try { for (const orden of ordenes) orden(); } finally { marca = false; }
   }
 }
 
 /** Deja el parámetro en su valor ya, quitando lo que tuviera pedido. */
 export function ponerDeGolpe(param, valor, ctx) {
+  if (aLaVez(() => ponerDeGolpe(param, valor, ctx))) return;
   param.cancelScheduledValues(ctx.currentTime);
   param.setValueAtTime(valor, ctx.currentTime);
 }

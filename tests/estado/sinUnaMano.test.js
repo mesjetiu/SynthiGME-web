@@ -49,4 +49,29 @@ describe('Suave, solo a la mano', () => {
     setParamSmooth(param, 3, ctx, { ramp: 0.015, tension: true });
     assert.deepEqual(pedido, [[1, 0.0012], ['ya', 2], [3, 0.015]]);
   });
+
+  it('todo a la vez, aunque aplicar el patch lleve tiempo: las órdenes salen al acabar, en su orden, y también si algo falla', () => {
+    const pedido = [], ctx = { currentTime: 2 };
+    const param = (n) => ({ cancelScheduledValues() {}, setValueAtTime: (v, t) => pedido.push([n, v, t]), setTargetAtTime: (v, t) => pedido.push([n, v, t]) });
+    const cambiar = () => {
+      setParamSmooth(param('a'), 1, ctx); ctx.currentTime = 2.03;
+      setParamSmooth(param('b'), 2, ctx, { tension: true });
+      assert.deepEqual(pedido, []);
+      throw new Error('a medias');
+    };
+    assert.throws(() => alMomento(cambiar), /a medias/);
+    assert.deepEqual(pedido, [['a', 1, 2.03], ['b', 2, 2.03]]);
+    assert.equal(deGolpe(), false);
+  });
+
+  it('el panorama queda clavado al acabar el fundido, y no se lleva por delante lo que llegue justo después', () => {
+    const pedido = [], ctx = { currentTime: 2 };
+    const param = { cancelScheduledValues: (t) => pedido.push(['quita', t]), setValueAtTime: (v, t) => pedido.push(['clava', v, t]), setTargetAtTime: (v) => pedido.push(['va', v]) };
+    const mover = (v) => setParamSmooth(param, v, ctx, { clavar: true });
+    alMomento(() => mover(1));
+    ctx.currentTime = 2.002; mover(0.5);
+    ctx.currentTime = 2.5; mover(0.6);
+    assert.deepEqual(pedido, [['va', 1], ['clava', 1, 2.005], ['quita', 2.002], ['va', 0.5], ['va', 0.6]]);
+    assert.match(fuente('core/engine.js'), /clavar: nombre === 'pan'/);
+  });
 });

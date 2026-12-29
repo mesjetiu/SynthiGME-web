@@ -90,6 +90,40 @@ describe('los mandos de los osciladores, al girarlos', () => {
     assert.ok(pasar(60).every(v => v === 100));
     assert.ok(pasar(8, '_smoothedSineLevel').every(v => v === Math.fround(0.7)));
   });
+
+  describe('sin una mano (deshacer, un tutorial, reiniciar)', () => {
+    const avisar = (osc, mandos) => osc.port.onmessage({ data: { type: 'alMomento', mandos } });
+    for (const antes of [true, false]) it(`la altura, de golpe, y el nivel, en 5 ms y sin escalón, llegue el aviso ${antes ? 'antes' : 'después'} que el valor`, () => {
+      const { osc, p, pasar } = oscilador(), mandos = { frequency: 880, sineLevel: Math.fround(0.2) };
+      pasar(16);
+      if (antes) { avisar(osc, mandos); pasar(8); }
+      p.frequency = 880; p.sineLevel = 0.2;
+      if (!antes) { pasar(BLOQUE_MS); avisar(osc, mandos); }
+      const nivel = [...pasar(BLOQUE_MS, '_smoothedSineLevel')];
+      assert.ok(osc._blocks._smoothedFreq.every(v => v === 880));
+      nivel.push(...pasar(8, '_smoothedSineLevel'));
+      assert.ok(Math.max(...nivel.slice(1).map((v, i) => Math.abs(v - nivel[i]))) < 0.005);
+      assert.equal(nivel[Math.round(0.0051 * sampleRate)], Math.fround(0.2));
+    });
+
+    it('la mano que gira a la vez otro mando, o el mismo después, sigue suave', () => {
+      const { osc, p, pasar } = oscilador();
+      pasar(16);
+      avisar(osc, { frequency: 880 });
+      p.frequency = 880; p.sineLevel = 0.2;
+      assert.ok(pasar(16, '_smoothedSineLevel').at(-1) > 0.6);
+      p.frequency = 440;
+      assert.ok(pasar(16).at(-1) > 600);
+    });
+
+    it('un aviso cuyo valor no llega, caduca', () => {
+      const { osc, p, pasar } = oscilador();
+      avisar(osc, { frequency: 880 });
+      pasar(300);
+      p.frequency = 880;
+      assert.ok(pasar(16).at(-1) < 600);
+    });
+  });
 });
 
 describe('cómo le llegan al worklet', () => {

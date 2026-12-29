@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { FS, synthiQueSuena } from '../mocks/motorDeAudio.js';
 import { relojDelSonido } from '../../src/assets/js/core/engine.js';
-import { deGolpe } from '../../src/assets/js/utils/deGolpe.js';
+import { alMomento, deGolpe } from '../../src/assets/js/utils/deGolpe.js';
 
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -136,6 +136,26 @@ describe('al cargar, los valores se ponen de golpe', () => {
     // Los mandos del oscilador llegan ya a su valor: quien los suaviza es su worklet, y se mira en lo que suena
     const { filtro, altura } = ahora();
     assert.ok(filtro < 1 && altura > 2500, `${[filtro, altura]}`);
+  });
+
+  it('sin una mano y con el sonido puesto (deshacer, un tutorial, reiniciar), llega ya: la altura de golpe y los niveles en 5 ms', async () => {
+    const { s, cambiar, ahora } = await montar();
+    alMomento(cambiar);
+    assert.equal(deGolpe(), false);
+    s.ctx.pasar(0.0054);
+    const canal = s.engine.outputBuses[0].channelNode.parameters;
+    assert.ok(canal.get('filtro').value > 0.95, `filtro ${canal.get('filtro').value}`);
+    const { altura } = ahora();
+    assert.ok(Math.abs(altura - 400) <= 50, `suena a ${altura} Hz`);
+    // Y la mano que venga detrás, suave
+    s.app._panel3Audio.nodes[0].multiOsc.setFrequency(4000);
+    assert.ok(ahora().altura < 2500);
+  });
+
+  it('y la marca no se queda puesta si el cambio falla, ni quita la de una carga', () => {
+    assert.throws(() => alMomento(() => { throw new Error('a propósito'); }));
+    assert.equal(deGolpe(), false);
+    assert.equal(alMomento(() => alMomento(() => deGolpe())), 'momento');
   });
 });
 

@@ -88,7 +88,7 @@ export class RandomCVModule extends Module {
     if (this._isDormant) return;         // al despertar van todos
     const param = this.workletNode?.parameters?.get(mando);
     const ctx = this.getAudioCtx();
-    if (param && ctx) setParamSmooth(param, valor(this.values[mando]), ctx, { ramp: randomVoltageConfig.ramps[mando] });
+    if (param && ctx) setParamSmooth(param, valor(this.values[mando]), ctx, { ramp: randomVoltageConfig.ramps[mando], tension: true });
   }
 
   getMean() { return this.values.mean; }

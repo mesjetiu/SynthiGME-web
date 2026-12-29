@@ -241,8 +241,8 @@ export class JoystickModule extends Module {
     // gesto anterior (design/coste/palanca.mjs). Con dos tercios, llega a la mitad en 14 ms, como aquella (15); en Firefox,
     // que ya la pide por delante, la constante es la entera.
     const ramp = this.config.ramps.position * (adelanto() ? 1 : 2 / 3);
-    setParamSmooth(this.xConst.offset, x, ctx, { ramp });
-    setParamSmooth(this.yConst.offset, y, ctx, { ramp });
+    setParamSmooth(this.xConst.offset, x, ctx, { ramp, tension: true });
+    setParamSmooth(this.yConst.offset, y, ctx, { ramp, tension: true });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -359,8 +359,8 @@ export class JoystickModule extends Module {
       // Resincronizar posiciones (pueden haber cambiado durante dormancy)
       if (this.xConst && this.yConst) {
         try {
-          setParamSmooth(this.xConst.offset, this.x, ctx, { ramp: rampTime });
-          setParamSmooth(this.yConst.offset, this.y, ctx, { ramp: rampTime });
+          setParamSmooth(this.xConst.offset, this.x, ctx, { ramp: rampTime, tension: true });
+          setParamSmooth(this.yConst.offset, this.y, ctx, { ramp: rampTime, tension: true });
         } catch { /* Ignorar errores de AudioParam */ }
       }
     }

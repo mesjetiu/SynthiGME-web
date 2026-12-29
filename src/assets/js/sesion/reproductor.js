@@ -13,6 +13,7 @@
  * @module sesion/reproductor
  */
 
+import { alMomento } from '../utils/deGolpe.js';
 import { createLogger } from '../utils/logger.js';
 import { desde } from '../core/origen.js';
 import { SESION, pulsacionValida, pulsados as losDeAqui } from '../core/pulsados.js';
@@ -142,7 +143,7 @@ export class Reproductor extends PuenteSynthi {
     for (const k of claves) this._valores.set(k, this._foto.get(k) ?? null);
     this._foto = null;
     desde('sesion', () => {
-      this._poner(claves);
+      alMomento(() => this._poner(claves));
       for (const [clave, valor] of this._teclas) this._pulsados.pulsar(clave, valor, SESION);
     });
     this._avanzar();

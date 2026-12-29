@@ -127,6 +127,19 @@ describe('El suavizado de los que lo hacen en su worklet', () => {
     });
   }
 
+  for (const [nombre, { mensajes }] of Object.entries(CASOS)) for (const type of mensajes) {
+    it(`${nombre}, ${type}: si no lo mueve una mano, en 5 ms, y la que venga detrás va suave`, async () => {
+      const p = await deSuModulo(nombre), ya = YA[type];
+      const poner = (value, deGolpe) => p.port.onmessage({ data: { type, value, deGolpe } });
+      poner(4, true); corre(p, nombre, B); const a = ya(p);
+      poner(1, true); corre(p, nombre, B); const de = ya(p);
+      poner(4, 'momento'); corre(p, nombre, 2 * B);
+      assert.ok((ya(p) - de) / (a - de) > 0.98, `lleva ${(ya(p) - de) / (a - de)}`);
+      corre(p, nombre, 6 * B); poner(1); corre(p, nombre, 2 * B);
+      assert.ok((ya(p) - de) / (a - de) > 0.6);
+    });
+  }
+
   it('los worklets no llevan un número suyo: sin el de la configuración, de golpe', () => {
     for (const { fichero } of Object.values(CASOS)) {
       for (const [, v] of leer(`worklets/${fichero}.worklet.js`).matchAll(/knobSmoothingMs:\s*([\d.]+)/g)) assert.equal(v, '0', fichero);

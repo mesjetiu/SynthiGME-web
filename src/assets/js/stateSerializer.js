@@ -17,6 +17,7 @@ import { sessionManager as defaultSessionManager } from './state/sessionManager.
 import { migratePatch } from './state/migrations.js';
 import { FORMAT_VERSION } from './state/schema.js';
 import { flashGlow as defaultFlashGlow } from './ui/glowManager.js';
+import { alMomento } from './utils/deGolpe.js';
 import { dejarDeCalentar } from './utils/calentar.js';
 import { keyboardConfig, pitchToVoltageConverterConfig, sequencerConfig } from './configs/index.js';
 
@@ -281,8 +282,8 @@ export async function applyPatch(patchData, app, deps = {}) {
     if (!soloDiferencias) globalThis.document?.dispatchEvent?.(new CustomEvent('synth:patchPuesto'));
   };
 
-  // Deshacer un gesto, o un paso de un tutorial, no corta el sonido: solo toca lo que cambia
-  if (soloDiferencias || !app.engine?.conElSonidoBajado) restaurar();
+  // Deshacer un gesto, o un paso de un tutorial, no corta el sonido: solo toca lo que cambia, y al momento
+  if (soloDiferencias || !app.engine?.conElSonidoBajado) alMomento(restaurar);
   else await app.engine.conElSonidoBajado(restaurar, { abrir: deps.abrir === true, alPrincipio: deps.alPrincipio });
 
   log.info('Patch applied successfully');

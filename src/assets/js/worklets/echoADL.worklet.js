@@ -275,6 +275,9 @@ class EchoADLProcessor extends AudioWorkletProcessor {
     }
     this._smooth = { ...this._target };
     this._smoothCoeff = 1 - Math.exp(-1 / (o.knobSmoothingMs / 1000 * fs));
+    // Sin una mano (utils/deGolpe.js), un fundido corto: constante de 1,2 ms, durante 10
+    this._coefRapido = Math.max(this._smoothCoeff, 1 - Math.exp(-1 / (0.0012 * fs)));
+    this._rapidas = 0;
 
     // Filtros
     this._ic2 = new OnePole(lowpass1(o.ic2PoleHz, fs), false);
@@ -314,7 +317,8 @@ class EchoADLProcessor extends AudioWorkletProcessor {
           const v = Number(data.value);
           if (Number.isFinite(v)) {
             this._target[key] = Math.max(0, Math.min(10, v));
-            if (data.deGolpe) this._smooth[key] = this._target[key];
+            if (data.deGolpe === 'momento') this._rapidas = Math.round(0.01 * sampleRate);
+            else if (data.deGolpe) this._smooth[key] = this._target[key];
           }
           break;
         }
@@ -398,7 +402,8 @@ class EchoADLProcessor extends AudioWorkletProcessor {
       const o = this._o;
       const delayCV = parameters.delayCV;
       const mixCV = parameters.mixCV;
-      const sc = this._smoothCoeff;
+      const sc = this._rapidas > 0 ? this._coefRapido : this._smoothCoeff;
+      if (this._rapidas > 0) this._rapidas -= blockSize;
       const target = this._target;
       const sm = this._smooth;
       const level = parameters.level;

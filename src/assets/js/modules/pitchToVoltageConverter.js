@@ -70,7 +70,7 @@ export class PitchToVoltageConverterModule extends Module {
     if (this._isDormant) return;
     const param = this.workletNode?.parameters?.get('spread');
     const ctx = this.getAudioCtx();
-    if (param && ctx) setParamSmooth(param, this._spread(), ctx, { ramp: ramps.range });
+    if (param && ctx) setParamSmooth(param, this._spread(), ctx, { ramp: ramps.range, tension: true });
   }
 
   /** @param {string} inputId - 'audio' */

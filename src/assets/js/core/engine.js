@@ -1,5 +1,5 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
-import { deGolpe, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
+import { alAcabarElMomento, deGolpe, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -73,10 +73,14 @@ export function relojDelSonido(ctx) {
  * @param {number} [options.ramp=0.03] - Tiempo de rampa en segundos
  * @param {boolean} [options.cancelar=false] - Quitar antes lo programado de ahí en adelante. Se cuenta desde el
  *   adelanto: en Firefox, quitar una rampa ya empezada devolvería el valor a donde estaba
+ * @param {boolean} [options.tension=false] - Es una altura o una tensión: si no lo mueve una mano, va de golpe, sin el
+ *   fundido corto de los niveles (utils/deGolpe.js)
  */
-export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false } = {}) {
+export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false, tension = false } = {}) {
   if (!param || !ctx) return;
-  if (deGolpe()) { ponerDeGolpe(param, value, ctx); return; }
+  const marca = deGolpe();
+  if (marca && (tension || marca !== MOMENTO)) { ponerDeGolpe(param, value, ctx); return; }
+  if (marca) ramp = Math.min(ramp, FUNDIDO_TAU_S);
   const cuando = ctx.currentTime + adelanto();
   if (cancelar) param.cancelScheduledValues(cuando);
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
@@ -86,15 +90,30 @@ export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAU
 
 /** Los osciladores avisados de que se está cargando: al acabar hay que decírselo. */
 const cargando = new Set();
+/** Y los que se han movido sin una mano y con el sonido puesto: nodo → { mando: valor }. */
+const alMomentoDe = new Map();
+alAcabarElMomento(() => {
+  for (const [{ port }, mandos] of alMomentoDe) port.postMessage({ type: 'alMomento', mandos });
+  alMomentoDe.clear();
+});
 
 /**
  * Un mando de un oscilador. Llega sin rampa y sin adelanto: lo suaviza su worklet, que es quien sabe por dónde va el
  * valor (`MANDO_S`, en synthOscillator.worklet.js). Con `ramp`, solo el ancho de pulso, que comparte parámetro con la
- * tensión de la matriz. Al cargar un patch se avisa al worklet, para que tampoco suavice.
+ * tensión de la matriz. Al cargar un patch se avisa al worklet, para que tampoco suavice; y si lo mueve otra cosa que no es
+ * una mano, se le dice qué valor ha de poner ya: ese y no más, que a la vez puede haber alguien girando otro.
  */
 function moverOscilador(node, nombre, valor, ctx, ramp) {
   const param = node.parameters.get(nombre);
-  if (deGolpe()) {
+  const marca = deGolpe();
+  if (marca === MOMENTO) {
+    if (ramp !== undefined) { setParamSmooth(param, valor, ctx, { ramp }); return; }
+    param.setValueAtTime(valor, ctx.currentTime);
+    const mandos = alMomentoDe.get(node) ?? {};
+    // Como le llega al worklet: recortado al margen del parámetro y en 32 bits
+    mandos[nombre] = Math.fround(Math.max(param.minValue ?? -Infinity, Math.min(param.maxValue ?? Infinity, valor)));
+    alMomentoDe.set(node, mandos);
+  } else if (marca) {
     ponerDeGolpe(param, valor, ctx);
     if (!cargando.has(node)) node.port.postMessage({ type: 'deGolpe', si: true });
     cargando.add(node);

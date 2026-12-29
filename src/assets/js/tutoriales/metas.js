@@ -8,6 +8,7 @@
  */
 
 import { mandosDe } from '../sala/mandos.js';
+import { alMomento } from '../utils/deGolpe.js';
 import { desde as viniendoDe, TUTORIAL } from '../core/origen.js';
 import { pulsados, SESION } from '../core/pulsados.js';
 import { pulsarTecla, soltarTecla } from '../core/teclasDeAqui.js';
@@ -204,7 +205,7 @@ export class Metas {
       return () => this.matriz(matriz).ponerPin(r, c, color);
     }
     const [mando, valor] = [this.mando(meta), this.leer(meta)];
-    return () => mando.poner(valor);
+    return () => alMomento(() => mando.poner(valor));
   }
 
   _pulsado({ pulsa, veces = 1, fuerza: [min, max] = [0, Infinity], juntas = 1, con, dura = 0 }, desde) {
@@ -355,7 +356,7 @@ export class Metas {
       else this.matriz(matriz).ponerPin(r, c, null);
       return;
     }
-    this.mando(meta).poner(this.destino(meta));
+    alMomento(() => this.mando(meta).poner(this.destino(meta)));
   }
 
   /**

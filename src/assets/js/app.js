@@ -1,6 +1,7 @@
 // Punto de entrada que ensambla el motor y todos los módulos de la interfaz Synthi
 import { serializeCurrentState, completarConFabrica, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
 import { findModuleById, getModulesForPanel, resetModule, resetToDefaults } from './moduleManager.js';
+import { alMomento } from './utils/deGolpe.js';
 import { perillaDe } from './utils/perillas.js';
 import { interruptorDe } from './ui/interruptores.js';
 import {
@@ -866,6 +867,10 @@ class App {
    * @param {number} [detail.knobIndex] - Índice del knob (para control)
    */
   _handleContextReset(detail) {
+    alMomento(() => this._reiniciar(detail));
+  }
+
+  _reiniciar(detail) {
     const { level, panelId, moduleId, knobIndex, controlType, controlKey } = detail;
     // Los enchufes no son del patch: ni lo ensucian ni van en el historial
     if (level === 'panel' && esDeLaRegleta(panelId)) {

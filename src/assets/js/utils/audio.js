@@ -51,8 +51,8 @@ export function safeDisconnectAll(...nodes) {
  */
 export function sendWorkletMessage(node, message) {
   if (!node?.port) return;
-  // Al cargar un patch, el que suaviza por su cuenta ha de saber que esta vez no
-  node.port.postMessage(deGolpe() ? { ...message, deGolpe: true } : message);
+  // El que suaviza por su cuenta ha de saber que esta vez no lo mueve una mano
+  node.port.postMessage(deGolpe() ? { ...message, deGolpe: deGolpe() } : message);
   tocarLatido(node);
 }
 

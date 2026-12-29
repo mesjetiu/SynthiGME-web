@@ -97,6 +97,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.nivelSenal = 0;         // 0 a 1, con su curva
     this.nivelEnvYa = NaN;       // lo que se aplica, suavizado; NaN: por estrenar
     this.nivelSenalYa = NaN;
+    this.rapidas = 0;            // muestras que quedan de fundido corto (utils/deGolpe.js)
     this.aNivelEnv = paso(ramps.envelope);
     this.aNivelSenal = paso(ramps.level);
 
@@ -157,7 +158,8 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
 
   mensaje({ type, value, deGolpe }) {
     this.quieta = false;
-    if (deGolpe) this.nivelEnvYa = NaN;   // al cargar un patch, los niveles se estrenan
+    if (deGolpe === 'momento') this.rapidas = Math.round(0.01 * sampleRate);   // no es una mano: un fundido de unos 5 ms
+    else if (deGolpe) this.nivelEnvYa = NaN;   // al cargar un patch, los niveles se estrenan
     const { vcc, delay } = this.c;
     const dial = () => entre(value, 0, 10) / 10;
     switch (type) {
@@ -400,7 +402,14 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
   /** IC17 y el Envelope Level; y la señal, por el CEM 3330, IC5, Signal Level e IC6. */
   amplificar(env, senal, sale, n) {
     const { salida, tope, vca } = this.c;
-    const { ic5, ic6, aControl, k, curva, nivelEnv, nivelSenal, aNivelEnv, aNivelSenal } = this;
+    const { ic5, ic6, aControl, k, curva, nivelEnv, nivelSenal } = this;
+    let { aNivelEnv, aNivelSenal } = this;
+    if (this.rapidas > 0) {
+      this.rapidas -= n;
+      const corto = 1 - Math.exp(-1 / (0.0012 * sampleRate));
+      aNivelEnv = Math.max(aNivelEnv, corto);
+      aNivelSenal = Math.max(aNivelSenal, corto);
+    }
     const { alto } = tope;
     const { trasElMando } = vca;
     const [t5, t6] = [ic5.techo, ic6.techo];

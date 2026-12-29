@@ -120,7 +120,7 @@ export class SynthiFilterModule extends Module {
     if (this._isDormant) return;
     const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp });
+    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp, tension: parametro === 'cutoffControl' });
   }
 
   /** El propio worklet: los pines se suman en su entrada, sin nada en medio. */

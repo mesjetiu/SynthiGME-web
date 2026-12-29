@@ -28,6 +28,7 @@
 
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { desde } from '../core/origen.js';
+import { alMomento } from '../utils/deGolpe.js';
 import { pulsados as losDeAqui, pulsacionValida } from '../core/pulsados.js';
 import { PuenteSynthi } from './puenteSynthi.js';
 
@@ -154,7 +155,7 @@ export class EnlaceSynthi extends PuenteSynthi {
   sustituir() {
     const claves = new Set(this._sesion.doc.claves());
     for (const k of this.leer().keys()) if (!this._mandos.has(k)) claves.add(k);
-    this.aplicar(claves);
+    alMomento(() => this.aplicar(claves));
     // El historial era de otro Synthi, como al cargar un patch
     this._historial.clear();
   }

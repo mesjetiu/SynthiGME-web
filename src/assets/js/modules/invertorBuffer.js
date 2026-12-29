@@ -111,7 +111,7 @@ export class InvertorBufferModule extends Module {
   }
 
   _mover(param, value) {
-    if (param) setParamSmooth(param, value, this.getAudioCtx(), { ramp: ramps.knob });
+    if (param) setParamSmooth(param, value, this.getAudioCtx(), { ramp: ramps.knob, tension: param === this.offsetSource?.offset });
   }
 
   getInputNode() {

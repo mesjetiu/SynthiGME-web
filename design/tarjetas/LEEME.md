@@ -69,6 +69,10 @@ El mismo ordenador y la misma tarjeta, con la misma fuga (ruido a −30 dBFS, **
     python3 vuelta_nativo.py <synthigme-sonido> peticiones.json      allí: lo de vuelta.mjs, con el programa de nativo/ en vez de un navegador
     python3 vuelta_nativo.py <synthigme-sonido> <prefijo> --aguanta 600 --carga 25    allí: los huecos en ese tiempo, contados de tres maneras, y con qué prioridad corre
 
+**Medido con el programa de `nativo/`** (W2a3, 29-dic-2026; 1024 forzado, seis aperturas de cada, alternas, por PipeWire, con sus 11 ms dentro). Medias de cada apertura, en ms. La aplicación: 111,3, 109,6, 110,4, 107,6, 114,5 y 111,7; el programa: 70,4, 68,6, 66,5, 68,7, 66,8 y 65,2. Hasta la tarjeta: 54,6, 52,9, 53,8, 50,9, 57,8 y 55,0; y 13,8, 11,9, 9,8, 12,0, 10,1 y 8,5. Por la salida corriente, el programa: 65,7, 67,9 y 65,5. La lectura, en `nativo/LEEME.md`.
+
+`voz_tarjeta.py toca …` y `mira …`: la voz del Synthi por la tarjeta, frente a la calculada.
+
 `vuelta_nativo.py` pide el mismo ruido, al mismo nivel, las mismas veces y con las mismas esperas que `vuelta.mjs`, y graba el mismo `vuelta_linux.py`. **Lo que no es igual**: la hora se apunta en el propio ordenador, sin la ida y vuelta por http con que se ajusta el reloj de una página (unas décimas de ms), y va antes de escribir en la tubería, que queda dentro de la cuenta.
 
 **Medido** el 29-dic-2026: Ubuntu 26.04, PipeWire 1.6.2, Chromium 156 sin ventana y Electron 45, a 48000, el programa de órgano abierto y **el bloque del sistema forzado a 1024** (21,3 ms). Media de 12 peticiones por tanda, en ms:

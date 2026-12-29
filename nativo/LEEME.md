@@ -9,7 +9,7 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 - **De la voz**: `motor synthi` o `motor relleno` · `corte`, `resonancia`, `ataque` y `caida`, del 0 al 10 de los mandos · `onda sierra`, `seno`, `triangulo` o `pulso`. `nota`, `fuera` y `nivel` valen para los dos motores; la voz no hace caso de la pulsación, ni de teclas fuera de 36 a 96, como en la web.
 - **Contesta** un JSON por línea: `listo`, `cuentas`, `aviso`, `error`. Sale con 0 al cerrarse la tubería, con 2 si no abre la tarjeta y con 3 si la pierde.
 - **`cuentas`**: lo que gasta cada bloque, en % de lo que dura (mediana, 99,9 % y peor), los que llegaron tarde y, por JACK, los huecos que avisa el servidor y las muestras perdidas. Con miniaudio, los huecos no se saben.
-- En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado, y `listo` dice el que hay.
+- En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado. **`listo` dice entonces el pedido, no el que hay** (visto el 29-dic-2026: decía 128 y eran 1024): lee el número antes de activarse. El de verdad sale de dividir las muestras entre los `bloques` de `cuentas`. Sin arreglar.
 - Prueba sin tarjeta: `tests/nativo/`, dentro de `npm test` (sin g++ se salta).
 
 ## Comprobado, el 29-dic-2026
@@ -25,9 +25,24 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 - **Con 64 hubo huecos, y JACK no avisó de ninguno** (`huecos_avisados`, 0): el que vale es `saltos`. Lo más probable es que sea del contenedor, sin prioridad de tiempo real, pero no se ha mirado.
 - Si se pide una tarjeta que no está, dice cuáles hay y sale con error; si la tarjeta desaparece a medias, también.
 
-- **Con una tarjeta de verdad, nada**: ni ha sonado ni se ha medido. El ordenador estaba ocupado.
+## Medido con la tarjeta de verdad (W2a3, 29-dic-2026): merece la pena
 
-## Sin medir: por aquí se sigue (W2a2)
+Ordenador de clase, Ubuntu 26.04, el bloque del sistema **forzado a 1024** y el programa de órgano abierto. Seis aperturas de cada uno, alternas, de 12 peticiones (72 y 72, encontradas todas). En ms; cada apertura cuenta por su media:
+
+| | La aplicación de hoy: mediana (de - a) | El programa: mediana (de - a) | Peor petición |
+|---|---|---|---|
+| **La vuelta entera**, con los 11 que añade grabar por PipeWire | **110,9** (107,6 - 114,5) | **67,7** (65,2 - 70,4) | 120,1 y 77,9 |
+| La misma, sin esos 11 (medidos en F3b, no aquí) | 99,9 | 56,7 | 109 y 67 |
+| Hasta dárselo a la tarjeta | 54,2 (50,9 - 57,8) | 11,0 (8,5 - 13,8) | 63,4 y 21,1 |
+
+- **La lectura, con la regla de abajo: «merece la pena»**, 43 ms menos: un 39 % de la vuelta entera, o un 43 % sin los 11. **No es «salto grande»**: pedía la mitad o menos.
+- **Los huecos**: 10 minutos seguidos con `carga 50`, **ninguno**, de las tres maneras (0 saltos, 0 faltas en `pw-top` y 0 cortes en 602 s grabados), y 0 bloques tarde de 28.122. El hilo va en tiempo real (`FF 83`).
+- De los 57, 11 son esperar al bloque de 1024 (medio bloque) y unos 46 están después de dárselo a la tarjeta: ninguno de los dos los quita el programa. Con el bloque libre sería menos; con la tarjeta no se ha medido.
+- Por la salida corriente del escritorio (la que se usa sin elegir nada), lo mismo: 65,7 en tres aperturas.
+- **La voz del Synthi** (`motor synthi`, el programa de main), la melodía entera por la tarjeta: 0 saltos, ningún chasquido ni tramo plano que no esté en la calculada, el mismo pico (−4,7 dB), y en 27 notas la altura se aparta 6,4 centésimas como mucho y el nivel 0,18 dB. Gasta el 1,6 % de cada bloque. **Está grabada en lo que se le da a la tarjeta** (su toma de escucha), no después de sus conversores: lo que se cuela hasta la entrada va demasiado bajo y ahí no se distingue la voz. Nadie la ha oído. Guion: `design/tarjetas/voz_tarjeta.py`.
+- **El banco, sin medir**: la tanda se paró sola antes, porque se movió algo en el teclado o el ratón (luego no se vio a nadie). Solo hay una apertura de prueba de cada uno, que no vale como medida: la aplicación 37,0, el navegador 37,0 y el programa con 64, 2,0 hasta dárselo a la tarjeta. Faltan las cinco vueltas, qué bloque aguanta y los 10 minutos con el bloque libre.
+
+## Lo que falta: el banco, con el bloque libre
 
 La lectura, puesta antes de medir, de pedir la nota a la tarjeta y frente a la aplicación de hoy: **«salto grande»**, la mitad o menos y ningún hueco en 10 minutos; **«merece la pena»**, una cuarta parte menos o más; **«no compensa»**, menos que eso. Con el bloque de 1024 forzado y con él libre, por separado.
 
@@ -37,16 +52,16 @@ Con la tarjeta, lo que se compara es **la vuelta entera** («de verdad, con la e
 2. En `banco_libre.sh`, con `--tarjeta tarjeta` y bloques de 64, 128 y 256, frente al navegador.
 3. Diez minutos con el bloque más corto que vaya bien, `carga 25` y `carga 50`: `vuelta_nativo.py … --aguanta 600`, que contrasta los huecos con `pw-top` y con lo grabado.
 
-Lo que se espera, **sin medir**: la sonda por JACK dio 53 y 56 ms frente a los 93-100 de la aplicación, y este programa hace lo mismo que la sonda.
+El punto 1 y los 10 minutos con la tarjeta, hechos en W2a3 (arriba).
 
 ### Las órdenes de la sesión, en orden
 
-**Sin probar todavía en aquel ordenador**; los tiempos son un cálculo por las esperas, no medidos. Todo se copia a una carpeta de allí, `<c>`, y corre en la sesión gráfica, con los altavoces sin corriente.
+Probadas allí en W2a3; las del banco, con una sola apertura de cada. **Tres cosas que fallaban**: `--tarjeta` quiere la descripción que da JACK, no el nombre del nodo (si no acierta, el programa dice cuáles hay); la aplicación no se cierra por su inspector, hay que cerrarla por su proceso y mirar que no queda; y el banco muere con la orden de `systemd-run` que lo arranca, así que esa orden tiene que seguir viva. Todo se copia a una carpeta de allí, `<c>`, y corre en la sesión gráfica, con los altavoces sin corriente.
 
 - **Se lleva**: `design/tarjetas/` a `<c>/g`; `synthigme-sonido`, de `nativo/compilar.sh linux`; la aplicación sin empaquetar (`node scripts/build.mjs --outdir=…/dist-app`, con `package.json`, `electron/` y las dependencias, Electron incluido) y un Chromium. Allí hace falta `numpy`.
 - **Una apertura** (cerca de 1 min): el que graba, `python3 g/vuelta_linux.py m/x --entrada pw:alsa_input.hw_U192k_0:capture_AUX --reloj 9555 --seg 150`; quien pide; al acabar, `touch m/x.fin`; y `python3 g/vuelta.py m/x x.json`, y lo mismo con `m/xm`.
   - Pide la aplicación: abierta con `--remote-debugging-port=9222`, y desde aquí, por el túnel, `APP=1 node design/tarjetas/vuelta.mjs 9222 x.json`.
-  - Pide el programa: `python3 g/vuelta_nativo.py synthigme-sonido x.json --bloque 128 --tarjeta alsa_output.hw_U192k_0`.
+  - Pide el programa: `python3 g/vuelta_nativo.py synthigme-sonido x.json --bloque 128 --tarjeta '<la descripción de la tarjeta>'`.
 
 1. **Con la tarjeta** (unos 12 min): seis aperturas de cada uno, alternas.
 2. **En el banco** (unos 25 min): `bash g/banco_libre.sh <c>/b arranca`, y cinco vueltas de aplicación, navegador (puerto 9333, sin `APP`) y programa con `--bloque` 64, 128 y 256 y `--tarjeta tarjeta`. Todo lleva delante `bash g/banco_libre.sh <c>/b con`, y el que graba, `--entrada '' --monitor tarjeta --tomas monitor_FL,monitor_FR`; solo se mira `m/xm`.
@@ -75,7 +90,7 @@ En la melodía de `melodia.mjs` (18,5 s, con más mandos) la salida da también 
 - El colchón es `Voz::una()`: calcula de 128 en 128 y solo al acabarse lo que hay. Por la cuenta, sin medir: una orden espera como mucho 128 − mcd(bloque, 128) muestras; con 64, hasta 64 (1,33 ms a 48 kHz); con 128 y 256, nada. Con 64, el gasto va a bloques alternos: uno calcula 128 y el siguiente nada. No darle al oscilador trozos de tamaño cambiante: `Mando::llenar` (oscilador.cpp) solo mira la primera y la última muestra, y puede dejar valores viejos en medio (leído, no reproducido).
 - **Lo que gasta**: unos 63 µs de procesador por cada 128 muestras, el 2,4 % de lo que duran (`igual … medir`, cuatro veces, entre 62 y 63), con el ordenador cargado (11,7 de carga en 6 núcleos). En el programa, sin tarjeta y con bloques de 128, mediana del 1,6 %.
 - Al volver al relleno, lo que sonaba cae con su caída y entonces la voz deja de calcularse. El relleno da lo mismo que antes, octeto a octeto.
-- Compila para Windows, sin abrirlo allí. **Falta**: oírla por una tarjeta, y tocarla desde la ventana (W2b2).
+- Compila para Windows, sin abrirlo allí. **Falta**: que alguien la oiga, y tocarla desde la ventana (W2b2).
 
     nativo/compilar.sh igual <carpeta> && node nativo/igual.mjs <carpeta>/igual         la tabla, módulo a módulo
     node nativo/melodia.mjs <carpeta>/igual <carpeta>                                   voz-web.wav y voz-programa.wav

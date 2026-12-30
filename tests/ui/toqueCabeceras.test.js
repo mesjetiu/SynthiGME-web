@@ -3,8 +3,9 @@
  * y CabecerasMatriz.fijar; design/cabeceras-matrices/ESTUDIO.md, «Tocar una cabecera»).
  * La prueba en el navegador, con dedo y con ratón, está en design/cabeceras-matrices/probar_toque.mjs.
  */
-import { describe, it, beforeEach } from 'node:test';
+import { afterEach, describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
@@ -256,5 +257,49 @@ describe('Tocar una cabecera: con la vista en movimiento', () => {
     c.fijar({ filas: null });
     document.removeEventListener('synth:luzDeMatriz', oir);
     assert.equal(avisos, 1);
+  });
+});
+
+/**
+ * Multiplicar solo alcanza hasta el contexto de apilado en el que se está: si la luz queda dentro de
+ * uno que no es el del panel, no llega a los pines, y los negros se ven marrones (y cambian de color
+ * al mover la vista, que el lienzo sí multiplica). jsdom no pinta, pero sí dice qué regla gana.
+ */
+describe('la luz multiplica los pines, no los vela', () => {
+  const css = readFileSync(new URL('../../src/assets/css/main.css', import.meta.url), 'utf8');
+  const trozo = css.slice(css.indexOf('.matriz-cabeceras {'), css.indexOf('.matriz-cabeceras__boton svg {'));
+  let hoja;
+  beforeEach(() => { hoja = document.createElement('style'); hoja.textContent = trozo; document.head.append(hoja); });
+  afterEach(() => hoja.remove());
+  const estilo = (el) => dom.window.getComputedStyle(el);
+  const nivel = (el) => estilo(el).getPropertyValue('z-index') || 'auto';
+  const mezcla = (el) => estilo(el).getPropertyValue('mix-blend-mode') || 'normal';
+
+  for (const fijas of [true, false]) {
+    it(`con las cabeceras ${fijas ? 'fijas' : 'sueltas'}`, () => {
+      setCabecerasFijas(fijas);
+      c.fijar({ columnas: 26, filas: 21 });
+      for (const el of [c.lineas.columnas, c.lineas.filas, c.lineas.cruce, c.cruzColumna, c.cruzFila]) {
+        assert.equal(mezcla(el), 'multiply', el.className);
+        for (let p = el.parentElement; p !== c.panel; p = p.parentElement) {
+          assert.ok(nivel(p) === 'auto' || mezcla(p) === 'multiply', `${p.className} aísla ${el.className}`);
+        }
+      }
+    });
+  }
+
+  it('y fijas, las franjas y el botón van por encima de los pines y de la luz', () => {
+    setCabecerasFijas(true);
+    c.fijar({ columnas: 26, filas: 21 });
+    const orden = [...c.host.children];
+    const PINES = 1; // #panel-5 > :not(…)
+    const encima = (a, b) => Number(nivel(a)) > Number(nivel(b)) || (nivel(a) === nivel(b) && orden.indexOf(a) > orden.indexOf(b));
+    for (const franja of Object.values(c.franjas).map((f) => f.franja)) {
+      assert.ok(Number(nivel(franja)) > PINES, franja.className);
+      for (const luz of Object.values(c.lineas)) assert.ok(encima(franja, luz), `${franja.className} sobre ${luz.className}`);
+      assert.ok(encima(c.boton, franja), `el botón sobre ${franja.className}`);
+    }
+    const { esquina, arriba, izquierda } = c.franjas;
+    assert.ok(encima(esquina.franja, arriba.franja) && encima(esquina.franja, izquierda.franja), 'la esquina sobre las otras dos');
   });
 });

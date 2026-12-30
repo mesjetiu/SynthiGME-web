@@ -3619,6 +3619,16 @@ body.render-performance .panel-inline-bg {
   touch-action: manipulation;
 }
 
+/* Fijas, cada pieza se apila por su cuenta en el panel, en su orden de siempre: con un z-index
+   aquí, la luz de la rejilla no podría multiplicar los pines, y los negros se verían marrones */
+.matriz-cabeceras.is-fijas {
+  z-index: auto;
+}
+
+.matriz-cabeceras.is-fijas > * {
+  z-index: 3;
+}
+
 .matriz-cabeceras__boton svg {
   display: block;
   width: 100%;

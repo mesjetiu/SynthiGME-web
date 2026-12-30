@@ -30,6 +30,8 @@ El mismo programa, con las mismas salidas, opciones y códigos, pero en vez de l
 - `--apunta` escribe lo que ha entrado, con el bloque en que entró de verdad: es una grabación como las de `motor/apunta`. `--guarda`, lo que se le ha dado a la tarjeta (`f32`, canales entrelazados).
 - `k suspend` y `k close` se entienden, pero no paran nada: el sonido y la hora siguen.
 
+**Desde la ventana**: `SYNTHIGME_MOTOR=1` al abrir la aplicación de escritorio, y nada más (`electron/motor.cjs`; cómo, y lo medido, en `MOTOR-NATIVO.md`, N7c y N8).
+
 **Lo que suena en directo es lo que tenía que sonar.** `node nativo/vivo.mjs <programa> <lector>` manda una grabación a su hora, y lo apuntado, tocado a pasos por el lector (que ya está comparado con Chromium), se compara con lo que ha sonado. `dos-voces` (14 s) y `organo` (16 s), con bloque de 128, 256 y 441: **ni una muestra distinta** en las seis. Quitándole una orden a lo apuntado, o moviendo una tanda un bloque, avisa (−16 y −10 dB).
 
 **Lo que se retrasa una tanda**, del bloque que lleva escrito al bloque en que entra, con el guion haciendo de ventana (sin las de abrir):

@@ -97,7 +97,13 @@ export class Guia {
   /** Vuelve a dejar como estaba lo que se ha estropeado. */
   reponer() {
     for (const { meta } of this.rotos) this.metas.hacer(meta);
-    this.comprobar();
+    if (!this.fin) {
+      this.comprobar();
+      return;
+    }
+    // Acabado ya no se vigila nada, pero lo que se dijo al acabar hay que quitarlo
+    this.rotos = this.rotos.filter(({ meta }) => !this.metas.hecho(meta));
+    this.alCambiar();
   }
 
   /** ¿Se está oyendo lo de antes? */

@@ -88,6 +88,19 @@ describe('Tutoriales: la guía', () => {
     assert.deepEqual(s.leer().modules, antes);
   });
 
+  it('acabado con algo de antes estropeado, al reponerlo el aviso se va', async () => {
+    await guia.empezar();
+    await hasta(4);
+    hacer();
+    s.mandos.get('salida/1/level').poner(0);
+    guia.comprobar();
+    await guia.siguiente();
+    assert.deepEqual([guia.fin, guia.rotos.map(p => p.id)], [true, ['subir-fader']]);
+    avisos = 0;
+    guia.reponer();
+    assert.deepEqual([guia.rotos, valor('salida/1/level'), avisos > 0], [[], 6, true]);
+  });
+
   it('dice qué se ha estropeado de los pasos de antes, y lo repone', async () => {
     await guia.empezar();
     await hasta(4);

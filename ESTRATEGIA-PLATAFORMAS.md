@@ -236,6 +236,17 @@ Pasaba igual en SuperCollider. Para concierto: un motor y los demás, mandos.
   compatibilidad de red ya está hecha desde enero de 2026.
 - No llevar allí las mejoras de DSP.
 
+### Un quark nuevo sobre este código (idea del autor, 30-dic-2026; sin encargar)
+
+Que SuperCollider abra este Synthi y lo maneje como objetos, un módulo por objeto, sin reescribir nada. Tiene sentido, en dos pasos que comparten las clases:
+
+1. **De mando, por OSC.** Cada objeto (`osciladores[0].frecuencia = 5`, un pin entre dos módulos) manda el mensaje que ya existe en `OSC.md`. El sonido sigue saliendo del Synthi. Vale con la aplicación de escritorio de hoy; la web en un navegador no recibe OSC y haría falta un puente. Falta que el Synthi diga su estado al conectarse («Sincronización inicial» de `OSC.md`, fase 2): sin eso los objetos no saben cómo están los mandos.
+2. **El motor dentro de SuperCollider.** `motor/` compilado como una UGen: el sonido de los módulos sale por los buses del servidor y lo de SuperCollider entra en el Synthi. Es lo que cambia de verdad, y espera al motor entero. El motor calcula de 128 en 128 y SuperCollider, de fábrica, de 64 en 64: se pone el servidor a 128 o se guarda un bloque. Los módulos sueltos, como UGens, también salen de ahí.
+
+Las clases salen de la lista de parámetros («Qué se reaprovecha»), no escritas una a una. **Pure Data**: lo mismo con otra envoltura; y si se hace el plugin, [vstplugin](https://github.com/Spacechild1/vstplugin) ya abre plugins VST en los dos programas.
+
+El nombre: quitar «web» cuando el motor nuevo salga, y de una vez. El repo del quark ya se llama `SynthiGME`, así que antes hay que cambiar ese, y la dirección de la página cambia con el repo: quien la tenga instalada o guardada se quedaría en la vieja si no se deja un aviso allí.
+
 ## Orden propuesto
 
 1. **Red de tablets en la web** (salida A). Pequeño, cumple el objetivo más

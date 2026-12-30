@@ -275,6 +275,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Al tocar un mando nada más acercarse a un panel, el resto del panel ya no se pone negro**: pasaba si el toque caía justo antes de acabar de dibujarse, y duraba hasta tocar fuera. El mueble quedaba por encima (`ui/vistaHibrida.js`).
 - **Al poner un pin, el módulo suena ya, sin esperar a la pantalla**: el que estaba sin usar no despertaba hasta el fotograma siguiente, y con la pantalla cargada se quedaba mudo decenas de milisegundos (`core/dormancyManager.js`).
 - **En Firefox, un mando movido con su módulo sin pines ya no se oye llegar al poner el pin**: entraba de 13 a 25 dB fuera de su sitio. Los osciladores tampoco suben ya desde el silencio al ponerles el primero.
 - **Un botón del secuenciador apretado antes de que cargue el sonido ya no se pierde**: con la red lenta, quien pulsaba Run nada más entrar no conseguía nada, y nada se lo decía. Ahora se cumple en cuanto llega el sonido, y por su orden; si entretanto se abre un

@@ -1923,3 +1923,32 @@ caja vacía de las perillas del oscilador tapaba el HI/LO de debajo), `probar_to
 
 `probar_vivo.mjs` llevaba tiempo sin poder correr; arreglado, da a rachas alguna diferencia entre el trozo y
 la foto entera, igual con lo de antes. Sin mirar.
+
+## El panel en negro al tocar un mando recién acercado (30-dic-2026)
+
+Visto en una tableta: al tocar una perilla, el resto de su panel se ponía negro, menos un recuadro alrededor de
+ella, hasta tocar fuera.
+
+**Por qué.** Lo último que sale bajo el telón es el mueble en HTML, y luego se espera a la tarjeta y a que no haya
+dedos. Si en ese hueco se encendía un mando, el telón se apartaba y el panel se recortaba al mando, como debe,
+pero el mueble ya estaba puesto y tapaba el lienzo, que es quien enseña el resto. Lo negro era su fondo.
+
+**Lo que se ha hecho.** Al apartar el telón se esconde también el mueble, y vuelve con él.
+
+**Medido** con `probar_negro.mjs` (1280×800, densidad 2, procesador a un cuarto): qué parte del panel pasa a negro
+al tocar en ese hueco.
+
+| | Antes | Ahora |
+|---|---|---|
+| Chromium, en calidad, paneles 1, 3 y 4 | 100 % | 0 % |
+| Chromium, en rendimiento, panel 4 | 100 % | 0 % |
+| Firefox y WebKit, panel 1 | 100 % | 0 % |
+
+En rendimiento, antes, el panel 3 no salió negro (el telón acabó antes que el toque) y el 1 no se miró; ahora, 0 % los
+dos. Tampoco sale negro, ya con el arreglo, al tocar con el telón recién puesto, de 0,7 a 2,5 s del zoom, con la vista
+quieta ni al volver de otra pestaña.
+
+**No cuesta nada** (`medir_agarrar.mjs`, panel 3, tres vueltas alternas con `TELON=1` y `TELON=piezas`, y dos con
+el panel ya vivo): 16,7 ms de mediana entre fotogramas al girar, antes y ahora, y los mismos azulejos: 8 al
+encenderlo, 0 al agarrarlo, 21 al girarlo, 1 al soltarlo. La mediana es la de la pantalla: dice que no se pierden
+fotogramas, no cuánto sobra. Sin medir en un móvil ni en una tableta.

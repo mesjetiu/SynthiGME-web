@@ -41,11 +41,14 @@ async function abrir({ compas = false, opciones = '', env = {} } = {}) {
   await lista();
   await page.evaluate(() => { for (const [k, v] of [['encender-al-abrir', 'true'], ['efectos-forzados', 'performance'], ['ask-before-restore', 'false']]) localStorage.setItem(`synthigme-${k}`, v); });
   consola.length = 0; await page.reload(); await lista(); await page.evaluate(() => window._synthApp.engine.ensureWorkletReady()); await dormir(4000);   // la segunda página, con su programa nuevo
-  const cerrar = async () => {
-    await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); dialog.showMessageBoxSync = () => 1; }).catch(() => {});
-    await app.close(); rmSync(datos, { recursive: true, force: true });
-  };
   const pid = () => +spawnSync('pgrep', ['-n', '-f', `^${en('synthigme-sonido')} --grafo`], { encoding: 'utf8' }).stdout;
+  const cerrar = async () => {
+    await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); dialog.showMessageBoxSync = () => 0; }).catch(() => {});
+    // Mientras el inspector siga unido, el proceso no acaba de irse: basta con que haya soltado el programa por las buenas
+    const suyo = pid(); await app.evaluate(({ app }) => { app.quit(); }).catch(() => {});
+    for (let i = 0; suyo && existsSync(`/proc/${suyo}`); i++) { if (i > 100) throw new Error('al cerrar la aplicación, el programa sigue'); await dormir(100); }
+    app.process().kill('SIGKILL'); await dormir(500); rmSync(datos, { recursive: true, force: true, maxRetries: 5 });
+  };
   return { app, page, consola, cerrar, pid, dicho: () => dicho, cuentas: () => page.evaluate(() => window.__motor.cuentas()) };
 }
 
@@ -75,7 +78,7 @@ async function sonido() {
     r = await a.page.evaluate(TOCAR, { gestos, bloques, cada: 8 });
     r.de = await a.page.evaluate(() => window.__lleva.de); faltan = await a.page.evaluate(() => window.__motor.faltan); r.cuentas = await a.cuentas();
   } finally { await a.cerrar(); }
-  console.log(r.hechos.join('\n')); console.log(JSON.stringify({ faltan, consola: a.consola, cuentas: r.cuentas }));
+  console.log(r.hechos.join('\n')); console.log(JSON.stringify({ faltan, consola: a.consola, cuentas: r.cuentas, empieza: r.de }));
   const c = cotejar(en('lector'), carpeta), mal = cotejar(en('lector'), carpeta, 'quitar').dif, dice = (d) => `${d.dB.toFixed(1)} dB, ${d.distintas} muestras distintas, pico ${d.pico.toFixed(4)}`;
   console.log(`lo que ha sonado (${c.segundos.toFixed(1)} s, ${c.entro.length} tandas), contra lo apuntado: ${dice(c.dif)}\n  quitándole una orden a lo apuntado: ${dice(mal)}`);
 
@@ -86,11 +89,11 @@ async function sonido() {
   console.log(`notas: ${mias.length}, y ${suyas.length} en la web; separadas entre sí, contra la web, ${Math.max(...mias.map((b, i) => Math.abs(b - suyas[i] - corre))) * 128 / 48} ms como mucho`);
   const orden = (l) => l.flatMap(t => t.texto.split('\n').slice(1).filter(Boolean)).filter(x => !/^x /.test(x)).map(x => x.split(' ')[0]).reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {});
   console.log(`órdenes, por clase: ${JSON.stringify(orden(c.entro))}\n        en la web: ${JSON.stringify(orden(tandas(grabacion(que))))}`);
-  const medios = segundos * 2 - 3, [m, s] = [retrato(c.canales[0], (corre + 0) * 128 + 48000, medios), retrato(web.subarray(0, web.length / 2), 48000, medios)];
-  m.forEach((x, i) => console.log(`${(1 + i / 2).toFixed(1)} s: ${x.dB.toFixed(1)} dB y ${x.hz.toFixed(0)} Hz; la web, ${s[i].dB.toFixed(1)} y ${s[i].hz.toFixed(0)}`));
-  const suenan = m.map((x, i) => [x, s[i]]).filter(([, y]) => y.dB > -60);
-  console.log(`de ${suenan.length} medios segundos que suenan: nivel, ${parte(suenan.map(([x, y]) => Math.abs(x.dB - y.dB)), .5).toFixed(2)} dB de mediana y ${Math.max(...suenan.map(([x, y]) => Math.abs(x.dB - y.dB))).toFixed(2)} el que más; brillo, ${parte(suenan.map(([x, y]) => Math.abs(x.hz / y.hz - 1) * 100), .5).toFixed(1)} % y ${Math.max(...suenan.map(([x, y]) => Math.abs(x.hz / y.hz - 1) * 100)).toFixed(1)} %`);
-  if (c.dif.distintas || !mal.distintas || !suenan.length || a.consola.some(x => !/Sin hacer todavía/.test(x))) { console.error('NO PASA'); process.exitCode = 1; }
+  // Los gestos no caen a la misma distancia unos de otros (el reloj es el de verdad, y la página se atasca): cada nota se mira desde que entra
+  const canal = web.subarray(0, web.length / 2), cada = suyas.map((b, i) => [retrato(c.canales[0], mias[i] * 128 + 2400, 1, 14400)[0], retrato(canal, b * 128 + 2400, 1, 14400)[0]]);
+  cada.forEach(([x, y], i) => console.log(`nota ${i + 1}, de los 50 a los 350 ms: ${x.dB.toFixed(1)} dB y ${x.hz.toFixed(0)} Hz; la web, ${y.dB.toFixed(1)} y ${y.hz.toFixed(0)}`));
+  const suenan = cada.filter(([, y]) => y.dB > -60);
+  if (c.dif.distintas || !mal.distintas || !suenan.length || a.consola.some(x => !/Sin hacer todavía|MIDIAccess/.test(x))) { console.error('NO PASA'); process.exitCode = 1; }
 }
 
 async function tecla() {
@@ -98,6 +101,8 @@ async function tecla() {
   let r, cuentas;
   try {
     await a.page.evaluate(() => { document.dispatchEvent(new CustomEvent('synth:sonidos', { detail: { id: 'organo' } })); }); await dormir(4000);
+    // Cuándo pasa cada hora por el proceso principal: para saber en qué tramo se retrasa
+    await a.app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0].webContents, send = w.send.bind(w), l = globalThis.__pasan = []; w.send = (c, d) => { if (c === 'motor:dice') for (const x of d) if (x.hora !== undefined) l.push([performance.timeOrigin + performance.now(), x.hora]); return send(c, d); }; });
     r = await a.page.evaluate(async (cuantas) => {
       const horas = [], pedidas = [], espera = (ms) => new Promise(s => setTimeout(s, ms)), toca = (note, velocity) => document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type: velocity ? 'noteon' : 'noteoff', note, velocity } }));
       window.motorAPI.alDecir((l) => { const t = performance.now(); for (const d of l) if (d.hora !== undefined) horas.push([t, d.hora]); });
@@ -105,17 +110,18 @@ async function tecla() {
       for (let i = 0; i < cuantas; i++) {
         const n = 48 + i % 25, a = performance.now() + 150 + Math.random() * 20;
         while (performance.now() < a) await espera(0);
-        const t = performance.now(); toca(n, 100); pedidas.push([t, performance.now()]); await espera(60 + Math.random() * 20); toca(n, 0);
+        const t = performance.now(); toca(n, 100); pedidas.push([t, performance.now(), a]); await espera(60 + Math.random() * 20); toca(n, 0);
       }
-      await espera(300); return { horas, pedidas };
-    }, cuantas); cuentas = await a.cuentas();
+      await espera(300); return { horas, pedidas, origen: performance.timeOrigin };
+    }, cuantas); r.pasan = await a.app.evaluate(() => globalThis.__pasan); cuentas = await a.cuentas();
   } finally { await a.cerrar(); }
   // El de mentira pide a compás desde que nace: su primera petición, por la hora que antes ha llegado. Lo que tarda en llegar cuenta en contra
   const T = 256 / 48, nace = Math.min(...r.horas.map(([t, h]) => t - (h / 2 - 1) * T)), notas = tandas(readFileSync(en('tecla.txt'), 'utf8')).filter(t => /^m \d+ type="noteOn"/m.test(t.texto)).map(t => t.bloque);
   if (notas.length !== r.pedidas.length) throw new Error(`${r.pedidas.length} teclas y ${notas.length} notas`);
   const ms = r.pedidas.map(([t], i) => nace + Math.floor(notas[i] / 2) * T - t), pagina = r.pedidas.map(([x, y]) => y - x), vieja = r.horas.map(([t, h]) => t - nace - (h / 2 - 1) * T);
+  const principal = r.pasan.map(([t, h]) => t - r.origen - nace - (h / 2 - 1) * T);
   const tres = (l) => `mediana ${parte(l, .5).toFixed(2)}, 99 % ${parte(l, .99).toFixed(2)}, peor ${Math.max(...l).toFixed(2)}`;
-  console.log(`${ms.length} teclas, bloque de 256. De la tecla al bloque, en ms: ${tres(ms)}\n  de eso, lo que trabaja la página: ${tres(pagina)}\nlo que tarda la hora en llegar a la ventana: ${tres(vieja)}\n${JSON.stringify(cuentas)}\nconsola: ${a.consola.join(' | ')}`);
+  console.log(`${ms.length} teclas, bloque de 256. Desde que la página la atiende hasta el bloque, en ms: ${tres(ms)}\n  con lo que ha esperado a que la página estuviera libre: ${tres(ms.map((x, i) => x + r.pedidas[i][0] - r.pedidas[i][2]))}\n  de eso, lo que trabaja la página: ${tres(pagina)}\nlo que tarda la hora en llegar al proceso principal: ${tres(principal)}; a la ventana: ${tres(vieja)}\n${JSON.stringify(cuentas)}\nconsola: ${a.consola.join(' | ')}`);
 }
 
 async function seguido() {

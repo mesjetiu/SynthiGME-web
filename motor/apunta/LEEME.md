@@ -7,7 +7,7 @@ El primer trozo del motor en C++ (N1 de `MOTOR-NATIVO.md`): el apuntador, la lis
 - `formato.js`: lee las órdenes y da error con lo que esté fuera de la lista. Su test, `tests/motor/apunta.test.js`.
 - `grabaciones/`: las órdenes de `organo` (16 s) y `dos-voces` (14 s) tocados en la web, con notas, mandos girando y pines quitados y puestos. Su test, sin navegador, `tests/motor/grabaciones.test.js`.
 - `repetir.mjs <grabación> <salida.f32>`: **contra esto se compara el motor nuevo**. Repite una grabación en Chromium sin tarjeta y sin la web, con los worklets de hoy. Desde otro guion, `repetir(texto)` da los dos canales, y `comparar` (`grabacion.js`), los dB.
-- `grabar.mjs <sonido> <carpeta> [--guardar]`: toca un guion en la web, lo graba, hace las comparaciones de abajo y solo lo guarda si pasan. Para otro sonido se añade su guion en `GUIONES`.
+- `grabar.mjs <sonido> <carpeta> [--guardar]`: toca un guion en la web, lo graba, hace las comparaciones de abajo y solo lo guarda si pasan. Para otro sonido se añade su guion en `GUIONES`. Los `lazo-…`, con lazos en la matriz, no: Chromium no los corta siempre por el mismo sitio, y se graban y comparan con `tests/motor/lazos.comparar.mjs`.
 - `llevar.js`: la web con el sonido sin tarjeta y los relojes de la página a su compás. `azar.js`: `Math.random` con semilla, uno por módulo.
 - `uniones.mjs <grabación>`: piezas en marcha, mezclas de canales y lazos.
 
@@ -181,5 +181,5 @@ Lo que llega a la salida, por donde sea, en las dos grabaciones:
 
 ## Lo que falta
 
-- **Las mezclas, los lazos y el recuento de los otros 12 sonidos**, y del peor: aquí solo están estos dos. Los lazos de la matriz no los ha visto ninguna grabación, y N3 los necesita.
+- **Las mezclas, los lazos y el recuento de los otros 12 sonidos**, y del peor: aquí solo están estos dos. Los lazos de la matriz, con los módulos que ya están en C++, los tienen los guiones `lazo-…` (N3i, `motor/LEEME.md`).
 - **Lo que no ha creado nadie**: seguidor de envolvente, frecuencímetro, micrófonos, grabar a fichero y el multicanal del escritorio. Se apuntan en N11, N14, N15 y N16.

@@ -135,7 +135,7 @@ El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba c
 | con lazos | 0 | 6 | 34 | 31: la 2 y la 10, que Chromium repite, y 29 que no |
 
 - **Dos fallos nuestros, arreglados**, cada uno con su caso grabado: un `juntar` sin nada enchufado no cuenta para los canales de lo de detrás (era la semilla 20: el conformador no pasaba a estéreo), y una ganancia sin nada enchufado, en su primer bloque callado, no adelanta sus citas (iban un bloque por delante). Las dos reglas salen de casos de tres piezas tocados en Chromium, no de leer su código.
-- Con lazos, que 34 de 40 no se repitan dice que Chromium no fija el resultado; **que sea por dónde corta el lazo sigue sin demostrar**: falta encontrar, para cada pasada, un orden de cables con el que el grafo dé lo mismo. Se puede: en `vivo(8, fs, 30)`, con lazos, uno de 60 órdenes al azar queda a −138 dB de Chromium, y el de siempre, a −18.
+- Con lazos, que 34 de 40 no se repitan dice que Chromium no fija el resultado; **que sea por dónde corta el lazo sigue sin demostrar en los grafos al azar** (en los lazos del Synthi, sí: N3i, abajo): falta encontrar, para cada pasada, un orden de cables con el que el grafo dé lo mismo. Se puede: en `vivo(8, fs, 30)`, con lazos, uno de 60 órdenes al azar queda a −138 dB de Chromium, y el de siempre, a −18.
 - `npm test` mira dos grafos que cambian sonando, sin lazos (la 7 y la 26), de los que Chromium repite siempre.
 - **Lo de N3e** (el mismo día). Una regla sola era la causa de las cuatro sin lazos y de la 10 con ellos: a lo que tiene cola (biquad, retardo, conformador) le sueltan lo que le entraba y, **cuando la cola se le acaba, Chromium también lo apaga**: deja de contar para los canales, y las citas de lo de detrás esperan. Aquí seguía encendido. Las mismas pasadas, a 48.000:
 
@@ -150,7 +150,31 @@ El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba c
   - Abierta, la del bloque 5 (la 2 pasa de −15 a −46 dB). Se ve con un caso más pequeño, a −35: ruido → biquad mono → ganancia → conformador → retardo → el biquad, el biquad al destino y otro ruido, estéreo, al conformador; en el bloque 4, un segundo lazo de ganancia, conformador y retardo sobre el primer conformador. Falla un bloque y luego se apaga solo. Un lazo así, sin el otro, sale idéntico. Chromium tampoco lo repite del todo: de tres veces, una a −113 dB. No se sabe la causa.
 - **Quien use el taller ha de llamar a `enviar` de vez en cuando, aunque no pida nada**: es quien apaga lo que ha acabado (N7).
 - `Taller::valor`, que a veces deja la primera muestra del bloque con el valor de antes: Chromium hace lo mismo. Caso grabado, 59 bloques seguidos.
-- Por dónde seguir: la 2 con lazos, sin reducir; la búsqueda del orden; y las cien semillas a las dos frecuencias, que no se han vuelto a pasar.
+- **Lo de N3i** (el mismo día): **los lazos que hace de verdad el Synthi salen idénticos a Chromium, muestra a muestra.** Seis patches cortos montados y tocados en la web (los guiones `lazo-…` de `motor/apunta/grabar.mjs`), a 48.000, repetidos doce veces cada uno en Chromium:
+
+| Lazo | Resultados distintos en Chromium (veces) | Cuánto se separan | El motor, contra el suyo |
+|---|---|---|---|
+| `lazo-solo`: un oscilador, a su propia frecuencia | 1 (12) | — | idéntico |
+| `lazo-dos`: dos osciladores, el uno a la frecuencia del otro | 2 (6 y 6) | −6,5 dB, desde la segunda muestra | idéntico |
+| `lazo-envolvente`: su señal, a su propio disparo; con una nota suena sola tres segundos, unas seis veces por segundo | 2 (7 y 5) | +1,7 dB, desde la primera | idéntico |
+| `lazo-muelle`: la reverberación, a su entrada, hasta saturar | 1 (12) | — | idéntico |
+| `lazo-tres`: oscilador, envolvente y canal de salida, que vuelve a la frecuencia | 2 (7 y 5) | +3,4 dB, desde la primera | idéntico |
+| `lazo-pone-y-quita`: dos osciladores, y los pines que cierran el lazo, quitados y puestos sonando | 2 (7 y 5) | −3,0 dB, desde que se cierra el lazo por primera vez | idéntico |
+
+  - **Es el corte, y queda demostrado para estos lazos**: Chromium da uno de dos resultados, según por cuál de los cables lea el bloque anterior. Con los de siempre, el motor da uno; barajando los cables, el otro, y ninguno más en 41 semillas. De las 72 pasadas y las 6 tomas de la web, ninguna se queda sin su corte. En el oscilador solo y en el muelle se puede entrar por un solo sitio, y por eso Chromium se repite.
+  - No dice que en los grafos al azar de N3b sea lo mismo: allí hay varios lazos cruzados, y no se ha vuelto a mirar.
+  - **No le pasa solo a la repetición**: la web abierta dos veces con el mismo patch también puede cortar por un sitio o por otro (`lazo-dos`, en dos tomas, uno cada vez).
+  - Los guiones cargan los seis módulos de esta fase; el lazo del secuenciador con su reloj, los filtros, el anillo y el eco no están en C++ y no se han mirado. Solo a 48.000.
+  - Se repite con `node tests/motor/lazos.comparar.mjs <carpeta> [veces] [lazo…]`: graba, repite y dice qué corte da lo mismo. En `npm test`, `lazo-envolvente` y `lazo-pone-y-quita`, por los dos cortes.
+  - **Cuánto cambia el corte lo que se oye.** Siempre es un bloque de retraso por vuelta, esté donde esté. En `lazo-envolvente` y `lazo-tres`, el otro corte es el mismo sonido 2,7 ms más tarde (idéntico, y a −65 dB). En los de dos osciladores cambia la fase entre los dos: el nivel total, 0,2 dB o menos; la mitad de los tramos de 10 ms, 1,3 dB o menos; y la banda que más, 3,9 dB. Nadie lo ha escuchado.
+  - **Propuesta del corte, sin hacer; la decide Carlos si se oye:**
+    1. Un solo bloque de retraso por lazo, como hoy, y siempre en el mismo sitio para el mismo patch.
+    2. En la vuelta: se entra en el lazo por el módulo que está más cerca de la salida, que en estos seis es ya lo que hace el motor.
+    3. Hoy, si dos módulos del lazo van al mismo canal, decide el pin que se puso antes: dos osciladores en un canal, puestos al revés, dan el otro corte. Se cambia por un orden fijo, el de la serigrafía: canal 1 antes que el 2, oscilador 1 antes que el 2.
+    4. Para eso el motor ha de saber qué número de módulo es cada uno, y las órdenes no lo dicen: los módulos nacen al usarse, así que su `id` tampoco vale. Es un dato más en la línea `n … worklet`.
+    5. Lo que se oiga será siempre uno de los dos sonidos que la web ya da hoy, al azar; deja de cambiar de una vez a otra.
+- **El gasto de N3h, medido** (tiempo de procesador, `taller.h` y `grafo.h` de antes y de ahora, alternados cinco veces, con el ordenador ocupado): `organo`, 78,4 µs de media por bloque antes y 79,4 ahora, y entre pasadas iguales hay 5; el bloque que recoge 1.166 órdenes, 284 y 287, con 20 entre pasadas. No se ve diferencia.
+- Por dónde seguir: la 2 con lazos, sin reducir; la búsqueda del orden en los grafos al azar; y las cien semillas a las dos frecuencias, que no se han vuelto a pasar.
 - **Dos hilos de verdad**, sin vigilante: 5 minutos, 1.855.350 tandas y 145 millones de órdenes mientras se calculaban 2,2 millones de bloques, con la cola llena 203.878 veces. Ni una petición de memoria en el hilo del sonido, y los mismos octetos las 539 veces que se contaron. Avisa: probado perdiendo las órdenes de una tanda, y soltando la memoria una tanda antes (AddressSanitizer).
 - Con ThreadSanitizer y con AddressSanitizer, 10 minutos cada uno: 69 y 182 millones de órdenes, sin una queja, y la memoria siempre en 13.608 octetos.
 - Se repite con `motor/compilar.sh hilos <carpeta>` y `<carpeta>/hilos hilos 300`; con `hilos-tsan` (si se queja del reparto de memoria, `setarch -R` delante) y `hilos-asan`, igual.

@@ -28,6 +28,44 @@ describe('conElSonidoBajado', () => {
     await espera(90);
     assert.ok(maestro(s) < 0.001);
   });
+
+  it('silenciar mientras se baja y cargar otro: queda el último, y los mandos vuelven a ir suaves', async () => {
+    const s = await synthiQueSuena(), puestos = [];
+    const uno = s.engine.conElSonidoBajado(() => puestos.push('uno'));
+    s.engine.setMute(true);
+    await Promise.all([uno, s.engine.conElSonidoBajado(() => puestos.push('dos'))]);
+    await espera(90);
+    assert.deepEqual(puestos, ['uno', 'dos']);
+    assert.equal(deGolpe(), false);
+  });
+
+  it('si el sistema para el motor con el volumen bajado y se carga otro, al seguir se oye', async () => {
+    const s = await synthiQueSuena();
+    await s.engine.conElSonidoBajado(() => {});
+    maestro(s);                              // ya ha bajado
+    s.ctx.state = 'interrupted';
+    await s.engine.conElSonidoBajado(() => {});
+    await espera(90);
+    s.ctx.state = 'running';
+    assert.ok(maestro(s) > 0.999);
+  });
+});
+
+/** Al girar la llave la subida queda pedida para tres décimas después: lo que se toque entretanto manda. */
+describe('el altavoz, recién girada la llave', () => {
+  const nivel = (s, seg) => s.ctx.pasar(seg, { g: s.engine.masterGains[0].gain }).g.at(-1);
+
+  it('silenciado se queda, y si se le quita el silencio, suena', async () => {
+    const s = await synthiQueSuena();
+    s.engine.seguirLaLlave();
+    nivel(s, 0.1);
+    s.engine.setMute(true);
+    assert.ok(nivel(s, 2) < 0.001);
+    s.engine.seguirLaLlave();
+    nivel(s, 0.1);
+    s.engine.setMute(false);
+    assert.ok(nivel(s, 2) > 0.999);
+  });
 });
 
 /** En Firefox `currentTime` se atrasa si la página está ocupada, y las rampas del volumen llegaban ya empezadas: saltaba. */

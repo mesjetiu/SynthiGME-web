@@ -41,6 +41,8 @@ export class Reparto {
     for (const c of this.cables) {
       clearTimeout(c.espera);
       c.ganancia.disconnect();
+      // También de la fuente, o se le quedan colgando. Un canal dormido ya la tiene suelta
+      try { this.fuente.disconnect(c.ganancia); } catch { /* lo estaba */ }
     }
     this.cables = maestros.map((maestro, ch) => {
       const ganancia = this.ctx.createGain(), vale = valores[ch] ?? 0;

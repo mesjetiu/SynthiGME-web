@@ -1183,7 +1183,8 @@ export class AudioEngine {
     // Mutear todos los canales físicos
     if (this.masterGains && this.masterGains.length > 0) {
       this.masterGains.forEach(gain => {
-        if (gain) setParamSmooth(gain.gain, value, this.audioCtx);
+        // Recién girada la llave hay una subida pedida para dentro de un momento: sin quitarla, se llevaba esto por delante
+        if (gain) setParamSmooth(gain.gain, value, this.audioCtx, { cancelar: true });
       });
     } else {
       // Fallback legacy para compatibilidad
@@ -1250,13 +1251,28 @@ export class AudioEngine {
       cargando.clear();
     };
     if (ctx?.state !== 'running' || !this._nivelMaestro() || !masterGains?.length) {
+      // Si hay otro esperando a que baje el volumen, va antes: el que ha de quedar es este
+      if (this._bajando) await this._bajando;
       setDeGolpe(true);
-      try { return await cambiar(); } finally { alAcabar(); }
+      try { return await cambiar(); } finally {
+        alAcabar();
+        // Ya no lo sube el de antes, que no es el último
+        if (this._bajado && vez === this._vezBajado) {
+          this._bajado = false;
+          for (const { gain } of this.masterGains) {
+            gain.cancelScheduledValues(ctx.currentTime);
+            gain.setTargetAtTime(this._nivelMaestro(), ctx.currentTime, 0.01);
+          }
+        }
+      }
     }
+    let cambiado;
+    const bajando = this._bajando = new Promise((r) => { cambiado = r; });
     // Sin setParamSmooth, que con la marca puesta lo cambiaría de golpe
     const reloj = relojDelSonido(ctx), margen = adelantoAlCargar();
     const llevar = (valor, ramp, noAntes = 0) => {
       const cuando = Math.max(reloj() + margen, noAntes);
+      this._bajado = !valor;
       for (const { gain } of this.masterGains) {
         if (!valor) gain.cancelScheduledValues(cuando);   // una subida que estuviera pedida para dentro de un momento
         gain.setTargetAtTime(valor, cuando, ramp);
@@ -1278,6 +1294,8 @@ export class AudioEngine {
       if (abrir && esElPrimero(ctx)) alDia = ponerseAlDia(ctx, preparar);
       return hecho;
     } finally {
+      cambiado();
+      if (this._bajando === bajando) this._bajando = null;
       // Los pines acaban de conectarse un poco después. Si entretanto empieza otro cambio, sube el último. La marca dura
       // hasta que el volumen empieza a subir de verdad
       espera(60).then(async () => {

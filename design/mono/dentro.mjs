@@ -22,7 +22,7 @@ export function VIGILAR() {
 export async function DENTRO() {
   const app = window._synthApp, V = window.__vigila, espera = (ms) => new Promise(r => setTimeout(r, ms));
   const { mandosDe } = await import('/assets/js/sala/mandos.js'), { undoRedoManager: H } = await import('/assets/js/state/undoRedoManager.js');
-  const { savePatch, loadPatch, deletePatch } = await import('/assets/js/state/storage.js'), { SONIDOS } = await import('/assets/js/sonidos/catalogo.js'), { faderThumbCenterY } = await import('/assets/js/utils/panel7Geometry.js');
+  const { savePatch, loadPatch, deletePatch } = await import('/assets/js/state/storage.js'), { SONIDOS } = await import('/assets/js/sonidos/catalogo.js'), { faderThumbCenterY } = await import('/assets/js/utils/panel7Geometry.js'), { closeKeyboard } = await import('/assets/js/ui/keyboardWindow.js');
   const IDS = SONIDOS.map(s => s.id), SOLOS = SONIDOS.filter(s => s.para === 'solo').map(s => s.id), COLORES = ['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE'];
   const avisa = (tipo, detail) => document.dispatchEvent(new CustomEvent(tipo, { detail })), tocado = () => avisa('synth:userInteraction');
   const lee = (grabacion = false) => JSON.parse(JSON.stringify(app._serializeCurrentState({ grabacion })));
@@ -138,7 +138,7 @@ export async function DENTRO() {
     const con = claves.filter(k => mandos.get(k).el()), k = elige(con, a[0]), m = mandos.get(k), el = m.el(), de = m.leer(), e = escalas.get(k), panel = el.closest('.panel')?.id, puntos = [];
     let sitio, tapado;
     for (let intento = 0; intento < 2; intento++) {
-      if (intento) document.querySelectorAll('.pip-close, .invitacion__cerrar').forEach(b => b.click());   // lo que estorba, se cierra
+      if (intento) { document.querySelectorAll('.pip-close, .invitacion__cerrar').forEach(b => b.click()); closeKeyboard(); }   // lo que estorba, se cierra
       if (panel && (intento || window.__synthGetFocusedPanel() !== panel)) window.__synthAnimateToPanel(panel, 120);
       await espera(150); await quietoElSitio(el);
       const r = el.getBoundingClientRect(), desliza = el.querySelector('input[type=range]'), x = r.x + r.width / 2, y = r.y + r.height / 2;

@@ -47,11 +47,12 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:
 
-- [ ] **En WebKit sin WebGL, de pie (390×780), la vista vuelve 1,5 px más abajo** tras acercar algo y volver a la vista general. Medido el 26-dic-2026 acercando el teclado; no es de él. Falta saber si pasa en un iPhone de verdad.
-- [ ] **Un lienzo negro que se pinta para nada** (`utils/canvasBackground.js`): no hay ningún fondo apuntado en `CANVAS_BG_SVG_BY_PANEL`, pero al tacto y en modo
-  rendimiento se crea y se llena en cada fotograma. Bastaría con no hacer nada si la lista está vacía, o con quitar el fichero.
-- [ ] **Trabajo repetido en cada fotograma al mover** (`navigation/viewportNavigation.js`): `refreshMetrics()` y `dismissViewportTransientUi()`, que solo hacen
-  falta al empezar el gesto.
+- [ ] **En WebKit sin WebGL, de pie (390×780), la vista volvía 1,5 px más abajo** tras acercar algo. El 30-dic-2026 no sale (`design/zoom-general/vuelta_general.mjs`): dos idas al panel 3 y dos al teclado, y a los 7,5 s vuelve al mismo sitio exacto, igual que en
+  Chromium. Pero a los 1,5 s, WebKit seguía de camino en las dos del panel 3: lo del 26-dic pudo medirse antes de llegar, sin comprobar con el guion de entonces. Falta un iPhone de verdad.
+- [ ] **Un lienzo negro que se pinta para nada** (`utils/canvasBackground.js`): quitado en la rama `q5`, **sin publicar**. De 24 capturas comparadas (`design/zoom-general/comparar_vista.mjs`), 20 salen iguales punto a punto y 4 no, todas en modo rendimiento. Falta
+  comparar lo de antes consigo mismo, para saber si es del cambio o de una pasada a otra.
+- [x] **Trabajo repetido en cada fotograma al mover** (`navigation/viewportNavigation.js`). Se queda (30-dic-2026): en el modo zoom, `refreshMetrics()` son 0,2-0,3 ms de media y `dismissViewportTransientUi()` menos de 0,2 (Chromium, casa). El aviso hace falta durante todo el
+  gesto, que lo de debajo se mueve y puede sacar otro cartel; y las medidas del mueble cambian a mitad, al aplanarse. Con un dedo no se repiten. En el modo ventanas, la rueda de la prueba no movió la vista: allí no está medido.
 - [ ] **¿Hace falta el *sharp mode*?** Existe porque Chrome estira lo ya dibujado y sale borroso; puede que lo cause el `will-change` permanente de
   `#viewportInner`. Medir con `npm run perf:ui` quitándolo al parar.
 - [ ] **El zoom de las ventanas** es lo más lento que se ha medido (13,6 FPS en marzo). Mirar con `?perf=1` si se escribe algo más que `transform`.

@@ -46,7 +46,9 @@ const apuntado = (nombre, Clase) => {
       }
       const entrada = (entran ?? []).map(e => (e ?? []).map(c => Float32Array.from(c)));
       for (const c of salen.flat()) c.fill(0);   // como el navegador: hay tests que la dan rellena, o con lo del bloque de antes
-      const vive = super.process(entran, salen, params);
+      // Un AudioParam da simples; el test que le pasa un [0.6] a secas le da un doble, que el navegador no le daría
+      const dados = { ...params, ...Object.fromEntries(Object.keys(valores).filter(k => params[k]).map(k => [k, params[k] instanceof Float32Array ? params[k] : valores[k]])) };
+      const vive = super.process(entran, salen, dados);
       suyo.bloques.push({ valores, entrada, sale: salen.flat().map(c => Float32Array.from(c)) });
       return vive;
     }

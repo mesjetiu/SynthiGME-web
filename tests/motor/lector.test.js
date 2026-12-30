@@ -31,7 +31,7 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
   };
 
   // Al añadir un módulo a modulos.h, se quita de aquí
-  const FALTAN = { organo: ['sequencer', 'spring-reverb'], 'dos-voces': ['sequencer'] };
+  const FALTAN = { organo: ['sequencer'], 'dos-voces': ['sequencer'] };
   for (const cual of Object.keys(FALTAN)) it(`entiende entera la grabación de ${cual}, y dice qué módulos faltan`, () => {
     const texto = grabacion(cual), r = tocar(texto);
     const datos = texto.split('\n').filter(l => l.startsWith('d ')).length;

@@ -5,6 +5,7 @@
 #include "keyboard.h"
 #include "noiseGenerator.h"
 #include "outputChannel.h"
+#include "springReverb.h"
 #include "synthOscillator.h"
 
 namespace grafo {
@@ -14,6 +15,7 @@ static const Ficha* const MODULOS[] = {
   &TECLADO,
   &RUIDO,
   &CANAL_DE_SALIDA,
+  &REVERBERACION,
   &OSCILADOR,
   nullptr   // el final
 };

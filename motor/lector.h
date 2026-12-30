@@ -18,6 +18,7 @@ static const Forma FORMAS[] = {
   {"keyboard", 0, 1, {3, 0, 0}},
   {"noise-generator", 0, 1, {1, 0, 0}},
   {"output-channel", 2, 4, {1, 1, 1, 1}},
+  {"spring-reverb", 1, 1, {1, 0, 0}},
   {"synth-oscillator", 1, 2, {1, 1, 0}},
 };
 static inline const Forma* formaDe(const char* nombre) {

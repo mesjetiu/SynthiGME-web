@@ -5,7 +5,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `grafo.h`: el lado del sonido. Los canales y su mezcla, los parámetros con sus citas, la pieza, y `Grafo::bloque`, que recoge lo que haya llegado y calcula 128 muestras.
 - `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
-- `mates.h`: `mates::exp`, `mates::log` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
+- `mates.h`: `mates::exp`, `log`, `pow`, `tanh` y `tan` (esta, hasta π/4; más allá va la de C), iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
 - `circuito.h`: lo que comparten varios módulos: el operacional que topa (`Tope`) y la red de Colour y de Filter (`RedDeFiltro`). En los worklets va copiado en cada uno: quien cambie uno allí, que mire los demás.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 - `lector.h`: de las órdenes escritas (`apunta/LEEME.md`, «El formato») al taller.
@@ -213,10 +213,10 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 | | `organo` | `dos-voces` |
 |---|---|---|
 | Órdenes | 1.410 | 1.219 |
-| Hechas | 1.314 | 1.150 |
-| Entendidas, para un módulo que falta | 96 | 69 |
+| Hechas | 1.341 | 1.150 |
+| Entendidas, para un módulo que falta | 69 | 69 |
 | Rechazadas | 0 | 0 |
-| Faltan y llegan a la salida | `sequencer` (1), `spring-reverb` (1) | `sequencer` (1) |
+| Faltan y llegan a la salida | `sequencer` (1) | `sequencer` (1) |
 | Faltan y no llegan | `scope-capture` (1) | `scope-capture` (1) |
 
 - Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14. Salen también en `faltas`.
@@ -233,9 +233,9 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
   - **Saboteado**: la semilla de los módulos cambiada en un bit, −5 dB desde que suena el ruido; los `setValueAtTime` torcidos en una parte de 10.000, −5 dB.
 - **Falta** todo esto en WebAssembly, y a 44.100. `organo`, entero, cuando esté la reverberación. El secuenciador no está y aquí no se nota porque llega dormido.
 
-## Estado: N6, el canal de salida en el listón; falta la reverberación
+## Estado: N6, en el listón
 
-El 30-dic-2026. `outputChannel.h`, con sus cuatro mandos, sus dos entradas, sus mensajes y sus dos avisos (el medidor y «quieto»), a 48.000 y a 44.100. Los ocho canales se crean con las mismas opciones; lo que cambia es dónde están los mandos, y en las semillas nacen en cualquier sitio:
+El 30-dic-2026. **El canal de salida**, `outputChannel.h`, con sus cuatro mandos, sus dos entradas, sus mensajes y sus dos avisos (el medidor y «quieto»), a 48.000 y a 44.100. Los ocho canales se crean con las mismas opciones; lo que cambia es dónde están los mandos, y en las semillas nacen en cualquier sitio:
 
 - **Idéntico a su worklet muestra a muestra, sin tolerancia, y con los mismos avisos en su bloque y en su orden**, en 18 casos y en 50 semillas de 10 s de todo mezclado, con silencios que dejan vaciarse los condensadores y otros que no; y con AddressSanitizer y UBSan, sin avisos. También con NaN e infinitos en las dos entradas.
 - **El gasto**, en ns por bloque de 128, mediana y peor bloque (al motor se le cuenta además el grafo de la prueba), con el ordenador ocupado:
@@ -252,4 +252,23 @@ El 30-dic-2026. `outputChannel.h`, con sus cuatro mandos, sus dos entradas, sus 
 - **Los tests de hoy**: `outputChannel.worklet`, 52 canales, y `avisaQuieto`, 1: lo mismo. De ellos se compara el sonido, no los avisos. No se han pasado `batalla` ni `bloquesLargos` (este, con bloques de más de 128, no se puede).
 - Catorce de esos 52 se separaban en la última cifra: el test le da al worklet los mandos en doble (`[0.4]`), y un `AudioParam` solo da simples. Con el mismo valor en simple, idénticos; `modulo.testsDeHoy.mjs` ya se lo pasa así.
 - **Saboteado**: la ganancia de la salida cambiada en una parte de 10.000 se ve a −86 dB, desde la muestra 3; quitar `enableMeter` o una pregunta, en los avisos.
+- Sin comprobar: en WebAssembly.
+
+**La reverberación de muelle**, `springReverb.h`, el mismo día, con sus dos mandos, señal en ellos y sus dos mensajes, a 48.000 y a 44.100. No avisa de nada, y en el Synthi hay una:
+
+- **Idéntica a su worklet muestra a muestra, sin tolerancia**, en 16 casos y en 50 semillas de 10 s de todo mezclado; y con AddressSanitizer y UBSan, sin avisos. Entre los casos: la mezcla y el nivel muestra a muestra, los topes, la cola al soltar, NaN e infinitos por la matriz, y dormir y despertar con cola y sin ella.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque (al motor se le cuenta además el grafo de la prueba), con el ordenador ocupado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Dormida | 231 · 254 | 92 · 124 |
+| Despierta, sin nada | 42.171 · 46.103 | 37.579 · 39.463 |
+| Quieta, sonando | 48.893 · 53.053 | 42.024 · 47.235 |
+| Girando los dos mandos | 49.741 · 54.304 | 42.223 · 47.134 |
+| Además, señal en ellos y topando | 56.022 · 61.937 | 47.342 · 54.087 |
+
+- Es, con mucho, el módulo más caro de los portados, y casi todo son los 400 pasa-todos de los muelles. Los cuatro viajes no dependen unos de otros dentro de una muestra, así que se podrían calcular a la vez sin cambiar una cifra; sin hacer.
+- **Los tests de hoy**: `springReverb.worklet`, 15 worklets, lo mismo; del que queda, hasta que el test le corta la cola por dentro; y en las pasadas largas `batalla`, 87. No se pueden los bloques que no son de 128 (166 de `batalla`).
+- **Saboteada**: lo que pierde el muelle, cambiado en una parte de 10.000, se ve a −75 dB, desde el primer viaje; la corriente de los muelles, a −82; un «duérmete» saltado, en su bloque; un «despierta», en cuanto vuelve a sonar.
+- La tangente hiperbólica y la tangente de JavaScript, en `mates.h`, comprobadas como las demás. El oscilador sigue con la `tanh` de C en su tabla; con la de aquí daría lo mismo en cualquier sistema.
 - Sin comprobar: en WebAssembly.

@@ -75,6 +75,7 @@ Puesto en `taller.h` al hacer N3, **sin leerlo allí, y sin confirmar**: la comp
 `tests/motor/`, dentro de `npm test`; tarda un segundo, y si no hay g++ se salta diciéndolo.
 
 - `grafo.casos.mjs`: los casos, en un texto que leen igual la página y el programa de C++ (la gramática, arriba del todo). También los hace al azar, con semilla.
+- `grafo.chromium.mjs`: abre Chromium y toca un caso.
 - `grafo.grabar.mjs`: los toca en Chromium sin tarjeta y los guarda en `grafo.referencias.br` (unos 110 KB). Si cambia un caso hay que volver a grabar, y el test lo dice. Con `azar 300` compara 300 grafos al azar, sin guardar nada.
 - `grafo.prueba.cpp`: los toca en C++, y vigila que al calcular no se pida memoria. `motor/compilar.sh` lo compila, nativo o en WebAssembly.
 - La prueba de WebAssembly pide zig: `ZIG="zig/bin/python -m ziglang" node --test tests/motor/grafo.test.js` (430 MB; cómo se pone, en `compilar.sh`). Sin él se salta.
@@ -92,11 +93,27 @@ Sin copiar, porque el Synthi no lo usa: sobremuestreo, `detune` y `gain` del biq
 
 ## Estado: N3, a medias
 
-El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba con dos hilos. **No cumple la regla contra Chromium**, y falta además grabar los cuatro de `vivosGrabados` y ponerlos en `grafo.test.js`; WebAssembly, sin volver a probar; y el lector de las órdenes.
+El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba con dos hilos. **No cumple la regla contra Chromium**, y sigue sin arreglar (N3b ha acotado dónde está); falta además grabar los cuatro de `vivosGrabados` y ponerlos en `grafo.test.js`; WebAssembly, sin volver a probar; y el lector de las órdenes.
 
-- **Contra Chromium** (`grafo.grabar.mjs vivo 100`, 100 semillas a 48.000 y a 44.100): de 200, solo 25 a −120 dB o menos, 3 idénticos; 175 se pasan, y el peor queda a +1,3 dB. No se ha buscado la causa: puede estar en el grafo, en el generador o en cómo se cambia la página.
-- El programa dice que 28 de esos 175 no los explica el orden de los cables, pero **los otros 147 tampoco están demostrados**: barajar los cables cambia también por dónde se corta un lazo, y eso mueve el sonido 20 o 30 dB más que una suma redondeada. Para que valga de prueba, primero sin lazos, y barajando solo la suma.
-- Por dónde empezar: semillas sin lazos y con un solo tipo de cambio cada vez (nacer, conectar, soltar, quitar), que digan cuál falla; las que ya se separan en el bloque 1, primero.
+- **Contra Chromium** (`grafo.grabar.mjs vivo 100`, 100 semillas a 48.000 y a 44.100): de 200, solo 25 a −120 dB o menos, 3 idénticos; 175 se pasan, y el peor queda a +1,3 dB. **Sin arreglar.**
+- **Dónde está** (N3b, el mismo día; 40 semillas, solo a 48.000, y «mal» es por encima de −120 dB). `vivo` admite ahora qué cambios se quieren, `sinlazos`, y `dos` (a lo más dos cables por entrada y uno por parámetro: así el orden de las sumas no cuenta):
+
+| Lo que se deja pasar | Idénticos | Mal | El peor |
+|---|---|---|---|
+| `sinlazos,dos,mover` | 38 | 0 | |
+| `sinlazos,dos,nacer` | 39 | 0 | |
+| `sinlazos,dos,conectar` | 34 | 2 | −80,8 |
+| `sinlazos,dos,soltar` | 39 | 1 | −118,3 |
+| `sinlazos,dos,quitar` | 37 | 1 | −117,4 |
+| `sinlazos,dos` (todo) | 36 | 1 | −48,7 |
+| `sinlazos` (todo) | 2 | 6 | −17,7 |
+| todo, con lazos | 1 | 35 | −3,7 (mirados 12 de los 35) |
+
+- Lo que se lee ahí: la manera de cambiar la página vale (si no, fallaría todo), y casi todo lo que se separa aparece al haber lazos. Sin ellos quedan unos pocos, y los grandes empiezan en la muestra 0 de un bloque, así que son del grafo y no de una suma redondeada. **No está demostrado** que lo de los lazos sea por dónde se cortan: el barajar de `taller.h` sigue moviendo a la vez la suma y el corte.
+- **Chromium no da siempre lo mismo**: de cinco casos que se separaban, dos o tres no volvieron a separarse al tocarlos otra vez, también uno con `sinlazos,dos`, donde el orden de las sumas no cuenta. Antes de culpar al grafo de un caso, tocarlo allí varias veces y ver si Chromium coincide consigo mismo. No se sabe aún de qué depende.
+- **Un caso mínimo que sí se repite, sin explicar** (semilla 20, `sinlazos`): un conformador que con cero da −0,64, sin nada enchufado, por la salida 1 de un `repartir` y una ganancia al destino. En el bloque 20 se le enchufa un `juntar 2` sin entradas: aquí suena −0,64 desde ese bloque, porque pasa a estéreo; en Chromium, 0. Falta ver si allí es un bloque de retraso o para siempre.
+- Por dónde seguir: ese caso; luego, tocar cada semilla varias veces en Chromium; y para los lazos, separar en `taller.h` el barajar de la suma del barajar del corte.
 - **Dos hilos de verdad**, sin vigilante: 5 minutos, 1.855.350 tandas y 145 millones de órdenes mientras se calculaban 2,2 millones de bloques, con la cola llena 203.878 veces. Ni una petición de memoria en el hilo del sonido, y los mismos octetos las 539 veces que se contaron. Avisa: probado perdiendo las órdenes de una tanda, y soltando la memoria una tanda antes (AddressSanitizer).
+- Con ThreadSanitizer y con AddressSanitizer, 10 minutos cada uno: 69 y 182 millones de órdenes, sin una queja, y la memoria siempre en 13.608 octetos.
 - Se repite con `motor/compilar.sh hilos <carpeta>` y `<carpeta>/hilos hilos 300`; con `hilos-tsan` (si se queja del reparto de memoria, `setarch -R` delante) y `hilos-asan`, igual.
 - **El gasto**, en tiempo de procesador (`hilos gasto`), con 300 piezas y módulos que casi no hacen nada: un bloque, 236 µs, el peor 764; el que recoge 1.166 órdenes, 275, el peor 566. La tanda añade unos 40 µs a un bloque de 2.667: cabe holgada y no hay que repartirla. Prepararla, en el otro hilo, 121 µs.

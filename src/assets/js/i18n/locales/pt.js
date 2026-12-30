@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Os que não levam a lado nenhum aparecem esbatidos e não se podem premir",
   "settings.display.inactivePins.show": "Acender os pinos sem ligação",
   "settings.display.matrixHeaders": "Rótulos das matrizes à vista",
-  "settings.display.matrixHeaders.description": "Ficam na margem ao aproximar uma matriz",
+  "settings.display.matrixHeaders.description": "Ficam na margem ao aproximar uma matriz. Toque no de uma linha ou coluna para a deixar acesa, e de novo para a apagar",
   "settings.display.minimapa": "Minimapa",
   "settings.display.minimapa.description": "Ao aproximar, o Synthi inteiro num canto, com um retângulo onde está: prima ou arraste para mover a vista",
   "settings.display.minimapa.siempre": "Sempre",

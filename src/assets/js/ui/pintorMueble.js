@@ -281,7 +281,13 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         gl.uniform4f(u.uCaja, p.x, p.y, p.w, p.h);
         gl.uniform2f(u.uLuzAlfa, p.luz, p.alfa);
         gl.bindTexture(gl.TEXTURE_2D, de.t);
+        // Una luz sobre lo ya pintado (como mix-blend-mode: multiply): de la pieza solo cuenta la caja
+        if (p.tinte) {
+          gl.blendColor(...p.tinte, 1);
+          gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
+        }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (p.tinte) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         if (p.relieve && relieve) {
           relieve.pintar(escena, vista, p);
           ponerRectangulos();

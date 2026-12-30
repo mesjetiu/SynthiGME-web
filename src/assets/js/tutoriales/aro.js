@@ -12,7 +12,7 @@
 
 import { hibridaActiva, getVistaHibrida } from '../ui/vistaHibrida.js';
 import { proyeccionDe } from '../ui/proyeccionPanel.js';
-import { geometriaCabeceras } from '../ui/cabecerasMatriz.js';
+import { ESCALA_LEGIBLE, geometriaCabeceras } from '../ui/cabecerasMatriz.js';
 import { PERFILES_MANDOS } from '../utils/perfilesMandos.js';
 import { cajaDe, cajaEnPanel } from './sitio.js';
 import { suelto } from './aparte.js';
@@ -28,8 +28,6 @@ const ONDAS = 3;
 const ALCANCE = { parte: 0.1, min: 44, max: 96 };
 /** El lado de las tiras de luz antes de estirarlas. */
 const TIRA = 100;
-/** Por debajo de esta escala del panel, los números de las cabeceras no se leen. */
-const LEGIBLE = 0.75;
 /** Y por debajo de esta, con el Synthi entero a la vista, los rótulos solo estorban. */
 const DE_LEJOS = 0.3;
 
@@ -239,7 +237,7 @@ export class Aro {
     // Los rótulos hacen falta si la cabecera no está a la vista o es tan pequeña que no se lee
     const libre = this._libre ?? { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
     const cabecera = p.de({ x: 0, y: 0, w: CABECERAS.esquina.w, h: CABECERAS.esquina.h });
-    const pequeña = p.escala < LEGIBLE;
+    const pequeña = p.escala < ESCALA_LEGIBLE;
     const lejos = p.escala < DE_LEJOS;
     const M = 6;
     const izquierda = Math.max(fila[0].x, libre.x + M);

@@ -21,17 +21,25 @@
  * cabeceras hasta el pin, y en las franjas abriéndose por niveles, casilla a
  * casilla, desde su número hasta el módulo (ui/nivelesCabeceras.js).
  *
+ * Y tocar la casilla de una fila o de una columna la deja encendida entera, de punta a punta de la
+ * matriz, hasta tocarla otra vez (ui/toqueCabeceras.js): una de cada como mucho, y con las dos, su
+ * cruce señalado. No pone ningún pin ni se guarda en los patches. Aparte de la luz de paso, que
+ * sigue yendo por donde va el puntero.
+ *
  * @module ui/cabecerasMatriz
  */
 
 import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { onLocaleChange } from '../i18n/index.js';
-import { NIVELES, caminoDeCabecera, siluetaDeCabecera } from './nivelesCabeceras.js';
+import { NIVELES, TONOS, caminoDeCabecera, casillaDeCabecera, siluetaDeCabecera, tinteDeLuz } from './nivelesCabeceras.js';
+import { escucharToqueEnCabeceras } from './toqueCabeceras.js';
 
 /** Lado del panel en px (--panel-width) y del viewBox de su fondo, en mm. */
 export const PANEL_PX = 760;
 export const FONDO_MM = 210;
+/** Por debajo de esta escala del panel, los números de las cabeceras no se leen (ni se tocan). */
+export const ESCALA_LEGIBLE = 0.75;
 
 /**
  * Bordes de las franjas en mm del fondo, medidos sobre panel5_bg.svg y
@@ -109,10 +117,11 @@ export function desplazamientoCabeceras(visible, geo) {
  * su sitio (cabecerasEnSuSitio), así que basta con volver a dibujar esos trozos donde toca.
  * @param {{x:number, y:number, w:number, h:number}} panel dónde está el panel (px del mueble)
  * @param {{s:number, x:number, y:number, w:number, h:number}} vista escala, desplazamiento y ventana (px CSS)
- * @returns {{x:number, y:number, w:number, h:number, trozo:{x:number, y:number, w:number, h:number}, luz?:number, alfa?:number}[]}
+ * @param {ReturnType<CabecerasMatriz['luzFija']>} [luz] la fila y la columna que se han dejado encendidas
+ * @returns {{x:number, y:number, w:number, h:number, trozo?:{x:number, y:number, w:number, h:number}, luz?:number, alfa?:number, tinte?:number[]}[]}
  *   por orden de pintado, en px del mueble; los trozos, de 0 a 1 de la textura. Las sombras, sin luz
  */
-export function franjasEnTextura(panel, vista, geo = GEO) {
+export function franjasEnTextura(panel, vista, geo = GEO, luz = null) {
   const caja = { left: vista.x + panel.x * vista.s, top: vista.y + panel.y * vista.s, width: panel.w * vista.s };
   if (caja.left >= vista.w || caja.top >= vista.h || caja.left + caja.width <= 0 || caja.top + panel.h * vista.s <= 0) return [];
   const visible = visibleEnPanel(caja, { left: 0, top: 0 });
@@ -123,7 +132,12 @@ export function franjasEnTextura(panel, vista, geo = GEO) {
     trozo: { x: de.x / PANEL_PX, y: de.y / PANEL_PX, w: de.w / PANEL_PX, h: de.h / PANEL_PX }
   });
   const correr = (f, dx, dy) => poner(f, { ...f, x: f.x + dx, y: f.y + dy });
-  const piezas = [];
+  // Lo encendido: por la rejilla, debajo de las franjas, y en cada una lo suyo
+  const encender = (lista, dx, dy) => (lista || []).map(({ tinte, ...r }) => ({
+    x: panel.x + (r.x + dx) * k, y: panel.y + (r.y + dy) * k, w: r.w * k, h: r.h * k, tinte
+  }));
+  const piezas = encender(luz?.rejilla, 0, 0);
+  if (!tx && !ty) return [...piezas, ...encender(luz?.izquierda, 0, 0), ...encender(luz?.arriba, 0, 0)];
   /** La sombra que las separa de los pines: negro, en tiras que se van aclarando. */
   const sombra = ({ corrida, sigma, fuerza }, f, dx, dy, lados) => {
     const paso = sigma / 4;
@@ -135,18 +149,35 @@ export function franjasEnTextura(panel, vista, geo = GEO) {
     }
   };
   if (tx) { piezas.push(correr(geo.izquierda, tx, 0)); sombra(SOMBRA_FRANJA, geo.izquierda, tx, 0, { derecha: true }); }
+  piezas.push(...encender(luz?.izquierda, tx, 0));
   if (ty) { piezas.push(correr(geo.arriba, 0, ty)); sombra(SOMBRA_FRANJA, geo.arriba, 0, ty, { abajo: true }); }
-  if (tx || ty) { piezas.push(correr(geo.esquina, tx, ty)); sombra(SOMBRA_ESQUINA, geo.esquina, tx, ty, { derecha: true, abajo: true }); }
+  piezas.push(...encender(luz?.arriba, 0, ty));
+  piezas.push(correr(geo.esquina, tx, ty));
+  sombra(SOMBRA_ESQUINA, geo.esquina, tx, ty, { derecha: true, abajo: true });
   // En la textura el botón tiene su tamaño mayor; muy ampliado es más pequeño: se tapa con un
   // trozo liso de la esquina y se pone del suyo
   const lado = tamBoton(visible?.escala);
-  if (piezas.length && lado < BOTON_MAX_PX) {
+  if (lado < BOTON_MAX_PX) {
     const boton = (l) => ({ x: tx + l * BOTON_BORDE, y: ty + l * BOTON_BORDE, w: l, h: l });
     const tapa = boton(BOTON_MAX_PX);
     piezas.push(poner(ESQUINA_LISA, { x: tapa.x - 1, y: tapa.y - 1, w: tapa.w + 2, h: tapa.h + 2 }));
     piezas.push(poner({ ...tapa, x: tapa.x - tx, y: tapa.y - ty }, boton(lado)));
   }
   return piezas;
+}
+
+/**
+ * Lo de las cabeceras que el lienzo pone encima de la textura de un panel (ui/vistaHibrida.js): las
+ * franjas, si están fijas y el mueble plano, y la fila y la columna que se han dejado encendidas,
+ * también de lejos.
+ * @param {{id:string, x:number, y:number, w:number, h:number}} panel la pieza del panel
+ * @param {object} vista
+ * @param {boolean} plano
+ */
+export function cabecerasEnTextura(panel, vista, plano) {
+  const luz = instancias.find((c) => c.panel.id === panel.id)?.luzFija() ?? null;
+  if (plano && getCabecerasFijas()) return franjasEnTextura(panel, vista, GEO, luz);
+  return luz ? franjasEnTextura(panel, vista, SIN_CORRER, luz) : [];
 }
 
 /**
@@ -157,7 +188,8 @@ export function franjasEnTextura(panel, vista, geo = GEO) {
  */
 export function cabecerasEnSuSitio(clon) {
   for (const host of clon.querySelectorAll('.matriz-cabeceras')) {
-    host.classList.remove('is-iluminada');
+    host.classList.remove('is-iluminada', 'con-columna', 'con-fila');
+    for (const el of host.querySelectorAll('.is-fija')) el.classList.remove('is-fija');
     host.style.setProperty('--matriz-cabeceras-boton', `${BOTON_MAX_PX}px`);
     for (const el of host.querySelectorAll('.matriz-cabecera, .matriz-cabeceras__boton')) {
       el.style.transform = '';
@@ -188,6 +220,14 @@ const ESQUINA_LISA = { x: 8, y: 62, w: 16, h: 16 };
 const SOMBRA_FRANJA = { corrida: 2, sigma: 2, fuerza: 0.35 };
 const SOMBRA_ESQUINA = { corrida: 1, sigma: 1.5, fuerza: 0.25 };
 const GEO = geometriaCabeceras();
+/** Para las cabeceras sin fijar: se quedan en su sitio. */
+const SIN_CORRER = { ...GEO, maxX: 0, maxY: 0 };
+
+/** La luz a lo largo de la rejilla, y el recuadro del cruce (main.css, .matriz-cabeceras__linea y __cruce). */
+const TINTE_LINEA = tinteDeLuz(0.3);
+const TINTE_CRUCE = [0.8, 0.16, 0.02];
+/** El recuadro: su grueso y lo que se separa de la casilla (px del panel). */
+const CRUCE_PX = 1.5;
 
 /** Lado del botón del modo en px del panel, para que mida unos 28 px en pantalla. */
 export function tamBoton(escala) {
@@ -220,6 +260,8 @@ export class CabecerasMatriz {
     this._textos = textos;
     this._luces = { columnas: new Map(), filas: new Map() };
     this._iluminadas = { columnas: null, filas: null };
+    /** La columna y la fila que se han dejado encendidas (de 0 en adelante), o null. */
+    this.fijadas = { columnas: null, filas: null };
     this._montar();
   }
 
@@ -238,6 +280,14 @@ export class CabecerasMatriz {
     this.cruzFila.className = 'matriz-cabeceras__cruz matriz-cabeceras__cruz--fila';
     host.appendChild(this.cruzColumna);
     host.appendChild(this.cruzFila);
+    // Las que se dejan encendidas, de punta a punta, y su cruce
+    this.lineas = {};
+    for (const [cual, clase] of [['columnas', 'linea matriz-cabeceras__linea--columna'], ['filas', 'linea matriz-cabeceras__linea--fila'], ['cruce', 'cruce']]) {
+      const el = document.createElement('div');
+      el.className = `matriz-cabeceras__${clase}`;
+      host.appendChild(el);
+      this.lineas[cual] = el;
+    }
     this.franjas = {};
     for (const nombre of NOMBRES) {
       const f = this.geo[nombre];
@@ -412,6 +462,7 @@ export class CabecerasMatriz {
       const franja = esFila ? 'izquierda' : 'arriba';
       luz = camino && {
         el: document.createElement('div'),
+        niveles: camino.niveles,
         ini: camino.niveles.at(-1).ini * k,
         fin: camino.niveles.at(-1).fin * k
       };
@@ -463,6 +514,100 @@ export class CabecerasMatriz {
     antes.filas = fila;
     this.host.classList.add('is-iluminada');
   }
+
+  /**
+   * La casilla de cabecera que hay en un punto de la pantalla, donde estén ahora las franjas. Ninguna
+   * bajo la esquina, en los rótulos de grupo, ni si se ve tan pequeña que no se lee.
+   * @returns {{cual:'columnas'|'filas', indice:number}|null}
+   */
+  casillaEn(clientX, clientY) {
+    // En perspectiva la caja del panel no sirve para medir
+    if (!this.panel.closest('.pip-viewport') && document.body.classList.contains('mueble-en-perspectiva')) return null;
+    const caja = this.panel.getBoundingClientRect();
+    const escala = caja.width / PANEL_PX;
+    if (!(escala >= ESCALA_LEGIBLE)) return null;
+    // En px del panel, contando desde donde está la esquina
+    const x = (clientX - caja.left) / escala - this.tx;
+    const y = (clientY - caja.top) / escala - this.ty;
+    const { w, h } = this.geo.esquina;
+    const mm = FONDO_MM / PANEL_PX;
+    const [cual, indice] = y < h && x >= w
+      ? ['columnas', casillaDeCabecera(this.niveles.columnas, (x + this.tx) * mm, y * mm)]
+      : x < w && y >= h ? ['filas', casillaDeCabecera(this.niveles.filas, (y + this.ty) * mm, x * mm)] : ['', null];
+    return indice === null ? null : { cual, indice };
+  }
+
+  /**
+   * Deja encendidas una columna y una fila, enteras; null apaga, y lo que no se diga se queda.
+   * @param {{columnas?:number|null, filas?:number|null}} que
+   */
+  fijar(que) {
+    const { arriba, izquierda } = this.geo;
+    let cambia = false;
+    for (const cual of ['columnas', 'filas']) {
+      const antes = this.fijadas[cual];
+      const luz = que[cual] === undefined ? undefined : que[cual] === null ? null : this._luz(cual, que[cual]);
+      const nueva = luz ? que[cual] : null;
+      if (luz === undefined || nueva === antes) continue;
+      cambia = true;
+      if (antes !== null) this._luz(cual, antes).el.classList.remove('is-fija');
+      this.fijadas[cual] = nueva;
+      this.host.classList.toggle(cual === 'columnas' ? 'con-columna' : 'con-fila', !!luz);
+      if (!luz) continue;
+      luz.el.classList.add('is-fija');
+      const [x, y, w, h] = cual === 'columnas'
+        ? [luz.ini, izquierda.y, luz.fin - luz.ini, izquierda.h] : [arriba.x, luz.ini, arriba.w, luz.fin - luz.ini];
+      Object.assign(this.lineas[cual].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    }
+    if (!cambia) return;
+    const { columna, fila } = this._fijas();
+    if (columna && fila) {
+      const m = CRUCE_PX;
+      Object.assign(this.lineas.cruce.style, {
+        left: `${columna.ini - m}px`, top: `${fila.ini - m}px`,
+        width: `${columna.fin - columna.ini + 2 * m}px`, height: `${fila.fin - fila.ini + 2 * m}px`
+      });
+    }
+    document.dispatchEvent(new CustomEvent('synth:luzDeMatriz', { detail: { panel: this.panel.id } }));
+  }
+
+  /** @private */
+  _fijas() {
+    const { columnas, filas } = this.fijadas;
+    return {
+      columna: columnas === null ? null : this._luz('columnas', columnas),
+      fila: filas === null ? null : this._luz('filas', filas)
+    };
+  }
+
+  /**
+   * Lo encendido, en rectángulos con su tinte (px del panel), para quien lo pinta en un lienzo: lo
+   * que va por la rejilla y lo que va en cada franja.
+   * @returns {{rejilla:object[], arriba:object[], izquierda:object[]}|null}
+   */
+  luzFija() {
+    const { columna, fila } = this._fijas();
+    if (!columna && !fila) return null;
+    const { arriba, izquierda } = this.geo;
+    const k = PANEL_PX / FONDO_MM;
+    const deNiveles = (luz, esFila) => (luz ? luz.niveles.map((n, i, todos) => {
+      const largo = [n.desde * k, (n.hasta - n.desde) * k];
+      const ancho = [n.ini * k, (n.fin - n.ini) * k];
+      const [[x, w], [y, h]] = esFila ? [largo, ancho] : [ancho, largo];
+      return { x, y, w, h, tinte: tinteDeLuz(TONOS[Math.min(todos.length - 1 - i, TONOS.length - 1)]) };
+    }) : []);
+    const rejilla = [];
+    if (columna) rejilla.push({ x: columna.ini, y: izquierda.y, w: columna.fin - columna.ini, h: izquierda.h, tinte: TINTE_LINEA });
+    if (fila) rejilla.push({ x: arriba.x, y: fila.ini, w: arriba.w, h: fila.fin - fila.ini, tinte: TINTE_LINEA });
+    if (columna && fila) {
+      const m = CRUCE_PX;
+      const [x, y, w, h] = [columna.ini - m, fila.ini - m, columna.fin - columna.ini + 2 * m, fila.fin - fila.ini + 2 * m];
+      for (const r of [{ x, y, w, h: m }, { x, y: y + h - m, w, h: m }, { x, y: y + m, w: m, h: h - 2 * m }, { x: x + w - m, y: y + m, w: m, h: h - 2 * m }]) {
+        rejilla.push({ ...r, tinte: TINTE_CRUCE });
+      }
+    }
+    return { rejilla, arriba: deNiveles(columna, false), izquierda: deNiveles(fila, true) };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -474,6 +619,7 @@ let fijas = null;
 let apartadas = false;
 let rafPendiente = null;
 let escuchando = false;
+let dejarDeOirToques = null;
 
 /** ¿Está puesto el modo de cabeceras fijas? De serie, sí (Carlos, 25-dic-2026); si alguien lo quita, queda guardado. */
 export function getCabecerasFijas() {
@@ -511,7 +657,13 @@ function aplicar(antes) {
 export function apartarCabeceras(si) {
   const antes = getCabecerasFijas();
   apartadas = !!si;
+  if (apartadas) apagarFilasYColumnas();
   aplicar(antes);
+}
+
+/** Apaga las filas y columnas que se hayan dejado encendidas: eran para lo que había puesto. */
+export function apagarFilasYColumnas() {
+  for (const c of instancias) c.fijar({ columnas: null, filas: null });
 }
 
 export function toggleCabecerasFijas() {
@@ -579,6 +731,11 @@ export function iniciarCabecerasMatrices(matrices, { textos = null } = {}) {
     m.matriz.alCambiarSonda = (pin) => c.iluminar(pin);
   }
   escucharMovimientos();
+  if (!dejarDeOirToques) {
+    dejarDeOirToques = escucharToqueEnCabeceras(() => instancias);
+    // Otro patch, o el Synthi reiniciado
+    document.addEventListener('synth:patchPuesto', apagarFilasYColumnas);
+  }
   programarCabeceras();
   onLocaleChange(() => { for (const c of instancias) c._ponerTextoBoton(); });
   return instancias.slice();
@@ -587,6 +744,9 @@ export function iniciarCabecerasMatrices(matrices, { textos = null } = {}) {
 /** Para los tests: olvida las matrices montadas y el estado leído. */
 export function _reiniciarCabecerasParaTests() {
   instancias.length = 0;
+  dejarDeOirToques?.();
+  dejarDeOirToques = null;
+  document.removeEventListener('synth:patchPuesto', apagarFilasYColumnas);
   fijas = null;
   apartadas = false;
   if (rafPendiente !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafPendiente);

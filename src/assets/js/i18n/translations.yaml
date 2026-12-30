@@ -395,13 +395,13 @@ settings.display.matrixHeaders:
   cs: "Popisky matic stále na očích"
 
 settings.display.matrixHeaders.description:
-  en: "They stay at the edge when you zoom into a matrix"
-  es: "Se quedan en el borde al acercarse a una matriz"
-  fr: "Elles restent au bord quand on zoome sur une matrice"
-  de: "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen"
-  it: "Restano sul bordo quando ci si avvicina a una matrice"
-  pt: "Ficam na margem ao aproximar uma matriz"
-  cs: "Při přiblížení matice zůstávají na okraji"
+  en: "They stay at the edge when you zoom into a matrix. Tap a row’s or a column’s to keep it lit; tap again to turn it off"
+  es: "Se quedan en el borde al acercarse a una matriz. Toca la de una fila o una columna para dejarla encendida, y otra vez para apagarla"
+  fr: "Elles restent au bord quand on zoome sur une matrice. Touchez celui d’une rangée ou d’une colonne pour la laisser allumée, et encore une fois pour l’éteindre"
+  de: "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen. Tippe auf die einer Zeile oder Spalte, damit sie leuchtet; noch einmal, um sie auszuschalten"
+  it: "Restano sul bordo quando ci si avvicina a una matrice. Tocca quella di una riga o di una colonna per lasciarla accesa, e di nuovo per spegnerla"
+  pt: "Ficam na margem ao aproximar uma matriz. Toque no de uma linha ou coluna para a deixar acesa, e de novo para a apagar"
+  cs: "Při přiblížení matice zůstávají na okraji. Klepnutím na záhlaví řádku nebo sloupce se rozsvítí, dalším klepnutím zhasne"
 
 settings.display.minimapa:
   en: "Overview map"

@@ -174,6 +174,28 @@ fuera de la ventana), Firefox y WebKit. En todos, los niveles en su sitio, una s
 apagada al salir de la rejilla. `probar_cabeceras.mjs`, bien en la vista general con zoom y en PiP. Los dos
 guiones pedían la PiP corrida y `openPip` la devolvía a la ventana: ahora la corren después, y lo comprueban.
 
+## Tocar una cabecera: su fila o su columna se queda encendida (30-dic-2026)
+
+**Hecho y con tests; sin probar aún en ningún navegador, sin medir y sin publicar.** Pedido por Carlos: con
+la columna 27 y la fila 88 encendidas se ve dónde se cruzan, que es donde hay que pulsar.
+
+- **Qué enciende**: la casilla del número y su rótulo («3», «Sine/Saw»). Las de grupo, nada. Una fila y una
+  columna por matriz como mucho; tocar otra cambia, tocar la misma apaga. El pin no se pone solo.
+- **Desde qué tamaño**: con el panel a 0,75 o más (570 px de lado), donde se leen los números (la misma cota
+  que usan los tutoriales), y nunca con el mueble en perspectiva.
+- **El gesto** (`ui/toqueCabeceras.js`) solo escucha: no para ningún suceso. No cuenta si se mueve (10 px
+  el dedo, 4 el ratón), si hay dos dedos, si dura 500 ms (es el menú) o si gira la rueda. Un toque solo no
+  hacía nada en una cabecera; el doble amplía el panel, y sigue: las luces quedan como antes de él.
+- **La luz** (`CabecerasMatriz.fijar`) va aparte de la de paso. Con la vista en marcha el panel no se ve: la
+  pinta el lienzo, multiplicando (`luzFija`, `cabecerasEnTextura`, y `tinte` en `ui/pintorMueble.js`).
+  No sale en la foto del panel ni la rehace.
+- **Se apaga** con otro patch, al reiniciar y al empezar un tutorial. Al abrir o cerrar la PiP, sigue.
+- De paso: cada luz, la primera vez que se encendía, contaba como un cambio del panel, y la foto de la matriz
+  se rehacía entera. Ya no (`esDeLaVista`).
+
+**La regla, puesta antes**: con las dos encendidas y quietas, ni un fotograma más; al mover la vista, 1 ms más
+de mediana como mucho, en el mismo navegador y con tandas alternas.
+
 ## Lo que queda
 
 - ✅ **Vista general en perspectiva** (el modo zoom, desde 5786bdc0, pone el

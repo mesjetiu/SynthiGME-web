@@ -67,6 +67,8 @@ export function esSinCambio(m) {
  * @param {MutationRecord} m
  */
 export function esDeLaVista(m) {
+  // Las luces de las cabeceras se hacen la primera vez que se encienden: no salen en la foto
+  if (m.type === 'childList') return !!m.target?.closest?.('.matriz-cabeceras');
   return m.type === 'attributes' && m.attributeName !== 'aria-pressed' && typeof m.target?.closest === 'function'
     && !!m.target.closest('.matriz-cabeceras, .panel-solo-mirar, .panel-velo');
 }

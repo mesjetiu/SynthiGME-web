@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Positions that lead nowhere are normally dimmed and cannot be pressed",
   "settings.display.inactivePins.show": "Light up pins with no connection",
   "settings.display.matrixHeaders": "Matrix labels in view",
-  "settings.display.matrixHeaders.description": "They stay at the edge when you zoom into a matrix",
+  "settings.display.matrixHeaders.description": "They stay at the edge when you zoom into a matrix. Tap a row’s or a column’s to keep it lit; tap again to turn it off",
   "settings.display.minimapa": "Overview map",
   "settings.display.minimapa.description": "When you zoom in, the whole Synthi in a corner, with a box showing where you are: press or drag to move the view",
   "settings.display.minimapa.siempre": "Always",

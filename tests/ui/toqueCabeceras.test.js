@@ -1,0 +1,260 @@
+/**
+ * Tocar una cabecera de las matrices 5 y 6 deja encendida su fila o su columna (ui/toqueCabeceras.js
+ * y CabecerasMatriz.fijar; design/cabeceras-matrices/ESTUDIO.md, «Tocar una cabecera»).
+ * La prueba en el navegador, con dedo y con ratón, está en design/cabeceras-matrices/probar_toque.mjs.
+ */
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
+global.window = dom.window;
+global.document = dom.window.document;
+global.CustomEvent = dom.window.CustomEvent;
+global.HTMLElement = dom.window.HTMLElement;
+global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+global.cancelAnimationFrame = (id) => clearTimeout(id);
+global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+
+const { apartarCabeceras, cabecerasEnSuSitio, cabecerasEnTextura, iniciarCabecerasMatrices, _reiniciarCabecerasParaTests,
+  setCabecerasFijas } = await import('../../src/assets/js/ui/cabecerasMatriz.js');
+const { NIVELES, casillaDeCabecera } = await import('../../src/assets/js/ui/nivelesCabeceras.js');
+const { esDeLaVista } = await import('../../src/assets/js/ui/instantaneasPaneles.js');
+
+const K = 760 / 210;
+/** La pantalla: el panel a ×2, con su esquina en (100, 50). */
+let caja;
+const punto = (xmm, ymm) => ({ x: caja.left + xmm * K * caja.width / 760, y: caja.top + ymm * K * caja.width / 760 });
+/** En la casilla del número de una fila o de una columna (serigrafía) del panel 5. */
+const medio = (eje, n) => {
+  const t = eje.tramos.find((x) => n >= x.numero && n < x.numero + x.bordes.length - 1);
+  return (t.bordes[n - t.numero] + t.bordes[n - t.numero + 1]) / 2;
+};
+const columna = (n) => punto(medio(NIVELES[5].columnas, n), 22);
+const fila = (n) => punto(22, medio(NIVELES[5].filas, n));
+
+let panel, matriz, c, hora;
+function suceso(tipo, { x, y }, { en = panel, raton = false, id = 1, primario = true, boton = 0 } = {}) {
+  const ev = new dom.window.Event(tipo, { bubbles: true, cancelable: true });
+  Object.assign(ev, { clientX: x, clientY: y, pointerId: id, isPrimary: primario, pointerType: raton ? 'mouse' : 'touch', button: boton });
+  Object.defineProperty(ev, 'timeStamp', { value: hora });
+  en.dispatchEvent(ev);
+  return ev;
+}
+function tocar(p, { dura = 60, luego = 1000, ...como } = {}) {
+  suceso('pointerdown', p, como);
+  hora += dura;
+  suceso('pointerup', p, como);
+  hora += luego;
+}
+const encendidas = () => ({ ...c.fijadas });
+/** De la numeración de la matriz: la columna 27 es la 26; la fila 88, la 21. */
+const [C27, C30, F88, F91] = [26, 29, 21, 24];
+
+beforeEach(() => {
+  _reiniciarCabecerasParaTests();
+  document.body.innerHTML = '<div id="panel-5" class="panel"><div class="fondo"></div><button class="otro"></button></div>';
+  document.body.className = '';
+  hora = 1000;
+  caja = { left: 100, top: 50, width: 1520, height: 1520, right: 1620, bottom: 1570 };
+  panel = document.getElementById('panel-5');
+  panel.getBoundingClientRect = () => caja;
+  matriz = {};
+  [c] = iniciarCabecerasMatrices([{ panel, matriz, numero: 5, urlFondo: 'x.svg' }]);
+});
+
+describe('Tocar una cabecera: qué casilla es', () => {
+  it('la del número y su rótulo, sí; el rótulo de grupo, no', () => {
+    const { columnas, filas } = NIVELES[5];
+    const x = medio(columnas, 17);
+    assert.equal(casillaDeCabecera(columnas, x, 22), 16, 'el número');
+    assert.equal(casillaDeCabecera(columnas, x, 17), 16, 'su «3»');
+    assert.equal(casillaDeCabecera(columnas, x, 12), null, '«(LOW PASS)»');
+    assert.equal(casillaDeCabecera(columnas, x, 4), null, '«FILTERS»');
+    const y = medio(filas, 91);
+    assert.equal(casillaDeCabecera(filas, y, 14), F91, '«Sine/Saw»');
+    assert.equal(casillaDeCabecera(filas, y, 5), null, '«OSCILLATOR 1»');
+    assert.equal(casillaDeCabecera(filas, 108, 22), null, 'el hueco de en medio');
+  });
+
+  it('cada fila y cada columna de los dos paneles se puede tocar en su número', () => {
+    for (const p of [5, 6]) for (const cual of ['columnas', 'filas']) {
+      const eje = NIVELES[p][cual];
+      for (const { fisica, bordes } of eje.tramos) for (let i = 0; i < bordes.length - 1; i++) {
+        assert.equal(casillaDeCabecera(eje, (bordes[i] + bordes[i + 1]) / 2, eje.fin - 1), fisica + i);
+      }
+    }
+  });
+
+  it('con las franjas corridas, donde se ven; y bajo la esquina, nada', () => {
+    c.colocar(200, 300);
+    const p = columna(40);
+    assert.equal(c.casillaEn(p.x, p.y), null, 'su sitio de antes ya es rejilla');
+    assert.deepEqual(c.casillaEn(p.x, p.y + 600), { cual: 'columnas', indice: 40 });
+    const q = columna(17);
+    assert.equal(c.casillaEn(q.x, q.y + 600), null, 'tapada por la esquina');
+  });
+
+  it('desde que se lee, y nunca con el mueble en perspectiva', () => {
+    for (const [ancho, si] of [[569, false], [571, true]]) {
+      caja = { left: 0, top: 0, width: ancho, height: ancho };
+      const p = columna(27);
+      assert.equal(!!c.casillaEn(p.x, p.y), si, `${ancho} px`);
+    }
+    document.body.className = 'mueble-en-perspectiva';
+    const p = columna(27);
+    assert.equal(c.casillaEn(p.x, p.y), null);
+  });
+});
+
+describe('Tocar una cabecera: se queda encendida', () => {
+  for (const raton of [false, true]) {
+    it(`con ${raton ? 'el ratón' : 'el dedo'}: una fila y una columna, cambiar y apagar`, () => {
+      tocar(columna(27), { raton });
+      assert.deepEqual(encendidas(), { columnas: C27, filas: null });
+      tocar(fila(88), { raton });
+      assert.deepEqual(encendidas(), { columnas: C27, filas: F88 });
+      assert.ok(c.host.classList.contains('con-columna') && c.host.classList.contains('con-fila'));
+      tocar(fila(91), { raton });
+      assert.deepEqual(encendidas(), { columnas: C27, filas: F91 }, 'cambia solo la fila');
+      assert.equal(c.host.querySelectorAll('.is-fija').length, 2);
+      tocar(fila(91), { raton });
+      assert.deepEqual(encendidas(), { columnas: C27, filas: null });
+      tocar(columna(27), { raton });
+      assert.equal(c.luzFija(), null);
+      assert.equal(c.host.querySelectorAll('.is-fija').length, 0);
+      assert.ok(!c.host.matches('.con-columna, .con-fila'));
+    });
+  }
+
+  it('la línea va de punta a punta y el cruce rodea su casilla', () => {
+    c.fijar({ columnas: C27, filas: F88 });
+    const px = (el, q) => parseFloat(el.style[q]);
+    const { columnas, filas, cruce } = c.lineas;
+    assert.equal(px(columnas, 'height'), c.geo.izquierda.h);
+    assert.equal(px(filas, 'width'), c.geo.arriba.w);
+    assert.ok(px(cruce, 'left') < px(columnas, 'left') && px(cruce, 'top') < px(filas, 'top'));
+    assert.ok(px(cruce, 'width') > px(columnas, 'width') && px(cruce, 'height') > px(filas, 'height'));
+  });
+
+  it('no para ni toca el suceso, ni pone ningún pin', () => {
+    let clics = 0;
+    matriz.onToggle = () => { clics++; };
+    const abajo = suceso('pointerdown', columna(27));
+    hora += 50;
+    assert.equal(abajo.defaultPrevented || suceso('pointerup', columna(27)).defaultPrevented, false);
+    tocar(fila(88));
+    assert.equal(clics, 0);
+    assert.equal(document.querySelectorAll('.pin-btn').length, 0);
+  });
+
+  it('un arrastre, dos dedos, una pulsación larga o el botón derecho no encienden nada', () => {
+    const p = columna(27);
+    suceso('pointerdown', p);
+    suceso('pointermove', { x: p.x + 40, y: p.y });
+    suceso('pointermove', p);
+    suceso('pointerup', p);
+    assert.deepEqual(encendidas(), { columnas: null, filas: null }, 'arrastre de ida y vuelta');
+    suceso('pointerdown', p);
+    suceso('pointerdown', { x: p.x, y: p.y + 200 }, { id: 2, primario: false });
+    suceso('pointerup', p);
+    assert.deepEqual(encendidas(), { columnas: null, filas: null }, 'dos dedos');
+    tocar(p, { dura: 600 });
+    tocar(p, { raton: true, boton: 2 });
+    tocar(p, { en: panel.querySelector('.otro') });
+    suceso('pointerdown', p, { raton: true });
+    suceso('wheel', p);
+    suceso('pointerup', p, { raton: true });
+    assert.deepEqual(encendidas(), { columnas: null, filas: null });
+  });
+
+  it('un doble toque, que amplía el panel, deja las luces como estaban', () => {
+    tocar(columna(30));
+    const antes = encendidas();
+    assert.equal(antes.columnas, C30);
+    tocar(columna(27), { luego: 100 });
+    tocar(columna(28));
+    assert.deepEqual(encendidas(), antes);
+    tocar(columna(27), { raton: true, luego: 100 });
+    tocar(columna(27), { raton: true, luego: 10 });
+    suceso('dblclick', columna(27), { raton: true });
+    assert.deepEqual(encendidas(), antes, 'y con el ratón');
+  });
+
+  it('la luz de paso va encima, y al irse la fija sigue', () => {
+    c.fijar({ columnas: C27, filas: F88 });
+    matriz.alCambiarSonda({ r: F88, c: 3 });
+    assert.ok(c.host.classList.contains('is-iluminada'));
+    matriz.alCambiarSonda({ r: 2, c: C27 });
+    matriz.alCambiarSonda(null);
+    assert.ok(!c.host.classList.contains('is-iluminada'));
+    assert.deepEqual(encendidas(), { columnas: C27, filas: F88 });
+    assert.equal(c.host.querySelectorAll('.matriz-cabecera__luz.is-fija').length, 2);
+  });
+
+  it('se apaga con otro patch y al empezar un tutorial; no al fijar o soltar las cabeceras', () => {
+    c.fijar({ columnas: C27, filas: F88 });
+    setCabecerasFijas(false);
+    setCabecerasFijas(true);
+    assert.deepEqual(encendidas(), { columnas: C27, filas: F88 });
+    document.dispatchEvent(new CustomEvent('synth:patchPuesto'));
+    assert.deepEqual(encendidas(), { columnas: null, filas: null });
+    c.fijar({ filas: F88 });
+    apartarCabeceras(true);
+    assert.equal(c.fijadas.filas, null);
+    apartarCabeceras(false);
+  });
+});
+
+describe('Tocar una cabecera: con la vista en movimiento', () => {
+  const pieza = { id: 'panel-5', x: 1000, y: 500, w: 760, h: 760 };
+  const entera = { s: 1, x: -1000, y: -500, w: 800, h: 800 };
+  const corrida = { s: 3, x: -3600, y: -2100, w: 800, h: 600 };
+
+  it('el lienzo pinta lo mismo que hay en el panel, y nada si no hay nada', () => {
+    assert.deepEqual(cabecerasEnTextura(pieza, entera, true), []);
+    c.fijar({ columnas: C27 });
+    assert.ok(cabecerasEnTextura(pieza, entera, true).every((p) => p.tinte));
+    c.fijar({ filas: F88 });
+    const piezas = cabecerasEnTextura(pieza, entera, true);
+    const px = (el, q) => parseFloat(el.style[q]);
+    assert.ok(Math.abs(piezas[0].x - 1000 - px(c.lineas.columnas, 'left')) < 0.01);
+    assert.ok(Math.abs(piezas[1].y - 500 - px(c.lineas.filas, 'top')) < 0.01);
+    for (const { tinte } of piezas) assert.ok(tinte.length === 3 && tinte.every((v) => v >= 0 && v <= 1));
+    setCabecerasFijas(false);
+    assert.deepEqual(cabecerasEnTextura(pieza, corrida, true), piezas, 'sin fijar, en su sitio');
+    assert.deepEqual(cabecerasEnTextura(pieza, entera, false), piezas, 'y de lejos, en perspectiva');
+  });
+
+  it('con las cabeceras fijas: la rejilla debajo de las franjas, y cada franja con su luz', () => {
+    const sin = cabecerasEnTextura(pieza, corrida, true);
+    c.fijar({ columnas: C27, filas: F88 });
+    const con = cabecerasEnTextura(pieza, corrida, true);
+    assert.deepEqual(con.filter((p) => !p.tinte), sin, 'las franjas, como sin ella');
+    const primera = con.findIndex((p) => p.trozo);
+    assert.ok(con.slice(0, primera).every((p) => p.tinte) && primera === 6, 'las dos líneas y los cuatro lados del cruce');
+    const deArriba = con.filter((p, i) => p.tinte && i > primera && p.h > p.w);
+    assert.ok(deArriba.length && deArriba.every((p) => p.y >= 700), 'corrida con su franja');
+  });
+
+  it('no sale en la foto del panel, ni hace que haya que rehacerla', () => {
+    c.fijar({ columnas: C27, filas: F88 });
+    const clon = panel.cloneNode(true);
+    cabecerasEnSuSitio(clon);
+    assert.equal(clon.querySelectorAll('.is-fija, .con-fila, .con-columna').length, 0);
+    assert.equal(panel.querySelectorAll('.is-fija').length, 2, 'el panel no se toca');
+    assert.equal(esDeLaVista({ type: 'childList', target: c.franjas.arriba.franja }), true);
+    assert.equal(esDeLaVista({ type: 'childList', target: panel }), false);
+  });
+
+  it('avisa una vez al cambiar, y ninguna si no cambia nada', () => {
+    let avisos = 0;
+    const oir = () => { avisos++; };
+    document.addEventListener('synth:luzDeMatriz', oir);
+    c.fijar({ columnas: C27 });
+    c.fijar({ columnas: C27 });
+    c.fijar({ filas: null });
+    document.removeEventListener('synth:luzDeMatriz', oir);
+    assert.equal(avisos, 1);
+  });
+});

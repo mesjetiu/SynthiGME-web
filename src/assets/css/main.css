@@ -3561,14 +3561,37 @@ body.render-performance .panel-inline-bg {
   mix-blend-mode: multiply;
 }
 
+/* La fila y la columna que se dejan encendidas tocando su cabecera, y su cruce,
+   donde se va a pulsar. ui/cabecerasMatriz.js las pinta igual en el lienzo */
+.matriz-cabeceras__linea,
+.matriz-cabeceras__cruce {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.matriz-cabeceras__linea {
+  background: rgba(255, 166, 0, 0.3);
+}
+
+.matriz-cabeceras__cruce {
+  box-sizing: border-box;
+  border: 1.5px solid rgb(204, 41, 5);
+}
+
 .matriz-cabeceras.is-iluminada .matriz-cabecera__luz.is-encendida,
-.matriz-cabeceras.is-iluminada .matriz-cabeceras__cruz {
+.matriz-cabeceras.is-iluminada .matriz-cabeceras__cruz,
+.matriz-cabecera__luz.is-fija,
+.matriz-cabeceras.con-columna .matriz-cabeceras__linea--columna,
+.matriz-cabeceras.con-fila .matriz-cabeceras__linea--fila,
+.matriz-cabeceras.con-columna.con-fila .matriz-cabeceras__cruce {
   display: block;
 }
 
 /* Sin el modo, los rótulos están fuera de aquí, en el fondo del panel: se mezcla
    el conjunto con él, o la luz los velaría en vez de quedar por debajo */
-.matriz-cabeceras.is-iluminada:not(.is-fijas) {
+.matriz-cabeceras:is(.is-iluminada, .con-columna, .con-fila):not(.is-fijas) {
   mix-blend-mode: multiply;
 }
 

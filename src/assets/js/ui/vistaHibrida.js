@@ -70,7 +70,7 @@ import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePa
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { avisarAlEncender, elementoDeMando, esDelMando, hayMandoEncendido, ponerOido } from '../utils/mandosAlTacto.js';
 import { crearPintorMueble } from './pintorMueble.js';
-import { getCabecerasFijas, franjasEnTextura } from './cabecerasMatriz.js';
+import { getCabecerasFijas, cabecerasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
 import { luces } from '../utils/corriente.js';
@@ -434,6 +434,8 @@ export function iniciarVistaHibrida({
   /** ¿Asoma este panel a la ventana? */
   const seVe = (id) => panelesALaVista(geometriaVista().g, vista, [id]).length > 0;
 
+  const alEncenderLinea = (ev) => pintarLoVivo(ev.detail?.panel);
+
   let porPintarLoVivo = false;
   /** Algo se ha movido solo en ese panel: otro fotograma, si lo que se ve de él es el lienzo. */
   function pintarLoVivo(id) {
@@ -468,11 +470,9 @@ export function iniciarVistaHibrida({
       teclado: teclado(),
       hay: (id) => pintor.tiene(id) && (FONDOS.includes(id) || SALA.includes(id) || inst.enSitio(id))
     });
-    // Las cabeceras fijas, también con la vista en marcha: no pueden esperar a que pare
-    if (isMueblePlano() && getCabecerasFijas()) {
-      escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
-        ? [p, ...franjasEnTextura(p, vista).map(f => ({ ...p, ...f }))] : [p]));
-    }
+    // Las cabeceras fijas, y la fila y la columna encendidas, también con la vista en marcha: no pueden esperar a que pare
+    escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
+      ? [p, ...cabecerasEnTextura(p, vista, isMueblePlano()).map(f => ({ ...p, ...f }))] : [p]));
     escena.piezas = escena.piezas.flatMap(conLoVivo);
     pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });
     alPintar(g);
@@ -1058,6 +1058,7 @@ export function iniciarVistaHibrida({
   // Un dedo cuyo final se perdió (cambio de aplicación) no puede dejarla sin parar nunca
   const alOcultar = () => { if (doc.hidden) { punteros.clear(); if (moviendo) esperarReposo(); else reanudarLoParado(); } };
   doc.addEventListener('visibilitychange', alOcultar);
+  doc.addEventListener('synth:luzDeMatriz', alEncenderLinea);
   // Ya se ve la escena: las primeras fotos, ahora a toda su resolución
   const alVerse = () => { ultimaInteraccion = ahora(); inst.continuar(); };
   doc.addEventListener('synth:escenaLista', alVerse, { once: true });
@@ -1231,6 +1232,7 @@ export function iniciarVistaHibrida({
       ventana.removeEventListener('pointerup', arriba, true);
       ventana.removeEventListener('pointercancel', arriba, true);
       doc.removeEventListener('visibilitychange', alOcultar);
+      doc.removeEventListener('synth:luzDeMatriz', alEncenderLinea);
       doc.removeEventListener('synth:escenaLista', alVerse);
       pintor.destruir?.();
       lienzo.remove();

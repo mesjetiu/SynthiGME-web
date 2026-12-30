@@ -223,9 +223,30 @@ export function caminoDeCabecera(eje, fisica) {
   return { numero, niveles };
 }
 
+/**
+ * La fila o la columna de una casilla de las cabeceras: la de su número y su rótulo. En los de
+ * grupo («FILTERS», «OSCILLATOR 1»), que abarcan varias, ninguna.
+ * @param {object} eje NIVELES[panel].columnas o .filas
+ * @param {number} ancho dónde, a lo ancho de las casillas (mm del fondo)
+ * @param {number} largo dónde, hacia los pines (mm del fondo)
+ * @returns {number|null} de 0 en adelante, en la matriz
+ */
+export function casillaDeCabecera(eje, ancho, largo) {
+  for (const { fisica, bordes } of eje.tramos) {
+    const i = bordes.findIndex((b, n) => n < bordes.length - 1 && ancho >= b && ancho < bordes[n + 1]);
+    if (i < 0) continue;
+    const { desde, hasta } = caminoDeCabecera(eje, fisica + i).niveles.at(-1);
+    return largo >= desde && largo < hasta ? fisica + i : null;
+  }
+  return null;
+}
+
 /** La opacidad de cada nivel, del concreto al general: se ve de quién es el pin y luego de qué grupo. */
 export const TONOS = [0.42, 0.3, 0.22];
-const COLOR = '255, 166, 0';
+const AMBAR = [255, 166, 0];
+const COLOR = AMBAR.join(', ');
+/** Por cuánto multiplica lo de debajo el ámbar con esa opacidad (mix-blend-mode: multiply). */
+export const tinteDeLuz = (tono) => AMBAR.map((c) => 1 - tono * (1 - c / 255));
 
 /**
  * La silueta de un camino: una sola pieza, sin juntas ni solapes, y el tono de cada nivel.

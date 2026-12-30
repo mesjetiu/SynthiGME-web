@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Los que no llevan a ningún sitio salen atenuados y no se pueden pulsar",
   "settings.display.inactivePins.show": "Encender los pines sin conexión",
   "settings.display.matrixHeaders": "Rótulos de las matrices a la vista",
-  "settings.display.matrixHeaders.description": "Se quedan en el borde al acercarse a una matriz",
+  "settings.display.matrixHeaders.description": "Se quedan en el borde al acercarse a una matriz. Toca la de una fila o una columna para dejarla encendida, y otra vez para apagarla",
   "settings.display.minimapa": "Minimapa",
   "settings.display.minimapa.description": "Al acercarse, el Synthi entero en una esquina, con un recuadro donde estás: pulsa o arrastra para mover la vista",
   "settings.display.minimapa.siempre": "Siempre",

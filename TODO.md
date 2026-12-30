@@ -52,3 +52,8 @@ El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del mod
 - [ ] **El zoom de las ventanas** es lo más lento que se ha medido (13,6 FPS en marzo). Mirar con `?perf=1` si se escribe algo más que `transform`.
 - [ ] **Capas en las ventanas**: que una se pueda dejar siempre encima.
 - [ ] **Las teclas `1`-`7` abren ventanas también en el modo zoom**, donde lo natural sería acercarse al panel.
+
+## Pruebas
+
+- [ ] **`probar_vivo.mjs` sigue en «MAL» en el panel 4, ya no por las agujas.** Arregladas estas (30-dic-2026), lo que más se aparta de la foto con todo dentro está en (344, 310) px del panel, donde las cifras del secuenciador: 150 de 255, con el tope en 120. Sin mirar de cerca ni saber la causa.
+- [ ] **`probar_vivo.mjs` no llega a probar la vista sin WebGL**: se para al empezarla, con «Cannot read properties of null (reading 'classList')». Pregunta por los paneles 1, 2 y 4 antes de que estén, y su espera no lo aguanta; sin comprobar.

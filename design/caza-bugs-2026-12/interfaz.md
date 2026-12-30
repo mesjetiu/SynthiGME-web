@@ -65,3 +65,32 @@ además, en WebKit y Firefox a esos tamaños, y las demás ventanas en los dos a
 - El prefijo y el modo de OSC elegidos en Ajustes se aplican de verdad, y al momento.
 - El clic derecho en el marco de un panel flotante abre su menú, y las notas nuevas
   no nacen fuera del panel.
+
+## La sesión grabada, otra vez (30-dic-2026)
+
+Cuarenta conciertos al azar con semilla (`tests/sesion/sesionAlAzar.test.js`): mandos, pines, teclas de varias manos, joystick,
+abrir un sonido, deshacer y rehacer, grabados, guardados, abiertos en un Synthi que estaba de otra manera y reproducidos. Acaban
+igual y cada tecla sale a menos de 10 ms de su hora; con la página dormida a ratos, todo sale y en su orden. Un fichero cortado
+por cualquier sitio se rechaza; con cosas cambiadas por dentro, o se rechaza o llega al final. El banco lleva dos osciladores,
+una matriz, el teclado de arriba y un joystick: **no lleva el secuenciador** ni sonido.
+
+| Qué pasaba | Causa | Arreglo (`tests/sesion/sesion.test.js`) |
+|---|---|---|
+| Al tocar encima cincuenta veces, la sesión se paraba sola | Su paso se caía del historial, que guarda cincuenta, y se tomaba por deshecho | `undoRedoManager.deshecho()` distingue lo caído de lo deshecho |
+| Pedir otra mientras se ponía el patch de la primera no hacía nada | `tocar()` se salía | Espera a que acabe |
+| Más de un día grabando daba un fichero que luego no se abría | El tope solo estaba al leer | La grabadora se para ahí y avisa |
+| Una nota retenida que no es una nota dejaba el teclado con ella dentro | No se comprobaba | Se comprueba |
+
+**Visto leyendo el código y sin reproducir**, para quien siga:
+
+- *La marcha del secuenciador al deshacer.* Grabando, con el secuenciador en marcha: abrir un sonido de ejemplo y deshacer. Lo que
+  se apunta del patch se lee antes de reponer la marcha (`setupUndoRedo`, en `uiInitializer.js`), y al reproducir se quedaría
+  parado. Lo mismo con «Reiniciar»: su Master Reset no pasa por `pulsados`, y al reproducir el secuenciador seguiría.
+- *Guardar y grabar a la vez.* En el escritorio, si con el diálogo de guardar abierto se graba otra sesión, al acabar se daría
+  por guardada la nueva (`guardar()`, en `sesion/index.js`).
+- *En el móvil*, si el sistema cierra la página a media grabación, se pierde: solo se pregunta al cerrar o recargar.
+
+**Los Ajustes no se han probado: solo leídos.** Por comprobar: con el almacenamiento lleno, los interruptores del catálogo
+fallan antes de hacer efecto (`siNo`, en `ui/ajustes/catalogo.js`); con el almacenamiento prohibido, varios módulos lo leen sin
+protección al arrancar (`app.js`, `encendido.js`, `i18n/index.js`); y con un valor roto, «Mandos» y el visor del secuenciador
+saldrían en blanco, y un interruptor pasaría a «no» en vez de a lo de serie.

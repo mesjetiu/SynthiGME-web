@@ -11,9 +11,9 @@ export function compilar(carpeta, que = 'nativo') {
   execFileSync('bash', [new URL('../../motor/compilar.sh', import.meta.url).pathname, que, carpeta], { stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
-/** Toca los casos en el programa de C++; da las muestras de cada uno, los canales uno detrás de otro */
-export function tocar(carpeta, casos, fs) {
-  const entrada = casos.map(c => `caso ${fs} ${c.canales} ${c.bloques}\n${c.texto}\nfin\n`).join('');
+/** Toca los casos en el programa de C++; da las muestras de cada uno, los canales uno detrás de otro. `baraja`, los cables en otro orden */
+export function tocar(carpeta, casos, fs, baraja = 0) {
+  const entrada = casos.map((c, i) => `caso ${fs} ${c.canales} ${c.bloques} ${baraja && baraja + i}\n${c.texto}\nfin\n`).join('');
   return partir(execFileSync(`${carpeta}/grafo`, { input: entrada, maxBuffer: 1 << 30 }), casos);
 }
 function partir(octetos, casos) {
@@ -49,4 +49,13 @@ export function referencias(casos) {
   if (todo.toString('hex', 0, 32) !== huella(casos)) throw new Error('los casos han cambiado: hay que volver a grabar (node tests/motor/grafo.grabar.mjs)');
   for (let i = 0; i < suelto.length; i++) suelto[i] = junto[(i % 4) * n + (i >> 2)];
   return partir(suelto, casos);
+}
+
+/**
+ * Lo que se mueve un caso con solo sumar los cables en otro orden, que en Chromium no es fijo: en 60 órdenes al azar, lo más que se
+ * separa del de siempre, y lo menos que se separa de Chromium.
+ */
+export function otroOrden(carpeta, caso, fs, deChromium) {
+  const [recto] = tocar(carpeta, [caso], fs), otros = tocar(carpeta, Array(60).fill(caso), fs, 1);
+  return { mueve: Math.max(...otros.map(m => diferencia(m, recto).dB)), cerca: Math.min(...otros.map(m => diferencia(m, deChromium).dB)) };
 }

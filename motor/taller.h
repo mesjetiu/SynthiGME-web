@@ -24,8 +24,9 @@ struct Taller {
   const char* fallo = nullptr;   // lo primero que no se ha podido hacer; quien lo lea, que lo borre
   size_t enUso = 0;              // octetos pedidos y sin soltar
   int piezas = 0;
+  uint32_t baraja = 0;           // para las pruebas: con una semilla, cada cable entra en su toma por un sitio al azar
 
-  explicit Taller(Grafo& grafo) : g(grafo), fs(grafo.reloj.fs) {}
+  explicit Taller(Grafo& grafo) : g(grafo), fs(grafo.reloj.fs) { memset((void*)g.avisos.a, 0, sizeof g.avisos.a); }
   bool mal(const char* que) { if (!fallo) fallo = que; return false; }
 
   // --- Crear y quitar
@@ -160,8 +161,9 @@ struct Taller {
   // --- La memoria
   static Caja* caja(void* m) { return (Caja*)m - 1; }
   void* pedir(size_t n) {
-    Caja* c = (Caja*)calloc(1, sizeof(Caja) + n);
+    Caja* c = (Caja*)malloc(sizeof(Caja) + n);
     if (!c) { mal("no hay memoria"); return nullptr; }
+    memset(c, 0, sizeof(Caja) + n);   // a mano, y no con calloc: así las páginas las da el sistema aquí, y no al tocarlas el sonido
     c->octetos = n; enUso += n;
     return c + 1;
   }
@@ -219,7 +221,8 @@ struct Taller {
     if (!c) return false;
     *c = {n, b, salida, toma, nullptr, n->salen};
     n->salen = c;
-    Cable** p = &b->toma[toma]; while (*p) p = &(*p)->sig; *p = c;
+    Cable** p = &b->toma[toma]; while (*p && !(baraja && azar() & 1)) p = &(*p)->sig;
+    c->sig = *p; *p = c;
     if (toma < a->entradas) { b->entran++; encender(b); }
     return cambiado = true;
   }
@@ -250,6 +253,7 @@ struct Taller {
     n->apagada = false;
     for (Cable* c = n->salen; c; c = c->otro) if (c->toma < c->a->p->entradas) encender(c->a);
   }
+  uint32_t azar() { baraja = baraja * 1664525u + 1013904223u; return baraja >> 16; }
   static bool vale(const Cable* c) { return !c->de->apagada || c->toma >= c->a->p->entradas; }
 
   // --- El plano
@@ -288,25 +292,24 @@ struct Taller {
     actual = t->plano = p;
     return true;
   }
-  /** Los canales salen de los que entran; con lazos, hasta que no cambie nada */
+  /** Los canales salen de los que entran. Cada cambio se lleva hasta el final antes de mirar otro, como allí: en un lazo no paran de girar si no. */
   bool recontar() {
-    for (bool otra = true; otra;) {
-      otra = false;
-      for (Nodo* n = primero; n; n = n->sig) for (int k = 0; k < n->p->entradas; k++) {
-        int c = n->explicita ? n->pide : 1;
-        if (!n->explicita) for (Cable* l = n->toma[k]; l; l = l->sig) if (vale(l) && l->de->sale[l->salida] > c) c = l->de->sale[l->salida];
-        if (c == n->entra[k]) continue;
-        otra = true;
-        Pieza* p = n->p;
-        if (!cambiar(p, &p->entra[k].suma, n->memEntra[k], c)) return false;
-        n->entra[k] = c;
-        if (k || !p->sigueCanales()) continue;
-        for (int s = 0; s < p->salidas; s++) { if (!cambiar(p, &p->sale[s], n->memSale[s], c)) return false; n->sale[s] = c; }
-        const size_t mas = p->aparte(c);
-        tirar(n->aparte); n->aparte = nullptr;
-        if ((mas && !(n->aparte = pedir(mas))) || !apuntar({p, nullptr, n->aparte, c})) return false;
-      }
-    }
+    for (Nodo* n = primero; n; n = n->sig) for (int k = 0; k < n->p->entradas; k++) if (!recontar(n, k)) return false;
+    return true;
+  }
+  bool recontar(Nodo* n, int k) {
+    Pieza* p = n->p;
+    int c = n->explicita ? n->pide : 1;
+    if (!n->explicita) for (Cable* l = n->toma[k]; l; l = l->sig) if (vale(l) && l->de->sale[l->salida] > c) c = l->de->sale[l->salida];
+    if (c == n->entra[k]) return true;
+    if (!cambiar(p, &p->entra[k].suma, n->memEntra[k], c)) return false;
+    n->entra[k] = c;
+    if (k || !p->sigueCanales()) return true;
+    for (int s = 0; s < p->salidas; s++) { if (!cambiar(p, &p->sale[s], n->memSale[s], c)) return false; n->sale[s] = c; }
+    const size_t mas = p->aparte(c);
+    tirar(n->aparte); n->aparte = nullptr;
+    if ((mas && !(n->aparte = pedir(mas))) || !apuntar({p, nullptr, n->aparte, c})) return false;
+    for (Cable* l = n->salen; l; l = l->otro) if (l->toma < l->a->p->entradas && !recontar(l->a, l->toma)) return false;
     return true;
   }
   bool cambiar(Pieza* p, Bus* b, void*& m, int canales) {

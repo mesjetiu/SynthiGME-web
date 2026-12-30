@@ -3,6 +3,7 @@
 //   ganancia g | constante c | conformador w p0 p1… | biquad f alto|banda | retardo d máximo | repartir r n | juntar j n
 //   ruido r canales | mentira m          (dos worklets de mentira: el primero da señal, el segundo prueba los parámetros)
 //   a:1 > b:0 | a > b.0                  de la salida 1 a la entrada 0 | de la salida 0 al parámetro 0. El destino es «sale»
+//   a:1 x b:0 | a x b.0 | a fuera        soltar ese cable | quitar la pieza, con todos los suyos
 //   g.0 = x | g.0 pon x t | g.0 va x t tau | g.0 corta t | g.0 porbloque
 //   c empieza t | c para | g canales 2 explicit|max speakers|discrete
 //   bloque 3                             lo que sigue se ordena al llegar al bloque 3
@@ -128,4 +129,75 @@ export function alAzar(semilla, fs) {
     }
   }
   return { nombre: `al azar, ${semilla}`, bloques, canales: 2, texto: o.join('\n') };
+}
+
+/** Los que se guardan grabados y se miran en cada `npm test` */
+export const vivosGrabados = fs => [3, 5, 8, 9].map(s => vivo(s, fs, 30));
+
+/** Un grafo al azar que cambia sonando: nacen piezas, se conectan, se sueltan y se quitan, con lazos, citas y parámetros. */
+export function vivo(semilla, fs, bloques = 100) {
+  let x = semilla * 2654435761 >>> 0 || 1;
+  const azar = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 2 ** 32; };
+  const entre = (a, b) => a + (b - a) * azar(), uno = l => l[Math.floor(azar() * l.length)];
+  const o = [], piezas = new Map(), cables = [];   // cables: [de, salida, a, 'toma'], con la toma como se escribe
+  let cuenta = 0, bloque = 0;
+  const pon = (tipo, extra = '', mandos = []) => { const n = `n${cuenta++}`; o.push(`${tipo} ${n}${extra && ` ${extra}`}`); piezas.set(n, { tipo, mandos: mandos.map(([i, ...r]) => [`${n}.${i}`, ...r]) }); return n; };
+  const salidas = n => ({ mentira: 2, repartir: 2 })[piezas.get(n).tipo] ?? 1;
+  const llega = (de, a, vistos = new Set()) => de === a || (!vistos.has(de) && !!vistos.add(de) && cables.some(c => c[0] === de && llega(c[2], a, vistos)));
+  const unir = (de, a, toma) => {
+    const s = Math.floor(azar() * salidas(de));
+    if (cables.some(c => c[0] === de && c[1] === s && c[3] === toma)) return;
+    cables.push([de, s, a, toma]); o.push(`${de}:${s} > ${toma}`);
+  };
+  const soltar = c => { cables.splice(cables.indexOf(c), 1); o.push(`${c[0]}:${c[1]} x ${c[3]}`); };
+  /** Un cable cualquiera. Si cierra un lazo, por una ganancia floja y un conformador, para que no se dispare; a veces con su retardo */
+  const conectar = (de, a) => {
+    const { tipo } = piezas.get(a) ?? {}, aMando = /ganancia|biquad|mentira|constante/.test(tipo) && (tipo === 'constante' || azar() < 0.25);
+    if (/ruido/.test(tipo)) return;
+    const toma = aMando ? `${a}.0` : tipo === 'mentira' || tipo === 'juntar' ? `${a}:${Math.floor(azar() * 2)}` : `${a}:0`;
+    if (!llega(a, de)) return unir(de, a, toma);
+    const g = pon('ganancia'), w = pon('conformador', '-0.5 0 0.5');
+    o.push(`${g}.0 = 0.3`); unir(de, g, `${g}:0`); unir(g, w, `${w}:0`);
+    if (azar() < 0.5) { const d = pon('retardo', '0.01'); unir(w, d, `${d}:0`); unir(d, a, toma); } else unir(w, a, toma);
+  };
+  const crear = () => {
+    const tipo = uno(['ganancia', 'ganancia', 'ganancia', 'conformador', 'biquad', 'mentira', 'constante', 'repartir', 'juntar', 'retardo', 'ruido']);
+    let n;
+    if (tipo === 'ganancia') { n = pon(tipo, '', [[0, -1, 1]]); if (azar() < 0.2) o.push(`${n} canales ${uno([1, 2])} explicit ${uno(['speakers', 'discrete'])}`); }
+    else if (tipo === 'conformador') n = pon(tipo, veces(uno([2, 3, 5, 64]), () => entre(-1, 1)).join(' '));
+    else if (tipo === 'biquad') { n = pon(tipo, uno(['alto', 'banda']), [[0, 20, 9000], [1, -3, 9]]); o.push(`${n} canales 1 explicit speakers`); }
+    else if (tipo === 'mentira') n = pon(tipo, '', [[0, -1, 1], [1, 0, 2], [2, -1, 1]]);
+    else if (tipo === 'constante') { n = pon(tipo, '', [[0, -1, 1]]); o.push(`${n} empieza ${bloque * N / fs}`); }   // sin empezar, Chromium no calcula lo que solo va a ella
+    else if (tipo === 'retardo') n = pon(tipo, '0.01');
+    else if (tipo === 'ruido') n = pon(tipo, uno([1, 2]));
+    else n = pon(tipo, '2');
+    for (const [m, a, b] of piezas.get(n).mandos) o.push(`${m} = ${entre(a, b)}`);
+    return n;
+  };
+  const alguna = () => uno([...piezas.keys()]);
+  const meter = () => { const n = crear(), de = alguna(); if (de !== n) conectar(de, n); if (azar() < 0.4) conectar(alguna(), n); if (azar() < 0.4) unir(n, 'sale', 'sale:0'); else conectar(n, alguna()); };
+  const mover = () => {
+    const mandos = [...piezas.values()].flatMap(p => p.mandos);
+    if (!mandos.length) return;
+    const [m, a, b] = uno(mandos), v = uno([0, entre(a, b), entre(a, b), entre(a, b)]), t = Math.max(0, (bloque * N + uno([0, 0, 0, -300, entre(0, 700)])) / fs);
+    o.push(uno([`${m} = ${v}`, `${m} pon ${v} ${t}`, `${m} va ${v} ${t} ${uno([0.015, 0.03, entre(1, 300) / fs])}`, `${m} va ${v} ${t} 0.01`, `${m} corta ${t}`]));
+  };
+  unir(pon('ruido', '1'), 'sale', 'sale:0'); pon('ruido', '2');
+  for (let i = 0; i < 6; i++) meter();
+  for (bloque = 1; bloque < bloques; bloque++) {
+    if (azar() < 0.6) continue;
+    o.push(`bloque ${bloque}`);
+    for (let k = 0; k < 1 + azar() * 5; k++) {
+      const que = azar();
+      if (que < 0.2 && piezas.size < 40) meter();
+      else if (que < 0.4) conectar(alguna(), alguna());
+      else if (que < 0.62 && cables.length > 3) soltar(uno(cables));
+      else if (que < 0.68 && piezas.size > 6) {
+        const n = alguna();
+        for (const c of cables.filter(c => c[0] === n || c[2] === n)) cables.splice(cables.indexOf(c), 1);
+        piezas.delete(n); o.push(`${n} fuera`);
+      } else mover();
+    }
+  }
+  return { nombre: `vivo, ${semilla}`, bloques, canales: 2, texto: o.join('\n') };
 }

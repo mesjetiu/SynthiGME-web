@@ -43,6 +43,15 @@ static const Ficha ECO = {"echo-adl", PARAMS, 1, VUELTAS, 2, nacer<Eco>, Eco::en
 
 Una pieza que no sea un módulo hereda de `Pieza` y escribe `calcular`; lo demás que puede decir, en `grafo.h`.
 
+## Cambiar mientras suena
+
+- Un hilo usa el `Taller`; otro, solo `Grafo::bloque`. Entre los dos, dos colas sin cerrojos: las tandas, hacia el sonido, y los avisos, de vuelta.
+- **Una tanda entra entera en un bloque.** `enviar` prepara fuera el plano nuevo (orden, cables, canales y su memoria); el sonido cambia un puntero, coloca los canales que hayan cambiado y aplica las órdenes una a una. Si hay 256 tandas esperando, `enviar` da falso y lo pedido se queda: entrará con lo siguiente.
+- Si esperan varias, el sonido coge las que quepan en 1.500 órdenes (`DE_UNA_VEZ`) y deja las demás para el bloque siguiente; la primera, siempre entera.
+- **Lo que se quita** se queda en una lista del taller, con el número de su tanda, y se suelta cuando el sonido dice que la ha terminado (`vistas`). No hace falta una cola de vuelta para eso: basta el número.
+- `fallo` (taller), `citasPerdidas` y `avisos.perdidos` dicen lo que no ha podido ser. Quien lo use ha de mirarlos.
+- La hora para quien esté fuera, en `Grafo::hora`.
+
 ## Lo que hace Chromium y la norma no dice
 
 Leído en su código (143.0.7499.4, `third_party/blink/renderer/modules/webaudio`):
@@ -53,9 +62,10 @@ Leído en su código (143.0.7499.4, `third_party/blink/renderer/modules/webaudio
 - `param.value = x` pone el valor y además una cita.
 - Si no le entra nada, cada pieza sigue lo que dura su cola y luego se calla de golpe: el biquad, cuando su respuesta baja de 1/32768 (y conserva su memoria); un conformador que con cero no da cero, nunca.
 - Un worklet sin salida unida se calcula igual, detrás del destino; lo demás que no llega al destino, no.
-
 - La Q del paso alto pasa de decibelios con la exponencial en simple (`exp10de`, en `grafo.h`): con la doble, el del micrófono se separa −105 dB.
 - Lo que solo va al parámetro de una constante sin empezar no se calcula, y sus citas esperan. Aquí se calcula igual: el Synthi empieza las suyas al crearlas.
+- A lo que le sueltan lo último que le entraba, si no tiene cola (ganancia, repartir, juntar), Chromium lo apaga, y a lo de detrás a lo que solo llegaba eso: no se calcula, no cuenta para los canales, y las citas de sus parámetros esperan a que le vuelva a entrar algo. Lo que nunca ha tenido nada enchufado no está apagado. Un cable a un parámetro no apaga ni enciende.
+- Los canales, al cambiar, se propagan pieza a pieza hasta el final: en un lazo, el resultado depende de lo que hubiera antes.
 
 ## Cómo se compara
 
@@ -76,11 +86,3 @@ Con Chromium 143, el 30-dic-2026:
 - El test avisa si se estropea algo: probado quitando el redondeo del biquad, y cambiando una rampa en una parte de cada 40.000.
 
 Sin copiar, porque el Synthi no lo usa: sobremuestreo, `detune` y `gain` del biquad, mezclas de 4 y 6 canales (`montar` lo dice), y el retardo con un tiempo distinto de 0, que está pero en Chromium se calcula en simple. Con un biquad en estéreo y el corte moviéndose, Chromium adelanta la rampa dos veces por bloque; aquí, una.
-
-## Para N3
-
-- Las órdenes se aplican al empezar un bloque; las de los parámetros ya valen así (`ahora` es la hora de ese bloque).
-- Conectar mientras suena: el cable (`Enlace`), el orden y los canales nuevos se preparan fuera y se cambian de una vez entre dos bloques. `montar` escribe hoy en las propias piezas (`vuelta`, `padre`, los canales): habrá que separarlo.
-- La memoria solo crece: falta devolver la de lo que se quita.
-- En un lazo, da su bloque anterior la que el recorrido encuentra ya visitada. Chromium guarda los cables en un conjunto sin orden fijo, así que, si dos caminos entran en el mismo lazo, el punto por el que se corta puede no ser el mismo.
-- Cuando cambian los canales de un biquad o de un retardo, Chromium le borra la memoria; aquí también.

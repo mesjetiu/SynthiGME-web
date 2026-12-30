@@ -1,4 +1,4 @@
-// Toca en C++ los casos de grafo.casos.mjs. Nativo: los lee por la entrada, uno tras otro («caso fs canales bloques», sus órdenes y
+// Toca en C++ los casos de grafo.casos.mjs. Nativo: los lee por la entrada, uno tras otro («caso fs canales bloques baraja», sus órdenes y
 // «fin»), y echa las muestras por la salida, canal a canal. En WebAssembly: se le deja el texto en `texto` y se llama a `tocar`.
 #include "../../motor/piezas.h"
 #include <stdio.h>
@@ -42,7 +42,7 @@ struct Mentira : Modulo {
   }
 };
 
-static struct { const char* n; Pieza* p; } nombres[256];
+static struct { const char* n; Pieza* p; } nombres[1024];
 static int cuantos;
 static char mal[200];
 static bool falla(const char* que, const char* cual) { snprintf(mal, sizeof mal, "%s: %s", que, cual); return false; }
@@ -91,9 +91,9 @@ static bool orden(Taller& g, char** t, int n) {
 }
 
 /** Toca un caso. `texto` se estropea. Da falso, y `mal` dice por qué. */
-static bool caso(char* texto, double fs, int canales, int bloques, float* sale) {
+static bool caso(char* texto, double fs, int canales, int bloques, float* sale, uint32_t baraja) {
   static Grafo g; g = Grafo(); g.reloj.fs = fs;
-  Taller taller(g);
+  Taller taller(g); taller.baraja = baraja;
   mal[0] = 0; nombres[0] = {"sale", destino(taller, canales)}; cuantos = 1;
   char* linea = texto;
   const auto hasta = [&](int b) {   // de lo ordenado, a sonar hasta el bloque b
@@ -130,17 +130,17 @@ extern "C" {
 char* texto() { return letras; }
 float* muestras() { return salida; }
 const char* porque() { return mal; }
-int tocar(double fs, int canales, int bloques) { return caso(letras, fs, canales, bloques, salida); }
+int tocar(double fs, int canales, int bloques, int baraja) { return caso(letras, fs, canales, bloques, salida, baraja); }
 }
 
 #ifndef __wasm__
 int main() {
-  char linea[1 << 16]; double fs; int canales, bloques;
+  char linea[1 << 16]; double fs; int canales, bloques, baraja;
   while (fgets(linea, sizeof linea, stdin)) {
-    if (sscanf(linea, "caso %lf %d %d", &fs, &canales, &bloques) != 3) { fprintf(stderr, "no entiendo: %s", linea); return 1; }
+    if (sscanf(linea, "caso %lf %d %d %d", &fs, &canales, &bloques, &baraja) != 4) { fprintf(stderr, "no entiendo: %s", linea); return 1; }
     size_t n = 0;
     while (fgets(linea, sizeof linea, stdin) && strcmp(linea, "fin\n")) { const size_t l = strlen(linea); if (n + l >= TEXTO) return 1; memcpy(letras + n, linea, l + 1); n += l; }
-    if (!tocar(fs, canales, bloques)) { fprintf(stderr, "%s\n", mal); return 1; }
+    if (!tocar(fs, canales, bloques, baraja)) { fprintf(stderr, "%s\n", mal); return 1; }
     fwrite(salida, sizeof(float), (size_t)canales * bloques * N, stdout);
   }
 }

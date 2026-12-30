@@ -3,6 +3,7 @@
 // Uso: node scripts/build.mjs --outdir=dist-app && xvfb-run -a node design/nativo/bloques.mjs
 // Sin tarjeta hace falta una salida nula de PulseAudio o PipeWire (PULSE_SERVER); con MONITOR=<su monitor>, mira también
 // con parec el pico de lo que le ha llegado. PUERTO, el del inspector.
+// APLICACION=<AppImage>: prueba ese fichero, con el encierro de Chromium (sandbox) si el sistema lo deja, y no la carpeta.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 import WebSocket from 'ws';
 
 const PUERTO = Number(process.env.PUERTO ?? 9729);
+const EMPAQUETADA = process.env.APLICACION;
 const datos = mkdtempSync(join(tmpdir(), 'synthi-bloques-'));
 const fichero = join(datos, 'bloques-cortos.json');
 const dormir = (ms) => new Promise(r => setTimeout(r, ms));
@@ -38,14 +40,18 @@ async function principal(fn, ...args) {
 const pagina = (fn, ...args) => principal(({ BrowserWindow }, codigo) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(codigo, true), `(${fn})(...${JSON.stringify(args)})`);
 
 async function abrir(...mas) {
-  proceso = spawn('node_modules/electron/dist/electron', ['.', '--no-sandbox', `--inspect=${PUERTO}`, `--user-data-dir=${datos}`, '--enable-unsafe-swiftshader', ...mas], { stdio: 'ignore' });
+  const propias = [`--inspect=${PUERTO}`, `--user-data-dir=${datos}`, ...mas];
+  proceso = EMPAQUETADA
+    ? spawn(EMPAQUETADA, propias, { stdio: 'ignore' })
+    : spawn('node_modules/electron/dist/electron', ['.', '--no-sandbox', '--enable-unsafe-swiftshader', ...propias], { stdio: 'ignore' });
   fin = new Promise(r => proceso.once('exit', (codigo, senal) => r(senal ?? codigo)));
   const [{ webSocketDebuggerUrl }] = await hasta('el inspector', () => fetch(`http://127.0.0.1:${PUERTO}/json/list`).then(r => r.json(), () => null));
   ws = new WebSocket(webSocketDebuggerUrl);
   ws.on('message', (m) => { const r = JSON.parse(m); esperan.get(r.id)?.bien(r); esperan.delete(r.id); });
   ws.on('close', () => { for (const { mal } of esperan.values()) mal(new Error('la aplicación se ha cerrado')); esperan.clear(); });
   await new Promise((bien, mal) => { ws.on('open', bien); ws.on('error', mal); });
-  assert.equal(await hasta('la aplicación', () => principal(() => process.pid).catch(() => false)), proceso.pid, 'el inspector es de otra aplicación');
+  // el AppImage puede lanzar la aplicación con otro pid: se conoce por su carpeta de datos
+  assert.equal(await hasta('la aplicación', () => principal(({ app }) => app.isReady() && app.getPath('userData')).catch(() => false)), datos, 'el inspector es de otra aplicación');
   await hasta('la página', () => pagina(() => !!window._synthApp?.sesiones && !document.querySelector('#splash')).catch(() => false), 120000);
   await dormir(1500);
   await pagina(() => document.querySelector('.confirm-dialog__btn--cancel')?.click());

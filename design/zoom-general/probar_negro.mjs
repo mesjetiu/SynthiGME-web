@@ -67,7 +67,13 @@ const negro = (antes, luego, caja, q) => aparte.evaluate(async ([a, b, c, q]) =>
 let mal = 0;
 for (const id of PANELES.split(',')) {
   const ir = (a) => page.evaluate((a) => { window.__synthAnimateToPanel(a, 300); }, a);
-  await ir(id); await espera(4000); await parada(); await espera(1500);
+  let ancho = 0;
+  for (let i = 0; i < 4 && ancho < 600; i++) {
+    await ir(id); await espera(4000); await parada(); await espera(1500);
+    ancho = await page.evaluate((id) => document.getElementById(id).getBoundingClientRect().width, id);
+    console.log(`${id}: zoom ${i + 1}, ${Math.round(ancho)} px de ancho`);
+  }
+  if (ancho < 600) { console.log(`MAL ${id}: no se ha acercado`); mal++; continue; }
   const { caja, perillas } = await page.evaluate((id) => {
     const r = document.getElementById(id).getBoundingClientRect();
     const p = [...document.querySelectorAll(`#${id} .knob:has(> .knob-inner)`)].map(e => e.getBoundingClientRect())
@@ -75,7 +81,14 @@ for (const id of PANELES.split(',')) {
     return { caja: { x: r.left, y: r.top, w: r.width, h: r.height }, perillas: [p[Math.floor(p.length / 3)], p[Math.floor(p.length * 2 / 3)]] };
   }, id);
   if (!perillas[0]) { console.log(`${id}: sin perillas a la vista`); continue; }
-  const antes = await foto(`${MODO}-${id}-antes`);
+  // La primera foto ha salido alguna vez con la vista general: vale cuando dos seguidas dicen lo mismo
+  let antes, reposo = 100;
+  for (let i = 0; i < 4 && reposo > 1; i++) {
+    antes = await foto(`${MODO}-${id}-antes`);
+    await espera(1000);
+    reposo = await negro(antes, await foto(''), caja, perillas[0]);
+  }
+  console.log(`      en reposo, sin tocar nada: ${reposo} % negro`);
   for (const momento of MOMENTOS.split(',')) {
     if (momento !== 'quieta' && momento !== 'volver') {
       await ir(null); await espera(3000); await parada(); await espera(500);

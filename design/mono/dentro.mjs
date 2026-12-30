@@ -2,6 +2,8 @@
 
 /** Escucha lo que va a la salida, y los worklets que revientan. */
 export function VIGILAR() {
+  // Lo publicado solo escribe errores en la consola (scripts/build.mjs); src/, patches enteros, y con un guion conectado no se suelta ninguno: la memoria sube sin parar y no es del Synthi
+  window.__LOG_LEVEL__ = 1;
   const v = window.__vigila = { fallos: [], worklets: [], oidos: [] };
   const { connect } = AudioNode.prototype, Real = window.AudioWorkletNode;
   AudioNode.prototype.connect = function (a, ...r) {

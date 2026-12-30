@@ -67,6 +67,9 @@ Para repetir o reducir un fallo provocado, el mismo `SABOTAJE=` delante.
     ESCRITORIO=<perfil vacío> node design/mono/mono.mjs <carpeta> 21 300     Electron sin empaquetar, con `src/` copiado en `dist-app/`
     HORA=60 node design/mono/mono.mjs <carpeta> 100                          la misma página, semilla tras semilla; cada 10 minutos, lo que queda vivo
 
+    FOTOS=700,1500 node design/mono/mono.mjs <carpeta> 100                   dos fotos de la memoria, tras tantas acciones, y cuánto queda al vaciar la consola
+    node design/mono/comparar_fotos.mjs <una> <otra>                         qué hay de más en la segunda, por clase, y de dónde cuelga (cada foto, 50 MB: se borran)
+
 `CERROJO=<fichero>` reparte el navegador con otras pruebas: lo suelta cada nueve minutos, con la página abierta. `VUELTAS` y
 `HORA`, solo en Chromium. Firefox, sin tarjeta de sonido, no lo arranca: se dice y se sigue; con una de prueba (PulseAudio y su salida nula), sí.
 
@@ -94,7 +97,7 @@ El mismo día, en lo demás:
 - En Firefox, mientras nadie contesta al permiso del micrófono, un pin de los que lo piden se queda esperando (visto en la 11 y la 12). El mono lo concede ya solo; qué
   pasa con quien no contesta no se ha mirado.
 - **45 minutos de uso en Chromium, en 99 de reloj (la hora no se acabó: la cortó el límite de tiempo del guion): el montón no se para.** De 12,7 MB a 23,7, 30,3, 36,5, 42,3 y 48,9 tras cada tanda de nueve minutos (unas 800
-  acciones), ya limpio: unos 6 MB por tanda, que son 10 por cada 15 minutos de uso, el doble de la regla (5). Los nodos de audio sí se
+  acciones), ya limpio (**era la consola: abajo**): unos 6 MB por tanda, que son 10 por cada 15 minutos de uso, el doble de la regla (5). Los nodos de audio sí se
   paran, en 316. Falta saber de quién es: comparar dos fotos del montón, y descartar antes al mono y a la consola, que guarda lo que se le escribe.
   En ese rato, un aviso: un arrastre que no movió `osc/12/pulseLevel` (semilla 106, acción 36). Desde el principio no se repite, dos veces
   seguidas: ahí el mando está tapado por la ventana de patches. No cuenta.
@@ -103,6 +106,27 @@ El mismo día, en lo demás:
   el ruido, el paso bajo, el anillo, la reverberación, el eco y las octavas; las tensiones y el retorno, bien. El color del ruido
   se aparta 4,5 dB en los dos: mirar primero si es de la medida.
 - **Un botón del secuenciador antes de que cargue el sonido** se perdía: arreglado, y visto en los tres (`boton_pronto.mjs`).
+
+### La memoria que subía era la consola, no el Synthi (Q9, 30-dic-2026)
+
+Dos fotos, tras 700 y 1500 acciones: de 18,6 a 24,1 MB. Al vaciar la consola, **17,4**: todo lo que subía, y más, era suyo. `src/`
+escribe en ella el patch entero cada vez que abre un sonido o deshace (`applyPatch called with`), y la consola lo deja vivo. Cuánto,
+contado con 3000 mensajes: con un guion conectado, los 3000; en un navegador sin nadie mirando, los últimos 1000. Por eso aquí no se paraba.
+
+- **Lo publicado no los escribe**, ni la web ni el escritorio: se compilan para apuntar solo los errores. Nada que arreglar en `src/`.
+- **El mono mide ya con ese registro** (`VIGILAR`), y lo fija `tests/utils/consolaPublicada.test.js`.
+- **La regla** (menos de 5 MB por cuarto de hora, media hora seguida), con el registro así:
+
+| 36 minutos de uso, semillas desde la 100 | al abrir | 9 min | 18 | 27 | 36 | por cuarto de hora, desde el 9 |
+|---|---|---|---|---|---|---|
+| antes, `src/` (45 minutos) | 12,7 | 23,7 | 30,3 | 36,5 | 42,3 | 10 |
+| `src/` | 12,6 | 16,9 | 17,5 | 18,2 | 18,2 | 0,7 |
+| lo publicado | 10,8 | 15,0 | 15,8 | 15,9 | 16,0 | 0,5 |
+
+Lo que sube al principio es lo que se carga la primera vez: código, y dibujos y estilos que se guardan. El historial de deshacer tiene un tope de 50 pasos.
+En lo publicado el mono deshace y rehace a ratos, pero no el repaso entero de cada 60 acciones, que necesita ver el historial por dentro; en `src/`, sí.
+Con `src/`, dos avisos de un arrastre que no movió su mando (126, acción 39, `entrada/7`; 138, 31, `azar/key`): repetidas desde el principio, los mueven. No cuentan.
+Sin medir: más de 36 minutos seguidos, otros navegadores, y un uso con grabaciones, sala o tutoriales.
 
 ## Lo que no vigila
 
@@ -113,4 +137,4 @@ El mismo día, en lo demás:
   OSC, la sala, las grabaciones y los tutoriales.
 - El osciloscopio, los voltímetros y los botones del secuenciador no pasan por el
   ratón: se ponen por dentro o con un clic de la página.
-- La memoria: la cuenta, pero no avisa sola.
+- La memoria: la cuenta, pero no avisa sola. Y solo la de JavaScript de la página: la del audio y la de los dibujos, no.

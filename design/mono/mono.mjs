@@ -5,6 +5,7 @@
 //   REDUCE=<fichero.json> node …   busca las menos acciones con que sigue pasando
 //   VUELTAS=5 node …               repite la misma lista sobre la misma página y cuenta lo que queda vivo
 //   HORA=60 node …                 minutos seguidos en la misma página, semilla tras semilla; cada 10, lo que queda vivo
+//   FOTOS=100,400 node …           dos fotos de la memoria, tras tantas acciones; se comparan con comparar_fotos.mjs
 //   ESCRITORIO=<perfil vacío> node …   en Electron sin empaquetar, con src/ copiado en dist-app/
 //   CERROJO=<fichero> node …       lo coge para abrir, y cada 9 minutos lo suelta y lo vuelve a pedir, con la página abierta
 //   VERBO=1 node …                dice cada acción según la hace, con su segundo
@@ -12,7 +13,8 @@
 //   SOLO=pin,mando node …          solo esas acciones       WEB=../../docs  lo compilado (ahí no se mira el historial por dentro)
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { DENTRO, VIGILAR } from './dentro.mjs';
@@ -60,6 +62,11 @@ async function abrirSynthi() {
     prefs: { 'media.navigator.permission.disabled': true, 'media.navigator.streams.fake': true } });   // Firefox espera para siempre a que alguien conteste al permiso del micrófono
   s.page.setDefaultTimeout(120000);
   s.page.on('dialog', d => d.accept().catch(() => {}));
+  // En lo compilado los módulos van todos en uno: los que el mono necesita sueltos, de src/. La aplicación sigue siendo la compilada
+  if (E.WEB) await s.page.route('**/assets/js/**', async (r) => {
+    const ruta = new URL(r.request().url()).pathname, aqui = (web) => fileURLToPath(new URL(`../tutoriales/${web}${ruta}`, import.meta.url));
+    return existsSync(aqui(E.WEB)) || !existsSync(aqui('../../src')) ? r.continue() : r.fulfill({ path: aqui('../../src'), contentType: 'text/javascript' });
+  });
   await s.page.evaluate(DENTRO);
   await s.page.evaluate(() => window.__mono.empezar());
   if (E.SABOTAJE) await s.page.evaluate((x) => window.__mono.sabotear(x), E.SABOTAJE);
@@ -117,6 +124,13 @@ async function contar(page) {
   return { audio: m.AudioHandlers, nodos: m.Nodes, oyentes: m.JSEventListeners, MB: +(m.JSHeapUsedSize / 1048576).toFixed(1) };
 }
 
+/** Una foto de la memoria, ya limpia. Ocupa cientos de megas: se borra en cuanto se compara. */
+async function foto(page, fichero) {
+  const cdp = await page.context().newCDPSession(page), f = openSync(fichero, 'w');
+  cdp.on('HeapProfiler.addHeapSnapshotChunk', ({ chunk }) => writeSync(f, chunk));
+  await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); closeSync(f); await cdp.detach();
+}
+
 const guarda = (nombre, x) => { const f = `${carpeta}/${nombre}.json`; writeFileSync(f, JSON.stringify(x, null, 1)); return f; };
 const diHechas = (hechas) => hechas.map(h => `${h.n} ${h.que}${h.deprisa ? ' (deprisa)' : ''}: ${h.detalle}`).join('\n   ');
 
@@ -140,6 +154,18 @@ if (E.REPITE || E.REDUCE) {
   console.log(`${clase}\n   con ${l.length} acciones (de ${lista.length}):\n   ${diHechas(mejor.hechas)}\n   → ${mejor.f.detalle}`);
   guarda(`reducido-${(E.REDUCE.split('/').pop()).replace('.json', '')}`, { clase, lista: l, hechas: mejor.hechas, detalle: mejor.f.detalle });
   process.exit(1);
+}
+
+if (E.FOTOS) {
+  const cortes = E.FOTOS.split(',').map(Number), lista = plan(+semillas.split('-')[0], cortes.at(-1), E.SOLO?.split(',')); await turno.coge(); const s = await abrirSynthi(); let van = 0;
+  for (const hasta of cortes) {
+    await pasar(s, lista.slice(van, hasta), { final: false }); van = hasta;
+    await s.page.evaluate(() => window.__mono.deFabrica()); console.log(hasta, JSON.stringify(await contar(s.page))); await foto(s.page, `${carpeta}/${hasta}.heapsnapshot`);
+  }
+  // Lo que se escribe en la consola se queda vivo, con sus objetos, hasta mil mensajes: cuánto era de eso
+  const cdp = await s.page.context().newCDPSession(s.page); await cdp.send('Runtime.enable'); await cdp.send('Runtime.discardConsoleEntries'); await cdp.detach();
+  console.log('sin la consola', JSON.stringify(await contar(s.page)));
+  await s.cerrar(); process.exit(0);
 }
 
 if (E.HORA) {

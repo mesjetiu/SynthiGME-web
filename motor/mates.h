@@ -1,4 +1,4 @@
-// La exponencial, el logaritmo y la potencia, como los hace JavaScript (V8), hasta la última cifra: son los de fdlibm. Las de la biblioteca de C
+// La exponencial, el logaritmo, la potencia y las tangentes, como los hace JavaScript (V8), hasta la última cifra: son los de fdlibm. Las de la biblioteca de C
 // redondean distinto una de cada diez veces, y cada sistema a su manera; con estas, el motor da lo mismo en todas partes.
 // tests/motor/mates.test.js las compara con las de Node.
 //
@@ -126,6 +126,64 @@ static inline double pow(double x, double y) {
   r = (z * c) / ((c - 2) - (w + z * w));   // en fdlibm el paréntesis cierra antes; en V8, aquí, y se nota en la última cifra
   z = 1 - (r - z);
   return conAlta(z, alta(z) + n * 0x100000);
+}
+
+/** e^x − 1, para la tangente hiperbólica */
+static inline double expm1(double x) {
+  constexpr double LN2_ALTO = 6.93147180369123816490e-01, LN2_BAJO = 1.90821492927058770002e-10, INV_LN2 = 1.44269504088896338700;
+  constexpr double Q1 = -3.33333333333331316428e-02, Q2 = 1.58730158725481460165e-03, Q3 = -7.93650757867487942473e-05,
+    Q4 = 4.00821782732936239552e-06, Q5 = -2.01099218183624371326e-07;
+  if (!(fabs(x) < 700)) return ::expm1(x);
+  const int32_t h = alta(x), a = h & 0x7fffffff; const bool menos = h < 0;
+  double c = 0; int k = 0;
+  if (a > 0x3fd62e42) {
+    double alto, bajo;
+    if (a < 0x3ff0a2b2) { alto = menos ? x + LN2_ALTO : x - LN2_ALTO; bajo = menos ? -LN2_BAJO : LN2_BAJO; k = menos ? -1 : 1; }
+    else { k = (int)(INV_LN2 * x + (menos ? -0.5 : 0.5)); alto = x - k * LN2_ALTO; bajo = k * LN2_BAJO; }
+    x = alto - bajo;
+    c = (alto - x) - bajo;
+  } else if (a < 0x3c900000) return x;
+  const double medio = 0.5 * x, z = x * medio, r = 1 + z * (Q1 + z * (Q2 + z * (Q3 + z * (Q4 + z * Q5)))), t = 3 - r * medio;
+  double e = z * ((r - t) / (6 - x * t));
+  if (!k) return x - (x * e - z);
+  e = (x * (e - c) - c) - z;
+  if (k == -1) return 0.5 * (x - e) - 0.5;
+  if (k == 1) return x < -0.25 ? -2 * (e - (x + 0.5)) : 1 + 2 * (x - e);
+  const double dosK = de((uint64_t)(0x3ff + k) << 52);
+  if (k <= -2 || k > 56) return (1 - (e - x)) * dosK - 1;
+  if (k < 20) return (conAlta(0, 0x3ff00000 - (0x200000 >> k)) - (e - x)) * dosK;
+  return (x - (e + conAlta(0, (0x3ff - k) << 20)) + 1) * dosK;
+}
+
+static inline double tanh(double x) {
+  if (x != x) return x;
+  const double abs = fabs(x);
+  if (abs < 0x1p-28) return x;
+  double z = 1;
+  if (abs < 22) {
+    if (abs >= 1) z = 1 - 2 / (expm1(2 * abs) + 2);
+    else { const double t = expm1(-2 * abs); z = -t / (t + 2); }
+  }
+  return x < 0 ? -z : z;
+}
+
+/** Hasta un octavo de vuelta (π/4): es lo que pide un filtro con el corte por debajo de un cuarto de la frecuencia de muestreo */
+static inline double tan(double x) {
+  constexpr double T[] = {3.33333333333334091986e-01, 1.33333333333201242699e-01, 5.39682539762260521377e-02, 2.18694882948595424599e-02,
+    8.86323982359930005737e-03, 3.59207910759131235356e-03, 1.45620945432529025516e-03, 5.88041240820264096874e-04, 2.46463134818469906812e-04,
+    7.81794442939557092300e-05, 7.14072491382608190305e-05, -1.85586374855275456654e-05, 2.59073051863633712884e-05};
+  if (!(fabs(x) <= 0.78539816339744828)) return ::tan(x);   // más allá, la de C, que puede dar otra última cifra
+  if (fabs(x) < 0x1p-28) return x;
+  const bool cerca = (alta(x) & 0x7fffffff) >= 0x3fe59428, menos = x < 0;   // de π/4
+  if (cerca) x = (7.85398163397448278999e-01 - fabs(x)) + 3.06161699786838301793e-17;
+  const double z = x * x, w = z * z, s = z * x;
+  double r = T[1] + w * (T[3] + w * (T[5] + w * (T[7] + w * (T[9] + w * T[11]))));
+  const double v = z * (T[2] + w * (T[4] + w * (T[6] + w * (T[8] + w * (T[10] + w * T[12])))));
+  r = z * (s * (r + v));
+  r += T[0] * s;
+  const double y = x + r;
+  if (!cerca) return y;
+  return (menos ? -1 : 1) * (1 - 2 * (x - (y * y / (y + 1) - r)));
 }
 
 } }  // namespace grafo::mates

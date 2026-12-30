@@ -265,6 +265,8 @@ class Sesion {
   _arrancar(progreso) {
     if (this.enMarcha) return;
     if ((this.app.sala?.estado ?? 'fuera') !== 'fuera') { this.portada(); return; }
+    // Una sesión o una demo que suene seguiría moviendo mandos encima del tutorial
+    this.app.sesiones?.reproductor.parar();
     this.copia = {
       tutorial: this.tutorial.id, estado: this._leer(), toque: modoDeToque(), sucio: sessionManager.isDirty(), fecha: Date.now()
     };
@@ -392,10 +394,14 @@ class Sesion {
     });
   }
 
-  /** Se deja a mitad. */
+  /** Se deja a mitad; acabado, no queda nada que seguir. */
   async salir() {
     this._pararGiro();
     if (!this.guia || this.guia.ocupada) return;
+    if (this.guia.fin) {
+      await this.acabar(false);
+      return;
+    }
     this._recordar();
     const n = this.guia.i + 1;
     await this.devolver();
@@ -416,7 +422,8 @@ class Sesion {
     });
     if (!confirmed) return false;
     if (this.enMarcha) {
-      this._recordar();
+      if (this.guia.fin) this._darPorHecho();
+      else this._recordar();
       this._cerrar(false);
     }
     return true;
@@ -436,9 +443,13 @@ class Sesion {
 
   /** Se ha acabado: volver a lo de antes o quedarse con lo hecho. */
   async acabar(quedarse) {
-    guardarProgreso(this.tutorial.id, { hecho: Date.now() });
+    this._darPorHecho();
     if (quedarse) this._cerrar(true);
     else await this.devolver();
+  }
+
+  _darPorHecho() {
+    guardarProgreso(this.tutorial.id, { hecho: Date.now() });
   }
 
   /** Acabado: el menú, para seguir con otro. */

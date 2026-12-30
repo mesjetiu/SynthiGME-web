@@ -17,6 +17,7 @@ import { alMomento } from '../utils/deGolpe.js';
 import { createLogger } from '../utils/logger.js';
 import { desde } from '../core/origen.js';
 import { SESION, pulsacionValida, pulsados as losDeAqui } from '../core/pulsados.js';
+import { retenidaValida } from '../modules/keyboard.js';
 import { oscBridge } from '../osc/oscBridge.js';
 import { completarConFabrica } from '../stateSerializer.js';
 import { PuenteSynthi } from '../sala/puenteSynthi.js';
@@ -109,6 +110,8 @@ export class Reproductor extends PuenteSynthi {
 
   /** Reproduce desde el principio, o sigue desde donde se paró. */
   async tocar() {
+    // Aún se está poniendo un patch de la que había: en cuanto acabe
+    if (this.poniendo && this.estado !== 'sonando') await this._puesto;
     if (!this.sesion || this.estado === 'sonando' || this.poniendo) return;
     if (this.estado === 'pausa') return this._seguir();
     this._olvidar();
@@ -166,7 +169,7 @@ export class Reproductor extends PuenteSynthi {
   }
 
   /** ¿Sigue ahí lo de antes de la sesión? Si se ha deshecho hasta más atrás, ya no pinta nada seguir. */
-  get deshecha() { return !!this._paso && !this.poniendo && !this._historial.sigue(this._paso); }
+  get deshecha() { return !!this._paso && !this.poniendo && this._historial.deshecho(this._paso); }
 
   _pasar(estado) {
     if (estado === 'parado') this._paso = null;
@@ -247,7 +250,7 @@ export class Reproductor extends PuenteSynthi {
     const poner = async () => {
       await app._applyPatch(completarConFabrica(patch, app._estadoDeFabrica), { abrir: true });
       if (marcha) app._sequencerModule?.ponerMarcha(marcha);
-      for (const [lado, nota] of Object.entries(retenidas ?? {})) app._keyboardModules?.[lado]?.ponerRetenida(nota);
+      for (const [lado, nota] of Object.entries(retenidas ?? {})) if (retenidaValida(nota)) app._keyboardModules?.[lado]?.ponerRetenida(nota);
     };
     this.poniendo = true;
     this._aplazadas.clear();

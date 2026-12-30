@@ -38,7 +38,7 @@ export const CLAVE_PARTE = 'parte';
 /** Diez minutos moviendo diez mandos a la vez son 180 000. */
 export const MAX_EVENTOS = 500000;
 /** Un día: más es un fichero estropeado (ms). */
-const MAX_DURACION = 864e5;
+export const MAX_DURACION = 864e5;
 const MAX_CLAVES = 20000;
 const MAX_TEXTO = 200;
 

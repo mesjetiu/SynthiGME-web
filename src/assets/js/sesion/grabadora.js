@@ -15,7 +15,7 @@ import { MANO, TUTORIAL } from '../core/origen.js';
 import { leerLoGrabado } from '../sonidos/loGrabado.js';
 import { MS_MUESTRA } from '../sala/enlaceSynthi.js';
 import { Escucha } from './escucha.js';
-import { Apuntador, MAX_EVENTOS } from './fichero.js';
+import { Apuntador, MAX_DURACION, MAX_EVENTOS } from './fichero.js';
 
 /** Con seis decimales un mando no se nota movido, y el fichero ocupa la mitad. */
 const redondear = (v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v);
@@ -65,11 +65,13 @@ export class Grabadora extends Escucha {
   /** Cuánto se lleva grabado (ms). */
   get tiempo() { return this.grabando ? this._ms() : 0; }
 
-  _ms() { return Math.max(0, Math.round(this._ahora() - this._cero)); }
+  /** Nunca más de lo que se puede volver a abrir. */
+  _ms() { return Math.min(MAX_DURACION, Math.max(0, Math.round(this._ahora() - this._cero))); }
 
   /** Un clic suelto se apunta en su momento; un arrastre, no más deprisa que las muestras. */
   _siToca() {
     if (this._ahora() - this._ultima >= MS_MUESTRA) this.muestrear();
+    if (this._ms() >= MAX_DURACION) this._estaLlena();
   }
 
   muestrear() {
@@ -87,7 +89,11 @@ export class Grabadora extends Escucha {
     if (this._cinta.eventos.length >= MAX_EVENTOS) return;
     // Lo de un tutorial, como de la mano: una sesión con un origen que no conocen no la abren las versiones de antes
     this._cinta.apuntar(this._ms(), clave, valor, origen === TUTORIAL ? MANO : origen);
+    if (this._cinta.eventos.length === MAX_EVENTOS) this._estaLlena();
+  }
+
+  _estaLlena() {
     // Fuera de aquí, que quien avisa está a mitad de algo
-    if (this._cinta.eventos.length === MAX_EVENTOS) setTimeout(() => { if (this.grabando) this._alLlenarse(); });
+    setTimeout(() => { if (this.grabando) this._alLlenarse(); }, 0);
   }
 }

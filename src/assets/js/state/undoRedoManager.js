@@ -53,6 +53,9 @@ export class UndoRedoManager {
     /** @type {Array<{foto: string, aparte?: *}>} Pila de redo */
     this._redoStack = [];
     
+    /** Pasos que se han salido por abajo, por viejos: no se pueden deshacer, pero tampoco se han deshecho */
+    this._caidos = new WeakSet();
+    
     /** @type {string|null} Snapshot actual (JSON) - estado base de referencia */
     this._currentSnapshot = null;
     
@@ -247,7 +250,7 @@ export class UndoRedoManager {
   /** El estado previo, a undo; y lo que se podía rehacer se pierde: es otra rama. */
   _empujar(paso) {
     this._undoStack.push(paso);
-    if (this._undoStack.length > MAX_HISTORY) this._undoStack.shift();
+    if (this._undoStack.length > MAX_HISTORY) this._caidos.add(this._undoStack.shift());
     this._redoStack.length = 0;
   }
   
@@ -303,6 +306,11 @@ export class UndoRedoManager {
   /** ¿Se puede volver todavía a lo de antes de ese paso? */
   sigue(paso) {
     return this._undoStack.includes(paso);
+  }
+  
+  /** ¿Se ha vuelto a lo de antes de ese paso, o se ha empezado de nuevo? */
+  deshecho(paso) {
+    return !this.sigue(paso) && !this._caidos.has(paso);
   }
   
   /** Deshace hasta dejarlo como antes de ese paso. */
@@ -422,6 +430,7 @@ export class UndoRedoManager {
   clear() {
     this._undoStack.length = 0;
     this._redoStack.length = 0;
+    this._caidos = new WeakSet();
     this._ajenos.clear();
     this._yaEstaApuntado();
     this._captureCurrentAsBase();

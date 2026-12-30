@@ -269,6 +269,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Una sesión que se reproduce ya no se para sola al tocar mucho encima**: al llegar a cincuenta gestos se callaba, a mitad. Además, pedir una sesión o una demo mientras se está poniendo la anterior la toca en cuanto acaba (antes no hacía nada), y una grabación olvidada más de un día se para y se puede abrir (antes se guardaba un fichero que luego se rechazaba).
 - **Tocando juntos, un sonido que abre otro aparato entra al momento**, y lo mismo lo que deshace o reinicia: en los demás se deslizaba como si lo moviera una mano. Lo que otro mueve a mano sigue llegando suave (`sala/`).
 - **Tocando juntos, un aparato que mande datos rotos ya no estropea la sala**: podía dejar a los demás sin poder tocar, o quitarles todos los pines.
 - **Silenciar justo después de girar la llave ya vale.** En las tres primeras décimas el altavoz quedaba en silencio y el sonido entraba igual; y al revés, quitarle el silencio dejaba el Synthi callado (`core/engine.js`).

@@ -29,7 +29,9 @@ template <class T> Pieza* nacer(Taller& g, const Ficha& f, int entradas, int sal
   T* p = modulo<T>(g, entradas, salidas, canales, f.cuantosParams);
   if (!p) return nullptr;
   for (int i = 0; i < f.cuantosParams; i++) p->param[i].empezar(f.params[i].defecto, f.params[i].min, f.params[i].max, f.params[i].porBloque);
-  return p->montar(g, opciones) ? p : nullptr;
+  if (p->montar(g, opciones)) return p;
+  g.quitar(p);   // a medio montar no se puede calcular
+  return nullptr;
 }
 
 }  // namespace grafo

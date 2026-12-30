@@ -60,6 +60,21 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), '51d1588fb13d5707003b98ddce504f9387b104b0e5d18e6cd7924b3b570b260e', 'ya no: medirlo otra vez con repetir.mjs y `comparar`, de motor/apunta/grabacion.js');
   });
 
+  // Con un lazo, Chromium da un resultado u otro según por dónde lo corte, y no siempre por el mismo sitio (doce pasadas, 30-dic-2026). El motor da el
+  // primero, y con los cables barajados (semilla 2), el otro: los dos, muestra a muestra. Las graba lazos.comparar.mjs
+  const LAZOS = {
+    envolvente: ['9d00b341744a0727a3eb3c48a3766e3acbfdf28097f51ba6688c36462515901e', 'fb1150b8defe420636e487bf1ba4ba35b19e5f2688287716c16736bcddf0e771'],
+    'pone-y-quita': ['91183e16113b4b8d5cff32b4af5bd1fcb2e51db38b8eb724edcfd45988b6052e', 'a293859d6e707329e1c0cce52450335a353cf33aabb209907c184004d9dc7c80']
+  };
+  for (const [cual, huellas] of Object.entries(LAZOS)) it(`el lazo de ${cual} suena idéntico a Chromium, por los dos sitios por donde lo corta`, () => {
+    const texto = grabacion(new URL(`./lector.lazo-${cual}.txt.gz`, import.meta.url).pathname), f = join(carpeta, 'lazo.f32');
+    assert.ok(recorrer(texto).lazos.length, 'no hay ningún lazo');
+    huellas.forEach((huella, i) => {
+      assert.deepEqual(tocar(texto, f, String(i * 2)).dice, []);
+      assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), huella, `corte ${i + 1}: para ver cuánto, lazos.comparar.mjs`);
+    });
+  });
+
   const BIEN = ['n 1 GainNode', 'n 2 ConstantSourceNode', '+ 2 0 1 0', '+ 1 0 0 0', 's 2 start 0', 'p 1.gain 0.5'];
   const con = (...l) => tocar(['motor 1 48000 8', '@ 0', ...BIEN, ...l].join('\n'));
   it('una orden mal escrita, cortada o desconocida se rechaza diciendo cuál, y las demás siguen', () => {

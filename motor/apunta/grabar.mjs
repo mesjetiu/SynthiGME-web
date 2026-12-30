@@ -22,6 +22,8 @@ const nota = (t, teclado, n, dura, fuerza = 100) => [[t, 'tecla', teclado, n, fu
 /** Un mando girado: de donde está a `hasta`, en `dura` ms. */
 const giro = (t, clave, hasta, dura = 400) => [[t, 'gira', clave, hasta, dura]];
 const pin = (t, ...cual) => [[t, 'pin', ...cual]];
+/** Mandos puestos de una vez, y varios pines seguidos */
+const pon = (t, mandos) => Object.entries(mandos).flatMap(([clave, v]) => giro(t, clave, v, 1)), pines = (t, ...cuales) => cuales.flatMap(c => pin(t, ...c));
 
 /** [ms desde que empieza el sonido, qué, …]. Las notas, con otras encima; un mando de cada módulo; un pin de cada matriz, quitado y puesto. */
 export const GUIONES = {
@@ -37,6 +39,37 @@ export const GUIONES = {
     ...giro(4400, 'osc/7/triangleLevel', 0.5), ...giro(4900, 'osc/1/sineSymmetry', 0.8), ...giro(5400, 'salida/2/pan', 0.5), ...giro(5900, 'osc/1/frequency', 5.5, 600),
     ...pin(7600, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...nota(7800, 'upper', 60, 900, 30), ...pin(8900, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...giro(9000, 'env/2/attack', 5), ...nota(9400, 'lower', 50, 1400, 110),
     ...pin(9900, 'audio', 'osc/7/triPulse', 'env/2'), ...pin(10300, 'audio', 'osc/7/triPulse', 'env/2'), ...giro(10900, 'teclado/upper/velocityLevel', 3), ...nota(11300, 'upper', 76, 700, 120), ...nota(11600, 'lower', 45, 900, 70)
+  ] },
+  // Los lazos que hace el Synthi, montados desde cero: un pin que devuelve la salida de un módulo a su propia entrada, directo o dando la vuelta
+  'lazo-solo': { segundos: 4, gestos: [   // un oscilador que se modula a sí mismo
+    ...pon(300, { 'osc/10/frequency': 5, 'osc/10/sineLevel': 0.9, 'salida/1/power': true, 'salida/1/level': 7 }), ...pines(400, ['control', 'osc/10/sineSaw', 'salida/1'], ['control', 'osc/10/sineSaw', 'osc/10/frequency']),
+    ...giro(1200, 'osc/10/sineLevel', 0.4, 600), ...giro(2200, 'osc/10/frequency', 6, 800), ...giro(3200, 'osc/10/sawtoothLevel', 0.5, 300)
+  ] },
+  'lazo-dos': { segundos: 4, gestos: [   // dos que se modulan el uno al otro
+    ...pon(300, { 'osc/10/frequency': 5, 'osc/10/sineLevel': 0.7, 'osc/11/frequency': 4.2, 'osc/11/triangleLevel': 0.6, 'salida/1/power': true, 'salida/1/level': 7, 'salida/2/power': true, 'salida/2/level': 6, 'salida/2/pan': 0.5 }),
+    ...pines(400, ['control', 'osc/10/sineSaw', 'salida/1'], ['control', 'osc/11/triPulse', 'salida/2'], ['control', 'osc/10/sineSaw', 'osc/11/frequency'], ['control', 'osc/11/triPulse', 'osc/10/frequency']),
+    ...giro(1500, 'osc/11/triangleLevel', 0.2, 500), ...giro(2500, 'osc/10/frequency', 5.8, 700)
+  ] },
+  'lazo-envolvente': { segundos: 5, gestos: [   // la envolvente que se dispara sola: su señal, a su disparo; una nota la arranca
+    ...pon(300, { 'osc/1/frequency': 4.5, 'osc/1/sineLevel': 1, 'osc/1/pulseLevel': 1, 'env/1/mode': 0, 'env/1/attack': 1, 'env/1/decay': 3, 'env/1/sustain': 2, 'env/1/release': 3, 'env/1/signalLevel': 10, 'teclado/upper/gateLevel': 5, 'salida/1/power': true, 'salida/1/level': 6 }),
+    ...pines(400, ['audio', 'osc/1/sineSaw', 'env/1'], ['audio', 'osc/1/triPulse', 'env/1'], ['audio', 'env/1', 'salida/1'], ['audio', 'env/1', 'env/1/disparo'], ['control', 'teclado/upper/gate', 'env/1/key']),
+    ...nota(900, 'upper', 60, 100), ...giro(2200, 'osc/1/frequency', 3.5, 500), ...giro(3000, 'env/1/decay', 5, 300), ...giro(4000, 'osc/1/pulseLevel', 0, 400)
+  ] },
+  'lazo-muelle': { segundos: 5, gestos: [   // la reverberación que vuelve a su entrada, con golpes de ruido
+    ...pon(300, { 'ruido/1/colour': 5, 'ruido/1/level': 8, 'env/1/mode': 2, 'env/1/attack': 0, 'env/1/decay': 3, 'env/1/sustain': 0, 'env/1/release': 2, 'env/1/signalLevel': 8, 'teclado/upper/gateLevel': 5, 'reverb/mix': 6, 'reverb/level': 6, 'salida/1/power': true, 'salida/1/level': 7 }),
+    ...pines(400, ['audio', 'ruido/1', 'env/1'], ['audio', 'env/1', 'reverb'], ['audio', 'reverb', 'salida/1'], ['audio', 'reverb', 'reverb'], ['control', 'teclado/upper/gate', 'env/1/key']),
+    ...nota(900, 'upper', 60, 200), ...nota(2000, 'upper', 60, 200), ...giro(2600, 'reverb/level', 8.5, 600), ...nota(3300, 'upper', 60, 200), ...giro(4000, 'reverb/mix', 9, 500)
+  ] },
+  'lazo-tres': { segundos: 4, gestos: [   // oscilador, envolvente y canal de salida, que vuelve a la frecuencia del oscilador
+    ...pon(300, { 'osc/1/frequency': 5, 'osc/1/sineLevel': 0.8, 'env/1/mode': 2, 'env/1/attack': 3, 'env/1/decay': 5, 'env/1/sustain': 5, 'env/1/release': 5, 'env/1/signalLevel': 8, 'teclado/upper/gateLevel': 5, 'salida/3/power': true, 'salida/3/level': 7 }),
+    ...pines(400, ['control', 'salida/3', 'osc/1/frequency'], ['audio', 'osc/1/sineSaw', 'env/1'], ['audio', 'env/1', 'salida/3'], ['control', 'teclado/upper/gate', 'env/1/key']),
+    ...nota(900, 'upper', 60, 1200), ...giro(1500, 'osc/1/frequency', 4, 600), ...nota(2600, 'upper', 60, 900), ...giro(2900, 'salida/3/level', 5, 500)
+  ] },
+  'lazo-pone-y-quita': { segundos: 5, gestos: [   // dos osciladores en lazo, y el pin que lo cierra se quita y se pone; luego, el otro
+    ...pon(300, { 'osc/10/frequency': 4.5, 'osc/10/sineLevel': 0.6, 'osc/12/frequency': 5.2, 'osc/12/sineLevel': 0.5, 'salida/1/power': true, 'salida/1/level': 7, 'salida/2/power': true, 'salida/2/level': 7 }),
+    ...pines(400, ['control', 'osc/10/sineSaw', 'salida/1'], ['control', 'osc/12/sineSaw', 'salida/2'], ['control', 'osc/10/sineSaw', 'osc/12/frequency']),
+    ...pin(1200, 'control', 'osc/12/sineSaw', 'osc/10/frequency'), ...pin(1900, 'control', 'osc/12/sineSaw', 'osc/10/frequency'), ...pin(2400, 'control', 'osc/12/sineSaw', 'osc/10/frequency'),
+    ...pin(3000, 'control', 'osc/10/sineSaw', 'osc/12/frequency'), ...pin(3500, 'control', 'osc/10/sineSaw', 'osc/12/frequency'), ...pin(4200, 'control', 'osc/12/sineSaw', 'osc/10/frequency')
   ] }
 };
 
@@ -57,7 +90,7 @@ async function TOCAR({ gestos, bloques, cada }) {
   const quedan = [...gestos].sort((a, b) => a[0] - b[0]);
   while (L.b < bloques) {
     while (quedan.length && quedan[0][0] <= ms()) { const [, que, ...a] = quedan.shift(); await HACE[que](...a); }
-    for (const g of [...girando]) { const x = Math.min(1, (ms() - g.t0) / g.dura); g.m.poner(g.de + (g.hasta - g.de) * x); avisa('synth:userInteraction'); if (x === 1) { girando.splice(girando.indexOf(g), 1); hechos.push(`${g.clave}: ${g.de} → ${g.m.leer()}`); } }
+    for (const g of [...girando]) { const x = Math.min(1, (ms() - g.t0) / g.dura); g.m.poner(typeof g.hasta === 'number' ? g.de + (g.hasta - g.de) * x : g.hasta); avisa('synth:userInteraction'); if (x === 1) { girando.splice(girando.indexOf(g), 1); hechos.push(`${g.clave}: ${g.de} → ${g.m.leer()}`); } }
     // Al abrir un sonido la página lee de su base de datos, que no va con los relojes: se le deja sitio
     await L.paso({ ms: ms() < 2000 ? 15 : 4 });
   }

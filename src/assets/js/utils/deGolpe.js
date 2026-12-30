@@ -17,6 +17,8 @@ export const FUNDIDO_S = 0.005;
 export const FUNDIDO_TAU_S = 0.0012;
 
 let marca = false;
+/** Cuántas veces se ha puesto la marca. */
+let veces = 0;
 /** Las órdenes de `alMomento` a la espera de que acabe el cambio; null, fuera de él. */
 let cola = null;
 
@@ -32,7 +34,9 @@ export function aLaVez(orden) {
 }
 
 export const deGolpe = () => marca;
-export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; };
+export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; if (marca) veces++; };
+/** Cambia cada vez que se hace algo que no es de una mano: para quien solo mira de tanto en tanto (sala/enlaceSynthi.js). */
+export const vecesDeGolpe = () => veces;
 
 /**
  * Hace un cambio que no es de una mano, para que llegue ya. `cambiar` ha de ser síncrono: así ningún gesto puede caer en
@@ -44,6 +48,7 @@ export const setDeGolpe = (si) => { marca = si === MOMENTO ? MOMENTO : !!si; };
 export function alMomento(cambiar) {
   if (marca) return cambiar();
   marca = MOMENTO;
+  veces++;
   const ordenes = cola = [];
   try {
     return cambiar();

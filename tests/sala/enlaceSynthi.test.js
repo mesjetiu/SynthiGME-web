@@ -7,19 +7,7 @@ import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { synthi, clic, espera } from '../mocks/synthiDeSala.mock.js';
 
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
-global.window = dom.window;
-global.document = dom.window.document;
-global.CustomEvent = dom.window.CustomEvent;
-global.HTMLElement = dom.window.HTMLElement;
-global.MutationObserver = dom.window.MutationObserver;
-global.getComputedStyle = dom.window.getComputedStyle;
-global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-global.cancelAnimationFrame = (id) => clearTimeout(id);
-global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-
-const { SGME_Oscillator } = await import('../../src/assets/js/ui/sgmeOscillator.js');
-const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
+const { alMomento, deGolpe, setDeGolpe, MOMENTO } = await import('../../src/assets/js/utils/deGolpe.js');
 const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
 const { EnlaceSynthi, leerPin } = await import('../../src/assets/js/sala/enlaceSynthi.js');
 const { ponerPinEnEstado } = await import('../../src/assets/js/state/pinEnEstado.js');
@@ -46,7 +34,7 @@ function sala(n, opciones) {
     a.enlace = new EnlaceSynthi(a.app, { historial: a.historial, pulsados: a.pulsados });
     a.sesion = new SesionSala({
       id: a.id, reloj, transporte: red.transporte(a.id), estado: a.enlace.leer(),
-      alCambiar: (claves) => a.enlace.aplicar(claves), alSustituir: () => a.enlace.sustituir(),
+      alCambiar: (...c) => a.enlace.aplicar(...c), alSustituir: () => a.enlace.sustituir(),
       alGesto: (...g) => a.enlace.gesto(...g)
     });
     a.osc = (k) => a.app._oscillatorUIs[`panel3-osc-${k}`];
@@ -197,6 +185,37 @@ describe('Sala: de un Synthi a otro', () => {
     pasar(); pasar();
     assert.deepEqual(b.audio, [['osc/2/sineLevel', 1]], 'solo el que se puede, en su tope');
     assert.equal(b.sesion.doc.valor('futuro/1'), 5, 'lo que no se entiende se guarda para pasarlo');
+  });
+
+  it('la mano de otro llega suave; un sonido que abre, un deshacer o un reinicio, al momento', () => {
+    const { as: [a, b, c], entrar, pasar } = sala(3);
+    entrar(0); entrar(1); entrar(2);
+    const como = (x) => {
+      const marcas = [];
+      x.audio.push = (...e) => { marcas.push(deGolpe()); return Array.prototype.push.apply(x.audio, e); };
+      return () => [...new Set(marcas.splice(0))];
+    };
+    const [enB, enC] = [como(b), como(c)];
+    const mira = (que, espero) => {
+      pasar(); pasar();
+      assert.deepEqual([enB(), enC()], [[espero], [espero]], que);
+    };
+    pasar(); // los tres comparten la cuenta de lo hecho sin mano, que en la realidad es una por página
+    a.osc(1).knobs[2].setValue(0.4);
+    mira('girar', false);
+    alMomento(() => { a.osc(1).knobs[2].setValue(0.8); a.osc(2).knobs[2].setValue(0.8); });
+    mira('deshacer', MOMENTO);
+    b.audio.length = c.audio.length = 0;
+    a.osc(1).knobs[2].setValue(0.1);
+    mira('y otra vez la mano', false);
+    // Cargando un patch con el sonido bajado (core/engine.js): la marca se quita antes de que se mire
+    setDeGolpe(true); a.osc(1).knobs[2].setValue(0.9); setDeGolpe(false);
+    mira('abrir', MOMENTO);
+    // Lo que ha llegado de golpe no hace que lo que toque quien lo recibe salga así
+    const enA = como(a);
+    b.osc(3).knobs[2].setValue(0.5);
+    pasar(); pasar();
+    assert.deepEqual([enA(), enC()], [[false], [false]]);
   });
 });
 

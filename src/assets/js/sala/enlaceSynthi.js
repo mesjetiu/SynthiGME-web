@@ -15,6 +15,9 @@
  * ha quedado en el mando. Por eso no vuelve a salir: no hay ningún plazo
  * durante el que se ignore nada.
  *
+ * Lo que no ha movido una mano (abrir un patch, deshacer, reiniciar) va marcado,
+ * y en los demás tampoco se desliza: suave, solo a la mano (utils/deGolpe.js).
+ *
  * Las teclas, los gates y los botones no tienen posición que guardar: van
  * aparte, como gestos, en el momento en que se tocan (core/pulsados.js).
  *
@@ -28,7 +31,7 @@
 
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { desde } from '../core/origen.js';
-import { alMomento } from '../utils/deGolpe.js';
+import { alMomento, deGolpe, vecesDeGolpe } from '../utils/deGolpe.js';
 import { pulsados as losDeAqui, pulsacionValida } from '../core/pulsados.js';
 import { PuenteSynthi } from './puenteSynthi.js';
 
@@ -56,14 +59,23 @@ export class EnlaceSynthi extends PuenteSynthi {
 
   _valor(clave) { return this._sesion.doc.valor(clave); }
 
-  aplicar(claves) {
-    if (this._sesion) desde('sala', () => super.aplicar(claves));
+  /** @param {Iterable<string>} claves @param {{ sinMano?: boolean }} [como] - sinMano: allí no lo ha movido una mano */
+  aplicar(claves, { sinMano = false } = {}) {
+    if (!this._sesion) return;
+    const poner = () => desde('sala', () => super.aplicar(claves));
+    if (!sinMano) return poner();
+    // Ponerlo así aquí no cuenta como algo hecho aquí
+    const visto = this._golpes === vecesDeGolpe();
+    alMomento(poner);
+    if (visto) this._golpes = vecesDeGolpe();
   }
 
   /** @param {import('./sesion.js').SesionSala} sesion */
   iniciar(sesion) {
     this._sesion = sesion;
     this._visto = this.leer();
+    /** Las veces que se había puesto algo de golpe al mirar la última vez */
+    this._golpes = vecesDeGolpe();
     this._reloj = setInterval(() => this.muestrear(), MS_MUESTRA);
     for (const [clave, valor] of this._pulsados.deAqui()) sesion.gesto(clave, 'pulsar', valor);
     this._dejarDeOir = this._pulsados.alGesto((clave, accion, valor) => {
@@ -147,7 +159,9 @@ export class EnlaceSynthi extends PuenteSynthi {
     for (const [k, v] of ahora) if (this._visto.get(k) !== v) cambios.push([k, v]);
     for (const k of this._visto.keys()) if (!ahora.has(k) && !this._mandos.has(k)) cambios.push([k, null]);
     this._visto = ahora;
-    if (cambios.length) this._sesion.escribir(cambios);
+    const sinMano = !!deGolpe() || this._golpes !== vecesDeGolpe();
+    this._golpes = vecesDeGolpe();
+    if (cambios.length) this._sesion.escribir(cambios, { sinMano });
     if (this._aplazadas.size) this.aplicar([...this._aplazadas]);
   }
 
@@ -155,7 +169,7 @@ export class EnlaceSynthi extends PuenteSynthi {
   sustituir() {
     const claves = new Set(this._sesion.doc.claves());
     for (const k of this.leer().keys()) if (!this._mandos.has(k)) claves.add(k);
-    alMomento(() => this.aplicar(claves));
+    this.aplicar(claves, { sinMano: true });
     // El historial era de otro Synthi, como al cargar un patch
     this._historial.clear();
   }

@@ -7,7 +7,7 @@
  *   hola       {p, id, nombre, raiz, edad, h, g, m, s, yo, ve, ma, d, q}  al conocerse y cada pocos segundos
  *   asciende   {raiz}                          «tu documento es el de la sala»
  *   estado     {raiz, e, q}                    el documento entero
- *   cambios    {raiz, e}                       unas cuantas entradas
+ *   cambios    {raiz, e, j}                    unas cuantas entradas; j: no las ha movido una mano (un patch, deshacer)
  *   versiones  {raiz, v}                       lo que tengo, si los resúmenes difieren
  *   pide       {raiz, k}                       claves que el otro tiene más nuevas
  *   gesto      {raiz, g, k, a, v}              una tecla, un gate o un botón
@@ -113,7 +113,7 @@ export class SesionSala {
    * @param {object} o.transporte
    * @param {string} [o.nombre] - cómo se presenta este aparato
    * @param {Iterable<[string, *]>} o.estado - lo que trae este aparato
-   * @param {(claves: string[]) => void} o.alCambiar - han llegado cambios de fuera
+   * @param {(claves: string[], como: { sinMano: boolean }) => void} o.alCambiar - han llegado cambios de fuera
    * @param {() => void} o.alSustituir - el documento entero es otro
    * @param {() => void} [o.alPresencia] - cambia quién está
    * @param {(aparato: string, clave: string, accion: 'pulsar'|'soltar'|'toque', valor: *) => void} [o.alGesto]
@@ -234,10 +234,13 @@ export class SesionSala {
     if (this._otros.size) this._enviar({ t: 'marcha', raiz: this.raiz, q: [this.id, u, datos] });
   }
 
-  /** Cambios hechos aquí: [[clave, valor], …]. Se envían en un solo mensaje. */
-  escribir(cambios) {
+  /**
+   * Cambios hechos aquí: [[clave, valor], …]. Se envían en un solo mensaje.
+   * @param {{ sinMano?: boolean }} [como] - sinMano: es un patch, un deshacer…, y en los demás también ha de ir al momento
+   */
+  escribir(cambios, { sinMano = false } = {}) {
     const e = cambios.map(([k, v]) => this.doc.escribir(k, v));
-    if (e.length && this._otros.size) this._enviar({ t: 'cambios', raiz: this.raiz, e });
+    if (e.length && this._otros.size) this._enviar({ t: 'cambios', raiz: this.raiz, e, ...(sinMano ? { j: true } : {}) });
   }
 
   /**
@@ -355,10 +358,10 @@ export class SesionSala {
   }
 
   _alHola(m, canal, otro) {
+    if (!idValido(m.id) || m.id === this.id) return;
     const otraVersion = m.p !== PROTOCOLO;
     const nombre = typeof m.nombre === 'string' ? m.nombre.slice(0, MAX_NOMBRE) : '';
     // Por el mismo canal, otra estancia: sus gestos empiezan de cero
-    if (!idValido(m.id) || m.id === this.id) return;
     if (otro.id !== null && otro.id !== m.id) {
       this._soltar(otro, canal, true);
       Object.assign(otro, { holas: 0, llego: null, ve: null });
@@ -545,10 +548,10 @@ export class SesionSala {
     this._alMarcha(datos);
   }
 
-  _integrar(entradas) {
+  _integrar(entradas, sinMano = false) {
     const claves = this.doc.integrar(entradas);
     const suyas = claves.filter(k => k !== CLAVE_MAESTRO);
-    if (suyas.length) this._alCambiar(suyas);
+    if (suyas.length) this._alCambiar(suyas, { sinMano });
     if (suyas.length === claves.length) return;
     this._repasarMaestro();
     // El candado también se enseña

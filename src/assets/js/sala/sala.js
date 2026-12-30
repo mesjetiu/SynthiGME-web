@@ -114,7 +114,7 @@ export class Sala {
         transporte,
         nombre: this.aparato,
         estado: enlace.leer(),
-        alCambiar: (claves) => enlace.aplicar(claves),
+        alCambiar: (...cambios) => enlace.aplicar(...cambios),
         alSustituir: () => enlace.sustituir(),
         alGesto: (...g) => enlace.gesto(...g),
         alMaestro: (soy) => enlace.maestro(soy),

@@ -65,7 +65,7 @@ Leído en su código (143.0.7499.4, `third_party/blink/renderer/modules/webaudio
 - La Q del paso alto pasa de decibelios con la exponencial en simple (`exp10de`, en `grafo.h`): con la doble, el del micrófono se separa −105 dB.
 - Lo que solo va al parámetro de una constante sin empezar no se calcula, y sus citas esperan. Aquí se calcula igual: el Synthi empieza las suyas al crearlas.
 
-Puesto en `taller.h` al hacer N3, **sin leerlo allí y todavía sin comparar con Chromium** (`grafo.grabar.mjs vivo 100` lo dirá):
+Puesto en `taller.h` al hacer N3, **sin leerlo allí, y sin confirmar**: la comparación con Chromium no sale (abajo, «Estado: N3»):
 
 - A lo que le sueltan lo último que le entraba, si no tiene cola (ganancia, repartir, juntar), Chromium lo apaga, y a lo de detrás a lo que solo llegaba eso: no se calcula, no cuenta para los canales, y las citas de sus parámetros esperan a que le vuelva a entrar algo. Lo que nunca ha tenido nada enchufado no está apagado. Un cable a un parámetro no apaga ni enciende.
 - Los canales, al cambiar, se propagan pieza a pieza hasta el final: en un lazo, el resultado depende de lo que hubiera antes.
@@ -92,8 +92,11 @@ Sin copiar, porque el Synthi no lo usa: sobremuestreo, `detune` y `gain` del biq
 
 ## Estado: N3, a medias
 
-El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba con dos hilos. **Falta**: comparar con Chromium los grafos que cambian sonando, grabar los cuatro de `vivosGrabados` y ponerlos en `grafo.test.js`; WebAssembly, sin volver a probar; y el lector de las órdenes.
+El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba con dos hilos. **No cumple la regla contra Chromium**, y falta además grabar los cuatro de `vivosGrabados` y ponerlos en `grafo.test.js`; WebAssembly, sin volver a probar; y el lector de las órdenes.
 
+- **Contra Chromium** (`grafo.grabar.mjs vivo 100`, 100 semillas a 48.000 y a 44.100): de 200, solo 25 a −120 dB o menos, 3 idénticos; 175 se pasan, y el peor queda a +1,3 dB. No se ha buscado la causa: puede estar en el grafo, en el generador o en cómo se cambia la página.
+- El programa dice que 28 de esos 175 no los explica el orden de los cables, pero **los otros 147 tampoco están demostrados**: barajar los cables cambia también por dónde se corta un lazo, y eso mueve el sonido 20 o 30 dB más que una suma redondeada. Para que valga de prueba, primero sin lazos, y barajando solo la suma.
+- Por dónde empezar: semillas sin lazos y con un solo tipo de cambio cada vez (nacer, conectar, soltar, quitar), que digan cuál falla; las que ya se separan en el bloque 1, primero.
 - **Dos hilos de verdad**, sin vigilante: 5 minutos, 1.855.350 tandas y 145 millones de órdenes mientras se calculaban 2,2 millones de bloques, con la cola llena 203.878 veces. Ni una petición de memoria en el hilo del sonido, y los mismos octetos las 539 veces que se contaron. Avisa: probado perdiendo las órdenes de una tanda, y soltando la memoria una tanda antes (AddressSanitizer).
 - Se repite con `motor/compilar.sh hilos <carpeta>` y `<carpeta>/hilos hilos 300`; con `hilos-tsan` (si se queja del reparto de memoria, `setarch -R` delante) y `hilos-asan`, igual.
 - **El gasto**, en tiempo de procesador (`hilos gasto`), con 300 piezas y módulos que casi no hacen nada: un bloque, 236 µs, el peor 764; el que recoge 1.166 órdenes, 275, el peor 566. La tanda añade unos 40 µs a un bloque de 2.667: cabe holgada y no hay que repartirla. Prepararla, en el otro hilo, 121 µs.

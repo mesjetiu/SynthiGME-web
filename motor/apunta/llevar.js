@@ -1,5 +1,5 @@
 // La página, llevada: el sonido se calcula sin tarjeta, de 8 en 8 bloques, y los relojes de la página van con él. Así tocar lo mismo suena igual dos veces.
-// Se mete antes que la web, y antes que el apuntador. Va entera dentro de la función porque viaja como texto. Deja window.__lleva.
+// Se mete antes que la web, y antes que el apuntador. Sin `azar`, no lo siembra ni espera al hilo del sonido: con el contexto de mentira no lo hay. Va entera dentro de la función porque viaja como texto. Deja window.__lleva.
 
 export function LLEVAR({ bloques, frecuencia = 48000, cada = 8, azar }) {
   const real = Object.fromEntries(['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch'].map(k => [k, window[k].bind(window)]));
@@ -29,7 +29,7 @@ export function LLEVAR({ bloques, frecuencia = 48000, cada = 8, azar }) {
 
   // El azar, con semilla en cada módulo, antes que ningún otro worklet
   let sembrado = null;
-  Worklet.prototype.addModule = async function (...a) { if (L.ctx) await (sembrado ??= addModule.call(L.ctx.audioWorklet, URL.createObjectURL(new Blob([azar], { type: 'text/javascript' })))); return addModule.apply(this, a); };
+  Worklet.prototype.addModule = async function (...a) { if (L.ctx && azar) await (sembrado ??= addModule.call(L.ctx.audioWorklet, URL.createObjectURL(new Blob([azar], { type: 'text/javascript' })))); return addModule.apply(this, a); };
 
   let anda = false; const oyen = new Set();
   const cambia = (si) => { if (anda === si) return; anda = si; const e = new Event('statechange'); for (const f of [...oyen]) f.call(L.ctx, e); };

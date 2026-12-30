@@ -65,7 +65,7 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
   it('una orden mal escrita, cortada o desconocida se rechaza diciendo cuál, y las demás siguen', () => {
     const MALAS = ['n 1 GainNode', 'n 9 PannerNode', 'n 9', 'n x GainNode', 'n 9 GainNode gain', 'n 9 ChannelMergerNode numberOfInputs=99', 'p 1.gain', 'p 1.gai 1', 'p 1.gain 1x', 'p 1.gain 0x10', 'p 1.gain NaN', 'p 1.gain 1e300', 'p 7.gain 1',
       'e 1.gain setValueAtTime 1', 'e 1.gain setValueAtTime 1 -1', 'e 1.gain linearRampToValueAtTime 1 1', 'e 1.gain setTargetAtTime 1 1 -1', '+ 1 0 0', '+ 1 3 0 0', '+ 1 0 0 5', '- 2 0 0 0', 's 1 start 0', 's 2 start 0', 'm 1 type="stop"',
-      'v 1 curve null', 'v 1 channelCount 99', 'v 1 channelCountMode "clamped-max"', 'd 1 f32 AAA', 'd 1 f16 AAAA', 'd 1 f32 AAAA', 'k sleep', 'x 1', 'hola', '@ -1', 'p  1.gain 1', 'n 9 worklet keyboard 0 1 1', 'n 9 worklet envelope-shaper 2 2 1,1'];
+      'v 1 curve null', 'v 1 channelCount 99', 'v 1 channelCountMode "clamped-max"', 'd 1 f32 AAA', 'd 1 f16 AAAA', 'd 1 f32 AAAA', 'k sleep', 'x 0', 'x 7', 'hola', '@ -1', 'p  1.gain 1', 'n 9 worklet keyboard 0 1 1', 'n 9 worklet envelope-shaper 2 2 1,1'];
     const r = con(...MALAS, 'p 1.gain 0.25');
     assert.equal(r.dice.length, MALAS.length, r.dice.join('\n'));
     MALAS.forEach((l, i) => assert.ok(r.dice[i].startsWith(`línea ${i + 9}: `) && r.dice[i].endsWith(l), `${l} → ${r.dice[i]}`));
@@ -75,6 +75,11 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     const r = con('n 3 worklet envelope-shaper 8 2 1,1 logBase=100');
     assert.match(r.dice.join(), /no nace con esas opciones/);
     assert.deepEqual([r.hechas, r.piezas], [BIEN.length, 3]);   // con la salida
+  });
+  it('lo que se tira deja de existir, y los demás siguen en su sitio', () => {
+    const muchos = Array.from({ length: 300 }, (_, i) => `n ${i + 10} GainNode`), tira = muchos.filter((_, i) => i % 3).map(l => `x ${l.split(' ')[1]}`), quedan = muchos.filter((_, i) => i % 3 === 0).map(l => `p ${l.split(' ')[1]}.gain 0.5`);
+    const r = con(...muchos, ...tira, ...quedan, 'p 11.gain 1');
+    assert.deepEqual([r.dice.length, r.piezas], [1, 103]); assert.match(r.dice[0], /no ha nacido: p 11/);
   });
   it('lo que ordena es lo que suena: la constante, por su ganancia', () => {
     const f = join(carpeta, 'sale.f32'), texto = ['motor 1 48000 4', '@ 0', ...BIEN, '@ 2', 'p 1.gain 0.25'].join('\n');

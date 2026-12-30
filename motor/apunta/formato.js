@@ -24,9 +24,9 @@ export function deshacerPlano(trozos, datos) {
 export function leer(texto) {
   const lineas = texto.split('\n').filter(Boolean), [marca, version, sampleRate, bloques] = lineas[0].split(' ');
   if (marca !== 'motor' || version !== '1') throw new Error(`no es una grabación de órdenes: ${lineas[0].slice(0, 40)}`);
-  const datos = new Map(), tandas = [], nodos = new Map([[0, 'salida']]);
+  const datos = new Map(), tandas = [], nodos = new Map([[0, 'salida']]), vivos = new Set([0]);
   const mal = (i, que) => { throw new Error(`línea ${i + 1}: ${que}: ${lineas[i].slice(0, 120)}`); };
-  const nodo = (i, s) => { if (!nodos.has(+s)) mal(i, 'nodo que no ha nacido'); return +s; };
+  const nodo = (i, s) => { if (!vivos.has(+s)) mal(i, 'nodo que no ha nacido'); return +s; };
   const param = (i, s) => { const j = s.indexOf('.'); if (j < 0) mal(i, 'falta el parámetro'); return { id: nodo(i, s.slice(0, j)), param: s.slice(j + 1) }; };
   for (let i = 1; i < lineas.length; i++) {
     const [que, a, b, c, ...r] = lineas[i].split(' ');
@@ -39,7 +39,7 @@ export function leer(texto) {
       case 'n':
         if (b === 'worklet') pon({ id: +a, pieza: b, nombre: c, entradas: +r[0], salidas: +r[1], canales: r[2] === '-' ? null : r[2].split(',').map(Number), opciones: deshacerPlano(r.slice(3), datos) });
         else { if (!PIEZAS.includes(b)) mal(i, 'pieza fuera de la lista'); pon({ id: +a, pieza: b, opciones: deshacerPlano(c ? [c, ...r] : [], datos) }); }
-        nodos.set(+a, b === 'worklet' ? c : b); break;
+        nodos.set(+a, b === 'worklet' ? c : b); vivos.add(+a); break;
       case 'v': if (!PROPIEDADES.includes(b)) mal(i, 'propiedad fuera de la lista'); pon({ id: nodo(i, a), propiedad: b, valor: valor(c, datos) }); break;
       case 'p': pon({ ...param(i, a), valor: valor(b, datos) }); break;
       case 'e': if (!CITAS.includes(b)) mal(i, 'cita fuera de la lista'); pon({ ...param(i, a), cita: b, args: [c, ...r].map(x => valor(x, datos)) }); break;
@@ -47,6 +47,7 @@ export function leer(texto) {
       case 's': pon({ id: nodo(i, a), cuando: b, t: valor(c, datos) }); break;
       case 'm': pon({ id: nodo(i, a), mensaje: deshacerPlano([b, c, ...r].filter(x => x !== undefined), datos) }); break;
       case 'k': pon({ estado: a }); break;
+      case 'x': if (!nodo(i, a)) mal(i, 'la salida no se tira'); pon({ id: +a }); vivos.delete(+a); break;
       default: mal(i, 'orden desconocida');
     }
   }

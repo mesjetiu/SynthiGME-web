@@ -61,14 +61,17 @@ async function TOCAR({ gestos, bloques, cada }) {
     // Al abrir un sonido la página lee de su base de datos, que no va con los relojes: se le deja sitio
     await L.paso({ ms: ms() < 2000 ? 15 : 4 });
   }
-  return { hechos, errores: L.errores, canales: [L.canal(0), L.canal(1)], ordenes: window.__apunta?.ordenes, otros: window.__apunta?.otros };
+  return { hechos, errores: L.errores, canales: [L.canal(0), L.canal(1)], ordenes: window.__ordenes ?? window.__apunta?.ordenes, otros: window.__apunta?.otros };
 }
 
-async function tocar(cual, conApuntador) {
+/** Con `antes` y `conPagina`, lo que se mete antes de la web y lo que se hace al abrirla lo pone otro: motor/contexto.probar.mjs. */
+export async function tocar(cual, conApuntador) {
   const { segundos, gestos } = GUIONES[cual], cada = 8, bloques = Math.ceil(segundos * 48000 / 128 / cada) * cada;
-  const antes = { content: `(${LLEVAR})(${JSON.stringify({ bloques, cada, azar: AZAR })});${conApuntador ? `(${APUNTAR})();` : ''}` };
+  const otro = conApuntador?.antes;
+  const antes = { content: otro ? otro({ bloques, cada }) : `(${LLEVAR})(${JSON.stringify({ bloques, cada, azar: AZAR })});${conApuntador ? `(${APUNTAR})();` : ''}` };
   const { page, errores, cerrar } = await abrir({ antes, ancho: 1000, alto: 600, almacen: { 'synthigme-efectos-forzados': 'performance', 'synthigme-ask-before-restore': 'false' } });
   try {
+    await conApuntador?.conPagina?.(page, { bloques });
     const r = await page.evaluate(TOCAR, { gestos, bloques, cada });
     // Del montaje, no del Synthi: src/ no trae el service worker, y aquí además va bloqueado
     const suyos = [...r.errores, ...errores.filter(e => !/status of 404|\[ServiceWorker\]/.test(e))];

@@ -81,6 +81,9 @@ struct Lector {
     return q;
   }
 
+  /** La ficha de un nodo, para leer sus avisos; nullptr, si no es un módulo o ya se ha tirado */
+  const Ficha* fichaDeNodo(int id) { Nudo* n = nodos.dame(id); return n ? n->ficha : nullptr; }
+
   /** Como Taller::enviar, y además mira qué módulos de los que faltan llegan a la salida */
   bool enviar() {
     if (faltas && hayCables) { mirar(); hayCables = false; }
@@ -96,7 +99,7 @@ struct Lector {
     uint64_t nacio = 0; uint32_t vista = 0;
   };
   struct Dato { int id = -1; void* m = nullptr; int octetos = 0; bool simple = false; };
-  /** De un número a lo suyo. No se borra nada: el formato no sabe tirar un nodo. */
+  /** De un número a lo suyo. */
   template <class T> struct Tabla {
     T* a = nullptr; int cuantos = 0, caben = 0;
     ~Tabla() { free(a); }
@@ -114,9 +117,18 @@ struct Lector {
       T* x = hueco(id); x->id = id; cuantos++;
       return x;
     }
+    /** Lo quita, y arrima los de detrás para que se sigan encontrando. Mueve los demás, como `nuevo` */
+    void fuera(int id) {
+      if (!dame(id)) return;
+      uint32_t i = (uint32_t)(hueco(id) - a), j = i; const uint32_t m = (uint32_t)caben - 1;
+      for (a[i] = T(), cuantos--; a[j = (j + 1) & m].id >= 0;) {
+        const T x = a[j]; a[j] = T(); *hueco(x.id) = x;
+      }
+    }
   };
 
   Tabla<Nudo> nodos; Tabla<Dato> datos;
+  struct { const Ficha* f; int n; } nacidos[32]; int clases = 0;
   char* copia = nullptr; size_t cabeCopia = 0;
   char** trozo = nullptr; Campo* campos = nullptr; int cuantos = 0, cabenTrozos = 0;
   Nudo** vistos = nullptr; int cabenVistos = 0;
@@ -268,10 +280,10 @@ struct Lector {
       bloque = b;
       return TANDA;
     }
-    if (!strchr("dnvpe+-smk", q)) return mal("una orden desconocida");
+    if (!strchr("dnvpe+-smkx", q)) return mal("una orden desconocida");
     if (bloque < 0) return mal("una orden fuera de tanda");
     const bool bien = q == 'd' ? dato() : q == 'n' ? nacer() : q == 'v' ? propiedad() : q == 'p' ? poner() : q == 'e' ? cita()
-      : q == '+' ? cable(true) : q == '-' ? cable(false) : q == 's' ? marcha() : q == 'm' ? mensaje() : estado();
+      : q == '+' ? cable(true) : q == '-' ? cable(false) : q == 's' ? marcha() : q == 'm' ? mensaje() : q == 'x' ? tirar() : estado();
     return bien ? ORDEN : mal("no ha podido ser");
   }
 
@@ -352,12 +364,31 @@ struct Lector {
     if (entradas != f->entradas || salidas != f->salidas) return no("ese módulo no tiene esas entradas y salidas");
     for (int i = 0; i < salidas; i++) if (canales[i] != f->canales[i]) return no("ese módulo no tiene esos canales");
     // La semilla de apunta/azar.js: su nombre, y cuántos de ese nombre han nacido antes
-    int antes = 0; for (int i = 0; i < nodos.caben; i++) if (nodos.a[i].id >= 0 && nodos.a[i].ficha == x.ficha) antes++;
+    int* van = nacidosDe(x.ficha); if (!van) return no("no hay memoria");
+    const int antes = *van;
     char cola[16]; snprintf(cola, sizeof cola, ":%d", antes);
     uint32_t h = 0x811c9dc5u; for (const char* p : {nombre, (const char*)cola}) for (; *p; p++) h = (h ^ (uint8_t)*p) * 0x01000193u;
     campos[n++] = {"azar", (double)(h ^ azar), nullptr, nullptr, 0};
     x.p = x.ficha->crear(t, *x.ficha, entradas, salidas, canales, {campos, n});
-    return x.p ? guardar(id, x) : no("ese módulo no nace con esas opciones");
+    if (!x.p) return no("ese módulo no nace con esas opciones");
+    ++*van;
+    return guardar(id, x);
+  }
+  /** Cuántos han nacido de esa clase, contando los que ya se han tirado */
+  int* nacidosDe(const Ficha* f) {
+    int i = 0; for (; i < clases; i++) if (nacidos[i].f == f) return &nacidos[i].n;
+    if (clases == (int)(sizeof nacidos / sizeof *nacidos)) return nullptr;
+    nacidos[clases++] = {f, 0};
+    return &nacidos[i].n;
+  }
+  /** «x id»: la página la ha olvidado. Su número no se vuelve a usar. */
+  bool tirar() {
+    if (!trozos(2, 2)) return false;
+    Nudo* n = nodo(trozo[1]);
+    if (!n) return false;
+    if (n->clase == DESTINO) return no("la salida no se tira");
+    Pieza* p = n->p; nodos.fuera(n->id); t.quitar(p);
+    return true;
   }
   bool guardar(int id, Nudo& x) {
     x.id = id; x.nacio = t.g.escritas;

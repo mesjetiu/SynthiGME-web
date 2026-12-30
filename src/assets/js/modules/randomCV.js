@@ -9,6 +9,7 @@ import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } fr
 import { randomVoltageConfig } from '../configs/index.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { clamp } from '../utils/math.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('RandomCVModule');
 
@@ -119,6 +120,6 @@ export class RandomCVModule extends Module {
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     if (dormant) return;
-    for (const mando of Object.keys(MANDOS)) this._poner(mando, this.values[mando]);
+    sinSuavizar(() => { for (const mando of Object.keys(MANDOS)) this._poner(mando, this.values[mando]); });
   }
 }

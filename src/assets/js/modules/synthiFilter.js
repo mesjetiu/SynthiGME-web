@@ -7,6 +7,7 @@ import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { opcionesDelWorklet, voltiosDeFrecuencia } from '../utils/filtroD100.js';
 import { filterConfig } from '../configs/index.js';
 import { suavizadoSegunLlegan } from '../configs/suavizado.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('SynthiFilterModule');
 
@@ -145,9 +146,11 @@ export class SynthiFilterModule extends Module {
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     if (dormant) return;
-    this.setFrequency(this.values.frequency);
-    this.setResponse(this.values.response);
-    this.setLevel(this.values.level);
+    sinSuavizar(() => {
+      this.setFrequency(this.values.frequency);
+      this.setResponse(this.values.response);
+      this.setLevel(this.values.level);
+    });
   }
 }
 

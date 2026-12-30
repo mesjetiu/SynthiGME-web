@@ -12,6 +12,7 @@ import { Module, setParamSmooth } from '../core/engine.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { clamp } from '../utils/math.js';
 import { crearTope, gananciaDePlaca } from '../utils/topeD100.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 import { inputAmplifierConfig } from '../configs/index.js';
 
 const { audio, count, knobs, placa } = inputAmplifierConfig;
@@ -87,6 +88,7 @@ export class InputAmplifierModule extends Module {
   }
 
   _onDormancyChange(dormant) {
-    this.levels.forEach((level, i) => this._mover(i, dormant ? 0 : this.levelToGain(level), 0.01));
+    // Los dos de golpe: sin pines, el navegador no mueve la rampa hasta que vuelven, y se colaría el valor de antes
+    sinSuavizar(() => this.levels.forEach((level, i) => (dormant ? this._mover(i, 0) : this.setLevel(i, level))));
   }
 }

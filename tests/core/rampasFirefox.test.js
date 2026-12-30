@@ -38,8 +38,6 @@ const grabadora = () => Object.assign(Object.create(RecordingEngine.prototype), 
 
 const CASOS = {
   'la palanca del joystick': () => palanca().setPosition(0.5, -0.3),
-  'dormir el joystick': () => palanca()._onDormancyChange(true),
-  'despertarlo': () => palanca()._onDormancyChange(false),
   'dormir cualquier módulo': () => Module.prototype._rampGain(nodo(), 0, AHORA, 0.01),
   'una fila de entradas': () => setRoutingRowGains(ctx, [nodo(), nodo()], [1, 0]),
   'una pista de la grabación': () => grabadora().setRouting(0, 0, 1)
@@ -63,6 +61,14 @@ describe('Las rampas en Firefox', () => {
       for (const [que, cuando] of pedido) if (que !== 'lineal') assert.equal(cuando, AHORA, que);
     });
   }
+
+  it('dormir y despertar el joystick no lleva rampa: va de golpe, y para ya', () => {
+    for (const esFirefox of [true, false]) for (const [dormir, cuantos] of [[true, 2], [false, 4]]) {
+      pedido = []; navegador(esFirefox); palanca()._onDormancyChange(dormir);
+      assert.equal(pedido.filter(([que]) => que === 'valor').length, cuantos);
+      for (const [que, cuando] of pedido) assert.ok(que !== 'rampa' && cuando === AHORA, que);
+    }
+  });
 
   it('arrastrando la palanca, una posición no pisa la rampa pendiente de la anterior', () => {
     navegador(true);

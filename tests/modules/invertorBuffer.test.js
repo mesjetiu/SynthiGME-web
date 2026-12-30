@@ -78,11 +78,12 @@ describe('Invertor/Buffer — la cadena', () => {
   it('dormido calla, y al despertar vuelve donde esté el mando', () => {
     const m = nuevo();
     const puesto = [];
-    m.levelGain.gain.setTargetAtTime = (v) => puesto.push(v);
+    m.levelGain.gain.setTargetAtTime = (v) => puesto.push(['rampa', v]);
+    m.levelGain.gain.setValueAtTime = (v) => puesto.push(['de golpe', v]);
     m.setDormant(true);
     m.setGain(-5);
     m.setDormant(false);
-    assert.deepEqual(puesto, [0, invertorGain(-5)]);
+    assert.deepEqual(puesto, [['de golpe', 0], ['de golpe', invertorGain(-5)]]);
   });
 });
 

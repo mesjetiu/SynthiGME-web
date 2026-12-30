@@ -20,6 +20,7 @@ import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } fr
 import { createLogger } from '../utils/logger.js';
 import { slewLimiterConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('SlewLimiterModule');
 
@@ -143,10 +144,11 @@ export class SlewLimiterModule extends Module {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     const ctx = this.getAudioCtx();
     if (!ctx || !this.outputGain) return;
-    setParamSmooth(this.outputGain.gain, dormant ? 0 : 1, ctx, { ramp: 0.01 });
-    if (!dormant) {
-      sendWorkletMessage(this.workletNode, { type: 'setRate', value: this.values.rate });
-    }
+    if (dormant) { setParamSmooth(this.outputGain.gain, 0, ctx, { ramp: 0.01 }); return; }
+    sinSuavizar(() => {
+      setParamSmooth(this.outputGain.gain, 1, ctx);
+      this.setRate(this.values.rate);
+    });
   }
 }
 

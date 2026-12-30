@@ -59,6 +59,17 @@ export function alMomento(cambiar) {
   }
 }
 
+/**
+ * Los mandos de un módulo que despierta: de golpe, haya o no un cambio en marcha. Dormido no sonaba, y si su mando se movió
+ * entretanto, con suavizado se le oiría bajar desde donde estaba (un ruido que se dejó fuerte entraba con un golpe).
+ * @param {() => void} poner - síncrono
+ */
+export function sinSuavizar(poner) {
+  const antes = marca;
+  marca = true;
+  try { poner(); } finally { marca = antes; }
+}
+
 /** Deja el parámetro en su valor ya, quitando lo que tuviera pedido. */
 export function ponerDeGolpe(param, valor, ctx) {
   if (aLaVez(() => ponerDeGolpe(param, valor, ctx))) return;

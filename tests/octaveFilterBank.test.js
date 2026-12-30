@@ -108,7 +108,7 @@ describe('OctaveFilterBank — static source inspection', () => {
 // Mock mínimo de Web Audio
 function createMockGainNode() {
   return {
-    gain: { value: 0, setTargetAtTime: mock.fn(), cancelScheduledValues: mock.fn() },
+    gain: { value: 0, setTargetAtTime: mock.fn(), setValueAtTime: mock.fn(), cancelScheduledValues: mock.fn() },
     connect: mock.fn(),
     disconnect: mock.fn()
   };
@@ -352,7 +352,7 @@ describe('OctaveFilterBankModule — unit tests', () => {
     it('_onDormancyChange(false) devuelve la suma a su sitio', () => {
       ofb.start();
       ofb._onDormancyChange(false);
-      const calls = ofb.sumNode.gain.setTargetAtTime.mock.calls;
+      const calls = ofb.sumNode.gain.setValueAtTime.mock.calls;
       assert.equal(calls[0].arguments[0], 1 / 2.5);
     });
 
@@ -363,10 +363,11 @@ describe('OctaveFilterBankModule — unit tests', () => {
       });
       ofb10.start();
       ofb10._onDormancyChange(false);
-      // Cada bandGain debe recibir setTargetAtTime (gain restaurado)
+      // De golpe: con rampa se oiría llegar un mando movido mientras dormía
       for (let i = 0; i < 8; i++) {
-        assert.ok(ofb10.bandGains[i].gain.setTargetAtTime.mock.calls.length > 0,
-          `bandGain[${i}] debe recibir setTargetAtTime al despertar de dormancy`);
+        const { setValueAtTime, setTargetAtTime } = ofb10.bandGains[i].gain;
+        assert.deepEqual(setValueAtTime.mock.calls.map(c => c.arguments[0]), [1], `banda ${i}`);
+        assert.equal(setTargetAtTime.mock.calls.length, 0, `banda ${i}`);
       }
     });
 

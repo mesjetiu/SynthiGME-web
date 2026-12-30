@@ -9,6 +9,7 @@ import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } fr
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { clamp } from '../utils/math.js';
 import { noiseConfig } from '../configs/index.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('NoiseModule');
 
@@ -104,7 +105,9 @@ export class NoiseModule extends Module {
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     if (dormant) return;
-    this.setColour(this.values.colour);
-    this.setLevel(this.values.level);
+    sinSuavizar(() => {
+      this.setColour(this.values.colour);
+      this.setLevel(this.values.level);
+    });
   }
 }

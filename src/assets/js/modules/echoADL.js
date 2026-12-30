@@ -21,6 +21,7 @@ import { echoConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('EchoADLModule');
 
@@ -193,8 +194,10 @@ export class EchoADLModule extends Module {
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     if (dormant) return;
-    this._sendAllKnobs();
-    this.setLevel(this.values.level);
+    sinSuavizar(() => {
+      this._sendAllKnobs();
+      this.setLevel(this.values.level);
+    });
   }
 }
 

@@ -12,6 +12,7 @@ import { dialToLogGain } from '../utils/audioConversions.js';
 import { voltiosDeMix } from '../utils/reverbD100.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('SpringReverbModule');
 
@@ -148,8 +149,10 @@ export class SpringReverbModule extends Module {
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
     if (dormant) return;
-    this.setMix(this.values.mix);
-    this.setLevel(this.values.level);
+    sinSuavizar(() => {
+      this.setMix(this.values.mix);
+      this.setLevel(this.values.level);
+    });
   }
 }
 

@@ -54,6 +54,7 @@
  * @module modules/keyboard
  */
 
+import { sinSuavizar } from '../utils/deGolpe.js';
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
@@ -464,9 +465,11 @@ export class KeyboardModule extends Module {
       this._rampGain(this.gateGain, 0, now, rampTime);
     } else {
       // Restaurar pass-through gains
-      this._rampGain(this.pitchGain, 1, now, rampTime);
-      this._rampGain(this.velocityGain, 1, now, rampTime);
-      this._rampGain(this.gateGain, 1, now, rampTime);
+      sinSuavizar(() => {
+        this._rampGain(this.pitchGain, 1, now, rampTime);
+        this._rampGain(this.velocityGain, 1, now, rampTime);
+        this._rampGain(this.gateGain, 1, now, rampTime);
+      });
 
       // Restaurar parámetros del worklet
       this._sendToWorklet('setPitchSpread', this.values.pitchSpread);

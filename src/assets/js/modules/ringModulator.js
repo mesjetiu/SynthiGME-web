@@ -10,6 +10,7 @@ import { ringModulatorConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('RingModulatorModule');
 
@@ -139,8 +140,7 @@ export class RingModulatorModule extends Module {
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-    if (dormant) return;
-    this.setLevel(this.values.level);
+    if (!dormant) sinSuavizar(() => this.setLevel(this.values.level));
   }
 }
 

@@ -275,6 +275,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Recorrer deprisa la lista de micrófonos deja abierto solo el elegido**: el anterior se quedaba abierto debajo y se sumaba. Y en el escritorio, el micrófono que llega cuando ya están abiertas las entradas multicanal se suelta.
 - **Escritorio, 16 salidas**: volver a estéreo mientras se están abriendo las quita de verdad, y si al volver los altavoces elegidos ya no están, suena por los de por defecto y lo dice; antes, silencio (`audioSetup.js`).
 - **Quitar el motor en Ajustes mientras la página carga ya no lo deja en marcha**, y si se pone más tarde y sus módulos no se pueden descargar, también se avisa y el patch se rehace cuando llegan.
+- **Un mando movido con su módulo sin pines ya no se oye llegar al poner el pin.** Un ruido que se dejaba fuerte, se desenchufaba y se bajaba entraba con un golpe, unos 20 dB por encima durante unas centésimas de
+  segundo. Pasaba también con los filtros, el anillo, la reverberación, el eco, el banco de octavas, las entradas, los retornos, el azar, los joysticks, el Invertor, el conversor de altura, los slews y los seguidores.
 - **Un pin puesto con la página escondida ya suena.** Con el Synthi en otra pestaña o minimizado, el que llegaba de fuera (otro aparato de la sala, OSC) dejaba dormidos los módulos que unía hasta volver a la ventana:
   se esperaba a un fotograma, y escondida no los hay (`core/dormancyManager.js`).
 - **Un ruido muy fuerte por un filtro de paso alto, un anillo o el eco ya no da picos por encima de lo que da el circuito**: en una muestra suelta podían pasar del doble. Ahora ninguno pasa de su tope; lo que no llegaba a él suena igual.

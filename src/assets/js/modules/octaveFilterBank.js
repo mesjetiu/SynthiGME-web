@@ -16,6 +16,7 @@ import { octaveFilterBankConfig } from '../configs/index.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { crearTope } from '../utils/topeD100.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('OctaveFilterBankModule');
 
@@ -176,10 +177,10 @@ export class OctaveFilterBankModule extends Module {
     if (dormant) {
       setParamSmooth(this.sumNode.gain, 0, ctx, { ramp: 0.01 });
     } else {
-      setParamSmooth(this.sumNode.gain, 1 / TECHO, ctx, { ramp: 0.01 });
-      for (let i = 0; i < BAND_COUNT; i++) {
-        this._applyBandLevel(i);
-      }
+      sinSuavizar(() => {
+        setParamSmooth(this.sumNode.gain, 1 / TECHO, ctx);
+        for (let i = 0; i < BAND_COUNT; i++) this._applyBandLevel(i);
+      });
     }
   }
 }

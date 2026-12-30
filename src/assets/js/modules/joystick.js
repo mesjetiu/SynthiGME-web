@@ -62,6 +62,7 @@ import { createLogger } from '../utils/logger.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { SUAVIZADO_MANDO_S } from '../configs/suavizado.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('JoystickModule');
 
@@ -337,32 +338,24 @@ export class JoystickModule extends Module {
     const ctx = this.getAudioCtx();
     if (!ctx) return;
 
-    const rampTime = 0.01; // 10ms para evitar clicks
-
     if (dormant) {
       // Guardar rangos actuales y silenciar
       this._preDormantRangeX = this._rangeX;
       this._preDormantRangeY = this._rangeY;
 
       const now = ctx.currentTime;
-      this._rampGain(this.xGain, 0, now, rampTime);
-      this._rampGain(this.yGain, 0, now, rampTime);
+      // De golpe: sin pines, el navegador no mueve la rampa hasta que vuelven, y se colaría el valor de antes
+      sinSuavizar(() => {
+        this._rampGain(this.xGain, 0, now);
+        this._rampGain(this.yGain, 0, now);
+      });
     } else {
-      // Restaurar rangos (pueden haber cambiado durante dormancy por patch load)
-      const targetGainX = this._rangeDialToGain(this._rangeX);
-      const targetGainY = this._rangeDialToGain(this._rangeY);
-
-      const now = ctx.currentTime;
-      this._rampGain(this.xGain, targetGainX, now, rampTime);
-      this._rampGain(this.yGain, targetGainY, now, rampTime);
-
-      // Resincronizar posiciones (pueden haber cambiado durante dormancy)
-      if (this.xConst && this.yConst) {
-        try {
-          setParamSmooth(this.xConst.offset, this.x, ctx, { ramp: rampTime, tension: true });
-          setParamSmooth(this.yConst.offset, this.y, ctx, { ramp: rampTime, tension: true });
-        } catch { /* Ignorar errores de AudioParam */ }
-      }
+      // Los rangos y la posición pueden haber cambiado mientras dormía
+      sinSuavizar(() => {
+        this.setRangeX(this._rangeX);
+        this.setRangeY(this._rangeY);
+        this.setPosition(this.x, this.y);
+      });
     }
   }
 }

@@ -27,6 +27,7 @@ import { Module, setParamSmooth } from '../core/engine.js';
 import { crearTope, gananciaDePlaca } from '../utils/topeD100.js';
 import { safeDisconnectAll } from '../utils/audio.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 import { treatmentConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
 
@@ -126,7 +127,8 @@ class TreatmentDeviceModule extends Module {
   _onDormancyChange(dormant) {
     const ctx = this.getAudioCtx();
     if (!ctx || !this.levelGain) return;
-    setParamSmooth(this.levelGain.gain, dormant ? 0 : this.levelToGain(this.values.level), ctx, { ramp: 0.01 });
+    // Los dos de golpe: sin pines, el navegador no mueve la rampa hasta que vuelven, y se colaría el valor de antes
+    sinSuavizar(() => (dormant ? setParamSmooth(this.levelGain.gain, 0, ctx) : this.setLevel(this.values.level)));
   }
 }
 

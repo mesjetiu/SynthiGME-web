@@ -1498,6 +1498,7 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.
 - `despertar.mjs`: lo que duerme y vuelve. `NAVEGADOR=webkit` para el otro navegador.
+- `despertar_mandos.mjs`: si se oye bajar un mando movido con su módulo dormido, módulo a módulo.
 - `aplicacion.mjs` con `GRAFO=origen`: además, qué línea del Synthi crea cada nodo que el navegador recorre.
 - `corren.mjs`: abre un sonido muchas veces y dice qué módulos corren y si sale entero por los altavoces.
 - `dentro.mjs`: lo que tarda cada `process()`, dentro y solo; con `QUITA=` y `BLOQUE=`.

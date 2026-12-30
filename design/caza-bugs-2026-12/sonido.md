@@ -119,7 +119,6 @@ Gated F/R, además, soltando la puerta). Quitar el pin no basta, y con el pin pu
 
 ## Sin repasar
 
-- `modules/`, salvo cómo mandan sus valores la envolvente y el secuenciador.
 - El cruce está leído, pero no entra en la batalla: tiene su propio test. Tampoco el seguidor ni el slew.
 - Los números diminutos que no acaban de apagarse: solo mirados leyendo, sin medir lo que cuestan.
 - Si Firefox y WebKit cambian un NaN por el valor de fábrica en los parámetros, como manda la norma.
@@ -153,3 +152,40 @@ con ● se repiten además en Chromium con `llave.mjs`. Ninguno sale tocando con
 ## Sin comprobar
 
 Lo del escritorio con 16 salidas, solo con dobles, no con sus tarjetas. Y nada de esto se ha oído.
+
+# Los módulos (`modules/`), 30 de diciembre
+
+Repasado `git diff e04c0f20 -- src/assets/js/modules`, los 23 ficheros. **Nada de esto se ha oído.**
+
+## Arreglado
+
+**Un mando movido con su módulo dormido se oía llegar al poner el pin.** Pasos: ruido 1 al canal, Level a 10; quitar el pin; bajar Level a 4; volver a
+poner el pin. El ruido entraba 20,9 dB por encima y seguía 13 dB por encima de 15 a 40 ms después. Al despertar, los mandos iban con el suavizado de la mano, desde el
+valor con que se durmió el módulo. En los osciladores y el canal de salida ya estaba arreglado; faltaba en los demás. En las ganancias del navegador tampoco valía bajarlas a cero con una rampa al dormir: sin pines
+nadie tira del nodo, y no corre hasta que vuelve.
+
+Ahora van de golpe (`sinSuavizar`, en `utils/deGolpe.js`), que es lo que hacía ya un segundo pin en un módulo despierto. Lo fija `tests/worklets/despertarDeGolpe.test.js`: quince
+fuentes, y sin el arreglo fallan las quince. En el navegador, `design/coste/despertar_mandos.mjs`:
+
+| Bajado sin pines; lo que se aparta de lo que queda (la peor de cuatro), Chromium | Antes, 3-15 ms | Antes, 15-40 ms | Ahora, 3-15 ms | Ahora, 15-40 ms |
+|---|---|---|---|---|
+| Nivel del ruido, el paso bajo, el anillo, la reverberación, el eco | +17 a +24 dB | +13 a +14 dB | hasta +2,6 dB | hasta +1,4 dB |
+| Corte del paso bajo | +17,8 dB | +16,4 dB | por debajo | por debajo |
+| Nivel de una entrada y de un retorno | +19 dB | +7 a +8 dB | 0 | 0 |
+| Joystick, posición y rango | 10,5 y 1,9 V | 8,0 y 0,3 V | 0 | 0 |
+| Invertor, offset y ganancia | 10,6 y 4,2 V | 3,7 y 1,3 V | 0 | 0 |
+
+- Ahora algunos entran por debajo (el paso bajo, hasta 15 dB; el banco, 18; el color del ruido, 5), nunca por encima. En los dos primeros despierta a la vez el oscilador que los alimenta; no se ha mirado si es solo eso.
+- El conversor de altura, los slews, los seguidores y el azar, solo en Node: en el guion, el conversor sale a cero porque no le entra nada.
+- Las cuatro ganancias del navegador (entradas, retornos y envíos, joystick, invertor) se callan además de golpe al dormir: si no, el valor de antes se colaba el fotograma que tarda en despertar el módulo.
+
+## Mirado y sin fallos
+
+- Los nombres y los rangos de cada mando, contra los parámetros y los mensajes de su worklet. Lo puesto antes de que haya sonido llega al nacer el nodo.
+- Sesenta montajes al azar, cada uno en tres órdenes (mandos y luego pines; pines, quitarlos, mandos y pines; todo mezclado y con el sonido andando): los mismos valores finales y los mismos módulos despiertos.
+- Los `stop()` de los módulos no los llama hoy nadie: el sonido no se cierra nunca con la página abierta. El de los amplificadores de entrada no suelta sus nodos; si algún día se llama, hay que arreglarlo.
+
+## Sin comprobar
+
+- Un botón del secuenciador apretado antes de que carguen los worklets se pierde sin decirlo. Es de antes de estos cambios, y visto solo leyendo.
+- Firefox (el guion no acabó: una vez por tiempo y otra porque se cerró el navegador) y WebKit, y el sonido de verdad en un altavoz.

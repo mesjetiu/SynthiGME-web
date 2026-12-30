@@ -8,6 +8,7 @@ import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
 import { clamp } from '../utils/math.js';
 import { pitchToVoltageConverterConfig } from '../configs/index.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('PVCModule');
 const { circuito, knobs, ramps } = pitchToVoltageConverterConfig;
@@ -97,6 +98,6 @@ export class PitchToVoltageConverterModule extends Module {
 
   _onDormancyChange(dormant) {
     sendWorkletMessage(this.workletNode, { type: 'setDormant', dormant });
-    if (!dormant) this.setRange(this.values.range);
+    if (!dormant) sinSuavizar(() => this.setRange(this.values.range));
   }
 }

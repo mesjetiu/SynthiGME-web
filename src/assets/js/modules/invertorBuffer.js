@@ -14,6 +14,7 @@ import { safeDisconnectAll } from '../utils/audio.js';
 import { createLogger } from '../utils/logger.js';
 import { invertorBufferConfig } from '../configs/index.js';
 import { clamp } from '../utils/math.js';
+import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('InvertorBufferModule');
 const { circuito, knobs, ramps } = invertorBufferConfig;
@@ -99,7 +100,7 @@ export class InvertorBufferModule extends Module {
 
   /** @param {number} value - Offset: de −5 a 5, de −12 a +12 V */
   setOffset(value) {
-    if (!this._guardar('offset', value)) return;
+    if (!this._guardar('offset', value) || this._isDormant) return;
     this._mover(this.offsetSource?.offset, invertorOffset(this.values.offset) / circuito.tope);
   }
 
@@ -134,7 +135,12 @@ export class InvertorBufferModule extends Module {
   }
 
   _onDormancyChange(dormant) {
-    this._mover(this.levelGain?.gain, dormant ? 0 : invertorGain(this.values.gain));
+    // Los dos de golpe: sin pines, el navegador no mueve la rampa hasta que vuelven, y se colaría el valor de antes
+    sinSuavizar(() => {
+      if (dormant) { this._mover(this.levelGain?.gain, 0); return; }
+      this.setGain(this.values.gain);
+      this.setOffset(this.values.offset);
+    });
   }
 }
 

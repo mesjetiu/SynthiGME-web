@@ -4,10 +4,14 @@
 #pragma once
 #include <float.h>
 #include <math.h>
-#include <new>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#if __has_include(<new>)
+#include <new>
+#else   // en WebAssembly, sin la biblioteca de C++
+inline void* operator new(size_t, void* p) noexcept { return p; }
+#endif
 
 namespace grafo {
 

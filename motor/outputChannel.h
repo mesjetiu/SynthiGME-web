@@ -1,8 +1,8 @@
 // Un canal de salida: outputChannel.worklet.js, cuenta por cuenta. Los planos y qué pieza del circuito es cada cosa, allí.
 #pragma once
+#include "circuito.h"
 #include "ficha.h"
 #include "mates.h"
-#include "noiseGenerator.h"   // el operacional que topa y la red del filtro son los mismos que los suyos
 
 namespace grafo {
 
@@ -14,8 +14,7 @@ struct CanalDeSalida : Modulo {
 
   /** Lo que ya no se oye, a cero, y lo que no es un número, también */
   static double limpio(double x) { return fabs(x) > 1e-20 && isfinite(x) ? x : 0; }
-  struct Tope : Ruido::Tope { void sanear() { if (!isfinite(crudo) || !isfinite(sale)) crudo = sale = 0; } };
-  struct Filtro : Ruido::Colour { void sanear() { j1 = limpio(j1); j2 = limpio(j2); } };
+  struct Filtro : RedDeFiltro { void sanear() { j1 = limpio(j1); j2 = limpio(j2); } };
 
   double fs, min, max, ganancia, k, aControl, faradiosC10, aC10, aC14, aSalida, rama, mandoPan, realimentacion, umbral, aFijador;
   double control = NAN, fader = NAN, abierto = NAN, pan = NAN;   // NAN: por estrenar

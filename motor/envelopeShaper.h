@@ -1,7 +1,8 @@
 // Una envolvente con su VCA: envelopeShaper.worklet.js, cuenta por cuenta. Qué pieza del circuito es cada cosa, allí.
 #pragma once
+#include "circuito.h"
+#include "ficha.h"
 #include "mates.h"
-#include "noiseGenerator.h"   // su Tope: el operacional de salida es el mismo
 
 namespace grafo {
 
@@ -40,7 +41,7 @@ struct Envolvente : Modulo {
   double v = 0, meta = 0, v18 = 0, v19; bool subiendo = false;
   // El VCA
   double k, aControl, control = 0, gDe = NAN, g = 0;
-  Ruido::Tope ic5, ic6;
+  Tope ic5, ic6;
   // De una pasada a otra: la tensión del condensador y la salida de IC3
   double curva[N]; bool abierta[N];
   // El piloto, y dormir
@@ -289,7 +290,6 @@ struct Envolvente : Modulo {
     }
     this->nivelEnvYa = nivelEnvYa; this->nivelSenalYa = nivelSenalYa; this->control = control;
   }
-  static void sanear(Ruido::Tope& t) { if (!isfinite(t.crudo) || !isfinite(t.sale)) t.crudo = t.sale = 0; }
 
   /** Lo que llega por una entrada; nullptr si es silencio */
   const float* conAlgo(int i) const {
@@ -321,7 +321,7 @@ struct Envolvente : Modulo {
     if (!isfinite(v)) v = 0;
     if (!isfinite(integrador)) integrador = c.delay.reposo;
     if (!isfinite(control)) control = 0;
-    sanear(ic5); sanear(ic6);
+    ic5.sanear(); ic6.sanear();
     quieta = suelta && enCalma();
     avisarPiloto();
   }

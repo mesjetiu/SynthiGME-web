@@ -6,6 +6,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
 - `mates.h`: `mates::exp`, `mates::log` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
+- `circuito.h`: lo que comparten varios módulos: el operacional que topa (`Tope`) y la red de Colour y de Filter (`RedDeFiltro`). En los worklets va copiado en cada uno: quien cambie uno allí, que mire los demás.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 - `lector.h`: de las órdenes escritas (`apunta/LEEME.md`, «El formato») al taller.
 
@@ -201,7 +202,6 @@ El 30-dic-2026. **El teclado**, `keyboard.h`, con todos sus mensajes, a 48.000 y
 - **Saboteada**: el número que pasa de decibelios a ganancia y de voltios a tiempo, cambiado en una parte de 10.000, se ve a −67 dB, desde el bloque 3; un mensaje saltado (el Decay), en la primera caída, y también en los avisos.
 - El logaritmo de JavaScript, en `mates.h`, comprobado como los demás.
 - `deGolpe` vale aquí dos cosas, sí y `momento`, y un sí o no no las distingue: `entender` lo lleva en el segundo número del mensaje.
-- El operacional que topa es el del ruido (`Ruido::Tope`). Si lo pide un tercero, su sitio es un fichero aparte.
 
 ## El lector de órdenes
 
@@ -252,5 +252,4 @@ El 30-dic-2026. `outputChannel.h`, con sus cuatro mandos, sus dos entradas, sus 
 - **Los tests de hoy**: `outputChannel.worklet`, 52 canales, y `avisaQuieto`, 1: lo mismo. De ellos se compara el sonido, no los avisos. No se han pasado `batalla` ni `bloquesLargos` (este, con bloques de más de 128, no se puede).
 - Catorce de esos 52 se separaban en la última cifra: el test le da al worklet los mandos en doble (`[0.4]`), y un `AudioParam` solo da simples. Con el mismo valor en simple, idénticos; `modulo.testsDeHoy.mjs` ya se lo pasa así.
 - **Saboteado**: la ganancia de la salida cambiada en una parte de 10.000 se ve a −86 dB, desde la muestra 3; quitar `enableMeter` o una pregunta, en los avisos.
-- El operacional que topa y la red del filtro son los de `noiseGenerator.h`: en los dos worklets son las mismas cuentas. Quien cambie uno allí, que mire el otro.
 - Sin comprobar: en WebAssembly.

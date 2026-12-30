@@ -1,7 +1,7 @@
 # SynthiGME-web — Arquitectura del Proyecto
 
 > Emulador web del sintetizador EMS Synthi 100 usando Web Audio API.  
-> Repasado entero contra el código el 24 de diciembre de 2026. `tests/tools/documentos.test.js` falla si cita un fichero que ya no está.
+> Repasado contra el código el 30 de diciembre de 2026. `tests/tools/documentos.test.js` falla si cita un fichero que ya no está.
 >
 > El circuito de cada módulo, con su plano, está en `module_research/<módulo>/`; aquí, solo cómo encaja en el programa.
 
@@ -72,14 +72,20 @@ src/
         ├── ui/             # Componentes de interfaz reutilizables
         ├── navigation/     # Sistema de navegación del viewport
         ├── sala/           # Varios aparatos, un Synthi (ver SALA-DISTRIBUIDA.md)
-        ├── state/          # Gestión de estado, patches, sesión
+        ├── state/          # Gestión de estado, patches y última sesión
+        ├── sesion/         # Grabar y reproducir lo que se hace con el Synthi (ver 3.6.7)
+        ├── estado/         # La ventana «Cómo está el Synthi» (ver 3.6.7)
+        ├── regleta/        # Los enchufes de los paneles A, B y C (ver 3.6.6)
+        ├── midi/           # MIDI Learn (ver 13.3)
+        ├── configs/        # Los números de cada módulo
+        ├── workers/        # El que dibuja la pantalla de carga
         ├── sonidos/        # Sonidos de ejemplo: el catálogo, cómo se montan, la lista y la tarjeta (medirlos: design/sonidos/LEEME.md)
         ├── tutoriales/     # Tutoriales guiados sobre el propio instrumento (ver TUTORIALES.md); la invitación de la primera visita, en invitacion.js
         ├── i18n/           # Sistema de internacionalización
         ├── utils/          # Utilidades (logging, audio, canvas, etc.)
         ├── worklets/       # AudioWorklet processors (síntesis en hilo de audio)
         ├── osc/            # Comunicación OSC (Open Sound Control)
-        └── panelBlueprints/# Blueprints (estructura) y Configs (parámetros)
+        └── panelBlueprints/# Blueprints: la estructura de cada panel
 ```
 
 ### 2.1 Créditos de Assets
@@ -99,7 +105,7 @@ src/
 
 Hasta el refactor **R7** `app.js` tenía más de 7.500 líneas y contenía todo el
 montaje de paneles, el ruteo de las matrices y la serialización. R7 lo partió
-en siete módulos de nivel raíz. `app.js` (≈1.850 líneas) conserva la clase
+en siete módulos de nivel raíz. `app.js` (≈1.900 líneas) conserva la clase
 `App`, que es el **estado compartido** (referencias a `engine`, paneles,
 módulos, mapas de ruteo, `_panelNAudio`) y el punto de entrada
 (`DOMContentLoaded`); casi todos sus métodos son *wrappers* de una línea que
@@ -109,7 +115,7 @@ lo que permite probarlas con un `app` mínimo construido en el test.
 
 | Archivo | Exporta | Qué hace |
 |---------|---------|----------|
-| `panelAssembler.js` | `buildPanel1()`, `buildPanel2()`, `buildPanel4()`, `buildOscillatorPanel()`, `setupOutputFaders()`, `setupJoystickPad()`, `buildLargeMatrices()`, `initSignalFlowHighlighter()` | Construye el DOM de cada panel a partir de su blueprint y su config, instancia los módulos de audio (`app.filters`, `app.octaveFilterBank`, `app.oscilloscope`…) y conecta knobs/switches con ellos. Es el fichero más grande del proyecto (~3.800 líneas) porque el Synthi tiene muchos módulos, no porque tenga lógica compleja |
+| `panelAssembler.js` | `buildPanel1()`, `buildPanel2()`, `buildPanel4()`, `buildOscillatorPanel()`, `setupOutputFaders()`, `setupJoystickPad()`, `buildLargeMatrices()`, `initSignalFlowHighlighter()` | Construye el DOM de cada panel a partir de su blueprint y su config, instancia los módulos de audio (`app.filters`, `app.octaveFilterBank`, `app.oscilloscope`…) y conecta knobs/switches con ellos. Es el fichero más grande del proyecto (~3.400 líneas) porque el Synthi tiene muchos módulos, no porque tenga lógica compleja |
 | `panelRouting.js` | `ensurePanelNodes()`, `handlePanel5AudioToggle()`, `handlePanel6ControlToggle()`, `getPanel5PinGain()`, `getPanel6PinGain()`, `getPanelKnobOptions()` | Lo que pasa al poner o quitar un pin: resuelve `source`/`dest` del blueprint a nodos Web Audio, crea el `GainNode` del pin con la ganancia de su resistencia (sección 3.8.9) y conecta/desconecta. `ensurePanelNodes()` crea perezosamente el worklet de cada oscilador y su `entry.setDormant` (sección 8.1). También avisa al osciloscopio de «sin señal» cuando se queda sin conexiones |
 | `routingSetup.js` | `setupAudioRouting()`, `setupControlRouting()` | Compila los blueprints de los paneles 5 y 6 (`blueprintMapper`) en los mapas `rowMap`/`colMap`/`sourceMap`/`destMap` y registra el `onToggle` de cada `LargeMatrix` |
 | `moduleManager.js` | `findModuleById()`, `getModulesForPanel()`, `resetModule()`, `resetToDefaults()` | Localiza módulos por id (`panel1-filter-2`, `panel3-osc-1`…) y hace los reinicios contextuales del menú contextual: un control, un módulo, un panel o todo el patch. `resetToDefaults()` y `applyPatch()` cambian todo con el sonido bajado unas centésimas (`engine.conElSonidoBajado`), para que no chasque. Termina con `dormancyManager.flushPendingUpdate()` para que el estado dormido sea coherente en el mismo tick |
@@ -139,7 +145,12 @@ Tests: `tests/panelRouting.test.js`, `tests/stateSerializer.test.js`,
 | `blueprintMapper.js` | `compilePanelBlueprintMappings()` extrae filas/columnas ocultas de blueprints de paneles para configurar las matrices |
 | `oscillatorState.js` | Estado de osciladores: `getOrCreateOscState()`. Centraliza valores (freq, niveles, pulseWidth, sineSymmetry) y aplicación a nodos worklet/nativos |
 | `recordingEngine.js` | `RecordingEngine` gestiona grabación de audio multitrack. Captura samples de buses de salida configurables, ruteo mediante matriz outputs→tracks, exportación a WAV 16-bit PCM. Persistencia de configuración en localStorage |
-| `dormancyManager.js` | `DormancyManager` orquesta el sistema de dormancy para optimización de rendimiento. Detecta módulos sin conexiones activas en **ambas matrices (Panel 5 audio y Panel 6 control)** y **suspende su procesamiento DSP** (no solo los silencia). Para osciladores y noise, envía mensaje `setDormant` al worklet que hace early exit en `process()`. Para Output Bus, desconecta el grafo si no tiene entrada de audio NI de Voltage Input. Para InputAmplifier, silencia GainNodes. Para Joystick, silencia GainNodes de rango cuando ningún eje tiene salida en Panel 6. Los números, en `design/coste/LEEME.md`. Configurable con opción de debug (toasts) |
+| `dormancyManager.js` | `DormancyManager`: duerme los módulos que no tienen pines. Ver §8.1 |
+| `reparto.js` | `Reparto`: las ganancias de una fuente por los canales de la tarjeta; solo está unida la que no vale cero |
+| `lazos.js` | Una salida que vuelve a su propia entrada: en Firefox, el pin que cierra el lazo lleva un retardo, porque sin él calla el lazo entero |
+| `origen.js` | De dónde viene lo que se mueve: la mano, MIDI, OSC, la sala o una sesión. Quien aplique un mensaje lo envuelve en `desde()` |
+| `memoriaSecuenciador.js` | La memoria del secuenciador en el hilo principal, y cómo se escribe en los patches y en la sala |
+| `teclasDeAqui.js`, `pulsados.js` | Quién tiene pulsada cada tecla y cada gate. Ver 3.6.1 |
 
 ### 3.1.1 Instrumentación de rendimiento UI
 
@@ -672,6 +683,10 @@ Los demás, por grupos:
 | `panel1Filter.js`, `panel1RingMod.js`, `panel1Reverb.js`, `panel1Echo.js`, `frequencyMeterDisplay.js`, `voltmeter.js` | Los módulos de los paneles 1, 2 y 4 |
 | `pinRechazado.js` | Un pin que no se ha podido conectar: lo quita del historial y dice por qué |
 | `dialogos.js` | La pila de lo que hay abierto encima: Escape y «atrás» cierran lo último |
+| `ventanaFlotante.js`, `cierre.js` | La ventana pequeña que flota sobre el Synthi, y el «×» de todas |
+| `minimapa.js`, `nombrePanel.js`, `zonasDeRotulo.js` | El Synthi en pequeño, de cerca; el nombre de cada panel; y los rótulos de un selector, que también se tocan |
+| `sesionMenu.js`, `sesionVentana.js` | La sesión en el menú ☰ y su ventana |
+| `pintorTeclado2D.js`, `reiniciarRegleta.js`, `iconosNotas.js` | El teclado sin WebGL, «Reiniciar panel» en la regleta y los iconos de las notas |
 | `salaControl.js`, `salaDialog.js` | La sala en la pantalla: el botón, el diálogo y los avisos |
 
 ### 3.5 Navigation (`src/assets/js/navigation/`)
@@ -715,6 +730,14 @@ Utilidades compartidas:
 | `objects.js` | Utilidades de objetos: `deepMerge()` para combinar configuraciones |
 | `wakeLock.js` | `WakeLockManager` para mantener pantalla encendida (Screen Wake Lock API) |
 | `errorHandler.js` | Captura global de errores (`window.onerror`, `unhandledrejection`), ring buffer con deduplicación, listeners para telemetría |
+| `almacen.js` | El almacenamiento del navegador cuando está prohibido o lleno. **Un ajuste se guarda con `guardarAjuste()`**; `app.js` lo importa lo primero |
+| `ficheros.js` | Guardar y abrir ficheros. **Todos pasan por aquí**: en la aplicación de Android una descarga corriente se pierde |
+| `entorno.js`, `paneles.js` | Dónde corre la página; y los once paneles, el único sitio donde se escriben |
+| `latido.js`, `tomas.js` | Que el navegador no entre en un worklet que duerme (§8.1); y a qué entrada de un worklet va cada pin, sin nodos en medio |
+| `deGolpe.js` | `sinSuavizar()`: poner valores sin rampa cuando no los mueve una mano |
+| `calentar.js`, `ponerseAlDia.js`, `pruebaLatencia.js` | Que el primer sonido no se atasque, y el colchón más corto que aguanta el aparato |
+| `modoConcierto.js`, `relevoDeDedo.js`, `viajeVista.js`, `minimapaGeometria.js`, `zonaLibre.js` | El dedo y los movimientos de la vista |
+| `dibujoCarga.js`, `vidaDeCarga.js` | Lo que se ve en la pantalla de carga; lo pinta `workers/cargaViva.worker.js` por `ui/lienzoDeCarga.js` |
 | `*D100.js` | Las cuentas de un circuito que hacen falta fuera de su worklet (rótulos, medidas): `osciladorD100.js`, `filtroD100.js`, `reverbD100.js`, `envolventeD100.js`, `aleatorioD100.js` y `topeD100.js`, el tope de ±10,5 V de los operacionales |
 | `voltageConstants.js`, `audioConversions.js`, `volumenTeclado.js` | De mandos a voltios y de voltios a números de Web Audio; y el volumen (la forma) del teclado del mueble |
 | `escenaMueble.js`, `muebleGeometry.js`, `muebleState.js`, `muebleProporciones.js`, `relievePanel7.js`, `perfilesMandos.js`, `programaWebGL.js` | La vista general sin DOM: qué hay en la escena, dónde y con qué forma. `muebleProporciones.js` y `perfilesMandos.js` los genera `design/mueble/` |
@@ -814,6 +837,12 @@ Los paneles A, B y C son las conexiones con el equipo, y no hay otras: lo que se
 | `ui/cajaDeConexiones.js`, `ui/regleta.js` | La caja, y qué se toca para abrirla |
 
 Al cambiar algo, `synth:conexionesChange`. MIC AMP es `modules/microphoneAmp.js`.
+
+### 3.6.7 Las sesiones y el estado (`src/assets/js/sesion/`, `src/assets/js/estado/`)
+
+Una **sesión** es lo que se ha hecho con el Synthi y cuándo, sin sonido. `escucha.js` oye los cambios y desde dónde vienen, `grabadora.js` los apunta, `fichero.js` es el formato y `reproductor.js` los repite moviendo los mandos; `seq.js` lee los `.seq` de SuperCollider. `index.js` lo junta.
+
+**«Cómo está el Synthi»**: `arbol.js` dice cómo está cada módulo por sus pines (no mide sonido), `avisos.js` qué falla, `ordenes.js` y `oido.js` lo último que se ha tocado, y `ventana.js` lo enseña.
 
 ### 3.7 Internacionalización (`src/assets/js/i18n/`)
 
@@ -1851,59 +1880,21 @@ El sistema incluye varias optimizaciones para reducir carga de CPU, especialment
 
 ### Dormancy (Suspensión de Procesamiento)
 
-El `DormancyManager` detecta módulos de audio sin conexiones activas en las matrices y **suspende su procesamiento DSP**, no solo los silencia.
+Un módulo sin pines no gasta. **Cómo decide:** cada vez que se pone o se quita un pin, `core/dormancyManager.js` mira las dos matrices (paneles 5 y 6), una vez por fotograma, y llama a `setDormant()` del módulo que cambie. Solo cuenta los pines del propio módulo: **no mira si su sonido llega a alguna salida**, así que una cadena que no acaba en ningún sitio sigue despierta (lo que se ahorraría, en `design/coste/LEEME.md`, «Q1a»).
 
-```
-┌──────────────────┐                   ┌──────────────────┐
-│   Matriz Audio   │───┐    ┌─────────▶│    Output Bus    │
-│   (conexiones)   │   │    │  activo  │  (procesando)    │
-└──────────────────┘   │    │          └──────────────────┘
-                       │    │
-                       ▼    │
-               ┌───────────────────┐
-               │  DormancyManager  │
-               │  (analiza matriz) │
-               └───────────────────┘
-                       │    │
-                       │    │          ┌──────────────────┐
-                       │    └─────────▶│   Output Bus     │
-                       │       dormant │  (silenciado)    │
-                       │               └──────────────────┘
-                       ▼
-               ┌───────────────────┐
-               │  Oscilador sin    │──▶ SUSPENDIDO
-               │   conexiones      │    (early exit)
-               └───────────────────┘
-```
+| Módulo | Despierto si tiene un pin en |
+|---|---|
+| Osciladores, ruidos, azar, teclados, joysticks, amplificadores de entrada (los ocho a la vez), retornos | su salida |
+| Canales de salida, envíos, osciloscopio, frecuencímetro | su entrada |
+| Filtros, anillos, reverberación, eco, banco de filtros, envolventes, secuenciador, limitadores, seguidores, convertidor de altura, invertor | la entrada, el control o la salida |
 
-**Comportamiento:**
-- Analiza **ambas matrices** (Panel 5 audio y Panel 6 control) en cada cambio
-- Módulos sin conexiones relevantes → marcados como dormant
-- **Osciladores dormant**: mensaje `setDormant` al worklet → `process()` hace early exit (llena buffers con ceros sin calcular ondas). Ahorra ~95% CPU del worklet. La fase se mantiene para coherencia al despertar.
-- **NoiseModule dormant**: mensaje `setDormant` al worklet noiseGenerator → sale enseguida, sin generar ruido.
-- **Output Bus dormant**: desconecta `input` de `channelNode`, que sin entrada no calcula. Un Output Bus está **activo** si tiene entrada desde Panel 5 (audio) **O** desde Panel 6 (Voltage Input en columnas 42-45).
-- **InputAmplifier dormant**: silencia los 8 canales. Al despertar, cada uno a lo que diga su mando.
-- **Oscilloscope dormant**: mensaje `setDormant` al worklet scopeCapture → lo para; la pantalla se queda con las líneas en reposo.
-- **PitchToVoltageConverter dormant**: mensaje `setDormant` al worklet → early exit en `process()`. Detecta conexiones en Panel 5 col 50 (entrada) y Panel 6 fila 121 (salida).
+**Qué hace al dormir**, según el módulo:
 
-**Flujo de mensajes (ejemplo oscilador):**
-```
-DormancyManager.setDormant(true)
-       │
-       ▼
-app.js: entry.setDormant(dormant)
-       │
-       ├──▶ multiOsc.port.postMessage({ type: 'setDormant', dormant: true })
-       │
-       └──▶ Worklet: this.dormant = true → process() hace early exit
-```
+- **Mensaje `setDormant` al worklet**, que sale de `process()` sin calcular.
+- **Ganancia a cero**, en los que son de nodos nativos (joystick, amplificadores de entrada, envíos y retornos, banco de filtros, invertor).
+- **`utils/latido.js` lo aparta del grafo**, para que el navegador ni entre en él, en los worklets que se tenían despiertos a la fuerza (secuenciador, envolventes, limitadores, seguidores, osciloscopio, frecuencímetro) y en los canales de salida. A los que pueden seguir con algo entre manos (canal de salida, envolvente, secuenciador) se les pregunta, y no se apartan hasta que contestan que están quietos.
 
-**Flujo de mensajes (ejemplo Output Bus):**
-```
-DormancyManager → bus.setDormant(true)
-       │
-       └──▶ bus.latido.dormir() → sin pines, el canal se aparta cuando su worklet se queda quieto
-```
+Al despertar, los mandos vuelven a donde están sin suavizar. `flushPendingUpdate()` lo recalcula en el acto: lo usan `applyPatch()` y `resetToDefaults()`, y también se hace así con la página escondida, donde no hay fotogramas. Un módulo nuevo ha de añadirse a `updateAllStates()`.
 
 **Configuración:** Ajustes → Avanzado → Dejar en reposo lo que no está conectado
 

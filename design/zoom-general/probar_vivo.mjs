@@ -171,6 +171,8 @@ for (const hibrida of [true, false]) {
       while (h.estado().alDia < 11) await new Promise(f => setTimeout(f, 5));
       const ms = performance.now() - t;
       if (!window.__trozo) return { ms };
+      // El destello del mando que acaba de cambiar no sale en los trozos: la foto, cuando se apague
+      while (document.getElementById(i).querySelector('.glow-flash, .glow-flash-pin')) await new Promise(f => setTimeout(f, 50));
       const { crearFotografo } = await import('/assets/js/utils/instantaneaPanel.js');
       const foto = await crearFotografo().fotografiar(document.getElementById(i), 2, { paraTextura: true });
       const { c, x, y } = window.__trozo;

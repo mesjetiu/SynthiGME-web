@@ -59,4 +59,6 @@ El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del mod
 
 ## Pruebas
 
-- [ ] `design/zoom-general/probar_vivo.mjs` falla a rachas en tres comparaciones.
+- [x] `design/zoom-general/probar_vivo.mjs` fallaba a rachas en tres comparaciones (una perilla, un deslizador y un pin). Era del guion (30-dic-2026): comparaba el trozo con una foto hecha con el destello del mando aún encendido, que la aplicación quita de las suyas. Ahora espera a que se apague.
+- [ ] **A las agujas de los voltímetros les falta 1 px en la base en la vista general.** Es lo que queda en «MAL» en `probar_vivo.mjs` (panel 4), y sale siempre: la aguja que va en capa (`ui/capasVivas.js`) acaba 1 px de la web antes que la del panel vivo, que llega
+  al borde de abajo de la ventanita. De lejos no se aprecia. Sospecha, sin comprobar: la tapa de `buscarAgujas()`, que empieza en el borde del cristal redondeado (`bajo`).

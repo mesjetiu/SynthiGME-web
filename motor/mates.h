@@ -1,4 +1,4 @@
-// La exponencial y la potencia, como las hace JavaScript (V8), hasta la última cifra: son las de fdlibm. Las de la biblioteca de C
+// La exponencial, el logaritmo y la potencia, como los hace JavaScript (V8), hasta la última cifra: son los de fdlibm. Las de la biblioteca de C
 // redondean distinto una de cada diez veces, y cada sistema a su manera; con estas, el motor da lo mismo en todas partes.
 // tests/motor/mates.test.js las compara con las de Node.
 //
@@ -40,6 +40,33 @@ static inline double exp(double x) {
   const double y = 1 - ((bajo - (x * c) / (2 - c)) - alto);
   if (k == 1024) return y * 2 * 0x1p1023;
   return k >= -1021 ? y * de((uint64_t)(0x3ff + k) << 52) : y * de((uint64_t)(0x3ff + k + 1000) << 52) * 0x1p-1000;
+}
+
+static inline double log(double x) {
+  constexpr double LN2_ALTO = 6.93147180369123816490e-01, LN2_BAJO = 1.90821492927058770002e-10;
+  constexpr double L1 = 6.666666666666735130e-01, L2 = 3.999999999940941908e-01, L3 = 2.857142874366239149e-01, L4 = 2.222219843214978396e-01,
+    L5 = 1.818357216161805012e-01, L6 = 1.531383769920937332e-01, L7 = 1.479819860511658591e-01;
+  if (!(x > 0) || x - x != 0) return ::log(x);   // cero, menos, infinito y NaN
+  int k = 0;
+  if (x < 0x1p-1022) { x *= 0x1p54; k = -54; }
+  int32_t h = alta(x);
+  k += (h >> 20) - 1023; h &= 0xfffff;
+  const int32_t i = (h + 0x95f64) & 0x100000;
+  x = conAlta(x, h | (i ^ 0x3ff00000));
+  k += i >> 20;
+  const double f = x - 1, dk = k;
+  if ((0xfffff & (2 + h)) < 3) {
+    if (f == 0) return k ? dk * LN2_ALTO + dk * LN2_BAJO : 0;
+    const double R = f * f * (0.5 - 0.33333333333333333 * f);
+    return k ? dk * LN2_ALTO - ((R - dk * LN2_BAJO) - f) : f - R;
+  }
+  const double s = f / (2 + f), z = s * s, w = z * z;
+  const double t1 = w * (L2 + w * (L4 + w * L6)), t2 = z * (L1 + w * (L3 + w * (L5 + w * L7))), R = t2 + t1;
+  if (((h - 0x6147a) | (0x6b851 - h)) > 0) {
+    const double m = 0.5 * f * f;
+    return k ? dk * LN2_ALTO - ((m - (s * (m + R) + dk * LN2_BAJO)) - f) : f - (m - s * (m + R));
+  }
+  return k ? dk * LN2_ALTO - ((s * (f - R) - dk * LN2_BAJO) - f) : f - s * (f - R);
 }
 
 static inline double pow(double x, double y) {

@@ -1,19 +1,14 @@
 #!/usr/bin/env node
 // Lo que está despierto para nada: (a) módulos cuyo sonido no llega a nada que se oiga o se vea, y (b) ondas de un oscilador con su nivel subido y sin pin en su salida.
 // En cada sonido de ejemplo y en dos montajes a medio hacer. Donde sobra algo, lo que gasta tal cual y sin ello, sin navegador.
+// Aquí solo se calcula lo que tira de la salida. Si el navegador entra o no en lo demás, entran.mjs.
 //   [SEGUNDOS=4] [VECES=5] node design/coste/sobran.mjs [id,…]
 import { synthiQueSuena, azarFijo } from '../../tests/mocks/motorDeAudio.js';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
 import { SONIDOS } from '../../src/assets/js/sonidos/catalogo.js';
 import { MATRICES, duerme } from '../../tests/worklets/dormirAlAzar.js';
-import { normal } from './montajes.mjs';
+import { sinSalida, otraRama } from './montajes.mjs';
 
-const alto = (n) => Object.fromEntries(['sineLevel', 'sawtoothLevel', 'triangleLevel', 'pulseLevel'].map(k => [`osc/${n}/${k}`, 1]));
-/** Una voz que aún no va a ninguna salida: lo que hay enchufado antes del último pin. */
-const sinSalida = { mandos: normal.mandos, pines: [...[1, 2, 3].map(n => ['audio', `osc/${n}/sineSaw`, 'lp/1']), ['audio', 'lp/1', 'reverb'], ['control', 'osc/10/triPulse', 'lp/1/frequency']] };
-/** El montaje normal sonando, y al lado otra rama a medio montar. */
-const otraRama = { mandos: { ...normal.mandos, ...alto(4), ...alto(5), ...alto(6), 'hp/1/level': 7, 'ruido/1/level': 7, 'anillo/1/level': 7, 'eco/level': 6 },
-  pines: [...normal.pines, ...[4, 5, 6].map(n => ['audio', `osc/${n}/sineSaw`, 'hp/1']), ['audio', 'hp/1', 'anillo/1/a'], ['audio', 'ruido/1', 'octava'], ['audio', 'octava', 'anillo/1/b'], ['audio', 'anillo/1', 'eco']] };
 const TODOS = { ...Object.fromEntries(SONIDOS.map(s => [s.id, s])), 'a medio: sin salida': sinSalida, 'a medio: otra rama': otraRama };
 
 /** Lo que se oye, se ve o lleva memoria: ahí acaba la cadena, y nunca duerme por ella. */

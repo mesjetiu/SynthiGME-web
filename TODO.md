@@ -37,7 +37,7 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
 
 ## El instrumento
 
-- [ ] **Dormir por formas de onda.** Hoy un oscilador duerme entero, cuando nada sale de él. Que no calcule las ondas que nadie usa.
+- [x] **Dormir por formas de onda.** No compensa (30-dic-2026): las que están a cero ya no se calculan, y las subidas sin pin son 0,6 puntos de un núcleo en el peor montaje y ninguna en los sonidos de ejemplo (`design/coste/LEEME.md`, Q1a).
 
 - **Las columnas del osciloscopio en el panel de audio, sin comprobar cuál manda** (25-dic-2026). La hoja de montaje del *Handbook* pone el frecuencímetro en la 55, el osciloscopio en la 56 (Y1), la 57 (Y2)
   y la 58 (X), y otro Y1 en la 59 del panel de control. En `panel5.audio.blueprint.js` van en la 56, la 57 (Y) y la 58 (X), y un comentario del mismo fichero dice 58 y 59. El panel de Cuenca puede

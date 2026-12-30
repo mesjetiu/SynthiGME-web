@@ -1537,3 +1537,24 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 - **Se publica así, sabiéndolo**: ese caso no cumple el tope de 7,6, pero no es peor que lo que había, y lo demás mejora. Idea para arreglarlo, sin probar: al deshacer, el ancho va por `setParamSmooth` con `FUNDIDO_TAU_S` (en `moverOscilador`); probar otro fundido.
 - **Sigue suave, y no se cambia mientras no lo decida Carlos**: el ratón, el dedo, la rueda, las teclas, el MIDI, la mano de otro en la sala, el OSC siempre, el mando que un tutorial gira solo en pantalla, los gestos de una sesión grabada, y en una sala los demás aparatos cuando uno deshace.
 - **El chasquido del banco en Firefox** sale también en lo publicado (6,4 y 9,4) y a mano en la rama (5,0): apunta a Firefox, sin comprobar por qué.
+
+## Q1a: ¿duerme lo que debe? (30-dic-2026)
+
+**¿Se nota?** No. `dormir_al_azar.mjs`, cien semillas de pines y mandos al azar sobre el Synthi entero, en Node: con el sistema encendido y apagado sale lo mismo muestra a muestra (diferencia menor de -180 dB) en los altavoces, el osciloscopio, el frecuencímetro y los envíos; en 37 de las cien
+había señal, y en las otras 63 no salía nada con ninguno de los dos. Otras 25 partidas, poniendo y quitando pines y encendiendo y apagando el sistema con el sonido en marcha: las ocho salidas, al mismo nivel al acabar. Todos los pines de las dos matrices, uno a uno, despiertan a los dos módulos que
+unen. Fijado, con seis semillas, en `tests/worklets/dormirAlAzar.test.js`. No entran ahí: las teclas pulsadas, el audio de los navegadores ni Firefox.
+
+**Un fallo, arreglado**: con la página escondida o minimizada, el pin que llegaba de la sala o por OSC no despertaba a nadie hasta volver a ella. Visto en Chromium: tres segundos después del pin, el canal seguía dormido; ahora no.
+
+**Lo que está despierto para nada** (`sobran.mjs`): en los 14 sonidos de ejemplo, **cero módulos y cero ondas**. En dos montajes a medio hacer, sí. Que el navegador entra en esa cadena está contado en Chromium (`entran.mjs`): una vez por bloque en cada módulo, aunque no vaya a ninguna salida.
+
+| Puntos de un núcleo | Cadena que no llega a nada | Ondas que nadie usa |
+|---|---|---|
+| 14 sonidos de ejemplo | 0 | 0 |
+| Una voz sin salida: 4 osciladores, filtro y reverberación | **4,7** | 0,3 |
+| El montaje normal, y al lado otra rama sin acabar | **3,3**, sin contar el banco de octavas | 0,6 (0,35 si la rama ya duerme) |
+
+**La regla, puesta antes**: un 3 % en algún sonido de ejemplo, o un punto en un montaje a medio hacer. **La cadena cumple, por los montajes a medio hacer; las ondas, no**, y no se hacen: el oscilador ya se salta las que tienen el nivel a cero.
+
+- **Es una estimación**: el coste de cada módulo (`minimos.mjs`, en Node, el mínimo de 400 tandas de 20 ms) sumado. La máquina estaba ocupada (carga, 8-11) y no se pudo cronometrar como pide la norma. No está medido el ahorro en un navegador, ni en un móvil, ni contado en WebKit y Firefox.
+- **A decidir antes de hacerlo**: quien monta de atrás adelante y pone el pin de la salida al final oye hoy la reverberación o el eco ya llenos; dormida la cadena, empezarían vacíos, y los osciladores desde la fase en que se durmieron. Un momento, pero suena distinto.

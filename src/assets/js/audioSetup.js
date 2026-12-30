@@ -48,6 +48,9 @@ export async function ensureAudio(app) {
       // Esperar a que el worklet esté listo (crucial para móviles)
       await app.engine.ensureWorkletReady();
 
+      // Han quitado el motor en Ajustes mientras llegaban
+      if (!app.engine.dspEnabled) return false;
+
       // Con la llave quitada, todo se monta igual, pero parado (encendido.js). Con ella, se reanuda
       // si el navegador lo tenía suspendido, y hace falta un gesto para que tenga efecto
       if (!isEncendido()) {
@@ -65,7 +68,10 @@ export async function ensureAudio(app) {
 
       // Sin worklets no hay con qué crear los módulos: se arrancarán cuando se recuperen.
       // Ni el multicanal: quien llama lo daría por fallido y se quedaría a medias, encendido
-      if (!app.engine.workletReady) return false;
+      if (!app.engine.workletReady) {
+        app._faltanWorklets?.();
+        return false;
+      }
 
       // Activar multicanal si estaba guardado (necesita AudioContext listo)
       if (isEncendido()) await restoreMultichannelIfSaved(app);
@@ -104,6 +110,12 @@ export async function ensureAudio(app) {
 export function vigilarWorklets(app, { alFallar, alRecuperar }) {
   const { engine } = app;
   let mudo = false;
+  // También la llama ensureAudio: el motor se puede poner en Ajustes con la página ya abierta
+  app._faltanWorklets = () => {
+    if (mudo) return;
+    mudo = true;
+    alFallar();
+  };
   engine.onWorkletsReady(async () => {
     if (!mudo) return;
     mudo = false;
@@ -119,9 +131,7 @@ export function vigilarWorklets(app, { alFallar, alRecuperar }) {
 
   if (!engine.dspEnabled) return;
   engine.ensureWorkletReady().then(listo => {
-    if (listo) return;
-    mudo = true;
-    alFallar();
+    if (!listo) app._faltanWorklets();
   }, () => {});
 }
 
@@ -146,14 +156,18 @@ export async function restoreMultichannelIfSaved(app) {
  * @param {object} app - Instancia de la aplicación
  * @returns {Promise<boolean>} Si las salidas están en marcha
  */
-export async function ponerMulticanal(app) {
+export function ponerMulticanal(app) {
+  return porTurno(app, () => abrirMulticanal(app));
+}
+
+async function abrirMulticanal(app) {
   const modal = app.audioSettingsModal;
   const { success, error } = await activateMultichannelOutput(app);
   if (!success) {
     log.error('🔊 Failed to activate multichannel:', error);
     // Sin avisar al que escucha: si no, daría vueltas
     modal.setOutputMode('stereo', false);
-    await app.engine.setOutputDevice(modal.selectedOutputDevice);
+    await volverALaTarjeta(app);
     showToast(t('toast.multichannelFailed'), { level: 'warning', duration: 6000 });
     return false;
   }
@@ -169,6 +183,30 @@ export async function ponerMulticanal(app) {
     showToast(t('toast.multichannelInputFailed'), { level: 'warning', duration: 6000 });
   }
   return true;
+}
+
+/**
+ * Que vuelva a sonar por la tarjeta elegida en Ajustes, al dejar las del multicanal. Si ya no está, por la de por defecto,
+ * y se dice: si no, se quedaba en las del multicanal, con el selector en estéreo y sin que se oyera nada.
+ *
+ * @param {object} app - Instancia de la aplicación
+ */
+export async function volverALaTarjeta(app) {
+  const elegida = app.audioSettingsModal.selectedOutputDevice || 'default';
+  if ((await app.engine.setOutputDevice(elegida))?.success) { app._salidaPerdida = false; return; }
+  if (elegida === 'default' || !(await app.engine.setOutputDevice('default'))?.success) return;
+  app._salidaPerdida = true;
+  showToast(t('toast.outputDeviceMissing'), { level: 'warning', duration: 5000 });
+}
+
+/**
+ * Abrir y cerrar las tomas lleva su tiempo, y se hace de una en una: volver a estéreo mientras se abrían las dejaba puestas,
+ * con el selector diciendo otra cosa.
+ */
+function porTurno(app, hacer) {
+  const turno = Promise.resolve(app._turnoMulticanal).then(hacer);
+  app._turnoMulticanal = turno.catch(() => {});
+  return turno;
 }
 
 /**
@@ -188,7 +226,11 @@ export async function activateMultichannelOutput(app) {
  *
  * @param {object} app - Instancia de la aplicación
  */
-export async function deactivateMultichannelOutput(app) {
+export function deactivateMultichannelOutput(app) {
+  return porTurno(app, () => cerrarSalidas(app));
+}
+
+async function cerrarSalidas(app) {
   if (!app._multichannelActive) return;
 
   log.info('🎛️ Deactivating multichannel output...');
@@ -216,9 +258,10 @@ export async function activateMultichannelInput(app) {
 
   // Al abrir la aplicación aún no los ha arrancado nadie
   if (!app.inputAmplifiers.isStarted) app.inputAmplifiers.start();
-  app._disconnectSystemAudioInput();
   try {
     const { splitter, nodos } = await abrirEntradas(app.engine.audioCtx);
+    // Después de abrirlas: el micrófono puede haber llegado mientras, y si fallan, se sigue con él
+    app._disconnectSystemAudioInput();
     app._multicanal.entradas = nodos;
     conectarTomasDeEntrada(app, splitter);
     return { success: true };
@@ -266,7 +309,15 @@ function conectarTomasDeEntrada(app, splitter) {
  * @param {object} app - Instancia de la aplicación
  */
 export async function deactivateMultichannelInput(app) {
-  if (!app._multichannelInputActive) return;
+  if (!await porTurno(app, () => cerrarEntradas(app))) return;
+  // Volver a la entrada del sistema, si algo la usaba: si no, salir del multicanal
+  // encendía el micrófono sin que nadie lo hubiera pedido
+  if (app._entradaPedida) await ensureSystemAudioInput(app);
+}
+
+/** @returns {boolean} si estaban abiertas */
+function cerrarEntradas(app) {
+  if (!app._multichannelInputActive) return false;
 
   log.info('🎤 Deactivating multichannel input...');
 
@@ -282,10 +333,7 @@ export async function deactivateMultichannelInput(app) {
   app._multichannelInputActive = false;
 
   log.info('🎤 Multichannel input deactivated');
-
-  // Volver a la entrada del sistema, si algo la usaba: si no, salir del multicanal
-  // encendía el micrófono sin que nadie lo hubiera pedido
-  if (app._entradaPedida) await ensureSystemAudioInput(app);
+  return true;
 }
 
 /**
@@ -360,10 +408,12 @@ export async function ensureSystemAudioInput(app, deviceId = null) {
   app._entradaPedida = true;
   // Un patch con varios pines de entrada llama varias veces antes de que se conteste al
   // permiso: sin esperar a la primera, cada una abría el micrófono y se sumaban
-  if (app._systemAudioPendiente) {
+  while (app._systemAudioPendiente) {
     await app._systemAudioPendiente;
     if (!deviceId) return;
   }
+  // Recorriendo la lista deprisa, el anterior acaba de llegar y se quedaría abierto debajo del nuevo
+  if (deviceId && app._systemAudioConnected) app._disconnectSystemAudioInput();
   app._systemAudioPendiente = conectarEntradaDelSistema(app, deviceId);
   try {
     await app._systemAudioPendiente;
@@ -459,6 +509,12 @@ async function conectarEntradaDelSistema(app, deviceId) {
       delete audioConstraints.deviceId;
       stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       showToast(t('toast.inputDeviceMissing'), { level: 'warning', duration: 5000 });
+    }
+
+    // Mientras se contestaba al permiso se han abierto las tomas del multicanal
+    if (app._multichannelInputActive) {
+      stream.getTracks().forEach(p => p.stop());
+      return;
     }
 
     // Permiso concedido - limpiar flag si existía

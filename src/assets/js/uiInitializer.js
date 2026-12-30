@@ -23,7 +23,7 @@ import { iniciarRegleta } from './ui/regleta.js';
 import { Sistema } from './regleta/sistema.js';
 import { PatchBrowser } from './ui/patchBrowser.js';
 import { latenciaElegida } from './utils/audio.js';
-import { atenderCambioDeDispositivos, ponerMulticanal } from './audioSetup.js';
+import { atenderCambioDeDispositivos, ponerMulticanal, volverALaTarjeta } from './audioSetup.js';
 import { hayMulticanal } from './multicanal.js';
 import { SonidoNativo } from './sonidoNativo.js';
 import { refrescarGananciaDePines } from './panelRouting.js';
@@ -260,13 +260,7 @@ export function setupAudioSettingsModal(app) {
           await app._deactivateMultichannelOutput();
           
           // Restaurar el dispositivo seleccionado en el modal
-          const deviceId = app.audioSettingsModal.selectedOutputDevice;
-          if (deviceId) {
-            const result = await app.engine.setOutputDevice(deviceId);
-            if (result.success) {
-              log.info(`🔊 Stereo mode restored. Device: ${deviceId}, Channels: ${result.channels}`);
-            }
-          }
+          await volverALaTarjeta(app);
         }
       },
       

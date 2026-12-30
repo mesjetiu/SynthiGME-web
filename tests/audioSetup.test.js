@@ -205,3 +205,37 @@ describe('vigilarWorklets — si no llegan, se dice; cuando llegan, se rehace el
     assert.equal(arrancados, 0);
   });
 });
+
+describe('lo que cambia mientras el sonido arranca', () => {
+  it('quitar el motor en Ajustes mientras bajan los worklets: no se pone en marcha', async () => {
+    let llegan, reanudado = false;
+    const app = buildMockApp({ engine: buildMockEngine({
+      workletReady: true,
+      audioCtx: { state: 'suspended', resume: async () => { reanudado = true; } },
+      ensureWorkletReady: () => new Promise(r => { llegan = r; })
+    }) });
+    const listo = ensureAudio(app);
+    app.engine.dspEnabled = false;
+    llegan(true);
+    assert.equal(await listo, false);
+    assert.equal(reanudado, false);
+  });
+
+  it('abierto sin motor y puesto después sin red: también se dice, y al llegar los worklets se rehace el patch', async () => {
+    const antes = window.addEventListener;
+    window.addEventListener = () => {};
+    let alLlegar;
+    const hecho = [];
+    const app = buildMockApp({
+      engine: buildMockEngine({ dspEnabled: false, onWorkletsReady: cb => { alLlegar = cb; }, ensureWorkletReady: async () => false }),
+      _serializeCurrentState: () => ({}), _applyPatch: async () => hecho.push('patch')
+    });
+    vigilarWorklets(app, { alFallar: () => hecho.push('fallo'), alRecuperar: () => hecho.push('recuperado') });
+    window.addEventListener = antes;
+    app.engine.dspEnabled = true;
+    await ensureAudio(app);
+    await ensureAudio(app);
+    await alLlegar();
+    assert.deepEqual(hecho, ['fallo', 'patch', 'recuperado']);
+  });
+});

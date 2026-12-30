@@ -118,6 +118,24 @@ describe('entrada del sistema', () => {
   });
 });
 
+describe('entradas que se piden mientras otra está al llegar', () => {
+  it('recorrer la lista deprisa deja abierto solo el último (antes, varios, y se sumaban)', async () => {
+    enchufados.push({ kind: 'audioinput', deviceId: 'b', canales: 2 }, { kind: 'audioinput', deviceId: 'c', canales: 2 }, { kind: 'audioinput', deviceId: 'd', canales: 2 });
+    const app = await nuevaApp();
+    await Promise.all(['b', 'c', 'd'].map(id => app._reconnectSystemAudioInput(id)));
+    assert.deepEqual([...abiertos].map(p => p.id), ['d']);
+  });
+
+  it('el micrófono que llega con las catorce tomas ya abiertas se suelta', async () => {
+    const app = await nuevaApp();
+    const pedido = ensureSystemAudioInput(app);
+    app._multichannelInputActive = true;
+    await pedido;
+    assert.equal(abiertos.size, 0);
+    assert.ok(!app._systemAudioConnected);
+  });
+});
+
 describe('permiso del micrófono', () => {
   it('rechazado: se dice, no se insiste en la sesión, y no queda guardado para siempre', async () => {
     permiso = false;

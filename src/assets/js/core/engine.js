@@ -1259,10 +1259,7 @@ export class AudioEngine {
         // Ya no lo sube el de antes, que no es el último
         if (this._bajado && vez === this._vezBajado) {
           this._bajado = false;
-          for (const { gain } of this.masterGains) {
-            gain.cancelScheduledValues(ctx.currentTime);
-            gain.setTargetAtTime(this._nivelMaestro(), ctx.currentTime, 0.01);
-          }
+          for (const { gain } of this.masterGains) ponerDeGolpe(gain, this._nivelMaestro(), ctx);
         }
       }
     }

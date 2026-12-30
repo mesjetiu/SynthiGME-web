@@ -22,6 +22,8 @@ El plan, del 29-dic-2026. El porqué: al tocar un teclado, la mayor parte de la 
 
 Las etapas 3 y 4 son la mayor parte del trabajo, y solo tienen sentido si 1 y 2 miden bien.
 
+**Para el final, con todo hecho** (Carlos, 30-dic-2026): calcular varios osciladores o filtros a la vez con una sola instrucción (SIMD), que vale en el ordenador, en Android y en WebAssembly. Sin medir. Antes, un perfil que diga qué módulos pesan de verdad, y solo en esos; y como el orden de las cuentas puede cambiar el resultado en la última cifra, con su propia tolerancia frente a la versión de referencia, puesta antes.
+
 ## El atajo: los worklets de hoy, fuera del navegador
 
 `node-web-audio-api` 2.3.0 (BSD-3-Clause) hace Web Audio en Node, con PipeWire, JACK, ALSA y, en los demás, lo suyo. **Leído, no probado.** Ahorraría reescribir para probar la salida, pero: su propio LEEME avisa de sonido entrecortado por ALSA con bloques de 128; no publica ninguna latencia; JavaScript en el hilo del sonido sigue teniendo recogida de basura (supuesto que se note); y habría dos versiones de Web Audio que podrían no sonar igual. No se toma como camino; vale una prueba corta solo si W1 dice que el C++ no compensa.

@@ -1,5 +1,5 @@
 /**
- * Lo que ARCHITECTURE.md cita tiene que existir: es lo primero que envejece
+ * Lo que citan los documentos que se leen antes de tocar nada tiene que existir: es lo primero que envejece
  * cuando se parte o se renombra un fichero, y quien lo lee no tiene cómo saberlo.
  */
 import { describe, it } from 'node:test';
@@ -11,22 +11,24 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // Lo escribe el build, o es de cada máquina
-const GENERADOS = new Set(['build-info.json', 'REQUIREMENTS.md', 'sw.js']);
+const GENERADOS = new Set(['build-info.json', 'REQUIREMENTS.md', 'sw.js', 'CLAUDE.local.md'])
+
+const DOCUMENTOS = ['ARCHITECTURE.md', 'CLAUDE.md', 'HOJA-DE-RUTA.md', 'QUE-FALTA.md', 'REFACTORING.md', 'TODO.md'];
 
 function ficheros(carpeta) {
   return readdirSync(join(RAIZ, carpeta), { recursive: true }).map((ruta) => basename(ruta));
 }
 
-describe('ARCHITECTURE.md', () => {
-  it('no cita ficheros que ya no están', () => {
+describe('Los documentos que mandan', () => {
+  for (const documento of DOCUMENTOS) it(`${documento} no cita ficheros que ya no están`, () => {
     const hay = new Set([
       ...readdirSync(RAIZ),
-      ...['src', 'electron', 'scripts', 'tests', 'design', 'module_research'].flatMap(ficheros)
+      ...['src', 'electron', 'scripts', 'tests', 'design', 'module_research', 'capacitor'].flatMap(ficheros)
     ]);
     assert.ok(hay.has('vistaHibrida.js'), 'no se ha leído src/assets/js');
 
-    const texto = readFileSync(join(RAIZ, 'ARCHITECTURE.md'), 'utf8');
-    const citados = texto.match(/(?<![\w.*<>…-])[\w][\w.-]*\.(?:m?js|cjs|css|ya?ml|json|html|md)\b/g);
+    const texto = readFileSync(join(RAIZ, documento), 'utf8');
+    const citados = texto.match(/(?<![\w.*<>…-])[\w][\w.-]*\.(?:m?js|cjs|css|ya?ml|json|html|md)\b/g) ?? [];
     const perdidos = [...new Set(citados)].filter(
       (nombre) => !hay.has(nombre) && !GENERADOS.has(nombre) && nombre !== 'Node.js'
     );

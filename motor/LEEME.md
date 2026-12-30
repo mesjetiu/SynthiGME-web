@@ -213,10 +213,10 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 | | `organo` | `dos-voces` |
 |---|---|---|
 | Órdenes | 1.410 | 1.219 |
-| Hechas | 1.136 | 1.007 |
-| Entendidas, para un módulo que falta | 274 | 212 |
+| Hechas | 1.314 | 1.150 |
+| Entendidas, para un módulo que falta | 96 | 69 |
 | Rechazadas | 0 | 0 |
-| Faltan y llegan a la salida | `output-channel` (8), `sequencer` (1), `spring-reverb` (1) | `output-channel` (8), `sequencer` (1) |
+| Faltan y llegan a la salida | `sequencer` (1), `spring-reverb` (1) | `sequencer` (1) |
 | Faltan y no llegan | `scope-capture` (1) | `scope-capture` (1) |
 
 - Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14. Salen también en `faltas`.
@@ -227,3 +227,25 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 - No están, y se rechazan: un filtro que no sea paso alto o paso banda (sin tipo, de serie, es un paso bajo), cambiarlo de tipo sonando, parar una constante más adelante, `clamped-max` y el sobremuestreo. Tirar un nodo (`x id`) aún no es del formato.
 - La semilla de cada módulo se saca como en `apunta/azar.js`, de su nombre y de cuántos de ese nombre han nacido antes; las cuentas son las mismas al leerlas, pero **sin comprobar sonando**. Con `Lector::azar` distinto de 0, otros dados: es lo que ha de poner la aplicación.
 - **Falta**: una grabación pequeña contra Chromium, a −120 dB, y todo esto en WebAssembly.
+
+## Estado: N6, el canal de salida en el listón; falta la reverberación
+
+El 30-dic-2026. `outputChannel.h`, con sus cuatro mandos, sus dos entradas, sus mensajes y sus dos avisos (el medidor y «quieto»), a 48.000 y a 44.100. Los ocho canales se crean con las mismas opciones; lo que cambia es dónde están los mandos, y en las semillas nacen en cualquier sitio:
+
+- **Idéntico a su worklet muestra a muestra, sin tolerancia, y con los mismos avisos en su bloque y en su orden**, en 18 casos y en 50 semillas de 10 s de todo mezclado, con silencios que dejan vaciarse los condensadores y otros que no; y con AddressSanitizer y UBSan, sin avisos. También con NaN e infinitos en las dos entradas.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque (al motor se le cuenta además el grafo de la prueba), con el ordenador ocupado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Dormido | 444 · 474 | 182 · 256 |
+| Quieto, sonando | 2.997 · 3.351 | 2.927 · 3.186 |
+| Quieto, con medidor | 3.618 · 12.905 | 3.510 · 3.927 |
+| Girando los cuatro mandos, con medidor | 11.159 · 25.459 | 9.124 · 9.886 |
+| Además, control de audio y topando | 11.809 · 30.126 | 10.661 · 11.253 |
+
+- **Quieto van empatados**: la mediana cae a un lado o al otro según la pasada. Guardar los topes y el filtro en variables locales no lo mejora.
+- **Los tests de hoy**: `outputChannel.worklet`, 52 canales, y `avisaQuieto`, 1: lo mismo. De ellos se compara el sonido, no los avisos. No se han pasado `batalla` ni `bloquesLargos` (este, con bloques de más de 128, no se puede).
+- Catorce de esos 52 se separaban en la última cifra: el test le da al worklet los mandos en doble (`[0.4]`), y un `AudioParam` solo da simples. Con el mismo valor en simple, idénticos; `modulo.testsDeHoy.mjs` ya se lo pasa así.
+- **Saboteado**: la ganancia de la salida cambiada en una parte de 10.000 se ve a −86 dB, desde la muestra 3; quitar `enableMeter` o una pregunta, en los avisos.
+- El operacional que topa y la red del filtro son los de `noiseGenerator.h`: en los dos worklets son las mismas cuentas. Quien cambie uno allí, que mire el otro.
+- Sin comprobar: en WebAssembly.

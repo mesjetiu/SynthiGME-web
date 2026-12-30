@@ -12,11 +12,12 @@
 namespace grafo {
 
 /** Lo que mide cada módulo. Con otras entradas o salidas leería fuera de su memoria: no se crea. Al añadir uno a modulos.h, su línea aquí. */
-struct Forma { const char* nombre; int entradas, salidas; int canales[3]; };
+struct Forma { const char* nombre; int entradas, salidas; int canales[4]; };
 static const Forma FORMAS[] = {
   {"envelope-shaper", 8, 2, {1, 1, 0}},
   {"keyboard", 0, 1, {3, 0, 0}},
   {"noise-generator", 0, 1, {1, 0, 0}},
+  {"output-channel", 2, 4, {1, 1, 1, 1}},
   {"synth-oscillator", 1, 2, {1, 1, 0}},
 };
 static inline const Forma* formaDe(const char* nombre) {

@@ -1,0 +1,77 @@
+// El lector de órdenes del motor en C++ (motor/lector.h): entiende las grabaciones de la web, dice lo que falta, y rechaza lo que no puede ser diciendo cuál.
+// Lo largo: compilar con motor/compilar.sh lector-asan <carpeta> y <carpeta>/lector-asan <grabación.txt> estropear 7 500
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { noiseConfig } from '../../src/assets/js/configs/index.js';
+import { leer } from '../../motor/apunta/formato.js';
+import { grabacion } from '../../motor/apunta/grabacion.js';
+import { recorrer } from '../../motor/apunta/uniones.mjs';
+
+const salta = spawnSync('g++', ['--version']).status !== 0 ? 'no hay g++ en este ordenador' : false;
+const plano = (o, ruta = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? plano(v, `${ruta}${k}.`) : [`${ruta}${k}=${JSON.stringify(v)}`]));
+
+describe('el lector de órdenes en C++', { skip: salta }, () => {
+  let carpeta;
+  before(() => {
+    carpeta = mkdtempSync(join(tmpdir(), 'synthi-lector-'));
+    const { status, stderr } = spawnSync('bash', [new URL('../../motor/compilar.sh', import.meta.url).pathname, 'lector', carpeta], { encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+  });
+  after(() => rmSync(carpeta, { recursive: true, force: true }));
+  const tocar = (texto, ...mas) => {
+    const f = join(carpeta, 'ordenes.txt'); writeFileSync(f, texto);
+    const { status, stdout, stderr } = spawnSync(join(carpeta, 'lector'), [f, ...mas], { encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+    return { ...JSON.parse(stdout), dice: stderr.split('\n').filter(Boolean) };
+  };
+
+  // Al añadir un módulo a modulos.h, se quita de aquí
+  const FALTAN = { organo: ['output-channel', 'sequencer', 'spring-reverb'], 'dos-voces': ['output-channel', 'sequencer'] };
+  for (const cual of Object.keys(FALTAN)) it(`entiende entera la grabación de ${cual}, y dice qué módulos faltan`, () => {
+    const texto = grabacion(cual), r = tocar(texto);
+    const datos = texto.split('\n').filter(l => l.startsWith('d ')).length;
+    assert.deepEqual(r.dice, []);
+    assert.equal(r.hechas + r.calladas, leer(texto).tandas.reduce((n, t) => n + t.ordenes.length, 0) + datos);
+    assert.deepEqual([r.raros, r.citasPerdidas], [0, 0]);
+    assert.deepEqual(Object.entries(r.faltas).filter(([, [, llegan]]) => llegan).map(([k]) => k).sort(), FALTAN[cual]);
+    assert.ok(recorrer(texto).fotos.length);
+  });
+
+  const BIEN = ['n 1 GainNode', 'n 2 ConstantSourceNode', '+ 2 0 1 0', '+ 1 0 0 0', 's 2 start 0', 'p 1.gain 0.5'];
+  const con = (...l) => tocar(['motor 1 48000 8', '@ 0', ...BIEN, ...l].join('\n'));
+  it('una orden mal escrita, cortada o desconocida se rechaza diciendo cuál, y las demás siguen', () => {
+    const MALAS = ['n 1 GainNode', 'n 9 PannerNode', 'n 9', 'n x GainNode', 'n 9 GainNode gain', 'n 9 ChannelMergerNode numberOfInputs=99', 'p 1.gain', 'p 1.gai 1', 'p 1.gain 1x', 'p 1.gain 0x10', 'p 1.gain NaN', 'p 1.gain 1e300', 'p 7.gain 1',
+      'e 1.gain setValueAtTime 1', 'e 1.gain setValueAtTime 1 -1', 'e 1.gain linearRampToValueAtTime 1 1', 'e 1.gain setTargetAtTime 1 1 -1', '+ 1 0 0', '+ 1 3 0 0', '+ 1 0 0 5', '- 2 0 0 0', 's 1 start 0', 's 2 start 0', 'm 1 type="stop"',
+      'v 1 curve null', 'v 1 channelCount 99', 'v 1 channelCountMode "clamped-max"', 'd 1 f32 AAA', 'd 1 f16 AAAA', 'd 1 f32 AAAA', 'k sleep', 'x 1', 'hola', '@ -1', 'p  1.gain 1', 'n 9 worklet keyboard 0 1 1', 'n 9 worklet envelope-shaper 2 2 1,1'];
+    const r = con(...MALAS, 'p 1.gain 0.25');
+    assert.equal(r.dice.length, MALAS.length, r.dice.join('\n'));
+    MALAS.forEach((l, i) => assert.ok(r.dice[i].startsWith(`línea ${i + 9}: `) && r.dice[i].endsWith(l), `${l} → ${r.dice[i]}`));
+    assert.equal(r.hechas, BIEN.length + 1);
+  });
+  it('un módulo que no puede nacer con lo que le dan no se queda a medias en el grafo', () => {
+    const r = con('n 3 worklet envelope-shaper 8 2 1,1 logBase=100');
+    assert.match(r.dice.join(), /no nace con esas opciones/);
+    assert.deepEqual([r.hechas, r.piezas], [BIEN.length, 3]);   // con la salida
+  });
+  it('lo que ordena es lo que suena: la constante, por su ganancia', () => {
+    const f = join(carpeta, 'sale.f32'), texto = ['motor 1 48000 4', '@ 0', ...BIEN, '@ 2', 'p 1.gain 0.25'].join('\n');
+    tocar(texto, f);
+    const b = readFileSync(f), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    assert.deepEqual([x.length, x[0], x[255], x[257], x[512], x[1023]], [1024, 0.5, 0.5, 0.25, 0.5, 0.25]);
+  });
+  it('cada ruido tira sus dados, y siempre los mismos', () => {
+    const opciones = plano({ circuito: noiseConfig.circuito }).join(' '), f = join(carpeta, 'ruido.f32');
+    const ruido = (id) => [`n ${id} worklet noise-generator 0 1 1 ${opciones}`, `p ${id}.level 1`];
+    const suena = (cual) => { tocar(['motor 1 48000 40', '@ 0', ...ruido(1), ...ruido(2), `+ ${cual} 0 0 0`].join('\n'), f); return readFileSync(f); };
+    assert.ok(!suena(1).equals(suena(2))); assert.ok(suena(1).equals(suena(1)));
+  });
+  it('estropeada al azar, ni se cae ni pide memoria sonando', () => {
+    const f = join(carpeta, 'ordenes.txt'); writeFileSync(f, grabacion('dos-voces'));
+    const { status, stdout, stderr } = spawnSync(join(carpeta, 'lector'), [f, 'estropear', '3', '20'], { encoding: 'utf8' });
+    assert.equal(status, 0, stderr); assert.ok(JSON.parse(stdout).rechazadas > 100);
+  });
+});

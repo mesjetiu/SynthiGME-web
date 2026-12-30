@@ -7,12 +7,13 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
 - `mates.h`: `mates::exp`, `mates::log` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
+- `lector.h`: de las órdenes escritas (`apunta/LEEME.md`, «El formato») al taller.
 
 Se compila con las opciones de `nativo/compilar.sh` (`-std=c++17 -O2 -ffp-contract=off`), y sin excepciones ni bibliotecas de C++, para que valga en WebAssembly.
 
 ## Añadir un módulo
 
-Un fichero, `motor/<worklet>.h`, con la clase y su ficha, y dos líneas en `modulos.h`. El molde:
+Un fichero, `motor/<worklet>.h`, con la clase y su ficha, dos líneas en `modulos.h`, y en `FORMAS` (`lector.h`) sus entradas, salidas y canales: sin eso el lector no lo crea, y lo dice. Se quita además de los que faltan en `lector.test.js`. El molde:
 
 ```cpp
 struct Eco : Modulo {
@@ -201,3 +202,28 @@ El 30-dic-2026. **El teclado**, `keyboard.h`, con todos sus mensajes, a 48.000 y
 - El logaritmo de JavaScript, en `mates.h`, comprobado como los demás.
 - `deGolpe` vale aquí dos cosas, sí y `momento`, y un sí o no no las distingue: `entender` lo lleva en el segundo número del mensaje.
 - El operacional que topa es el del ruido (`Ruido::Tope`). Si lo pide un tercero, su sitio es un fichero aparte.
+
+## El lector de órdenes
+
+El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller, y hace lo que diga; quien lo usa manda la tanda con `Lector::enviar` cuando `linea` da `TANDA`. Las tandas de un mismo bloque, de una vez: así las toca la prueba, `tests/motor/lector.prueba.cpp`.
+
+- **Una orden que no se entiende o no puede ser no hace nada**, y `fallo` dice su línea, por qué y cuál es. Las demás siguen.
+- **De un módulo que falta nace uno callado**, con sus entradas y salidas. `faltas` dice cuántos han nacido y cuántos han llegado alguna vez, por los cables, a la salida. Lo que se manda a sus parámetros y sus mensajes se cuenta en `calladas`.
+
+| | `organo` | `dos-voces` |
+|---|---|---|
+| Órdenes | 1.410 | 1.219 |
+| Hechas | 1.136 | 1.007 |
+| Entendidas, para un módulo que falta | 274 | 212 |
+| Rechazadas | 0 | 0 |
+| Faltan y llegan a la salida | `output-channel` (8), `sequencer` (1), `spring-reverb` (1) | `output-channel` (8), `sequencer` (1) |
+| Faltan y no llegan | `scope-capture` (1) | `scope-capture` (1) |
+
+- Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14. Salen también en `faltas`.
+- **Mil grabaciones estropeadas** (500 de cada una, con hasta 60 octetos cambiados, y una de cada tres además cortada), con AddressSanitizer y UBSan: ni un aviso, y 74.700 órdenes rechazadas. Las esperas se acortan a dos bloques. En `npm test`, veinte, vigilando que al sonar no se pida memoria.
+- **Saboteado**: un valor torcido en una parte de 10.000 se ve.
+- Arreglado de paso, en `ficha.h`: un módulo que no podía montarse se quedaba en el grafo a medio hacer, y se calculaba.
+- Lo que no puede notar: un número cortado que sigue siendo un número, si es lo último que llega. Por la tubería (N7), una línea no está hasta que llega su salto.
+- No están, y se rechazan: un filtro que no sea paso alto o paso banda (sin tipo, de serie, es un paso bajo), cambiarlo de tipo sonando, parar una constante más adelante, `clamped-max` y el sobremuestreo. Tirar un nodo (`x id`) aún no es del formato.
+- La semilla de cada módulo se saca como en `apunta/azar.js`, de su nombre y de cuántos de ese nombre han nacido antes; las cuentas son las mismas al leerlas, pero **sin comprobar sonando**. Con `Lector::azar` distinto de 0, otros dados: es lo que ha de poner la aplicación.
+- **Falta**: una grabación pequeña contra Chromium, a −120 dB, y todo esto en WebAssembly.

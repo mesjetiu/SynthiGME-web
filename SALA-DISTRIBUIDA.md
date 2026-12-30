@@ -78,7 +78,7 @@ de interfaz, los mismos que guardan los patches: `serializeCurrentState` en
 - **Cargar un patch, reiniciar, deshacer y rehacer** son muchos cambios de clave
   y viajan como tales, con una marca (`j`) que dice que no los ha movido una mano:
   en los demás entran al momento, sin deslizarse. Lo que se perdiera por el camino
-  y se repone después llega sin ella, y se desliza unas décimas como mucho.
+  y se repone después llega sin ella, como si lo moviera una mano.
 - **De nadie se da nada por bueno**: una versión desmesurada, un documento vacío o
   un aparato sin identificador se dejan pasar de largo (`tests/sala/sesion.test.js`,
   «un aparato ajeno»). Contra quien, sabiendo el nombre de la sala, mueva los mandos

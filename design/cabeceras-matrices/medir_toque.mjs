@@ -6,6 +6,9 @@
 //
 // Uso:  node design/cabeceras-matrices/medir_toque.mjs [pasadas=8]
 //   VISTA=zoom|pip  PANEL=5|6  MEDIDA=764x324  VECES=1.6  la escala del panel   CON_PANTALLA=1  a 60 Hz
+//   FRENO=1  veces más lento el hilo de la página, y NITIDEZ=1  puntos por px: sin las luces ha de pasar
+//     bien de los 17 ms de una pantalla de 60 Hz, o lo que quepa en ellos no se ve
+//   SABOTAJE=1  hace latir la luz: la cuenta de fotogramas en reposo tiene que avisar
 //   SIN_ARREGLO=1  como antes de que instantaneasPaneles.js pasara por alto las luces nuevas
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -14,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = path.join(process.env.RAIZ || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'src');
-const { VISTA = 'zoom', PANEL = '5', MEDIDA = '764x324', VECES = '1.6', CON_PANTALLA = '', SIN_ARREGLO = '' } = process.env;
+const { VISTA = 'zoom', PANEL = '5', MEDIDA = '764x324', VECES = '1.6', CON_PANTALLA = '', SIN_ARREGLO = '', FRENO = '1', NITIDEZ = '1', SABOTAJE = '' } = process.env;
 const [ANCHO, ALTO] = MEDIDA.split('x').map(Number);
 const PASADAS = Number(process.argv[2] || 8);
 const ID = `panel-${PANEL}`;
@@ -38,7 +41,7 @@ await new Promise((r) => srv.listen(Number(process.env.PUERTO || 9772), '127.0.0
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const nav = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader', '--mute-audio', ...(CON_PANTALLA ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] });
-const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(NITIDEZ), hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);
 });
@@ -68,7 +71,7 @@ if (VISTA === 'pip') {
   await dedos('touchEnd', []);
 }
 await quieta();
-console.log(`${VISTA}, panel ${PANEL}, ${MEDIDA}, a ×${(await escala()).toFixed(2)}, ${CON_PANTALLA ? 'a 60 Hz' : 'sin esperar a la pantalla'}${SIN_ARREGLO ? (quitado ? ', SIN el arreglo de la foto' : ', ¡el arreglo no se ha encontrado!') : ''}`);
+console.log(`${VISTA}, panel ${PANEL}, ${MEDIDA}, a ×${(await escala()).toFixed(2)}, ${CON_PANTALLA ? 'a 60 Hz' : 'sin esperar a la pantalla'}, a ×${NITIDEZ} puntos y con freno ${FRENO}${SIN_ARREGLO ? (quitado ? ', SIN el arreglo de la foto' : ', ¡el arreglo no se ha encontrado!') : ''}`);
 
 /** Enciende o apaga las dos, como lo hace el toque, y espera a que todo pare. */
 const poner = async (si) => {
@@ -108,7 +111,7 @@ async function arrastre() {
   }
   await dedos('touchEnd', []);
   const r = await page.evaluate(() => { const f = window.__f; window.__f = null; return { d: f.slice(1).map((t, i) => t - f[i]), vivo: window.__vivo }; });
-  return { ...r, mediana: mediana(r.d) };
+  return { ...r, mediana: mediana(r.d), media: r.d.reduce((t, x) => t + x, 0) / r.d.length };
 }
 const mediana = (l) => { const o = [...l].sort((a, b) => a - b); return o.length ? (o[(o.length - 1) >> 1] + o[o.length >> 1]) / 2 : NaN; };
 
@@ -122,8 +125,10 @@ const primera = async () => {
   console.log(`La primera luz: fotos al día ${antes} → mínimo ${Math.min(...e.map((x) => x[2]))}; haciéndose, hasta ${Math.max(...e.map((x) => x[3]))}; fotograma peor ${Math.max(...e.map((x) => x[1])).toFixed(0)} ms, y ${e.filter((x) => x[1] > 50).length} de más de 50 ms`);
 };
 await primera();
+if (SABOTAJE) await page.addStyleTag({ content: '@keyframes sabotaje { to { opacity: 0.5; } } .matriz-cabeceras__linea { animation: sabotaje 1s infinite alternate; }' });
+if (FRENO !== '1') await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(FRENO) });
 if (!process.env.SOLO_PRIMERA) {
-  const quietas = { sin: [], con: [] }, medianas = { sin: [], con: [] }, todos = { sin: [], con: [] };
+  const quietas = { sin: [], con: [] }, medianas = { sin: [], con: [] }, medias = { sin: [], con: [] }, todos = { sin: [], con: [] };
   await poner(false); await arrastre(); await quieta(); // la primera no cuenta
   for (let n = 0; n < PASADAS; n++) {
     for (const cual of n % 2 ? ['con', 'sin'] : ['sin', 'con']) {
@@ -131,14 +136,19 @@ if (!process.env.SOLO_PRIMERA) {
       await espera(500);
       if (n < 4) quietas[cual].push(await traza(3000));
       const a = await arrastre();
-      medianas[cual].push(a.mediana); todos[cual].push(...a.d);
+      medianas[cual].push(a.mediana); medias[cual].push(a.media); todos[cual].push(...a.d);
       if (n === 0) console.log(`   ${cual}: ${a.d.length} fotogramas, panel vivo en ${a.vivo}`);
       await quieta();
     }
   }
   for (const c of ['sin', 'con']) console.log(`Quieta, ${c}: ${quietas[c].map((q) => `${q.fotogramas}/${q.entregas}/${q.pintadas}`).join('  ')}  (fotogramas/entregas/pintadas en 3 s)`);
-  for (const c of ['sin', 'con']) console.log(`Moviendo, ${c}: mediana ${mediana(todos[c]).toFixed(2)} ms (por tandas ${medianas[c].map((m) => m.toFixed(1)).join(' ')})`);
-  console.log(`DIFERENCIA: ${(mediana(todos.con) - mediana(todos.sin)).toFixed(2)} ms de todos; ${mediana(medianas.con.map((m, i) => m - medianas.sin[i])).toFixed(2)} ms, la mediana de las parejas`);
+  const de = (c, que) => quietas[c].reduce((t, q) => t + q[que], 0);
+  const demas = ['fotogramas', 'pintadas'].filter((q) => de('con', q) > de('sin', q));
+  console.log(demas.length ? `MAL : quieta, con las luces hay más ${demas.map((q) => `${q} (${de('sin', q)} → ${de('con', q)})`).join(' y ')}` : 'BIEN: quieta, ni un fotograma ni una pintada de más con las luces');
+  const cuarto = (l, q) => [...l].sort((a, b) => a - b)[Math.floor(l.length * q)].toFixed(1);
+  const parejas = (l) => mediana(l.con.map((m, i) => m - l.sin[i])).toFixed(2);
+  for (const c of ['sin', 'con']) console.log(`Moviendo, ${c}: mediana ${mediana(todos[c]).toFixed(2)} ms, de ${cuarto(todos[c], 0.1)} a ${cuarto(todos[c], 0.9)} (nueve de cada diez), ${todos[c].length} fotogramas; por tandas, medianas ${medianas[c].map((m) => m.toFixed(1)).join(' ')}; medias ${medias[c].map((m) => m.toFixed(1)).join(' ')}`);
+  console.log(`DIFERENCIA: ${(mediana(todos.con) - mediana(todos.sin)).toFixed(2)} ms de mediana; por parejas, ${parejas(medianas)} ms de mediana y ${parejas(medias)} ms de media`);
 }
 await nav.close();
 srv.close();

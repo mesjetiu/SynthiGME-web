@@ -1,4 +1,4 @@
-// La exponencial y la potencia del motor (motor/mates.h) dan lo mismo que las de JavaScript, hasta la última cifra. De la tangente
+// La exponencial y la potencia del motor (../../motor/mates.h) dan lo mismo que las de JavaScript, hasta la última cifra. De la tangente
 // hiperbólica se usa la de C, y basta con que coincida donde la pide el oscilador: los puntos de su tabla.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

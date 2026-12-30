@@ -269,6 +269,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Tocando juntos, un sonido que abre otro aparato entra al momento**, y lo mismo lo que deshace o reinicia: en los demás se deslizaba como si lo moviera una mano. Lo que otro mueve a mano sigue llegando suave (`sala/`).
+- **Tocando juntos, un aparato que mande datos rotos ya no estropea la sala**: podía dejar a los demás sin poder tocar, o quitarles todos los pines.
 - **Silenciar justo después de girar la llave ya vale.** En las tres primeras décimas el altavoz quedaba en silencio y el sonido entraba igual; y al revés, quitarle el silencio dejaba el Synthi callado (`core/engine.js`).
 - **Recorrer deprisa la lista de micrófonos deja abierto solo el elegido**: el anterior se quedaba abierto debajo y se sumaba. Y en el escritorio, el micrófono que llega cuando ya están abiertas las entradas multicanal se suelta.
 - **Escritorio, 16 salidas**: volver a estéreo mientras se están abriendo las quita de verdad, y si al volver los altavoces elegidos ya no están, suena por los de por defecto y lo dice; antes, silencio (`audioSetup.js`).

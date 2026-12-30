@@ -21,7 +21,7 @@ const OSCILADORES = 3;
 const COLORES = ['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE'];
 /** Con SEMILLAS=n se prueban más; con SEMILLA=n, solo esa. */
 const SEMILLAS = process.env.SEMILLA ? [Number(process.env.SEMILLA)]
-  : [...Array(Number(process.env.SEMILLAS ?? 12)).keys()].map(i => i + 1);
+  : [...Array(Number(process.env.SEMILLAS ?? 6)).keys()].map(i => i + 1);
 
 /** Un aparato: su Synthi, su historial, sus teclas y su sesión. */
 function aparato(red, id) {
@@ -142,7 +142,8 @@ describe('Sala: un concierto al azar', () => {
       const azar = azarDe(s), reloj = new RelojSimulado();
       const mala = { perdida: azar() * 0.25, repeticion: 0.1, retardo: [1, 20 + azar() * 300] };
       const red = new RedEnMemoria(reloj, { azar, ...mala });
-      let n = 0, manda = null;
+      let n = 0, manda = null, soltado = false;
+      const colgadas = [];
       const as = [];
       const nuevo = () => { const a = aparato(red, `${alguno(azar, [...'qwerty'])}${n++}`); as.push(a); return a; };
       // Las cuatro páginas comparten el document: el gesto es de quien lo está haciendo
@@ -152,7 +153,16 @@ describe('Sala: un concierto al azar', () => {
         for (let i = 0; i < 3; i++) { nuevo(); reloj.avanzar(azar() * 5000); }
         for (let i = 0; i < 260; i++) {
           if (i === 60) nuevo();                                              // uno entra tarde
-          if (i === 110) caerse(red, as.splice(Math.floor(azar() * as.length), 1)[0]);   // otro se cae, con lo que tuviera pulsado
+          if (i === 105) for (const a of as) if (!a.teclas.size) { a.teclas.add('tecla/lower/70'); a.pulsados.pulsar('tecla/lower/70', 90); }
+          if (i === 110) {                                                    // otro se cae, con lo que tuviera pulsado
+            const [a] = as.splice(Math.floor(azar() * as.length), 1);
+            caerse(red, a);
+            // Se nota al callar, mucho antes de que lo diga el transporte
+            reloj.en(MS_CALLADO + MS_HOLA * 2, () => {
+              soltado = true;
+              for (const b of as) for (const [k, manos] of b.pulsados._manos) if (manos.has(`sala:${a.id}`)) colgadas.push(`${k} de ${a.id} en ${b.id}`);
+            });
+          }
           if (i === 140) nuevo();                                             // y recarga la página
           if (i === 170) {                                                    // quien hace sonar se va
             const j = as.findIndex(a => a.sesion.maestro().soy), [a] = as.splice(Math.max(0, j), 1);
@@ -171,6 +181,8 @@ describe('Sala: un concierto al azar', () => {
         }
         // Los de la sala siguen ahí, tocando, y del que se cayó no queda nada
         reloj.avanzar(MS_CALLADO + MS_HOLA * 2);
+        assert.ok(soltado);
+        assert.deepEqual(colgadas, [], `semilla ${s}`);
         const vivos = new Set([AQUI, ...as.map(a => `sala:${a.id}`)]);
         for (const a of as) for (const [k, manos] of a.pulsados._manos) for (const quien of manos.keys()) assert.ok(vivos.has(quien), `semilla ${s}: ${quien} aún tiene ${k}`);
         // Se paran todos

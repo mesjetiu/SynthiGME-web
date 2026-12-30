@@ -88,6 +88,24 @@ Test: `tests/ui/largeMatrixLigera.test.js`.
 - Tests: `tests/midi/midiLearn.test.js`, `tests/utils/perillas.test.js`,
   `tests/ui/inputAmplifierUI.test.js`.
 
+### La sala, en un concierto (30-dic-2026)
+Leído `sala/` entero, lo que tocaba del secuenciador y las manos (`core/pulsados.js`).
+- `tests/sala/salaAlAzar.test.js`: tres aparatos y uno que entra tarde giran, pinchan,
+  tocan, deshacen y abren sonidos por una red que retrasa, desordena, pierde y corta; uno
+  se cae sin avisar y recarga, y el máster se va. Al callarse, pantalla, audio, notas y máster
+  coinciden. **Cien semillas, ningún fallo** (en la batería van 6; `SEMILLAS=100` para más).
+  Roto adrede en tres sitios, avisa: el desempate, soltar al que calla y el mando cogido.
+- **Un sonido que abría otro aparato se deslizaba** en los demás: los cambios no decían si los
+  movía una mano. Ahora sí, y van al momento. Test: `tests/sala/enlaceSynthi.test.js`.
+- **Mensajes rotos de un aparato ajeno**: una versión en el tope del contador dejaba a todos sin
+  poder tocar; un documento vacío quitaba los pines; un nombre que no es texto lanzaba un error;
+  25.000 claves de más cerraban el paso a los pines nuevos. Test: `tests/sala/sesion.test.js`.
+- Los nombres de los demás se escriben con `textContent`: nada entra como código en la página.
+- Sin arreglar, por raro: un aparato que mienta haciéndose pasar por el máster con una
+  numeración enorme deja parado el secuenciador de los demás hasta que otro coja el máster.
+- Fuera de esta prueba: el secuenciador en marcha (tiene la suya, `secuenciadorSala.test.js`), y el
+  oído: cómo suena el cambio en un aparato mientras otro abre un sonido.
+
 ## Comprobado y bien
 
 - Ida y vuelta de un patch con todo cambiado: no se pierde nada, en ningún panel.
@@ -112,7 +130,7 @@ Test: `tests/ui/largeMatrixLigera.test.js`.
 - El menú de colores de los pines no cambia de idioma hasta volver a abrir la página.
 - El filtro de un pin a 24 kHz se recorta a 22,05 con el audio a 44,1 kHz: no se oye,
   pero sale un aviso en la consola.
-- Sin leer a fondo: `sala/`, `midi/midiAccess.js`, `midi/midiLearnOverlay.js` y
+- Sin leer a fondo: `midi/midiAccess.js`, `midi/midiLearnOverlay.js` y
   `panelBlueprints/`.
 
 ## Para el changelog

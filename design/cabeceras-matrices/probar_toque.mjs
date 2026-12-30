@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+// Tocar una cabecera de las matrices deja encendida su fila o su columna (ESTUDIO.md de esta carpeta,
+// «Tocar una cabecera»): con el dedo y con el ratón de verdad del navegador, en el panel ampliado y en
+// su PiP. Lo que la batería no puede ver: que el toque acierte, que un arrastre, un pellizco, un doble
+// toque o el dedo apoyado no enciendan nada y sigan haciendo lo suyo, y cómo se ve.
+//
+// Uso:  node design/cabeceras-matrices/probar_toque.mjs carpetaDeCapturas
+//   NAVEGADOR=chromium|firefox|webkit  [WEBKIT=ejecutable]   WEB=… una web ya servida, en vez de src/
+//   CON=dedo|raton   VISTA=zoom|pip   MEDIDA=1400x900|764x324   PANELES=5,6   FIJAS=0   NITIDEZ=2
+//   SOLO=mirar  las dos luces y la captura, sin los gestos
+import * as motores from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { abrirConDedo } from '../sesion/conDedo.mjs';
+import { NIVELES, caminoDeCabecera } from '../../src/assets/js/ui/nivelesCabeceras.js';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const SALIDA = path.resolve(process.argv[2] || path.join(AQUI, 'capturas'));
+const { NAVEGADOR = 'chromium', CON = 'dedo', VISTA = 'zoom', MEDIDA = '1400x900', PANELES = '5,6', FIJAS = '1', SOLO = '' } = process.env;
+const [ANCHO, ALTO] = MEDIDA.split('x').map(Number);
+const DEDO = CON === 'dedo';
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const fallos = [];
+const nombre = [NAVEGADOR, CON, VISTA, MEDIDA, FIJAS === '1' ? '' : 'sueltas'].filter(Boolean).join('-');
+const bien = (que, ok, detalle = '') => { if (!ok) fallos.push(que); console.log(`${ok ? 'BIEN' : 'MAL '} ${nombre}: ${que} ${ok ? '' : detalle}`); };
+
+await mkdir(SALIDA, { recursive: true });
+let srv = null;
+if (!process.env.WEB) {
+  const SRC = path.join(process.env.RAIZ || path.join(AQUI, '../..'), 'src');
+  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
+    '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+  srv = createServer(async (req, res) => {
+    const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const fich = path.join(SRC, url === '/' ? 'index.html' : url);
+    try {
+      const cuerpo = await readFile(fich);
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(fich)] || 'application/octet-stream' });
+      res.end(cuerpo);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((r) => srv.listen(Number(process.env.PUERTO || 9771), '127.0.0.1', r));
+  process.env.WEB = `http://127.0.0.1:${srv.address().port}/`;
+}
+
+/** El Synthi abierto: js(texto), dedo(tipo, x, y, id), raton, foto(ruta), cerrar(). */
+async function abrir() {
+  if (DEDO && NAVEGADOR !== 'chromium') return abrirConDedo(NAVEGADOR, ANCHO, ALTO, fallos);
+  const opciones = NAVEGADOR === 'chromium'
+    ? { args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }
+    : NAVEGADOR === 'webkit' && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {};
+  const nav = await motores[NAVEGADOR].launch(opciones);
+  const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(process.env.NITIDEZ || 2), serviceWorkers: 'block',
+    ...(DEDO ? { hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript(() => {
+    for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);
+  });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => fallos.push(`error en la página: ${e.message}`));
+  await p.goto(process.env.WEB);
+  const cdp = DEDO ? await ctx.newCDPSession(p) : null;
+  const puestos = new Map();
+  return {
+    js: (t) => p.evaluate(t),
+    dedo: (type, x, y, id = 0) => {
+      const este = type === 'touchEnd' ? puestos.get(id) : { x, y, id };
+      if (type === 'touchEnd') puestos.delete(id); else puestos.set(id, este);
+      return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [este] : [...puestos.values()] });
+    },
+    raton: p.mouse,
+    foto: (ruta) => p.screenshot({ path: ruta }),
+    cerrar: () => nav.close()
+  };
+}
+
+const { js, dedo, raton, foto, cerrar } = await abrir();
+const hasta = async (que, texto, s = 90) => { for (let i = 0; i < s * 4; i++) { if (await js(texto)) return; await espera(250); } throw new Error(`no llega: ${que}`); };
+
+/** Por dónde va la casilla de una fila o de una columna, con el número de la serigrafía (px del panel). */
+const fisica = (cual, n) => (cual === 'filas' ? (n <= 96 ? n - 67 : n - 64) : (n <= 33 ? n - 1 : n));
+const MM = 760 / 210;
+const nivel = (panel, cual, n, cuanto = -1) => caminoDeCabecera(NIVELES[panel][cual], fisica(cual, n)).niveles.at(cuanto);
+const sitio = (panel) => js(`(() => { const p = document.getElementById('panel-${panel}'), r = p.getBoundingClientRect();
+  const m = (q) => new DOMMatrix(getComputedStyle(p.querySelector('.matriz-cabecera--' + q)).transform);
+  return { x: r.x, y: r.y, k: r.width / 760, tx: m('izquierda').e, ty: m('arriba').f }; })()`);
+async function dondeCabecera(panel, cual, n, cuanto) {
+  const s = await sitio(panel);
+  const { ini, fin, desde, hasta: tope } = nivel(panel, cual, n, cuanto);
+  const [ancho, largo] = [(ini + fin) / 2 * MM, (desde + tope) / 2 * MM];
+  const [x, y] = cual === 'columnas' ? [ancho, largo + s.ty] : [largo + s.tx, ancho];
+  return [s.x + x * s.k, s.y + y * s.k];
+}
+/** Lo encendido, por las líneas que se ven: el número de la serigrafía. */
+const luces = async (panel) => {
+  const de = await js(`Object.fromEntries(['columna', 'fila', 'cruce'].map((q) => { const e = document.querySelector('#panel-${panel} .matriz-cabeceras__' + (q === 'cruce' ? q : 'linea--' + q));
+    return [q, getComputedStyle(e).display === 'none' ? null : parseFloat(q === 'fila' ? e.style.top : e.style.left)]; }))`);
+  const cual = (q, desde, hastaN, px) => { if (px === null) return null; for (let n = desde; n <= hastaN; n++) if (Math.abs(nivel(panel, q, n).ini * MM - px) < 0.5) return n; return '?'; };
+  return `${cual('columnas', 1, 66, de.columna)}·${cual('filas', 67, 126, de.fila)}${de.cruce === null ? '' : ' cruce'}`;
+};
+const pines = (panel) => js(`document.querySelectorAll('#panel-${panel} .pin-btn.active').length`);
+const son = async (panel, que, cuales) => { const hay = await luces(panel); bien(`P${panel}: ${que}`, hay === cuales, `hay «${hay}» y se esperaba «${cuales}»`); };
+
+async function tocar([x, y], ms = 60) {
+  if (DEDO) { await dedo('touchStart', x, y); await espera(ms); await dedo('touchEnd'); }
+  else { await raton.move(x, y); await raton.down(); await espera(ms); await raton.up(); }
+}
+async function arrastrar([x, y], [dx, dy]) {
+  if (DEDO) await dedo('touchStart', x, y); else { await raton.move(x, y); await raton.down(); }
+  for (let i = 1; i <= 12; i++) { const p = [x + dx * i / 12, y + dy * i / 12]; await (DEDO ? dedo('touchMove', ...p) : raton.move(...p)); await espera(20); }
+  if (DEDO) await dedo('touchEnd'); else await raton.up();
+}
+async function pellizcar([x, y], hastaD) {
+  const id = [0, 1], d0 = 40;
+  await dedo('touchStart', x, y, id[0]); await dedo('touchStart', x + d0, y, id[1]);
+  for (let i = 1; i <= 12; i++) { await dedo('touchMove', x + d0 + (hastaD - d0) * i / 12, y, id[1]); await espera(20); }
+  await dedo('touchEnd', 0, 0, id[1]); await dedo('touchEnd', 0, 0, id[0]);
+}
+const quieta = async () => {
+  await espera(400);
+  let antes = '';
+  for (let i = 0; i < 80; i++) {
+    const ahora = JSON.stringify([await sitio(5), await sitio(6)]) + await js(`(() => { const e = window.__synthVistaHibrida?.estado?.(); return !e || (!e.moviendo && !e.enseñando); })()`);
+    if (ahora === antes && ahora.endsWith('true')) return;
+    antes = ahora;
+    await espera(400);
+  }
+};
+const APARTE = 1100; // para que dos toques seguidos no sean uno doble
+
+try {
+  await hasta('la aplicación', `!!(window._synthApp?.largeMatrixAudio && document.querySelectorAll('.panel').length >= 7)`);
+  await hasta('que se vaya el telón', `!document.querySelector('#splash:not(.hidden), .splash:not(.hidden)')`);
+  await espera(3000);
+  await js(`document.querySelectorAll('.toast, .orientation-hint').forEach((e) => e.remove())`);
+  if (FIJAS !== '1') await js(`document.querySelector('#panel-5 .matriz-cabeceras__boton').click()`);
+  for (const panel of PANELES.split(',').map(Number)) {
+    if (VISTA === 'pip') await js(`window.__synthPipDebug.open('panel-${panel}', { x: 40, y: 20, width: ${ANCHO - 120}, height: ${ALTO - 60}, scale: ${ALTO < 500 ? 1.4 : 1.5} })`);
+    else {
+      await js(`window.__synthAnimateToPanel('panel-${panel}', 0)`);
+      await espera(1500);
+      await quieta();
+      if ((await sitio(panel)).k < 1.4 && DEDO) await pellizcar([ANCHO / 2 - 60, ALTO / 2], 40 * 1.6 / (await sitio(panel)).k);
+    }
+    await quieta();
+    const s = await sitio(panel);
+    console.log(`   P${panel}: escala ${s.k.toFixed(2)}, en ${s.x.toFixed(0)},${s.y.toFixed(0)}, franjas corridas ${s.tx.toFixed(0)},${s.ty.toFixed(0)}`);
+    // Las que caen a la vista: la 27 y la 88, o las más cercanas
+    const cabe = async (cual, n) => { const [x, y] = await dondeCabecera(panel, cual, n); return x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}')`); };
+    const elegir = async (cual, desde, minimo, maximo) => { for (let d = 0; d < 40; d++) for (const n of [desde + d, desde - d]) if (n >= minimo && n <= maximo && await cabe(cual, n)) return n; throw new Error(`ninguna de ${cual} a la vista`); };
+    const C = await elegir('columnas', 27, 1, 32), F = await elegir('filas', 88, 68, 95);
+    const C2 = await elegir('columnas', C + 5, 1, 66), F2 = await elegir('filas', F + 4, 68, 126);
+    const col = (n) => dondeCabecera(panel, 'columnas', n), fil = (n) => dondeCabecera(panel, 'filas', n);
+    const antes = await pines(panel);
+
+    await tocar(await col(C)); await espera(APARTE);
+    await son(panel, `la columna ${C} se enciende`, `${C}·null`);
+    await tocar(await fil(F)); await espera(APARTE);
+    await son(panel, `la fila ${F} se enciende, y el cruce`, `${C}·${F} cruce`);
+    bien(`P${panel}: no se ha puesto ningún pin`, await pines(panel) === antes);
+    if (!DEDO) await raton.move(s.x + 30 * s.k, Math.max(s.y, 0) + 20);
+    await espera(500);
+    await foto(path.join(SALIDA, `${nombre}-P${panel}.png`));
+    if (SOLO !== 'mirar') {
+      await tocar(await col(C2)); await espera(APARTE);
+      await son(panel, 'otra columna cambia solo la columna', `${C2}·${F} cruce`);
+      await tocar(await fil(F2)); await espera(APARTE);
+      await son(panel, 'otra fila cambia solo la fila', `${C2}·${F2} cruce`);
+      await tocar(await fil(F2)); await espera(APARTE);
+      await son(panel, 'la misma fila la apaga', `${C2}·null`);
+      await tocar(await fil(F)); await espera(APARTE);
+      await tocar(await col(C)); await espera(APARTE);
+      const las = `${C}·${F} cruce`;
+      await son(panel, 'otra vez las dos', las);
+
+      const largo = nivel(panel, 'columnas', C, 0);
+      if (caminoDeCabecera(NIVELES[panel].columnas, fisica('columnas', C)).niveles.length > 1 && largo) {
+        await tocar(await dondeCabecera(panel, 'columnas', C2, 0)); await espera(APARTE);
+        await son(panel, 'un rótulo de grupo no hace nada', las);
+      }
+      // Sin soltar: el menú del panel, si lo hay, y nada encendido
+      await tocar(await col(C2), 900); await espera(700);
+      if (DEDO) await son(panel, 'el dedo apoyado no enciende nada', las);
+      else { await tocar(await col(C)); await espera(APARTE); }
+      await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.querySelectorAll('.pip-context-menu, .context-menu').forEach((e) => e.remove())`);
+      await espera(500);
+
+      // El cruce: el pin lo pone quien lo toca. Con el dedo, el primer toque lo elige
+      const cruce = async () => { const q = await sitio(panel); const c = await js(`window._synthApp.${panel === 5 ? 'largeMatrixAudio' : 'largeMatrixControl'}.celdaEnPanel(${fisica('filas', F)}, ${fisica('columnas', C)})`); return [q.x + (c.x + c.w / 2) * q.k, q.y + (c.y + c.h / 2) * q.k]; };
+      await tocar(await cruce()); await espera(700);
+      if (DEDO) { await tocar(await cruce()); await espera(700); }
+      bien(`P${panel}: el pin del cruce se pone al tocarlo`, await pines(panel) === antes + 1, `${antes} → ${await pines(panel)}`);
+      await son(panel, 'y las luces siguen', las);
+      const depaso = await js(`document.querySelectorAll('#panel-${panel} .matriz-cabecera__luz.is-encendida').length`);
+      await foto(path.join(SALIDA, `${nombre}-P${panel}-pin.png`));
+      console.log(`   luces de paso encendidas en el pin: ${depaso}`);
+      if (!DEDO) {
+        await raton.move(...await col(C2), { steps: 4 }); await espera(300);
+        await son(panel, 'al irse la de paso, la fija sigue', las);
+      }
+
+      // Lo que no es un toque
+      const mueve = async (que, gesto, cambia = true) => {
+        const a = await sitio(panel);
+        await gesto();
+        await quieta();
+        const b = await sitio(panel);
+        const distinto = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.k - b.k) * 100 > 3;
+        await son(panel, `${que} no enciende nada`, las);
+        if (cambia) bien(`P${panel}: ${que} mueve la vista`, distinto, JSON.stringify([a, b]));
+      };
+      await mueve('arrastrar desde una columna', async () => arrastrar(await col(C2), [-70, 30]), DEDO);
+      await mueve('arrastrar desde una fila', async () => arrastrar(await fil(F2), [50, -40]), DEDO);
+      if (DEDO) await mueve('pellizcar desde una columna', async () => pellizcar(await col(await elegir('columnas', C, 1, 66)), 52));
+      const c3 = await elegir('columnas', C2, 1, 66);
+      await mueve(`${DEDO ? 'el doble toque' : 'el doble clic'} en una columna`, async () => { const p = await col(c3); await tocar(p, 40); await espera(90); await tocar(p, 40); await espera(1500); }, false);
+      const e2 = await sitio(panel);
+      console.log(`   tras el doble: escala ${e2.k.toFixed(2)}`);
+      await foto(path.join(SALIDA, `${nombre}-P${panel}-doble.png`));
+      if (VISTA === 'pip') {
+        await js(`window.__synthPipDebug.close('panel-${panel}')`); await espera(1500);
+        await son(panel, 'al cerrar la PiP, siguen', las);
+      }
+      await js(`window._synthApp._resetToDefaults()`); await espera(1500);
+      await son(panel, 'al reiniciar se apagan', 'null·null');
+      bien(`P${panel}: y no queda nada colgado`, await js(`!document.querySelector('#panel-${panel} .matriz-cabeceras .is-fija')`));
+    } else if (VISTA === 'pip') { await js(`window.__synthPipDebug.close('panel-${panel}')`); await espera(1500); }
+  }
+} catch (e) { fallos.push(e.message); console.log('MAL ', nombre, e.stack); await foto(path.join(SALIDA, `${nombre}-fallo.png`)).catch(() => {}); }
+console.log(fallos.length ? `FALLOS (${fallos.length}): ${fallos.join(' | ')}` : `TODO BIEN ${nombre}`);
+await cerrar();
+srv?.close();
+process.exit(fallos.length ? 1 : 0);

@@ -114,6 +114,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **La vista ya no pinta un lienzo negro de más** en las pantallas táctiles y en el modo rendimiento: se llenaba en cada fotograma sin ningún fondo que poner. En rendimiento, la sala y los altavoces quedan un punto más nítidos; lo demás se ve igual.
 - **Las teclas del Synthi suenan un poco antes** al tocarlas con el ratón o el dedo: unos 0,8 ms menos en el ordenador donde se ha medido. Antes de sonar se volvía a medir dónde está cada una de las 122 teclas; ahora solo si el teclado se ha movido
   (`ui/keyboardWindow.js`).
 - **Suave, solo a la mano**: deshacer, rehacer, los pasos de los tutoriales y reiniciar un mando, un módulo o un panel ponen el valor al momento, en 10 ms o menos, y todos los mandos a la vez. Antes se deslizaban de 45 a 135 ms.

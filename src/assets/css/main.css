@@ -2812,21 +2812,6 @@ small { color:#aaa; }
   user-select: none;
 }
 
-/* Paso 1 (canvas): una única superficie de fondo detrás del grid */
-#canvasBgLayer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-#canvasBg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Asegurar paneles por encima del canvas */
 #viewportInner > .panel {
   position: relative;
   z-index: 1;
@@ -3047,11 +3032,6 @@ body.render-performance .brillo-mando {
   animation: none;
 }
 
-/* El lienzo 2D de fondo de las pantallas táctiles (utils/canvasBackground.js) no hace falta */
-#viewportOuter.con-hibrida > #canvasBgLayer {
-  display: none !important;
-}
-
 /* Esconder con opacidad, en su propia capa, no tira lo que la tarjeta ya tiene pintado:
    volver a enseñarlo es gratis. Con visibility o content-visibility se vuelve a pintar,
    y mientras tanto la vista no sigue al dedo (ESTUDIO.md, «El tirón del arranque») */
@@ -3188,11 +3168,6 @@ body.vista-mueble .pip-placeholder:hover .pip-placeholder__title {
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.16);
   margin: 0;
-}
-
-/* Ocultar el SVG inline solo cuando lo pidamos explícitamente */
-.panel-inline-bg.is-canvas-hidden {
-  display: none;
 }
 
 #viewportInner.is-low-zoom .panel {

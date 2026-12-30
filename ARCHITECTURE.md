@@ -198,7 +198,6 @@ El sistema de modo de renderizado en [src/assets/js/utils/gpuDetect.js](src/asse
 - `backdrop-filter: none` en overlays/modals
 - `box-shadow: none` en paneles, pines, knobs, joysticks
 - `transition: none` en knobs
-- `canvasBackground` activado también en desktop
 
 **GPUs clasificadas como débiles:** SwiftShader, llvmpipe, Mesa Software, Microsoft Basic Render Driver, Intel HD 2000-4999, Intel GMA, chipsets G41/G45/Q45/B43, Mesa DRI Sandybridge/Ivybridge/Haswell/Bay Trail.
 
@@ -707,7 +706,7 @@ Utilidades compartidas:
 | `audio.js` | Utilidades de audio: `safeDisconnect()` para desconexión segura de nodos |
 | `constants.js` | Constantes globales centralizadas (ver sección Constantes) |
 | `logger.js` | Sistema de logging con niveles (ver sección de Logging) |
-| `canvasBackground.js` | Renderizado de fondos SVG en canvas para móviles y modo rendimiento |
+| `fondosPaneles.js` | El dibujo de fondo de cada panel, en línea o como imagen |
 | `gpuDetect.js` | Detección de GPU tier via WebGL, recorte de efectos en equipos con GPU débil, toggle de clase CSS `.render-performance`. Ver [sección 3.1.2](#312-modo-de-renderizado-gpucpu-fallback) |
 | `serviceWorker.js` | Registro y actualización del Service Worker |
 | `buildVersion.js` | Detección e inyección de versión de build |

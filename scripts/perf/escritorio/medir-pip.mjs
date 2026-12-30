@@ -141,11 +141,10 @@ const MODOS = {
   'panel-contain': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > .panel{contain:layout paint style!important}',
   'matriz-contain': '.recording-overlay, .recording-overlay *{animation:none!important} .matrix{contain:layout paint style!important}',
   // Bloques grandes de la vista principal, uno a uno.
-  'sin-canvas-fondo': '.recording-overlay, .recording-overlay *{animation:none!important} #canvasBgLayer{visibility:hidden!important}',
   'sin-panel-3': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-3{visibility:hidden!important}',
   'sin-panel-salida': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-output{visibility:hidden!important}',
   'sin-paneles-1-2-4': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > #panel-1, #viewportInner > #panel-2, #viewportInner > #panel-4{visibility:hidden!important}',
-  'solo-matrices': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > .panel:not(#panel-5):not(#panel-6), #canvasBgLayer{visibility:hidden!important}',
+  'solo-matrices': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportInner > .panel:not(#panel-5):not(#panel-6){visibility:hidden!important}',
   // Sin matrices y además otra parte: qué vendría después de arreglar las matrices.
   'sin-matrices-ni-svg': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important} #viewportOuter .panel-inline-bg{visibility:hidden!important}',
   'sin-matrices-ni-modulos': '.recording-overlay, .recording-overlay *{animation:none!important} #viewportOuter .matrix{visibility:hidden!important} #viewportOuter .synth-module{visibility:hidden!important}',

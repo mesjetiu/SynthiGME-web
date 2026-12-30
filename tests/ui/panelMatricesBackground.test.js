@@ -38,7 +38,7 @@ describe('Fondos de las matrices (paneles 5 y 6) como imagen', () => {
       const dom = new JSDOM('<!doctype html><div id="panel-5"><div class="matrix"></div></div>');
       globalThis.window = dom.window;
       globalThis.document = dom.window.document;
-      ({ injectPanelSvgImageBackground: inject } = await import('../../src/assets/js/utils/canvasBackground.js'));
+      ({ injectPanelSvgImageBackground: inject } = await import('../../src/assets/js/utils/fondosPaneles.js'));
     });
 
     it('pone una sola <img> al principio del panel, dentro de .panel-inline-bg', () => {

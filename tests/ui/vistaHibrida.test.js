@@ -1799,7 +1799,10 @@ describe('Vista híbrida: los enganches', () => {
   const css = leer('src/assets/css/main.css');
 
   it('la navegación la pinta en cada fotograma, sin el lienzo 2D de fondo ni la vista lejana', () => {
-    assert.match(nav, /const canvasOk = hibridaActiva\(\) \|\| renderCanvasBgViewport\(/);
+    // El lienzo 2D se pintaba de negro en cada fotograma, sin ningún fondo que poner (quitado el 30-dic-2026)
+    for (const [que, texto] of [['navegación', nav], ['app', leer('src/assets/js/app.js')], ['css', css]]) {
+      assert.doesNotMatch(texto, /canvasBg|CanvasBg/, que);
+    }
     assert.match(nav, /const nextLowZoom = pedido && !hibridaActiva\(\);/);
     assert.match(nav, /vistaPintada\(\{\s*s: scale, x: offsetX, y: offsetY, w: metrics\.outerWidth, h: metrics\.outerHeight\s*\}\)/);
   });

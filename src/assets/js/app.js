@@ -135,11 +135,9 @@ import { deepMerge } from './utils/objects.js';
 
 // Módulos extraídos
 import { 
-  preloadCanvasBgImages, 
-  renderCanvasBgPanels, 
   injectInlinePanelSvgBackground,
   injectPanelSvgImageBackground
-} from './utils/canvasBackground.js';
+} from './utils/fondosPaneles.js';
 import { 
   initViewportNavigation, 
   setupPanelDoubleTapZoom,
@@ -306,14 +304,9 @@ class App {
     // Panel 4: fondo vectorial (design/panels/Panel4/panel4_source.svg).
     injectInlinePanelSvgBackground('panel-4', './assets/panels/panel4_bg.svg');
     // Paneles 5 y 6 (matrices): como imagen, no en línea (más de 2.000 elementos
-    // cada uno que Firefox recorrería en cada fotograma; ver canvasBackground.js).
+    // cada uno que Firefox recorrería en cada fotograma; ver fondosPaneles.js).
     injectPanelSvgImageBackground('panel-5', './assets/panels/panel5_bg.svg');
     injectPanelSvgImageBackground('panel-6', './assets/panels/panel6_bg.svg');
-
-    // Canvas: pinta fondos de panel-1/2/3/4 para evitar lagunas en móvil.
-    preloadCanvasBgImages();
-    this._canvasBgRenderScheduled = false;
-    this._scheduleCanvasBackgroundRender();
 
     this.outputPanel = this.panelManager.createPanel({ id: 'panel-output' });
 
@@ -1661,18 +1654,6 @@ class App {
     requestAnimationFrame(() => {
       this._heightSyncScheduled = false;
       this._syncPanelHeights();
-      this._scheduleCanvasBackgroundRender();
-    });
-  }
-
-  _scheduleCanvasBackgroundRender() {
-    if (this._canvasBgRenderScheduled) return;
-    this._canvasBgRenderScheduled = true;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        this._canvasBgRenderScheduled = false;
-        renderCanvasBgPanels();
-      });
     });
   }
 

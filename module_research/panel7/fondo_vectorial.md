@@ -8,7 +8,7 @@ optimizada, `src/assets/panels/panel7_bg.svg`.
 ## Cómo carga la web los fondos
 
 - **Vectoriales (paneles 3, 5, 6 y ahora 7):** `app.js` llama a
-  `injectInlinePanelSvgBackground(panelId, url)` (`utils/canvasBackground.js`):
+  `injectInlinePanelSvgBackground(panelId, url)` (`utils/fondosPaneles.js`):
   baja el SVG con `fetch` y lo mete **en línea** en un
   `<div class="panel-inline-bg">`, primer hijo del panel, al 100 % de ancho y
   alto. El CSS (`main.css`) lo pone en `position: absolute; inset: 0;

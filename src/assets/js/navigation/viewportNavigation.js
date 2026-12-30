@@ -1,7 +1,6 @@
 // Módulo de navegación del viewport: zoom, pan, pinch
 // Extraído de app.js para mejor organización del código
 
-import { renderCanvasBgViewport, shouldUseCanvasBg, renderCanvasBgPanels } from '../utils/canvasBackground.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { IDS_DE_PANEL, TODOS_LOS_PANELES } from '../utils/paneles.js';
 import { keyboardShortcuts } from '../ui/keyboardShortcuts.js';
@@ -941,48 +940,46 @@ export function initViewportNavigation({ outer, inner } = {}) {
     // En modo performance, usar translate() en vez de translate3d()
     // para evitar forzar composición GPU (más rápido en software rendering)
     const perfMode = isPerformanceMode();
-    const canvasOk = hibridaActiva() || renderCanvasBgViewport(scale, offsetX, offsetY);
-    if (!shouldUseCanvasBg() || canvasOk) {
-      // Determinar zoom efectivo:
-      // 1. Sharp mode activo → zoom del sharp mode (re-rasterización nueva)
-      // 2. Zoom residual → mantener CSS zoom existente para evitar
-      //    re-rasterización costosa al empezar a interactuar
-      let effectiveZoom = 1;
-      // En modo performance, desactivar sharp mode (no tiene sentido sin GPU compositing)
-      if (!perfMode && sharpMode && sharpZoomFactor > 1) {
-        effectiveZoom = sharpZoomFactor;
-      } else if (!perfMode && activeZoom > 1) {
-        effectiveZoom = activeZoom;
-      }
 
-      if (effectiveZoom > 1) {
-        const visualScale = scale / effectiveZoom;
-        // Solo modificar inner.style.zoom si cambió (evitar trabajo innecesario)
-        if (effectiveZoom !== activeZoom) {
-          inner.style.zoom = effectiveZoom;
-        }
-        inner.style.transform = `translate3d(${offsetX / effectiveZoom}px, ${offsetY / effectiveZoom}px, 0) scale(${visualScale})`;
-      } else {
-        if (activeZoom > 1) {
-          inner.style.zoom = '';
-        }
-        if (perfMode) {
-          // translate() sin Z: evita forzar capa GPU; el navegador usa rasterización CPU
-          inner.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-        } else {
-          inner.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
-        }
-      }
-      activeZoom = effectiveZoom;
-      window.__synthViewTransform = { scale, offsetX, offsetY };
-      // El lienzo de la vista híbrida, en el mismo fotograma
-      const todoEnElLienzo = vistaPintada({
-        s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight
-      });
-      // Las cabeceras fijas de las matrices siguen a la vista (modo zoom); sin nada vivo, al parar
-      if (!todoEnElLienzo) actualizarCabeceras();
-      minimapa.seguir({ s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight });
+    // Determinar zoom efectivo:
+    // 1. Sharp mode activo → zoom del sharp mode (re-rasterización nueva)
+    // 2. Zoom residual → mantener CSS zoom existente para evitar
+    //    re-rasterización costosa al empezar a interactuar
+    let effectiveZoom = 1;
+    // En modo performance, desactivar sharp mode (no tiene sentido sin GPU compositing)
+    if (!perfMode && sharpMode && sharpZoomFactor > 1) {
+      effectiveZoom = sharpZoomFactor;
+    } else if (!perfMode && activeZoom > 1) {
+      effectiveZoom = activeZoom;
     }
+
+    if (effectiveZoom > 1) {
+      const visualScale = scale / effectiveZoom;
+      // Solo modificar inner.style.zoom si cambió (evitar trabajo innecesario)
+      if (effectiveZoom !== activeZoom) {
+        inner.style.zoom = effectiveZoom;
+      }
+      inner.style.transform = `translate3d(${offsetX / effectiveZoom}px, ${offsetY / effectiveZoom}px, 0) scale(${visualScale})`;
+    } else {
+      if (activeZoom > 1) {
+        inner.style.zoom = '';
+      }
+      if (perfMode) {
+        // translate() sin Z: evita forzar capa GPU; el navegador usa rasterización CPU
+        inner.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+      } else {
+        inner.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
+      }
+    }
+    activeZoom = effectiveZoom;
+    window.__synthViewTransform = { scale, offsetX, offsetY };
+    // El lienzo de la vista híbrida, en el mismo fotograma
+    const todoEnElLienzo = vistaPintada({
+      s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight
+    });
+    // Las cabeceras fijas de las matrices siguen a la vista (modo zoom); sin nada vivo, al parar
+    if (!todoEnElLienzo) actualizarCabeceras();
+    minimapa.seguir({ s: scale, x: offsetX, y: offsetY, w: metrics.outerWidth, h: metrics.outerHeight });
 
     if (isCoarsePointer) {
       scheduleLowZoomUpdate();
@@ -1952,10 +1949,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
       scheduleRasterize(); // Siempre programar sharp mode al soltar
       requestRender();
       demoteWillChange();
-
-      if (ev.pointerType === 'touch') {
-        requestAnimationFrame(() => renderCanvasBgPanels());
-      }
     }
   });
 
@@ -1969,10 +1962,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
       scheduleRasterize(); // Programar sharp mode al soltar
       requestRender();
       demoteWillChange();
-
-      if (ev.pointerType === 'touch') {
-        requestAnimationFrame(() => renderCanvasBgPanels());
-      }
     }
   });
 
@@ -2193,7 +2182,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
     refreshMetrics();
     fitContentToViewport();
     render();
-    renderCanvasBgPanels();
     
     // Renderizar de nuevo en el próximo frame para capturar cambios del navegador
     requestAnimationFrame(() => {
@@ -2201,14 +2189,12 @@ export function initViewportNavigation({ outer, inner } = {}) {
       refreshMetrics();
       fitContentToViewport();
       render();
-      renderCanvasBgPanels();
       
       // Y otro render después de un pequeño delay para asegurar estabilidad
       requestAnimationFrame(() => {
         metricsDirty = true;
         handleNavResize();
         render();
-        renderCanvasBgPanels();
         
         // Disparar evento para que la app redibuje todos los componentes
         document.dispatchEvent(new CustomEvent('synth:fullscreenComplete'));
@@ -2222,7 +2208,6 @@ export function initViewportNavigation({ outer, inner } = {}) {
           refreshMetrics();
           handleNavResize();
           render();
-          renderCanvasBgPanels();
           
           // Disparar evento de nuevo para asegurar redibujado completo
           document.dispatchEvent(new CustomEvent('synth:fullscreenComplete'));

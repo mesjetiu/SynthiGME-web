@@ -1057,7 +1057,7 @@ la CPU ×4: `probar_textura.mjs` y `mutaciones_en_reposo.mjs`.
    móvil es trabajo gordo en mitad de cada gesto, y puede ser parte de lo
    «terrible» del paso 1 (sin comprobar en el móvil).
 4. **En las pantallas táctiles hay además un lienzo 2D del tamaño de la ventana
-   al doble de resolución** (`canvasBackground.js`) que se borra en cada
+   al doble de resolución** (`canvasBackground.js`, quitado el 30-dic-2026) que se borra en cada
    fotograma del zoom y hoy no pinta nada (sus SVG están desactivados).
 
 ### Qué pinta cada uno en cada estado

@@ -54,7 +54,7 @@ for (const { nombre, ...opciones } of VENTANAS) {
       await hoja.evaluate(e => e.remove());
     };
     await capa('sala', '#viewportInner > :not(.mueble-sala), body > :not(#viewportOuter):not(:has(#viewportOuter)) { visibility: hidden !important; } #viewportInner > :not(.mueble-sala) * { visibility: hidden !important; }');
-    await capa('mueble', '#viewportInner > .mueble-sala, #canvasBgLayer { display: none !important; } html, body, #viewportOuter, #viewportInner { background: transparent !important; }');
+    await capa('mueble', '#viewportInner > .mueble-sala { display: none !important; } html, body, #viewportOuter, #viewportInner { background: transparent !important; }');
     vistas[`${nombre}-${que}`] = await page.evaluate(async () => {
       const { geometriaVista } = await import('./assets/js/utils/muebleState.js');
       const { g } = geometriaVista();

@@ -131,8 +131,18 @@ Texto, una orden por línea, palabras separadas por un espacio. Primera línea: 
 | `s id start t` | arrancar o parar una fuente |
 | `m id clave=valor…` | un mensaje, aplanado |
 | `k resume` | el contexto: `resume`, `suspend`, `close` |
+| `x id` | se tira: la página la ha olvidado y ya no se puede oír. Las dos grabaciones, que son de antes, no la traen |
 
-Una tanda es una tarea de JavaScript con sus promesas. Abrir un sonido puede ser más de una: si han de entrar juntas, el contexto de mentira las guarda hasta el final del gesto. Falta decir cuándo se tira un nodo: se propone `x id`, con `FinalizationRegistry`.
+Una tanda es una tarea de JavaScript con sus promesas. Abrir un sonido puede ser más de una: si han de entrar juntas, el contexto de mentira las guarda hasta el final del gesto.
+
+## El contexto de mentira
+
+`motor/contexto.js` (N7a): las clases de Web Audio que usa el Synthi, sin navegador debajo. Lo demás de Web Audio da error diciendo qué es; `setSinkId`, `sinkId` y `playbackStats` no están y no dan error, porque la web pregunta antes si existen.
+
+- **Cuándo se tira una pieza**: cuando la página la ha olvidado (`FinalizationRegistry`: ya nadie la puede volver a unir) y, además, nada suyo va a ningún sitio, o no tiene memoria y nada le llega. Un retardo, un filtro, un módulo o una fuente que siguen unidos no se tiran aunque estén olvidados: podrían estar sonando.
+- **Leer un parámetro** da el valor de la última muestra calculada, con sus citas y dentro de sus topes. No imita: que Chromium deja quieto el valor mientras la pieza no va a la salida (aquí sigue su curso), ni que redondea una cita en marcha bloque a bloque (aquí, de una vez).
+- **Los parámetros de cada módulo** los saca cargando su worklet en la página, sin crearlo.
+- **La prueba**: `node motor/contexto.probar.mjs <sonido> <carpeta>`: la web de verdad con él, y el motor en C++ detrás, a pasos de 8 bloques, contestando sus avisos. Con `abrir`, 200 sonidos abiertos seguidos y las piezas que quedan.
 
 ## Las grabaciones, comprobadas
 

@@ -2,12 +2,13 @@
 // La web de verdad con el contexto de mentira (contexto.js) en el sitio del suyo, sin tocar src/, y el motor en C++ detrás: los gestos de apunta/grabar.mjs,
 // y lo que suena, contra la grabación del repo tocada por el mismo motor.
 //   node motor/contexto.probar.mjs <organo|dos-voces> <carpeta>
+//   node motor/contexto.probar.mjs abrir <carpeta>      abre los dos por turnos, 200 veces, y cuenta las piezas vivas
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tocar } from './apunta/grabar.mjs';
+import { GUIONES, tocar } from './apunta/grabar.mjs';
 import { comparar, grabacion } from './apunta/grabacion.js';
 import { leer } from './apunta/formato.js';
 import { LLEVAR } from './apunta/llevar.js';
@@ -37,6 +38,8 @@ const carpeta = path.resolve(donde), aqui = path.dirname(fileURLToPath(import.me
 for (const que of ['lector', 'vivo']) { const r = spawnSync('bash', [path.join(aqui, 'compilar.sh'), que, carpeta], { encoding: 'utf8' }); if (r.status) throw new Error(r.stderr); }
 const canales = (f) => { const b = readFileSync(f), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return [x.subarray(0, x.length / 2), x.subarray(x.length / 2)]; };
 
+GUIONES.abrir = { segundos: 42, gestos: Array.from({ length: 200 }, (_, i) => [300 + 200 * i, 'sonido', i % 2 ? 'organo' : 'dos-voces']) };
+
 let motor, dice = '', acaba;
 const r = await tocar(cual, {
   antes: ({ bloques, cada }) => `(${MENTIRA})(${CONTEXTO}, ${bloques});(${LLEVAR})(${JSON.stringify({ bloques, cada })});window.OfflineAudioContext = window.__contexto.clases.OfflineAudioContext;`,
@@ -48,7 +51,14 @@ const r = await tocar(cual, {
   }
 });
 motor.stdin.end(); const salio = await acaba;
-writeFileSync(en(`${cual}-mentira.txt`), r.texto); writeFileSync(en(`${cual}-main.txt`), grabacion(cual));
+writeFileSync(en(`${cual}-mentira.txt`), r.texto);
+if (cual === 'abrir') {
+  let vivas = 0, b = 0; const van = [];   // las más que ha habido a la vez, en cada tramo de 20 aperturas (4 s)
+  for (const l of r.texto.split('\n')) { if (l[0] === '@') b = +l.slice(2); vivas += (l[0] === 'n') - (l[0] === 'x'); const k = Math.floor(b / 1500); van[k] = Math.max(van[k] ?? 0, vivas); }
+  console.log(`el motor: ${dice.trim()}\nnacidas ${r.texto.match(/^n /gm).length}, tiradas ${r.texto.match(/^x /gm)?.length ?? 0}; las más vivas a la vez, cada 20 aperturas: ${van.join(' ')}`);
+  process.exit(salio);
+}
+writeFileSync(en(`${cual}-main.txt`), grabacion(cual));
 console.log(r.hechos.join('\n')); console.log(`el motor: ${dice.trim() || 'nada que decir'}`);
 
 // Las órdenes, sin las que tiran piezas, que la grabación no trae

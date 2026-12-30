@@ -97,6 +97,8 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 **N8a2, el mismo ordenador a 256** (30-dic-2026; el bloque bajado en caliente con `pw-metadata` solo mientras se mide, y devuelto a 1024).
 
 - **Van a 256 de verdad las dos**: `pw-top` da QUANT 256 en la tarjeta con cualquiera de las dos abierta, y `cuentas()` del nuevo, `bloque` 256. No ha hecho falta `PIPEWIRE_QUANTUM`. Dos cosas que no son el bloque: el `trozo` de `reloj.py` sale 512 en las dos porque es lo que `pw-cat` entrega en cada lectura (su nodo pide 1024), y la de hoy pide 512 por su cuenta (Chromium; `baseLatency` 10,7 ms, el doble que el nuevo, 5,3), que es suyo y se deja.
+- **De la tecla a la tarjeta, a 256**: un chasquido, 40 por apertura, tres aperturas de cada, alternas, encontrados los 240. **Con la espera de la página, el nuevo: 9,0, 9,0 y 8,7 ms de mediana; juntas, 8,7, y la peor, 13,5. La de hoy: 42,9, 42,5 y 43,0; juntas, 42,8, y la peor, 48,8.** Desde que la página lo atiende, 6,5 (peor 9,8) y 40,8 (peor 45,8). Cumple lo de 15 ms y un tercio menos, en la mediana y en la peor. Sin la cola de la tarjeta, que es la misma para las dos. La espera de la página, 2,0 a 2,4 ms de mediana en las dos; la hora le llega a la página 6 ms tarde de mediana y 48 la peor, como a 1024.
+- En esas aperturas el nuevo dice 0 saltos, 0 huecos y 0 bloques tarde, pero `gasto_999` sube de 7 a 16 y `gasto_peor` de 9 a 20 al pasar de 1024 a 256; sin mirar por qué.
 
 **Cómo se abre esto en un Linux con tarjeta, para N8** (escrito en N7c, sin ejecutarlo):
 

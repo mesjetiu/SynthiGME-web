@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila las pruebas del grafo:  motor/compilar.sh [nativo|wasm|hilos|hilos-tsan|hilos-asan] <carpeta>
+# Compila las pruebas del grafo:  motor/compilar.sh [nativo|modulos|modulos-asan|wasm|hilos|hilos-tsan|hilos-asan] <carpeta>
 #   wasm, con zig (python3 -m venv zig && zig/bin/pip install ziglang):  ZIG="zig/bin/python -m ziglang" motor/compilar.sh wasm <carpeta>
 set -euo pipefail
 que=${1:?nativo o wasm}; fuera=$(realpath -m "${2:?en qué carpeta}"); pruebas=$(cd "$(dirname "$0")/.." && pwd)/tests/motor; prueba=$pruebas/grafo.prueba.cpp
@@ -8,6 +8,8 @@ mkdir -p "$fuera"
 comunes=(-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -fno-exceptions -fno-rtti)
 case $que in
 nativo) g++ "${comunes[@]}" "$prueba" -o "$fuera/grafo" ;;
+modulos) g++ "${comunes[@]}" "$pruebas/modulo.prueba.cpp" -o "$fuera/modulos" ;;
+modulos-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined -fno-sanitize-recover=all "$pruebas/modulo.prueba.cpp" -o "$fuera/modulos-asan" ;;
 hilos) g++ "${comunes[@]}" -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos" ;;
 hilos-tsan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=thread -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos-tsan" ;;
 hilos-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined -fno-sanitize-recover=all -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos-asan" ;;

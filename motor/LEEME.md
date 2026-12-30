@@ -39,7 +39,8 @@ static const Ficha ECO = {"echo-adl", PARAMS, 1, VUELTAS, 2, nacer<Eco>, Eco::en
 - **En `tocar`**, como en `process`: `entra[i].unida()` (si no, allí llega vacía) y `entra[i].ve->c[canal]`, con `ve->canales`; `sale[i].c[canal]`, ya a cero; `param[i].v`, siempre con sus 128 valores, y `param[i].largo`, 1 si en el bloque no cambia. Las señales, en `float`; dentro, `double`.
 - **`mensaje` y `tocar` van en el hilo del sonido**: ni pedir memoria, ni esperar, ni escribir. La memoria, toda en `montar`. Un mensaje llega antes del bloque en que entra su tanda, en su orden; lleva hasta cuatro números (`x`) y un bloque de datos (`datos`, `octetos`) que solo vive lo que dura la llamada. `deGolpe` lo pone quien lee.
 - **Avisar**: `avisar(número, …)`, hasta seis números. Va por una cola que la ventana vacía; si nadie la vacía se pierde y se cuenta (`avisos.perdidos`). Un texto no cabe: se manda el número y lo escribe la ventana.
-- **Compararlo**: se monta con un `Taller`, se le hacen `enviar` y `bloque`, y se lee lo que sale; `tests/motor/grafo.prueba.cpp` lo hace. Ahí mismo se vigila que al calcular no se pida memoria.
+- **El azar**: donde el worklet llama a `Math.random`, un `Azar` propio (`azar.h`), sembrado en `montar` con `azar.sembrar(o.num("azar"))`. Quien crea el módulo le da esa opción, distinta a cada uno.
+- **Compararlo** con su worklet, abajo: «Cómo se compara un módulo».
 
 Una pieza que no sea un módulo hereda de `Pieza` y escribe `calcular`; lo demás que puede decir, en `grafo.h`.
 
@@ -79,6 +80,15 @@ Puesto en `taller.h` al hacer N3, **sin leerlo allí, y sin confirmar**: la comp
 - `grafo.grabar.mjs`: los toca en Chromium sin tarjeta y los guarda en `grafo.referencias.br` (unos 110 KB). Si cambia un caso hay que volver a grabar, y el test lo dice. Con `azar 300` compara 300 grafos al azar, sin guardar nada.
 - `grafo.prueba.cpp`: los toca en C++, y vigila que al calcular no se pida memoria. `motor/compilar.sh` lo compila, nativo o en WebAssembly.
 - La prueba de WebAssembly pide zig: `ZIG="zig/bin/python -m ziglang" node --test tests/motor/grafo.test.js` (430 MB; cómo se pone, en `compilar.sh`). Sin él se salta.
+
+### Cómo se compara un módulo
+
+`tests/motor/modulo.comparar.mjs` hace pasar lo mismo por el módulo y por su worklet, en Node, y exige lo mismo muestra a muestra, y los mismos avisos en su bloque y en su orden. Lo que es un caso y lo que es un módulo, arriba del todo de ese fichero; de molde, `noiseGenerator.test.js`. El programa de C++ (`modulo.prueba.cpp`) se compila una vez para todos, se guarda en la carpeta temporal y vigila la memoria.
+
+- `exigir(programa, MODULO, caso)` compara; `exigirFicha`, los parámetros; `alAzar(MODULO, semilla, fs, segundos)` lo mezcla todo; `gasto` cuenta los ns por bloque.
+- Los parámetros llegan ya hechos: un `valor` entra en el bloque dicho, sin citas (de esas responde el grafo), y lo que cambie muestra a muestra es una señal enchufada al parámetro.
+- `compilar({ sabotaje: [fichero, lo que dice, lo que ha de decir] })` estropea algo a propósito, para ver que se nota.
+- Lo largo: `SEMILLAS=50 GASTO=1 node --test tests/motor/<worklet>.test.js`, y otra vez con `ASAN=1` en vez de `GASTO`.
 
 ## Estado: N2, en el listón
 

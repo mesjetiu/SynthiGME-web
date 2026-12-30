@@ -148,8 +148,8 @@ La aplicación en ese banco, medida después (W2a4): 37,0, como el navegador, qu
 | El programa, bloque de 128, carga 25 | 0 |
 | El programa, bloque de 128, carga 50 | **2 la primera vez** (uno, de 2,7 ms) y 0 la segunda |
 | La aplicación con `--audio-buffer-size=128`, un sonido muy ligero (el hilo del sonido, al 13 % de un núcleo) | 0, y 7 al abrir |
-| El programa, bloque de 256, carga 50, dos veces | sin hacer |
-| La aplicación con `--audio-buffer-size=128` y `organo` | sin hacer |
+| El programa, bloque de 256, carga 50, dos veces (30-dic-2026) | **0 y 0**; gasto, 50 %, lo peor 54 |
+| La aplicación con `--audio-buffer-size=128` y `organo` (el hilo del sonido, al 21 %; 30-dic-2026) | **0**, y 9 al abrir |
 
 **De la tecla al sonido**, con la tarjeta y el micrófono, media de tres aperturas de 12 teclas, en ms: el programa, 15,4; la aplicación de ahora, 58,9; la web, 57,9; la aplicación con bloques de 128, 37,1.
 **Con una reserva**: al abrir el micrófono todo pasa a bloques de 256, así que solo la última se midió con el suyo. La aplicación de ahora y la web van a 512, y el programa, a 128. No se ha repetido.
@@ -164,7 +164,7 @@ La aplicación en ese banco, medida después (W2a4): 37,0, como el navegador, qu
 
 - **El sonido pesado**: `organo` gasta el 21,1 % de un núcleo en el hilo del sonido, y `ritmo`, el 20,2 (60 s de cada uno, con bloques de 128). Son casi iguales, y los otros doce no se han medido ahí. Ningún hueco en esos 60 s; al abrir, 7 y 10.
 - **Pedir otro bloque sin recompilar**: `SYNTHIGME_SONIDO_OPCIONES="--bloque 256"`. Va detrás del 128 que pone la aplicación, y vale el último.
-- **Sin medir**: con 256, la parte de la tarjeta; y los tres largos que faltan.
+- **Sin medir**: con 256, la parte de la tarjeta.
 
 ## La aplicación, en un Linux de allí
 

@@ -363,7 +363,7 @@ una lista con su motivo, y el test avisa si dejan de ser necesarias.
 
 ### Hallazgo al probar la activación multicanal real (para decidir)
 
-> **30-dic-2026:** el camino nativo se quitó el 24-dic y su `QUIRK` ya no está en el test, pero la rama `!audioReady` de `uiInitializer.js` sigue sin desactivar la salida. No se ha comprobado si el fallo puede darse todavía.
+> **Cerrado, 30-dic-2026.** Ya no pasa: desde `2788a35c`, `ensureAudio()` vuelve antes de restaurar el multicanal si los worklets no están, así que en la rama `!audioReady` no hay nada que desactivar. Lo cuida `tests/electron/multichannelActivation.test.js`, que hasta hoy pasaba también sin el arreglo (ponía el modo sin guardarlo, y es el guardado el que se mira). Lo de abajo es historia.
 
 Fijado como `QUIRK` en `tests/electron/multichannelActivation.test.js`:
 

@@ -145,6 +145,9 @@ El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba c
 | con lazos | 1 de 6: la 2 (−15) | 24 de 34 |
 
 - Chromium lo apaga desde el hilo de la ventana, así que el bloque exacto es una carrera, salvo que se pare antes: es una causa de que no se repita que no son los cables. Si es la de la 31 y la 33, sin mirar. Los casos grabados paran en todos los bloques, y ahí coincide el bloque justo.
+- **Lo de N3h** (el mismo día): la 2 con lazos son dos cosas, y **una queda abierta**.
+  - Arreglada, la del bloque 17: la salida de un worklet que nunca ha ido a nada, Chromium no la llena. Si se cierra un lazo con ella, el primer bloque lee silencio, y no el bloque anterior; si ya iba a algo, aunque se suelte en esa misma tanda, no. Cinco casos de tres o cuatro piezas, tocados tres veces, iguales entre sí. Al soltarla del todo y volver a unirla más tarde, allí debe de quedar lo último que se llenó, y aquí lo del bloque anterior: sin comprobar.
+  - Abierta, la del bloque 5 (la 2 pasa de −15 a −46 dB). Se ve con un caso más pequeño, a −35: ruido → biquad mono → ganancia → conformador → retardo → el biquad, el biquad al destino y otro ruido, estéreo, al conformador; en el bloque 4, un segundo lazo de ganancia, conformador y retardo sobre el primer conformador. Falla un bloque y luego se apaga solo. Un lazo así, sin el otro, sale idéntico. Chromium tampoco lo repite del todo: de tres veces, una a −113 dB. No se sabe la causa.
 - **Quien use el taller ha de llamar a `enviar` de vez en cuando, aunque no pida nada**: es quien apaga lo que ha acabado (N7).
 - `Taller::valor`, que a veces deja la primera muestra del bloque con el valor de antes: Chromium hace lo mismo. Caso grabado, 59 bloques seguidos.
 - Por dónde seguir: la 2 con lazos, sin reducir; la búsqueda del orden; y las cien semillas a las dos frecuencias, que no se han vuelto a pasar.

@@ -324,7 +324,7 @@ struct Plano {
   uint32_t serie; int pasos, cambios; Paso* paso; Cambio* cambio;
 };
 struct Orden {
-  enum Que { VALOR, CITA, RAMPA, CANCELAR, POR_BLOQUE, MEZCLA, MENSAJE, COLA } que;
+  enum Que { VALOR, CITA, RAMPA, CANCELAR, POR_BLOQUE, MEZCLA, MENSAJE, COLA, CALLAR } que;
   Pieza* p; int cual; float v; double t, tau; const Mensaje* m;
 };
 /** Lo que entra junto, en el mismo bloque: primero el plano, si cambia, y luego las órdenes, en su orden */
@@ -389,6 +389,7 @@ struct Grafo {
       case Orden::POR_BLOQUE: o.p->param[o.cual].porBloque = o.v != 0; break;
       case Orden::MEZCLA: o.p->explicita = o.cual & 1; o.p->discreta = o.cual & 2; break;
       case Orden::COLA: o.p->decirCola(reloj); break;
+      case Orden::CALLAR: o.p->sale[o.cual].callar(); break;
       case Orden::MENSAJE: o.p->mensaje(*o.m, reloj); o.p->decirCola(reloj); break;
     }
     if (!cabe) dejar(citasPerdidas, citasPerdidas + 1);

@@ -103,6 +103,11 @@ export function casos(fs) {
   caso('un conformador al que le sueltan todo en el bloque en que nace', 6, 1, 'repartir p 2', 'bloque 1', 'constante c', 'c > p', 'bloque 3', 'conformador w -0.7 -0.3', 'p:1 > w', 'w > sale', 'c fuera');
   parametro('su valor, en cada bloque', 60, veces(59, i => [`bloque ${i + 1}`, `g.0 = ${(i % 7 + 1) / 8}`]));
   caso('las citas de una ganancia que se queda sin nada', 12, 2, 'juntar j 2', 'ganancia g', 'g.0 = 0', 'constante c', 'c empieza 0', 'j > g', 'c > g', 'g > sale', 'g.0 va 1 0 0.02', 'bloque 6', 'c x g:0', 'bloque 9', 'c > g');
+  // La salida de un worklet que no va a nada no se llena: al cerrar con ella un lazo, el primer bloque lee silencio (N3h). Si ya iba a algo, lee el bloque anterior
+  const giro = ['ruido r 1', 'mentira m', 'r > m:0', 'm:1 > sale'], cierra = ['ganancia g', 'g.0 = 0.3', 'm:0 > g', 'g > m.0'];
+  caso('un lazo por la salida de un worklet que no iba a nada', 7, 2, ...giro, 'bloque 4', ...cierra);
+  caso('un lazo por la salida de un worklet que ya iba a algo', 7, 2, ...giro, 'ganancia h', 'h.0 = 0', 'm:0 > h', 'h > sale', 'bloque 4', ...cierra);
+  caso('un lazo por la salida de un worklet, soltada de otra cosa', 7, 2, ...giro, 'ganancia h', 'h.0 = 0', 'm:0 > h', 'h > sale', 'bloque 4', 'm:0 x h', ...cierra);
   return lista;
 }
 

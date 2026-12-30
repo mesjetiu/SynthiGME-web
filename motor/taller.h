@@ -17,6 +17,7 @@ struct Nodo {
   int pide = 2, entran = 0;                             // channelCount; cables en sus entradas
   bool explicita = false, discreta = false, sola = false, apagada = false, acabando = false;   // acabando: se apaga cuando se le acabe la cola
   uint64_t desde = 0;                                   // en qué tanda le soltaron lo último: antes de que suene no se mira su cola
+  uint64_t unidas = 0;                                  // qué salidas han ido alguna vez a algo
   uint32_t vuelta = 0; int va = 0; Cable* sigue = nullptr; Nodo* padre = nullptr;   // para ordenar
 };
 
@@ -226,6 +227,8 @@ struct Taller {
     if (buscar(n, salida, b, toma)) return true;
     auto* c = (Cable*)pedir(sizeof(Cable));
     if (!c) return false;
+    // La salida de un worklet que nunca ha ido a nada, Chromium no la llena: si esto cierra un lazo, el primer bloque lee silencio
+    if (n->sola && salida < 64 && !(n->unidas >> salida & 1)) { if (!ordenar({Orden::CALLAR, de, salida, 0, 0, 0, nullptr})) return false; n->unidas |= 1ull << salida; }
     *c = {n, b, salida, toma, nullptr, n->salen};
     n->salen = c;
     Cable** p = &b->toma[toma]; while (*p && !(baraja && azar() & 1)) p = &(*p)->sig;

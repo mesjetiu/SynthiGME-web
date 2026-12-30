@@ -5,6 +5,18 @@
 #include <stdlib.h>
 using namespace grafo;
 
+static bool sonando;   // mientras se calcula un bloque, quien pida o suelte memoria lo para todo
+#ifndef __wasm__
+extern "C" {
+void* __libc_malloc(size_t); void* __libc_calloc(size_t, size_t); void* __libc_realloc(void*, size_t); void __libc_free(void*);
+static void vigilar() { if (sonando) { fputs("memoria en el hilo del sonido\n", stderr); abort(); } }
+void* malloc(size_t n) { vigilar(); return __libc_malloc(n); }
+void* calloc(size_t n, size_t m) { vigilar(); return __libc_calloc(n, m); }
+void* realloc(void* p, size_t n) { vigilar(); return __libc_realloc(p, n); }
+void free(void* p) { vigilar(); __libc_free(p); }
+}
+#endif
+
 /** Lo mismo que el de grafo.grabar.mjs: un número al azar que solo depende de la muestra y del canal */
 struct Ruido : Modulo {
   void tocar(const Reloj& r) override {
@@ -30,7 +42,7 @@ struct Mentira : Modulo {
   }
 };
 
-static struct { const char* n; Pieza* p; } nombres[64];
+static struct { const char* n; Pieza* p; } nombres[256];
 static int cuantos;
 static char mal[200];
 static bool falla(const char* que, const char* cual) { snprintf(mal, sizeof mal, "%s: %s", que, cual); return false; }
@@ -44,7 +56,7 @@ static Pieza* buscar(const char* s, int* cual, bool* param = nullptr) {
   return nullptr;
 }
 
-static bool orden(Grafo& g, char** t, int n) {
+static bool orden(Taller& g, char** t, int n) {
   const char* q = t[0]; const auto es = [q](const char* x) { return !strcmp(q, x); };
   const auto num = [&](int i) { return i < n ? strtod(t[i], nullptr) : 0.0; };
   Pieza* p = nullptr;
@@ -54,7 +66,7 @@ static bool orden(Grafo& g, char** t, int n) {
   else if (es("retardo")) p = retardo(g, num(2));
   else if (es("repartir")) p = repartir(g, (int)num(2));
   else if (es("juntar")) p = juntar(g, (int)num(2));
-  else if (es("conformador")) { static float c[1024]; for (int i = 2; i < n; i++) c[i - 2] = (float)num(i); p = conformador(g, c, n - 2); }
+  else if (es("conformador")) { static float c[1024]; for (int i = 2; i < n; i++) c[i - 2] = (float)num(i); if ((p = conformador(g)) && n > 2) g.curva(p, c, n - 2); }
   else if (es("ruido")) { const int c = (int)num(2); p = modulo<Ruido>(g, 0, 1, &c, 0); }
   else if (es("mentira")) {
     const int c[2] = {1, 2}; p = modulo<Mentira>(g, 2, 2, c, 3);
@@ -63,16 +75,15 @@ static bool orden(Grafo& g, char** t, int n) {
     int s = 0, e = 0; bool param = false;
     if (!(p = buscar(q, &s))) return false;
     const char* que = t[1]; const auto hace = [que](const char* x) { return !strcmp(que, x); };
-    const double ahora = g.reloj.ahora();
     if (hace(">")) { Pieza* b = buscar(t[2], &e, &param); return b && (param ? g.conectarAParametro(p, s, b, e) : g.conectar(p, s, b, e)); }
-    if (hace("empieza")) { static_cast<Constante*>(p)->empezar(num(2), g.reloj); return true; }
-    if (hace("para")) { static_cast<Constante*>(p)->parar(); return true; }
-    if (hace("canales")) { p->pide = (int)num(2); p->explicita = !strcmp(t[3], "explicit"); p->discreta = !strcmp(t[4], "discrete"); return true; }
-    Parametro& a = p->param[s];
-    const bool cupo = hace("=") ? a.poner((float)num(2), ahora) : hace("pon") ? a.ponerEn((float)num(2), num(3), ahora)
-      : hace("va") ? a.irHacia((float)num(2), num(3), num(4), ahora) : hace("corta") ? (a.cancelar(num(2), ahora), true)
-      : hace("porbloque") ? (a.porBloque = true) : falla("no entiendo", que);
-    return cupo || (!mal[0] && falla("no caben más citas", q));
+    if (hace("x")) { Pieza* b = buscar(t[2], &e, &param); return b && (param ? g.soltarDeParametro(p, s, b, e) : g.soltar(p, s, b, e)); }
+    if (hace("fuera")) { g.quitar(p); for (auto& x : nombres) if (x.p == p) x = {"", nullptr}; return true; }
+    if (hace("empieza")) return g.mensaje(p, Constante::EMPIEZA, num(2));
+    if (hace("para")) return g.mensaje(p, Constante::PARA);
+    if (hace("canales")) return g.canales(p, (int)num(2), !strcmp(t[3], "explicit"), !strcmp(t[4], "discrete"));
+    return hace("=") ? g.valor(p, s, (float)num(2)) : hace("pon") ? g.ponerEn(p, s, (float)num(2), num(3))
+      : hace("va") ? g.irHacia(p, s, (float)num(2), num(3), num(4)) : hace("corta") ? g.cancelar(p, s, num(2))
+      : hace("porbloque") ? g.porBloque(p, s) : falla("no entiendo", que);
   }
   if (!p) return falla("no se ha podido crear", t[1]);
   nombres[cuantos++] = {t[1], p};
@@ -80,40 +91,46 @@ static bool orden(Grafo& g, char** t, int n) {
 }
 
 /** Toca un caso. `texto` se estropea. Da falso, y `mal` dice por qué. */
-static bool caso(char* memoria, size_t cabe, char* texto, double fs, int canales, int bloques, float* sale) {
-  Grafo g; g.mem.base = memoria; g.mem.cabe = cabe; g.reloj.fs = fs;
-  mal[0] = 0; nombres[0] = {"sale", destino(g, canales)}; cuantos = 1;
-  char* linea = texto; bool montado = false;
+static bool caso(char* texto, double fs, int canales, int bloques, float* sale) {
+  static Grafo g; g = Grafo(); g.reloj.fs = fs;
+  Taller taller(g);
+  mal[0] = 0; nombres[0] = {"sale", destino(taller, canales)}; cuantos = 1;
+  char* linea = texto;
   const auto hasta = [&](int b) {   // de lo ordenado, a sonar hasta el bloque b
-    if (!montado && !g.montar()) return falla("al montar", g.fallo);
-    montado = true;
-    const size_t usado = g.mem.usado;
+    if (!taller.enviar() || taller.fallo) return falla("al mandarlo", taller.fallo ? taller.fallo : "no cabe");
+    sonando = true;
     while (g.reloj.trama < (int64_t)b * N) {
       const int64_t en = g.reloj.trama; g.bloque();
       for (int k = 0; k < canales; k++) memcpy(sale + (int64_t)k * bloques * N + en, g.destino->entra[0].ve->c[k], N * sizeof(float));
     }
-    return usado == g.mem.usado || falla("ha pedido memoria", "al calcular");
+    sonando = false;
+    return g.citasPerdidas ? falla("no caben más", "citas") : true;
   };
-  while (*linea) {
-    char* fin = strchr(linea, '\n'); if (fin) *fin = 0;
-    static char* t[1024]; int n = 0;
-    for (char* p = strtok(linea, " "); p && n < 1024; p = strtok(nullptr, " ")) t[n++] = p;
-    if (n && !strcmp(t[0], "bloque")) { if (!hasta(atoi(t[1]))) return false; }
-    else if (n && !orden(g, t, n)) return mal[0] ? false : falla("no ha podido ser", g.fallo ? g.fallo : t[0]);
-    if (!fin) break;
-    linea = fin + 1;
-  }
-  return hasta(bloques);
+  const auto todo = [&] {
+    while (*linea) {
+      char* fin = strchr(linea, '\n'); if (fin) *fin = 0;
+      static char* t[1024]; int n = 0;
+      for (char* p = strtok(linea, " "); p && n < 1024; p = strtok(nullptr, " ")) t[n++] = p;
+      if (n && !strcmp(t[0], "bloque")) { if (!hasta(atoi(t[1]))) return false; }
+      else if (n && !orden(taller, t, n)) return mal[0] ? false : falla("no ha podido ser", taller.fallo ? taller.fallo : t[0]);
+      if (!fin) break;
+      linea = fin + 1;
+    }
+    return hasta(bloques);
+  };
+  const bool bien = todo();
+  taller.cerrar();
+  return bien && (!taller.enUso || falla("queda memoria", "sin soltar"));
 }
 
-constexpr size_t MEMORIA = 16 << 20, TEXTO = 1 << 18, MUESTRAS = 1 << 18;
-static char memoria[MEMORIA], letras[TEXTO];
+constexpr size_t TEXTO = 1 << 18, MUESTRAS = 1 << 18;
+static char letras[TEXTO];
 static float salida[MUESTRAS];
 extern "C" {
 char* texto() { return letras; }
 float* muestras() { return salida; }
 const char* porque() { return mal; }
-int tocar(double fs, int canales, int bloques) { return caso(memoria, MEMORIA, letras, fs, canales, bloques, salida); }
+int tocar(double fs, int canales, int bloques) { return caso(letras, fs, canales, bloques, salida); }
 }
 
 #ifndef __wasm__

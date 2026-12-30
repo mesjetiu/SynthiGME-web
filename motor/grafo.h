@@ -1,5 +1,6 @@
 // El grafo de audio en C++: las piezas del navegador que usa el Synthi se cuelgan de aquí (piezas.h), y los módulos también.
 // Copia lo que hace Chromium 143 (third_party/blink/renderer/modules/webaudio), con sus rarezas; cada una lleva su nota.
+// Aquí está lo que hace el hilo del sonido: ni pide memoria, ni la suelta, ni espera. Lo demás (crear, conectar, soltar), en taller.h.
 // Entre pieza y pieza, precisión simple, como en el navegador: el conformador y el biquad redondean ahí, y se nota a -120 dB.
 #pragma once
 #include <float.h>
@@ -22,28 +23,17 @@ constexpr int N = 128, CANALES = 16, CITAS = 64;
  */
 static inline double exp10de(double x) { return (float)exp((float)(x * 2.30258509299404568402)); }
 
-/** De donde sale toda la memoria, al montar. Al calcular no se pide. */
-struct Memoria {
-  char* base = nullptr; size_t cabe = 0, usado = 0;
-  void* pedir(size_t n) {
-    const size_t desde = (usado + 15) & ~(size_t)15;
-    if (desde + n > cabe) return nullptr;
-    usado = desde + n;
-    return memset(base + desde, 0, n);
-  }
-};
+// Lo que comparten los dos hilos. Con las del compilador, para no traer la biblioteca de C++ a WebAssembly.
+template <class T> static inline T leer(const T& x) { return __atomic_load_n(&x, __ATOMIC_ACQUIRE); }
+template <class T> static inline void dejar(T& x, T v) { __atomic_store_n(&x, v, __ATOMIC_RELEASE); }
 
 struct Reloj { double fs = 48000; int64_t trama = 0; double ahora() const { return trama / fs; } };
 
 /** Unos canales de 128 muestras. `callado`: se sabe que son ceros; de eso dependen las colas. */
 struct Bus {
-  float* c[CANALES] = {}; bool callado[CANALES] = {}; int canales = 0, hay = 0;
-  bool dar(Memoria& m, int n) {
-    if (n > CANALES) return false;
-    for (; hay < n; hay++) { if (!(c[hay] = (float*)m.pedir(N * sizeof(float)))) return false; callado[hay] = true; }
-    canales = n;
-    return true;
-  }
+  float* c[CANALES] = {}; bool callado[CANALES] = {}; int canales = 0;
+  /** Memoria nueva, ya a cero, para `n` canales */
+  void forma(float* m, int n) { canales = n; for (int k = 0; k < n; k++) { c[k] = m + k * N; callado[k] = true; } }
   void callar(int k) { if (!callado[k]) { memset(c[k], 0, N * sizeof(float)); callado[k] = true; } }
   void callar() { for (int k = 0; k < canales; k++) callar(k); }
   bool todoCallado() const { for (int k = 0; k < canales; k++) if (!callado[k]) return false; return true; }
@@ -74,15 +64,8 @@ static inline bool deCine(int de, int a) {
   return de != a && especial(de) && especial(a) && (de > 2 || a > 2);
 }
 
-struct Pieza;
-struct Enlace { Pieza* de; int salida; Enlace* sig; };
-/** Donde se enchufan salidas: una entrada o un parámetro. Se suman. */
-struct Toma {
-  Enlace* primero = nullptr;
-  bool unida() const { return primero; }
-  bool tiene(const Pieza* de, int salida) const { for (auto* e = primero; e; e = e->sig) if (e->de == de && e->salida == salida) return true; return false; }
-  void poner(Enlace* e) { Enlace** p = &primero; while (*p) p = &(*p)->sig; *p = e; }
-};
+/** Donde se enchufan salidas: una entrada o un parámetro. Se suman. La lista es del plano, y no cambia mientras dura. */
+struct Toma { const Bus* const* de = nullptr; int cables = 0; bool unida() const { return cables; } };
 
 /** Una cita: poner un valor (tau 0) o ir hacia él. `nueva`: aún no la ha visto el cálculo. */
 struct Cita { double t; double tau; float v; bool nueva; };
@@ -233,48 +216,70 @@ struct Parametro : Toma {
 };
 
 struct Entrada : Toma { Bus suma; const Bus* ve = nullptr; };
-/** Lo que se le dice a una pieza desde fuera: qué, y un número o un bloque de datos suyo */
-struct Mensaje { int que; double x; const void* datos; int octetos; };
 
+/** Lo que se le manda a una pieza. `datos` solo vive lo que dura la llamada: lo que haga falta después, se copia. */
+struct Mensaje { int que; double x[4]; const void* datos; int octetos; bool deGolpe; };
+/** Lo que una pieza cuenta a la ventana: quién, qué y hasta seis números */
+struct Aviso { int de, que; double x[6]; };
+/** La cola de los avisos: escribe el sonido y lee la ventana. Si nadie lee y se llena, el aviso se pierde y se cuenta. */
+struct Avisos {
+  static constexpr uint32_t CABEN = 4096;
+  Aviso a[CABEN]; uint32_t escrito = 0, leido = 0, perdidos = 0;
+  void poner(const Aviso& x) {
+    if (escrito - leer(leido) >= CABEN) { dejar(perdidos, perdidos + 1); return; }
+    a[escrito % CABEN] = x;
+    dejar(escrito, escrito + 1);
+  }
+  bool sacar(Aviso& x) {
+    if (leido == leer(escrito)) return false;
+    x = a[leido % CABEN];
+    dejar(leido, leido + 1);
+    return true;
+  }
+};
+
+struct Nodo;   // lo que el taller sabe de una pieza
 /**
- * Una pieza. Para añadir una: heredar, decir en `calcular` cómo salen `sale` de `entra` y `param`, y crearla con Grafo::crear.
- * Un módulo hereda de Modulo (piezas.h), que se comporta como un worklet. Sin destructores: la memoria es del grafo.
+ * Una pieza. Para añadir una: heredar, decir en `calcular` cómo salen `sale` de `entra` y `param`, y crearla con Taller::crear.
+ * Un módulo hereda de Modulo (piezas.h), que se comporta como un worklet. Sin destructores: su memoria se pide con Taller::para.
  */
 struct Pieza {
   Entrada* entra = nullptr; Bus* sale = nullptr; Parametro* param = nullptr;
-  int entradas = 0, salidas = 0, params = 0;
-  int pide = 2; bool explicita = false, discreta = false;   // channelCount, channelCountMode ('max' o 'explicit') y channelInterpretation
-  bool sola = false;        // se calcula aunque su salida no vaya a ningún sitio (los worklets)
-  int unidas = 0;           // cables que salen de ella
+  int entradas = 0, salidas = 0, params = 0, id = 0;
+  bool explicita = false, discreta = false;   // channelCountMode y channelInterpretation
   int64_t sono = 0;         // hasta qué muestra le ha entrado algo
-  Pieza* otra = nullptr;    // la siguiente del grafo
-  // Para ordenar
-  int vuelta = 0, toma = 0; Enlace* va = nullptr; Pieza* padre = nullptr;
+  uint32_t plano = 0;       // de qué plano son los cables que ve
+  Avisos* avisos = nullptr;
+  Nodo* nodo = nullptr;     // del taller: el sonido no lo toca
 
+  // --- En el hilo del sonido: sin pedir memoria, sin esperar y sin escribir
   virtual void calcular(const Reloj&) {}
   /** Callada también hay que llevar sus parámetros */
   virtual void soloParametros(const Reloj& r) { for (int i = 0; i < params; i++) param[i].muestras(r); }
   /** Lo que sigue sonando sin que le entre nada (s) */
   virtual double cola() const { return 0; }
   virtual bool calla(const Reloj& r) const { return sono / r.fs + cola() < r.ahora(); }
-  /** Han cambiado los canales de la entrada 0. De serie, salen los mismos. Falso, si no cabe. */
-  virtual bool canales(Memoria& m, int n) { return !salidas || sale[0].dar(m, n); }
-  virtual void mensaje(const Mensaje&) {}
+  /** Ya tiene sus salidas con otros canales, porque han cambiado los de la entrada 0; `aparte`, lo que pidió para ellos, a cero */
+  virtual void recolocada(void* aparte, int canales) { (void)aparte; (void)canales; }
+  virtual void mensaje(const Mensaje&, const Reloj&) {}
+  void avisar(int que, double a = 0, double b = 0, double c = 0, double d = 0, double e = 0, double f = 0) { avisos->poner({id, que, {a, b, c, d, e, f}}); }
 
-  int canalesDe(const Entrada& e) const {
-    if (explicita) return pide;
-    int n = 1;
-    for (auto* l = e.primero; l; l = l->sig) if (l->de->sale[l->salida].canales > n) n = l->de->sale[l->salida].canales;
-    return n;
-  }
+  // --- En el taller. No pueden mirar nada que cambie al sonar.
+  /** Si su salida lleva los canales de su entrada 0 */
+  virtual bool sigueCanales() const { return true; }
+  /** Octetos que necesita además, para `n` canales */
+  virtual size_t aparte(int n) const { (void)n; return 0; }
+  /** Si al soltarle lo último que le entraba sigue con su cola. La que no la tiene, Chromium la apaga: ni se calcula ni se la espera. */
+  virtual bool conCola() const { return false; }
+
   void procesar(const Reloj& r) {
     bool callan = true;
     for (int i = 0; i < entradas; i++) {
       Entrada& e = entra[i];
-      if (e.primero && !e.primero->sig && !explicita) e.ve = &e.primero->de->sale[e.primero->salida];
+      if (e.cables == 1 && !explicita) e.ve = e.de[0];
       else {
         e.suma.callar();
-        for (auto* l = e.primero; l; l = l->sig) e.suma.mezclar(l->de->sale[l->salida], discreta);
+        for (int j = 0; j < e.cables; j++) e.suma.mezclar(*e.de[j], discreta);
         e.ve = &e.suma;
       }
       callan = callan && e.ve->todoCallado();
@@ -304,106 +309,85 @@ inline void Parametro::calcular(const Reloj& r, float* s, int n, bool fina) {
   if (!unida()) return;
   Bus b;
   b.c[0] = s; b.canales = 1;
-  for (auto* l = primero; l; l = l->sig) b.mezclar(l->de->sale[l->salida], false, fina ? n : 1);
+  for (int j = 0; j < cables; j++) b.mezclar(*de[j], false, fina ? n : 1);
   if (!fina) llenar(s, 0, n, s[0]);
   for (int i = 0; i < n; i++) { if (s[i] != s[i]) s[i] = defecto; s[i] = s[i] < min ? min : (s[i] > max ? max : s[i]); }
 }
 
-/** El grafo. Se monta parado (crear, conectar, montar) y se calcula de bloque en bloque. Lo que falla queda dicho en `fallo`. */
+/** El orden de cálculo y los cables. Lo hace entero el taller y ya no se toca; el sonido cambia uno por otro. */
+struct Plano {
+  struct Paso { Pieza* p; const Toma* tomas; };   // sus entradas y, detrás, sus parámetros
+  struct Cambio { Pieza* p; Bus* bus; void* m; int canales; };   // sin bus: la pieza ya está recolocada
+  uint32_t serie; int pasos, cambios; Paso* paso; Cambio* cambio;
+};
+struct Orden {
+  enum Que { VALOR, CITA, RAMPA, CANCELAR, POR_BLOQUE, MEZCLA, MENSAJE } que;
+  Pieza* p; int cual; float v; double t, tau; const Mensaje* m;
+};
+/** Lo que entra junto, en el mismo bloque: primero el plano, si cambia, y luego las órdenes, en su orden */
+struct Tanda { Plano* plano; Orden* orden; int cuantas; };
+
+/** El lado del sonido: recoge las tandas que hayan llegado y calcula un bloque. */
 struct Grafo {
-  Memoria mem; Reloj reloj;
-  Pieza* primera = nullptr; Pieza** ultima = &primera; Pieza* destino = nullptr;
-  Pieza** orden = nullptr; int cuantas = 0, piezas = 0, vuelta = 0;
-  const char* fallo = nullptr;
+  static constexpr uint32_t TANDAS = 256;
+  static constexpr int DE_UNA_VEZ = 1500;   // órdenes por bloque; una tanda sola entra entera, tenga las que tenga
+  Reloj reloj; Pieza* destino = nullptr; const Plano* plano = nullptr;
+  Tanda* cola[TANDAS] = {};
+  uint64_t escritas = 0, vistas = 0;   // tandas: las que ha dejado el taller, y las que el sonido ha terminado
+  int64_t hora = 0;                    // la de `reloj`, para leerla desde fuera
+  uint32_t citasPerdidas = 0;          // las que no han cabido en su parámetro
+  Avisos avisos;
 
-  bool mal(const char* que) { if (!fallo) fallo = que; return false; }
-
-  template <class T> T* crear(int entradas, int salidas, int params) {
-    void* p = mem.pedir(sizeof(T));
-    if (!p) { mal("no cabe otra pieza"); return nullptr; }
-    T* t = new (p) T();
-    t->entradas = entradas; t->salidas = salidas; t->params = params;
-    if (!(t->entra = varios<Entrada>(entradas)) || !(t->sale = varios<Bus>(salidas)) || !(t->param = varios<Parametro>(params))) return nullptr;
-    for (int i = 0; i < salidas; i++) if (!t->sale[i].dar(mem, 1)) { mal("no cabe otra pieza"); return nullptr; }
-    *ultima = t; ultima = &t->otra; piezas++;
-    return t;
-  }
-  /** Repetir un cable no hace nada, como en el navegador */
-  bool conectar(Pieza* de, int salida, Pieza* a, int entrada = 0) {
-    if (!de || !a || salida >= de->salidas || entrada >= a->entradas) return mal("esa toma no existe");
-    return unir(de, salida, a->entra[entrada]);
-  }
-  bool conectarAParametro(Pieza* de, int salida, Pieza* a, int cual) {
-    if (!de || !a || salida >= de->salidas || cual >= a->params) return mal("esa toma no existe");
-    return unir(de, salida, a->param[cual]);
-  }
-
-  /**
-   * El orden: desde el destino hacia atrás, cada una después de lo que le entra (primero las entradas, luego los parámetros),
-   * que es como tira Chromium. En un lazo, la que se vuelve a encontrar ya visitada da su bloque anterior.
-   */
-  bool montar() {
-    if (fallo) return false;
-    vuelta++; cuantas = 0;
-    if (!(orden = (Pieza**)mem.pedir(piezas * sizeof(Pieza*)))) return mal("no cabe el orden");
-    if (destino) visitar(destino);
-    for (Pieza* p = primera; p; p = p->otra) if (p->sola && !p->unidas) visitar(p);
-    // Los canales salen de los que entran; con lazos, hasta que no cambie nada
-    for (bool cambia = true; cambia;) {
-      cambia = false;
-      for (int i = 0; i < cuantas; i++) {
-        Pieza* p = orden[i];
-        for (int k = 0; k < p->entradas; k++) {
-          const int n = p->canalesDe(p->entra[k]);
-          if (n == p->entra[k].suma.canales) continue;
-          cambia = true;
-          if (!p->entra[k].suma.dar(mem, n) || (k == 0 && !p->canales(mem, n))) return mal("no caben los canales");
-        }
-      }
+  void bloque() {
+    if (vistas != leer(escritas)) recoger();
+    if (plano) for (int i = 0; i < plano->pasos; i++) {
+      Pieza* p = plano->paso[i].p;
+      if (p->plano != plano->serie) enchufar(p, plano->paso[i].tomas);
+      p->procesar(reloj);
     }
-    for (int i = 0; i < cuantas; i++) {
-      Pieza* p = orden[i];
-      for (int k = 0; k < p->entradas; k++) for (auto* l = p->entra[k].primero; l; l = l->sig)
-        if (!p->discreta && deCine(l->de->sale[l->salida].canales, p->entra[k].suma.canales)) return mal("una mezcla de 4 o 6 canales, que no está");
-      for (int k = 0; k < p->params; k++) for (auto* l = p->param[k].primero; l; l = l->sig)
-        if (deCine(l->de->sale[l->salida].canales, 1)) return mal("una mezcla de 4 o 6 canales, que no está");
-    }
-    return true;
+    reloj.trama += N;
+    dejar(hora, reloj.trama);
   }
-  void bloque() { for (int i = 0; i < cuantas; i++) orden[i]->procesar(reloj); reloj.trama += N; }
 
  private:
-  template <class T> T* varios(int n) {
-    T* t = (T*)mem.pedir((n ? n : 1) * sizeof(T));
-    if (!t) { mal("no cabe otra pieza"); return nullptr; }
-    for (int i = 0; i < n; i++) new (t + i) T();
-    return t;
+  static void poner(Toma& t, const Toma& x) { t.de = x.de; t.cables = x.cables; }
+  void enchufar(Pieza* p, const Toma* t) {
+    for (int i = 0; i < p->entradas; i++) poner(p->entra[i], *t++);
+    for (int i = 0; i < p->params; i++) poner(p->param[i], *t++);
+    p->plano = plano->serie;
   }
-  bool unir(Pieza* de, int salida, Toma& t) {
-    if (t.tiene(de, salida)) return true;
-    auto* e = (Enlace*)mem.pedir(sizeof(Enlace));
-    if (!e) return mal("no cabe otro cable");
-    *e = {de, salida, nullptr};
-    t.poner(e); de->unidas++;
-    return true;
-  }
-  static Enlace* siguiente(Pieza* p) {
-    while (!p->va) {
-      if (++p->toma >= p->entradas + p->params) return nullptr;
-      p->va = p->toma < p->entradas ? p->entra[p->toma].primero : p->param[p->toma - p->entradas].primero;
+  void recoger() {
+    const uint64_t hay = leer(escritas);
+    uint64_t va = vistas;
+    for (int hechas = 0; va != hay; va++) {
+      const Tanda& t = *cola[va % TANDAS];
+      if (hechas && hechas + t.cuantas > DE_UNA_VEZ) break;
+      hechas += t.cuantas + 1;
+      if (t.plano) cambiar(t.plano);
+      for (int i = 0; i < t.cuantas; i++) hacer(t.orden[i]);
     }
-    Enlace* e = p->va; p->va = e->sig;
-    return e;
+    dejar(vistas, va);   // desde aquí, lo que quitaban ya se puede soltar
   }
-  void visitar(Pieza* raiz) {
-    const auto entrar = [this](Pieza* p, Pieza* padre) { p->vuelta = vuelta; p->toma = -1; p->va = nullptr; p->padre = padre; };
-    if (raiz->vuelta == vuelta) return;
-    entrar(raiz, nullptr);
-    for (Pieza* p = raiz; p;) {
-      Enlace* e = siguiente(p);
-      if (!e) { orden[cuantas++] = p; p = p->padre; }
-      else if (e->de->vuelta != vuelta) { entrar(e->de, p); p = e->de; }
+  void cambiar(const Plano* nuevo) {
+    plano = nuevo;
+    for (int i = 0; i < nuevo->cambios; i++) {
+      const Plano::Cambio& c = nuevo->cambio[i];
+      if (c.bus) c.bus->forma((float*)c.m, c.canales); else c.p->recolocada(c.m, c.canales);
     }
+  }
+  void hacer(const Orden& o) {
+    const double ahora = reloj.ahora();
+    bool cabe = true;
+    switch (o.que) {
+      case Orden::VALOR: cabe = o.p->param[o.cual].poner(o.v, ahora); break;
+      case Orden::CITA: cabe = o.p->param[o.cual].ponerEn(o.v, o.t, ahora); break;
+      case Orden::RAMPA: cabe = o.p->param[o.cual].irHacia(o.v, o.t, o.tau, ahora); break;
+      case Orden::CANCELAR: o.p->param[o.cual].cancelar(o.t, ahora); break;
+      case Orden::POR_BLOQUE: o.p->param[o.cual].porBloque = o.v != 0; break;
+      case Orden::MEZCLA: o.p->explicita = o.cual & 1; o.p->discreta = o.cual & 2; break;
+      case Orden::MENSAJE: o.p->mensaje(*o.m, reloj); break;
+    }
+    if (!cabe) dejar(citasPerdidas, citasPerdidas + 1);
   }
 };
 

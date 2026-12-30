@@ -2,14 +2,46 @@
 
 El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade algo.
 
-- `grafo.h`: la memoria, los canales y su mezcla, los parámetros con sus citas, la pieza y el grafo (crear, conectar, montar, calcular).
+- `grafo.h`: el lado del sonido. Los canales y su mezcla, los parámetros con sus citas, la pieza, y `Grafo::bloque`, que recoge lo que haya llegado y calcula 128 muestras.
+- `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
+- `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 
 Se compila con las opciones de `nativo/compilar.sh` (`-std=c++17 -O2 -ffp-contract=off`), y sin excepciones ni bibliotecas de C++, para que valga en WebAssembly.
 
-## Añadir una pieza
+## Añadir un módulo
 
-Heredar de `Pieza` y escribir `calcular`; de `Modulo` y escribir `tocar`, si es un worklet. Se crea con `Grafo::crear` o `modulo<T>`, que reparten la memoria. En `tocar`: `entra[i].unida()` y `entra[i].ve` (lo que entra), `sale[i].c[canal]` (ya a cero), `param[i].v` y `param[i].largo` (1 si en el bloque no cambia, como en un worklet), y `mensaje` para lo que le mandan.
+Un fichero, `motor/<worklet>.h`, con la clase y su ficha, y dos líneas en `modulos.h`. El molde:
+
+```cpp
+struct Eco : Modulo {
+  enum { DORMIR, NOTA };          // lo que le mandan
+  enum { QUIETO, MEDIDA };        // lo que avisa: el número es su sitio en VUELTAS
+  float* cinta; bool dormido = false;
+  bool montar(Taller& g, const Campos& o) {              // fuera del sonido: opciones y memoria
+    return (cinta = (float*)g.para(this, (size_t)(o.num("segundos", 1) * g.fs) * sizeof(float)));
+  }
+  static bool entender(const Campos& c, Mensaje& m) {    // fuera del sonido: de JavaScript a números
+    if (c.es("type", "setDormant")) { m.que = DORMIR; m.x[0] = c.num("dormant"); return true; }
+    if (c.es("type", "noteOn")) { m.que = NOTA; m.x[0] = c.num("note"); m.x[1] = c.num("velocity"); return true; }
+    return false;
+  }
+  void mensaje(const Mensaje& m, const Reloj& r) override { if (m.que == DORMIR) dormido = m.x[0]; }
+  void tocar(const Reloj& r) override { /* … */ avisar(MEDIDA, pico, media); }
+};
+static const Ficha::Param PARAMS[] = {{"level", 0, 0, 1, false}};   // nombre, de serie, mínimo, máximo, ¿por bloque?
+static const Ficha::Vuelta VUELTAS[] = {{"quieto", {"turno"}}, {"meter", {"peak", "rms"}}};
+static const Ficha ECO = {"echo-adl", PARAMS, 1, VUELTAS, 2, nacer<Eco>, Eco::entender};
+```
+
+(Con los nombres de cada uno: todos los ficheros acaban en el mismo programa.)
+
+- **En `tocar`**, como en `process`: `entra[i].unida()` (si no, allí llega vacía) y `entra[i].ve->c[canal]`, con `ve->canales`; `sale[i].c[canal]`, ya a cero; `param[i].v`, siempre con sus 128 valores, y `param[i].largo`, 1 si en el bloque no cambia. Las señales, en `float`; dentro, `double`.
+- **`mensaje` y `tocar` van en el hilo del sonido**: ni pedir memoria, ni esperar, ni escribir. La memoria, toda en `montar`. Un mensaje llega antes del bloque en que entra su tanda, en su orden; lleva hasta cuatro números (`x`) y un bloque de datos (`datos`, `octetos`) que solo vive lo que dura la llamada. `deGolpe` lo pone quien lee.
+- **Avisar**: `avisar(número, …)`, hasta seis números. Va por una cola que la ventana vacía; si nadie la vacía se pierde y se cuenta (`avisos.perdidos`). Un texto no cabe: se manda el número y lo escribe la ventana.
+- **Compararlo**: se monta con un `Taller`, se le hacen `enviar` y `bloque`, y se lee lo que sale; `tests/motor/grafo.prueba.cpp` lo hace. Ahí mismo se vigila que al calcular no se pida memoria.
+
+Una pieza que no sea un módulo hereda de `Pieza` y escribe `calcular`; lo demás que puede decir, en `grafo.h`.
 
 ## Lo que hace Chromium y la norma no dice
 

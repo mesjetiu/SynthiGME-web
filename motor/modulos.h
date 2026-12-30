@@ -1,0 +1,16 @@
+// Los módulos que hay, por el nombre de su worklet. Al añadir uno: su #include y su ficha, una línea cada cosa.
+#pragma once
+#include "ficha.h"
+
+namespace grafo {
+
+static const Ficha* const MODULOS[] = {
+  nullptr   // el final
+};
+
+static inline const Ficha* fichaDe(const char* nombre, const Ficha* const* lista = MODULOS) {
+  for (; *lista; lista++) if (!strcmp((*lista)->nombre, nombre)) return *lista;
+  return nullptr;
+}
+
+}  // namespace grafo

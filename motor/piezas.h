@@ -1,6 +1,6 @@
 // Las piezas del navegador que usa el Synthi, como las de Chromium 143, y la base de los módulos.
 #pragma once
-#include "grafo.h"
+#include "taller.h"
 
 namespace grafo {
 
@@ -23,6 +23,8 @@ struct Ganancia : Pieza {
 /** WaveShaperNode, sin sobremuestreo: el Synthi no lo usa */
 struct Conformador : Pieza {
   const float* curva = nullptr; int puntos = 0;
+  bool conCola() const override { return true; }
+  void mensaje(const Mensaje& m, const Reloj&) override { curva = (const float*)m.datos; puntos = m.octetos / (int)sizeof(float); }   // la guarda el taller
   double cola() const override {   // si con cero da otra cosa, no calla nunca
     if (!puntos) return 0;
     const double p = 0.5 * (puntos - 1); const int i = (int)p, j = i + 1 < puntos ? i + 1 : i;
@@ -47,8 +49,11 @@ struct Conformador : Pieza {
 /** ConstantSourceNode. param 0: offset */
 struct Constante : Pieza {
   int64_t desde = -1;   // sin empezar
-  void empezar(double t, const Reloj& r) { desde = (int64_t)ceil(round((t < r.ahora() ? r.ahora() : t) * r.fs * 1024) / 1024); }
-  void parar() { desde = -1; }
+  enum { EMPIEZA, PARA };
+  void mensaje(const Mensaje& m, const Reloj& r) override {
+    const double t = m.x[0] < r.ahora() ? r.ahora() : m.x[0];
+    desde = m.que == PARA ? -1 : (int64_t)ceil(round(t * r.fs * 1024) / 1024);
+  }
   bool calla(const Reloj&) const override { return desde < 0; }
   void soloParametros(const Reloj&) override {}   // sin empezar, Chromium no los lleva
   void calcular(const Reloj& r) override {
@@ -74,7 +79,8 @@ struct Biquad : Pieza {
   bool recien = true; float antesF = 0, antesQ = 0; double suena = INFINITY;
 
   double cola() const override { return suena; }
-  bool canales(Memoria& m, int n) override { memset(memo, 0, sizeof memo); recien = true; suena = INFINITY; return sale[0].dar(m, n); }
+  bool conCola() const override { return true; }
+  void recolocada(void*, int) override { memset(memo, 0, sizeof memo); recien = true; suena = INFINITY; }
   void calcular(const Reloj& r) override {
     Parametro &f = param[0], &q = param[1];
     int cuantos = 1;
@@ -145,15 +151,10 @@ struct Biquad : Pieza {
 struct Retardo : Pieza {
   double maximo = 1, fs = 48000; float* cinta[CANALES] = {}; int largo = 0, escribe = 0;
   double cola() const override { return maximo; }
-  bool canales(Memoria& m, int n) override {
-    largo = N + (int)ceil(round(maximo * fs * 1024) / 1024);
-    for (int k = 0; k < n; k++) {
-      if (!cinta[k] && !(cinta[k] = (float*)m.pedir(largo * sizeof(float)))) return false;
-      memset(cinta[k], 0, largo * sizeof(float));
-    }
-    escribe = 0;
-    return sale[0].dar(m, n);
-  }
+  bool conCola() const override { return true; }
+  int muestras() const { return N + (int)ceil(round(maximo * fs * 1024) / 1024); }
+  size_t aparte(int n) const override { return n * muestras() * sizeof(float); }
+  void recolocada(void* m, int n) override { largo = muestras(); escribe = 0; for (int k = 0; k < n; k++) cinta[k] = (float*)m + k * largo; }
   void calcular(const Reloj& r) override {
     param[0].muestras(r);
     int w = escribe;
@@ -176,11 +177,11 @@ struct Retardo : Pieza {
 
 /** ChannelSplitterNode y ChannelMergerNode */
 struct Repartir : Pieza {
-  bool canales(Memoria&, int) override { return true; }
+  bool sigueCanales() const override { return false; }
   void calcular(const Reloj&) override { for (int i = 0; i < salidas; i++) sale[i].copiar(0, *entra[0].ve, i); }
 };
 struct Juntar : Pieza {
-  bool canales(Memoria&, int) override { return true; }
+  bool sigueCanales() const override { return false; }
   void calcular(const Reloj&) override { for (int i = 0; i < entradas; i++) sale[0].copiar(i, *entra[i].ve, 0); }
 };
 /** AudioDestinationNode: lo que suena está en entra[0].ve */
@@ -189,11 +190,12 @@ struct Destino : Pieza {};
 /**
  * La base de un módulo: hace lo que Chromium con un AudioWorkletNode. Se calcula siempre, aunque no le entre ni le salga nada;
  * los canales de cada salida son fijos; recibe las salidas a cero, y cada parámetro con largo 1 si en el bloque no cambia.
- * El que herede escribe `tocar` y, si los tiene, `mensaje`. Una entrada sin cable: !entra[i].unida() (allí llega vacía).
+ * El que herede escribe `tocar` y, si los tiene, `mensaje`; y avisa a la ventana con `avisar`. Una entrada sin cable: !entra[i].unida() (allí llega vacía).
  */
 struct Modulo : Pieza {
   bool calla(const Reloj&) const override { return false; }
-  bool canales(Memoria&, int) override { return true; }
+  bool conCola() const override { return true; }
+  bool sigueCanales() const override { return false; }
   virtual void tocar(const Reloj&) {}
   void calcular(const Reloj& r) final {
     for (int i = 0; i < params; i++) param[i].paraModulo(r);
@@ -203,45 +205,33 @@ struct Modulo : Pieza {
 };
 
 // --- Crearlas, con lo que traen de serie. Dan nullptr si no cabe, y `fallo` lo dice.
-static inline Ganancia* ganancia(Grafo& g) { auto* p = g.crear<Ganancia>(1, 1, 1); if (p) p->param[0].empezar(1, -FLT_MAX, FLT_MAX); return p; }
-static inline Constante* constante(Grafo& g) { auto* p = g.crear<Constante>(0, 1, 1); if (p) p->param[0].empezar(1, -FLT_MAX, FLT_MAX); return p; }
-static inline Conformador* conformador(Grafo& g, const float* curva, int puntos) {
-  auto* p = g.crear<Conformador>(1, 1, 0);
-  auto* c = p ? (float*)g.mem.pedir(puntos * sizeof(float)) : nullptr;
-  if (!c) { g.mal("no cabe otra pieza"); return nullptr; }
-  memcpy(c, curva, puntos * sizeof(float));
-  p->curva = c; p->puntos = puntos;
-  return p;
-}
-static inline Biquad* biquad(Grafo& g, Biquad::Tipo tipo) {
+static inline Ganancia* ganancia(Taller& g) { auto* p = g.crear<Ganancia>(1, 1, 1); if (p) p->param[0].empezar(1, -FLT_MAX, FLT_MAX); return p; }
+static inline Constante* constante(Taller& g) { auto* p = g.crear<Constante>(0, 1, 1); if (p) p->param[0].empezar(1, -FLT_MAX, FLT_MAX); return p; }
+static inline Conformador* conformador(Taller& g) { return g.crear<Conformador>(1, 1, 0); }   // sin curva; se le da con Taller::curva
+static inline Biquad* biquad(Taller& g, Biquad::Tipo tipo) {
   auto* p = g.crear<Biquad>(1, 1, 2);
-  if (p) { p->tipo = tipo; p->param[0].empezar(350, 0, (float)(g.reloj.fs / 2)); p->param[1].empezar(1, -FLT_MAX, FLT_MAX); }
+  if (p) { p->tipo = tipo; p->param[0].empezar(350, 0, (float)(g.fs / 2)); p->param[1].empezar(1, -FLT_MAX, FLT_MAX); }
   return p;
 }
-static inline Retardo* retardo(Grafo& g, double maximo) {
-  auto* p = g.crear<Retardo>(1, 1, 1);
-  if (p) { p->maximo = maximo; p->fs = g.reloj.fs; p->param[0].empezar(0, 0, (float)maximo); }
+static inline Retardo* retardo(Taller& g, double maximo) {
+  Retardo modelo; modelo.maximo = maximo; modelo.fs = g.fs;
+  auto* p = g.crear<Retardo>(1, 1, 1, &modelo);
+  if (p) p->param[0].empezar(0, 0, (float)maximo);
   return p;
 }
-static inline Repartir* repartir(Grafo& g, int n) { auto* p = g.crear<Repartir>(1, n, 0); if (p) { p->pide = n; p->explicita = p->discreta = true; } return p; }
-static inline Juntar* juntar(Grafo& g, int n) {
-  auto* p = g.crear<Juntar>(n, 1, 0);
-  if (!p) return nullptr;
-  p->pide = 1; p->explicita = true;
-  if (!p->sale[0].dar(g.mem, n)) { g.mal("no caben los canales"); return nullptr; }
-  return p;
-}
-static inline Destino* destino(Grafo& g, int canales, bool discreta = false) {
+static inline Repartir* repartir(Taller& g, int n) { auto* p = g.crear<Repartir>(1, n, 0); if (p) g.canales(p, n, true, true); return p; }
+static inline Juntar* juntar(Taller& g, int n) { auto* p = g.crear<Juntar>(n, 1, 0); if (p) { g.canales(p, 1, true, false); g.salida(p, 0, n); } return p; }
+static inline Destino* destino(Taller& g, int canales, bool discreta = false) {
   auto* p = g.crear<Destino>(1, 0, 0);
-  if (p) { p->pide = canales; p->explicita = true; p->discreta = discreta; g.destino = p; }
+  if (p) { g.canales(p, canales, true, discreta); g.destino(p); }
   return p;
 }
 /** `canales`, los de cada salida. Los parámetros se empiezan después, uno a uno. */
-template <class T> T* modulo(Grafo& g, int entradas, int salidas, const int* canales, int params) {
+template <class T> T* modulo(Taller& g, int entradas, int salidas, const int* canales, int params) {
   T* p = g.crear<T>(entradas, salidas, params);
   if (!p) return nullptr;
-  p->sola = true;
-  for (int i = 0; i < salidas; i++) if (!p->sale[i].dar(g.mem, canales[i])) { g.mal("no caben los canales"); return nullptr; }
+  g.sola(p);
+  for (int i = 0; i < salidas; i++) g.salida(p, i, canales[i]);
   return p;
 }
 

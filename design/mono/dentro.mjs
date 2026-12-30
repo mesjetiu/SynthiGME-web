@@ -68,7 +68,10 @@ export async function DENTRO() {
   const M = window.__mono = { pico: 0, ahora: 0, oidas: 0, suenan: 0, gestos: { mueven: 0, no: 0, tapados: 0 }, ruedas: { mueven: 0, no: 0 } };
   M.deFabrica = async () => { document.querySelectorAll('.pip-close').forEach(b => b.click()); avisa('synth:resetToDefaults'); await espera(700); await quieto(); };
   M.empezar = async () => {
-    await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
+    // Firefox sin tarjeta de sonido no acaba nunca de arrancarlo: se sigue sin él, y se dice
+    const pasos0 = [() => app.ensureAudio(), () => app.engine.audioCtx.resume(), () => app.engine.ensureWorkletReady()];
+    for (const paso of pasos0) await Promise.race([paso(), espera(15000)]);
+    M.sinSonido = app.engine.audioCtx?.state !== 'running' && (app.engine.audioCtx?.state ?? 'sin contexto');
     mandos = mandosDe(app); escalas = new Map();
     for (const [k, m] of mandos) if (typeof m.leer() === 'number' && !k.endsWith('retrigger')) { const v = m.leer(); m.poner(-1e6); const min = m.leer(); m.poner(1e6); const max = m.leer(); escalas.set(k, [min, max]); const medio = min + 0.3712 * (max - min); m.poner(medio); if (Math.abs(m.leer() - medio) > (max - min) / 1000) pasos.add(k); m.poner(v); }
     claves = [...mandos.keys()].filter(k => !/memoria|retenida/.test(k));

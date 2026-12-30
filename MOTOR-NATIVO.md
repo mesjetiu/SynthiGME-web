@@ -25,7 +25,7 @@ Así que no se reescribe `engine.js`, ni `panelRouting.js`, ni `modules/`: **se 
 - **El contexto de mentira** tiene las mismas funciones que el del navegador, y en vez de sonar manda órdenes: por la tubería en el escritorio, por mensajes en la web.
 - **El grafo en C++** son las piezas del navegador, y cada worklet es una pieza más, con sus mismos parámetros, opciones y mensajes.
 - Lo que gana: matriz, pines, Dormancy, patches, sala, OSC y tutoriales siguen siendo los de hoy; cada módulo se compara con el suyo; y mientras falte alguno, se sabe cuál y se dice.
-- **Supuesto, y es lo primero que se comprueba (N1)**: que el Synthi no pida nada fuera de esa lista.
+- **Comprobado (N1, 30-dic-2026)**: el Synthi no pide nada que rompa este corte. De más, y previsto ya en el grafo: `cancelScheduledValues`, que va delante de casi cada cita, y señal que entra en cinco parámetros de los módulos. La lista entera, en `motor/apunta/LEEME.md`; allí también lo que esa pasada no llegó a crear (seguidor, frecuencímetro, micrófonos, grabar y multicanal), que se apunta en N11, N14, N15 y N16.
 
 ### Decidido
 

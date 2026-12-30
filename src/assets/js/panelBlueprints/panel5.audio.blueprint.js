@@ -231,7 +231,7 @@ export default {
 
   // Destinos (salidas del router): columna -> destino
   // Para Panel 5, columnas 37..44 corresponden a Out 1..8.
-  // Columnas 58 y 59 corresponden a las entradas del osciloscopio.
+  // Columnas 57 (Y) y 58 (X), a las entradas del osciloscopio.
   //
   // NOTA: colSynth usa numeración directa (colSynth - 1 = índice físico).
   // Los huecos (hiddenCols0) tienen número pero están deshabilitados en la UI.

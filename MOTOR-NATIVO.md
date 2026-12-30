@@ -93,3 +93,5 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 ## Mientras tanto
 
 Lo que se arregle en un worklet que ya esté portado se arregla en los dos a la vez, y su test de «suena igual» lo recuerda si se olvida.
+
+Lo que se hizo para compensar el motor de hoy se revisa cuando el nuevo lo sustituya (N18 en el escritorio, N21 en la web): se quita, se cambia o se deja, y se dice. De momento: **los bloques cortos** de la aplicación en Linux (Ajustes → Audio), que solo afectan a la salida del navegador y con el motor nuevo sobran, y la voz suelta de `nativo/voz.h` con su opción.

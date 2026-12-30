@@ -231,7 +231,18 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
   - `ruidos` (4,5 s, 8 KB; `tests/motor/lector.ruidos.txt.gz`): lo mismo con los dos ruidos, cuatro notas, seis mandos girando y un pin quitado y puesto. La graba `tests/motor/lector.grabar.mjs` con `apunta/grabar.mjs`.
   - En `npm test`, por la huella del sonido de Chromium. Si deja de casar no dice cuánto: para eso, `repetir.mjs` y `comparar`.
   - **Saboteado**: la semilla de los módulos cambiada en un bit, −5 dB desde que suena el ruido; los `setValueAtTime` torcidos en una parte de 10.000, −5 dB.
-- **Falta** todo esto en WebAssembly, y a 44.100. `organo`, entero, cuando esté la reverberación. El secuenciador no está y aquí no se nota porque llega dormido.
+- **`organo`, entero** (16 s; N3f, 30-dic-2026), el sonido de la parada. Chromium no se repite, y aquí queda a lo mismo que él de sí mismo:
+
+| | Chromium, dos pasadas entre sí | El motor, con cada una |
+|---|---|---|
+| 48.000 | −130,0 dB | −130,0 y −130,0 |
+| 44.100 | −130,1 dB | −130,1 y −130,1 |
+
+  - A 44.100 es la misma grabación con otra cabecera: las citas, que van en segundos, caen en otro bloque, igual en los dos.
+  - **La causa, probable y sin demostrar**: el orden en que se suman los cables de una toma. Con cien órdenes al azar (`lector <grabación> <sale.f32> <baraja>`), a 48.000, ninguno pasa de −130,0 dB; el que más se acerca queda a −136,1 de una de las pasadas, y ninguno sale idéntico.
+  - **Saboteado**: sin una de las notas, +1 dB; con esa nota un bloque más tarde, +3,9.
+  - El test guarda la huella nuestra, no la de Chromium: si cambia, hay que volver a medir.
+- **Falta** todo esto en WebAssembly, y las otras dos grabaciones a 44.100. El secuenciador no está y aquí no se nota porque llega dormido.
 
 ## Estado: N6, en el listón
 

@@ -1,5 +1,5 @@
 // Toca una grabación de órdenes con el lector del motor (motor/lector.h).
-//   lector <grabación.txt> [sale.f32]            la toca entera; dice en JSON lo que ha entendido, y en sale, un canal detrás de otro
+//   lector <grabación.txt> [sale.f32 [baraja]]   la toca entera; dice en JSON lo que ha entendido, y en sale, un canal detrás de otro. Con baraja, los cables de cada toma en otro orden
 //   lector <grabación.txt> estropear <semilla> <cuántas>   la estropea al azar (octetos cambiados, y cortada) y la toca, saltándose las esperas
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,13 +20,13 @@ void free(void* p) { vigilar(); __libc_free(p); }
 [[noreturn]] static void mal(const char* que) { fprintf(stderr, "%s\n", que); exit(1); }
 
 /** `corta`: las esperas, de dos bloques como mucho, y no se dice nada. Da cuántas ha rechazado, o -1 si no hay ni cabecera. */
-static long tocar(const char* s, size_t n, FILE* fuera, bool corta) {
+static long tocar(const char* s, size_t n, FILE* fuera, bool corta, uint32_t baraja = 0) {
   static Grafo g; g = Grafo();
   const auto largo = [&](size_t de) { const void* p = memchr(s + de, '\n', n - de); return p ? (size_t)((const char*)p - s) - de : n - de; };
   size_t va = largo(0); int64_t bloques;
   if (!Lector::cabecera(s, va, g.reloj.fs, bloques)) { if (!corta) mal("esto no es una grabación de órdenes"); return -1; }
   float* sale = fuera ? (float*)malloc(bloques * 2 * N * sizeof(float)) : nullptr;
-  Taller t(g); long rechazadas; int raros = 0; bool suena = false;
+  Taller t(g); t.baraja = baraja; long rechazadas; int raros = 0; bool suena = false;
   {
     Lector l(t);
     const auto hasta = [&](int64_t b) {   // las tandas de un mismo bloque, de una vez
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
   } else {
     FILE* fuera = argc > 2 ? fopen(argv[2], "wb") : nullptr;
     if (argc > 2 && !fuera) mal("no se puede escribir");
-    tocar(s, n, fuera, false);
+    tocar(s, n, fuera, false, argc > 3 ? (uint32_t)atoi(argv[3]) : 0);
     if (fuera) fclose(fuera);
   }
   free(s);

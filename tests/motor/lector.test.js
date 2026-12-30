@@ -53,6 +53,13 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), huella, 'ya no: para ver cuánto, repetir.mjs y `comparar`, de motor/apunta/grabacion.js');
   });
 
+  // Aquí Chromium no se repite: dos pasadas suyas se separan −130,0 dB, y esta huella, la nuestra, queda a eso mismo de las dos (30-dic-2026)
+  it('organo, entero, suena como cuando se midió a −130 dB de Chromium', () => {
+    const f = join(carpeta, 'organo.f32'), r = tocar(grabacion('organo'), f);
+    assert.deepEqual(r.dice, []);
+    assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), '51d1588fb13d5707003b98ddce504f9387b104b0e5d18e6cd7924b3b570b260e', 'ya no: medirlo otra vez con repetir.mjs y `comparar`, de motor/apunta/grabacion.js');
+  });
+
   const BIEN = ['n 1 GainNode', 'n 2 ConstantSourceNode', '+ 2 0 1 0', '+ 1 0 0 0', 's 2 start 0', 'p 1.gain 0.5'];
   const con = (...l) => tocar(['motor 1 48000 8', '@ 0', ...BIEN, ...l].join('\n'));
   it('una orden mal escrita, cortada o desconocida se rechaza diciendo cuál, y las demás siguen', () => {

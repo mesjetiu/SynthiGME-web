@@ -149,3 +149,14 @@ El 30-dic-2026. Oscilador (`synthOscillator.h`) y ruido (`noiseGenerator.h`), co
 - **Saboteado**: una constante cambiada en una parte de 10.000 se ve a −92, −85 y −80 dB; un mensaje saltado, en su bloque.
 - Sin comprobar: en WebAssembly. La tabla del oscilador usa la `tanh` de C, que con la de Linux coincide en todos sus puntos; con otra biblioteca hay que mirarlo (`mates.test.js`).
 - Visto de paso, en el grafo: `Taller::valor` a mitad del sonido deja a veces la primera muestra del bloque con el valor de antes (en el bloque 7 a 48.000: 896/48000·48000 redondea hacia arriba). No se ha mirado si Chromium hace lo mismo.
+
+## Estado: N5, el teclado en el listón; falta la envolvente
+
+El 30-dic-2026. `keyboard.h`, con todos sus mensajes, a 48.000 y a 44.100. No tiene entradas, parámetros ni avisos:
+
+- **Idéntico a su worklet muestra a muestra, sin tolerancia**, en once casos y en 50 semillas de 10 s de todo mezclado, con alguien tocando deprisa por encima; y con AddressSanitizer y UBSan, sin avisos.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque: con una nota puesta, 262 · 280 el worklet y 117 · 157 el motor; tocando y girando dos mandos en cada bloque, 800 · 1.093 y 320 · 396.
+- **Los tests de hoy**: `keyboard.worklet`, 58 worklets; `keyboardRetenida`, 5; y en las pasadas largas `sequencerMontajeTipico`, 8: lo mismo. No se pueden: 32 de `keyboardRetenida` y los 35 de `keyboardDesviado`, que miran por dentro sin pasar por `process`, y 7 de `keyboard.worklet` (4 por eso, 3 con bloques que no son de 128).
+- **Saboteado**: una constante de la pulsación cambiada en una parte de 10.000 se ve a −74 dB, desde la primera nota; un mensaje saltado, en su bloque.
+- Las teclas van de la 0 a la 127, enteras. Otra cosa, `entender` la rechaza; el worklet la aceptaría, pero `modules/keyboard.js` no deja pulsar ninguna de fuera.
+- `sequencerMontajeTipico` falló una vez de las diez que se ha apuntado, en su propia comprobación de las notas que bailan, y no en la comparación; suelto, ninguna de 112. Causa sin demostrar; se sospecha del ruido de su secuenciador, que no lleva semilla.

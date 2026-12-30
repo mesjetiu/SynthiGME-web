@@ -34,4 +34,4 @@ Lo hecho y lo que queda, medido contra el código el 30 de diciembre de 2026. Pa
 
 R1 (`utils/math.js`), R2 (`utils/audioConversions.js`), R3 y R4 (`sendWorkletMessage()` y `safeDisconnectAll()`, en `utils/audio.js`), R5 (dormir, en `Module`), R7 (`app.js`, en siete módulos: `ARCHITECTURE.md`, 3.0), R8 (`settingsModal.js`, de 4.963 líneas a 520: las páginas, en `ui/ajustes/`) y R15 (no quedan `TODO:` en el código).
 
-R6 quedó a medias a propósito: los ajustes se guardan con `utils/almacen.js`, y unos cuarenta ficheros siguen leyendo `localStorage` por su cuenta, que `prepararAlmacen()` hace seguro.
+R6 quedó a medias: los ajustes se guardan con `utils/almacen.js`, y unos cuarenta ficheros siguen leyendo `localStorage` por su cuenta, que `prepararAlmacen()` hace seguro.

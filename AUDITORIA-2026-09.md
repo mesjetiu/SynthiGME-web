@@ -77,6 +77,8 @@ la suite de audio pasa entera.
 
 ### 3. `ARCHITECTURE.md` desactualizado (8-mar-2026)
 
+> **30-dic-2026:** al día, y `tests/tools/documentos.test.js` falla si cita un fichero que ya no está.
+
 No recogía el refactor R7 (`panelAssembler`, `panelRouting`, `moduleManager`,
 `stateSerializer`, `audioSetup`, `uiInitializer`, `routingSetup`) ni el Octave
 Filter Bank, y enlazaba `app.js#L7579-L7708` en un fichero que hoy tiene 1918
@@ -110,6 +112,8 @@ infraestructura nueva: **propuesto, no decidido.**
 
 ### 6. Deuda menor
 
+> **30-dic-2026:** `settingsModal.js` ya está partido (520 líneas). Lo que queda, en `REFACTORING.md`.
+
 - 36 ficheros usan `console.*` directo existiendo `utils/logger.js`.
 - `.github/copilot-instructions.md` (214 líneas) duplica lo que ya dice
   `CLAUDE.md`, con un encabezado repetido. Reducible a un puntero.
@@ -127,6 +131,8 @@ DSP en navegador real (amplitudes, hard sync, FM por octavas, CV, ruteo por
 pines, offset DC). Los tests de marzo (R7, OFB) cargan el código real.
 
 ### Tests «espejo»: 23 ficheros, 662 tests (15 % de la suite) que no protegen nada
+
+> **30-dic-2026:** no queda ninguno: lo vigila `tests/testSuiteHygiene.test.js`. Varios de los worklets de esta lista ya no existen.
 
 No importan nada de `src/`. Copian la lógica dentro del test (clases
 `MockDormancyManager` —«lógica replicada para testing sin DOM»—,
@@ -154,6 +160,8 @@ Cómo detectarlos: fichero de test sin ninguna referencia a `src/assets`, sin
 `grep -LE "src/assets|readFile|import\(" tests/**/*.test.js`.
 
 ### Ficheros de `src/` que ningún test carga: 88 de 175 (~37.800 líneas)
+
+> **30-dic-2026:** quedan 46 cuyo nombre no sale en ningún test, casi todos configuraciones e interfaz. No es la misma cuenta que la de abajo: esta no mira qué carga cada test.
 
 Muchos son UI pesada difícil de testear en Node (`settingsModal` 4963 líneas,
 `audioSettingsModal` 2569, `viewportNavigation` 2077, `app.js` 1918,
@@ -355,6 +363,8 @@ una lista con su motivo, y el test avisa si dejan de ser necesarias.
 
 ### Hallazgo al probar la activación multicanal real (para decidir)
 
+> **30-dic-2026:** el camino nativo se quitó el 24-dic y su `QUIRK` ya no está en el test, pero la rama `!audioReady` de `uiInitializer.js` sigue sin desactivar la salida. No se ha comprobado si el fallo puede darse todavía.
+
 Fijado como `QUIRK` en `tests/electron/multichannelActivation.test.js`:
 
 - Si se pide multicanal con el audio apagado y `ensureAudio` acaba
@@ -390,6 +400,8 @@ cruce y promedia periodos enteros. **Y rehecho entero el 24-dic-2026** desde su 
 
 ### Hallazgo al probar el VCA real (pendiente de decisión)
 
+> **30-dic-2026:** `vcaProcessor` ya no existe: el VCA va dentro de `outputChannel.worklet.js`, a 9 dB por voltio y sin codo.
+
 Hay **dos curvas de saturación distintas** para el mismo VCA:
 
 - `vcaProcessor.worklet.js` (`applySaturation`): `tanh(2·x/3)·3`. La
@@ -405,6 +417,8 @@ y no un accidente. Desde este servidor no se puede oír cuál suena mejor.
 voltio, como por debajo) y se comprime desde ahí. Pendiente de oírlo.
 
 ### Hallazgos al probar el OscilloscopeDisplay real (para decidir)
+
+> **30-dic-2026:** el osciloscopio se rehízo como el Gould OS300 y las funciones que se citan aquí ya no existen.
 
 Fijados como `QUIRK` en `tests/ui/oscilloscopeDisplay.test.js`; ninguno se
 ha tocado:

@@ -3,6 +3,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -39,6 +40,17 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     assert.deepEqual([r.raros, r.citasPerdidas], [0, 0]);
     assert.deepEqual(Object.entries(r.faltas).filter(([, [, llegan]]) => llegan).map(([k]) => k).sort(), FALTAN[cual]);
     assert.ok(recorrer(texto).fotos.length);
+  });
+
+  // La huella (SHA-256) de los dos canales que da Chromium al repetirla con motor/apunta/repetir.mjs. `ruidos` la graba lector.grabar.mjs
+  const CHROMIUM = {
+    ruidos: ['91f21a1cf5fde36d86aa3d1d4ee28fff72407402ef22a8407723f656bae174a7', new URL('./lector.ruidos.txt.gz', import.meta.url).pathname],
+    'dos-voces': ['8fc1bdfaab0a018b6790e343446db8dd0dd0765692b09cdac4bb3e137990ce68', 'dos-voces']
+  };
+  for (const [cual, [huella, donde]] of Object.entries(CHROMIUM)) it(`${cual} suena idéntico a Chromium, muestra a muestra`, () => {
+    const f = join(carpeta, `${cual}.f32`), r = tocar(grabacion(donde), f);
+    assert.deepEqual(r.dice, []);
+    assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), huella, 'ya no: para ver cuánto, repetir.mjs y `comparar`, de motor/apunta/grabacion.js');
   });
 
   const BIEN = ['n 1 GainNode', 'n 2 ConstantSourceNode', '+ 2 0 1 0', '+ 1 0 0 0', 's 2 start 0', 'p 1.gain 0.5'];

@@ -225,8 +225,13 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 - Arreglado de paso, en `ficha.h`: un módulo que no podía montarse se quedaba en el grafo a medio hacer, y se calculaba.
 - Lo que no puede notar: un número cortado que sigue siendo un número, si es lo último que llega. Por la tubería (N7), una línea no está hasta que llega su salto.
 - No están, y se rechazan: un filtro que no sea paso alto o paso banda (sin tipo, de serie, es un paso bajo), cambiarlo de tipo sonando, parar una constante más adelante, `clamped-max` y el sobremuestreo. Tirar un nodo (`x id`) aún no es del formato.
-- La semilla de cada módulo se saca como en `apunta/azar.js`, de su nombre y de cuántos de ese nombre han nacido antes; las cuentas son las mismas al leerlas, pero **sin comprobar sonando**. Con `Lector::azar` distinto de 0, otros dados: es lo que ha de poner la aplicación.
-- **Falta**: una grabación pequeña contra Chromium, a −120 dB, y todo esto en WebAssembly.
+- La semilla de cada módulo se saca como en `apunta/azar.js`, de su nombre y de cuántos de ese nombre han nacido antes; las cuentas son las mismas al leerlas, y con el ruido, comprobado sonando (abajo). Con `Lector::azar` distinto de 0, otros dados: es lo que ha de poner la aplicación.
+- **Contra Chromium** (N3d2, 30-dic-2026, a 48.000), lo que da `apunta/repetir.mjs`: **idéntico, muestra a muestra**, en las dos grabaciones que no llegan a sonar por ningún módulo que falte. Chromium, consigo mismo en dos pasadas, también idéntico en las dos.
+  - `dos-voces`, entera (14 s): dos osciladores, dos teclados, dos envolventes y dos canales.
+  - `ruidos` (4,5 s, 8 KB; `tests/motor/lector.ruidos.txt.gz`): lo mismo con los dos ruidos, cuatro notas, seis mandos girando y un pin quitado y puesto. La graba `tests/motor/lector.grabar.mjs` con `apunta/grabar.mjs`.
+  - En `npm test`, por la huella del sonido de Chromium. Si deja de casar no dice cuánto: para eso, `repetir.mjs` y `comparar`.
+  - **Saboteado**: la semilla de los módulos cambiada en un bit, −5 dB desde que suena el ruido; los `setValueAtTime` torcidos en una parte de 10.000, −5 dB.
+- **Falta** todo esto en WebAssembly, y a 44.100. `organo`, entero, cuando esté la reverberación. El secuenciador no está y aquí no se nota porque llega dormido.
 
 ## Estado: N6, el canal de salida en el listón; falta la reverberación
 

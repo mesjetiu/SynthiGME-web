@@ -272,6 +272,16 @@ antes de escribir esos módulos en JavaScript.
   GPL (caso VLC); para un AUv3 de iPad, el autor podría añadir una excepción
   expresa.
 
+## Qué más hay publicado (30-dic-2026)
+
+Leído en sus páginas y en la prensa; **ninguno se ha oído ni probado**.
+
+- **[Centum](https://aletebon.com/en/centum/)**, de una sola persona, salido el 4-dic-2026: el primer plugin que hemos encontrado inspirado en el **Synthi 100**. AU y VST3 en Mac, VST3 en Windows, y aplicación suelta; 49 $ de salida, luego 79. Doce osciladores, ocho filtros, dos matrices de 60 × 60, secuenciador de 256, ocho salidas, hasta cuatro voces, MPE y 358 sonidos (versión 1.3.0). Según su página, las matrices son una reconstrucción a partir de fuentes disponibles, y no dice reproducir ninguna máquina concreta. No menciona ni web ni Linux; código, cerrado mientras no se vea otra cosa.
+- **[Synthi V](https://www.arturia.com/products/software-instruments/synthi-v/overview)** (Arturia): el Synthi AKS, el de maleta. **[XILS 4](https://www.musicradar.com/reviews/tech/xils-lab-xils-4-synthesizer-606015)**: dos VCS3 y el secuenciador 256. **[synthi-js](https://alexnisnevich.github.io/synthi-js/)**: el Synthi A, en el navegador.
+- Del Synthi 100 en el navegador, o hecho a partir de una máquina concreta, no hemos encontrado ninguno, en tres búsquedas; no es una prueba de que no exista.
+
+**Lo que el plan del motor (`MOTOR-NATIVO.md`) deja por resolver para un plugin**: el motor en C++ vale tal cual, pero lo que monta el grafo (patches, matriz, Dormancy) sigue en JavaScript, en la ventana. Un DAW cierra la ventana y sigue sonando, abre proyectos sin enseñarla y puede tener varias copias. Eso se estudia antes de empezar el plugin, no después.
+
 ## La interfaz actual en navegadores distintos (11-dic-2026)
 
 > Estudio, sin decidir. Se retoma en otra conversación.

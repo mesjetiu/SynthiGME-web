@@ -76,15 +76,20 @@ const medir = () => pagina(async () => {
   nivel.gain.value = 0.1;
   tono.connect(nivel).connect(oido).connect(ctx.destination);
   tono.start();
-  const muestras = new Float32Array(oido.fftSize), antes = ctx.currentTime;
+  // El arranque aparte: en un ordenador cargado tarda, y no dice nada de si luego va seguido
+  const pedido = performance.now(), parado = ctx.currentTime;
+  while (ctx.currentTime < parado + 0.5 && performance.now() < pedido + 20000) await new Promise(r => setTimeout(r, 20));
+  const arranque = performance.now() - pedido;
+  const muestras = new Float32Array(oido.fftSize), antes = ctx.currentTime, reloj = performance.now();
   let pico = 0;
   for (let i = 0; i < 40; i++) {
     await new Promise(r => setTimeout(r, 50));
     oido.getFloatTimeDomainData(muestras);
     for (const m of muestras) pico = Math.max(pico, Math.abs(m));
   }
+  const ritmo = 1000 * (ctx.currentTime - antes) / (performance.now() - reloj);
   tono.stop();
-  return { base: 1000 * ctx.baseLatency, frecuencia: ctx.sampleRate, pico, corre: ctx.currentTime - antes };
+  return { base: 1000 * ctx.baseLatency, frecuencia: ctx.sampleRate, pico, arranque, ritmo };
 });
 /** Lo que llega de verdad a la salida mientras corre `fn`: su pico, o null si no hay monitor que escuchar. */
 async function escuchando(fn) {
@@ -118,13 +123,15 @@ async function caso(texto, { opciones = [], bloque, puesto, luego }) {
     assert.equal(await ajuste(), puesto);
     await hasta('el menú', async () => await enElMenu() === puesto, 5000);
     const [m, fuera] = await escuchando(medir);
-    console.log('  ', texto, `· baseLatency ${m.base.toFixed(2)} ms (a ${m.frecuencia}) · pico ${m.pico.toFixed(3)} · en la salida ${fuera?.toFixed(3) ?? 'sin mirar'} · ${m.corre.toFixed(2)} s de sonido`);
-    assert.ok(m.pico > 0.01 && m.corre > 1.5 && (fuera === null || fuera > 0.01), 'no suena');
-    assert.ok(Math.abs(m.base - 1000 * bloque / m.frecuencia) < 0.05, `se esperaba un bloque de ${bloque}`);
+    console.log('  ', texto, `· baseLatency ${m.base.toFixed(2)} ms (a ${m.frecuencia}) · pico ${m.pico.toFixed(3)} · en la salida ${fuera?.toFixed(3) ?? 'sin mirar'} · medio segundo en ${m.arranque.toFixed(0)} ms · y luego, a ${m.ritmo.toFixed(3)} del tiempo real`);
     if (luego !== undefined) {
       assert.equal(await ajuste(luego), luego);
       assert.deepEqual(JSON.parse(readFileSync(fichero, 'utf8')), { activo: luego });
     }
+    // Lo último, para que un fallo aquí no deje el ajuste a medias y arrastre al caso siguiente
+    assert.ok(m.pico > 0.01 && (fuera === null || fuera > 0.01), 'no suena');
+    assert.ok(Math.abs(m.ritmo - 1) < 0.1, 'el sonido no va al paso del reloj');
+    assert.ok(Math.abs(m.base - 1000 * bloque / m.frecuencia) < 0.05, `se esperaba un bloque de ${bloque}`);
     console.log('✔', texto);
   } catch (e) { fallos++; console.log('✖', texto, e.message); }
   await cerrar();

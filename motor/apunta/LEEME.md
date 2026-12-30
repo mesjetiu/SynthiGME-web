@@ -1,10 +1,15 @@
 # Lo que el Synthi pide al navegador
 
-El primer trozo del motor en C++ (N1 de `MOTOR-NATIVO.md`), **a medias**: están el apuntador, la lista y el formato; faltan las grabaciones y repetirlas (abajo).
+El primer trozo del motor en C++ (N1 de `MOTOR-NATIVO.md`): el apuntador, la lista, el formato, y dos grabaciones que repetidas suenan como la web.
 
 - `apuntar.js`: envuelve el audio del navegador, deja pasar todo y lo apunta. No toca `src/`.
 - `lista.mjs <carpeta>`: abre la web en Chromium y la toca: los 14 sonidos, mandos de tope a tope, 150 acciones al azar con semilla, apagar y encender.
 - `formato.js`: lee las órdenes y da error con lo que esté fuera de la lista. Su test, `tests/motor/apunta.test.js`.
+- `grabaciones/`: las órdenes de `organo` (16 s) y `dos-voces` (14 s) tocados en la web, con notas, mandos girando y pines quitados y puestos. Su test, sin navegador, `tests/motor/grabaciones.test.js`.
+- `repetir.mjs <grabación> <salida.f32>`: **contra esto se compara el motor nuevo**. Repite una grabación en Chromium sin tarjeta y sin la web, con los worklets de hoy. Desde otro guion, `repetir(texto)` da los dos canales, y `comparar` (`grabacion.js`), los dB.
+- `grabar.mjs <sonido> <carpeta> [--guardar]`: toca un guion en la web, lo graba, hace las comparaciones de abajo y solo lo guarda si pasan. Para otro sonido se añade su guion en `GUIONES`.
+- `llevar.js`: la web con el sonido sin tarjeta y los relojes de la página a su compás. `azar.js`: `Math.random` con semilla, uno por módulo.
+- `uniones.mjs <grabación>`: piezas en marcha, mezclas de canales y lazos.
 
 ## Lo que hay fuera de lo previsto
 
@@ -129,10 +134,42 @@ Texto, una orden por línea, palabras separadas por un espacio. Primera línea: 
 
 Una tanda es una tarea de JavaScript con sus promesas. Abrir un sonido puede ser más de una: si han de entrar juntas, el contexto de mentira las guarda hasta el final del gesto. Falta decir cuándo se tira un nodo: se propone `x id`, con `FinalizationRegistry`.
 
+## Las grabaciones, comprobadas
+
+30-dic-2026, Chromium. La regla, puesta antes: −100 dB del pico o menos.
+
+| | `organo` | `dos-voces` |
+|---|---|---|
+| La grabación repetida, contra la web | −130,0 dB | idéntica |
+| La web sin apuntador, contra con él | −130,0 dB | idéntica |
+| La web sin apuntador, dos veces | −130,0 dB | idéntica |
+| Quitada una nota de la grabación | +1,0 dB | −16,2 dB |
+| Movida una nota un bloque | +3,9 dB | −10,4 dB |
+| Tamaño, comprimida | 10 KB | 8 KB |
+
+- **El apuntador no cambia el sonido**: con él y sin él se separan lo mismo que la web de sí misma.
+- **`organo` no sale idéntico ni a sí mismo**: el último bit cambia de una vez a otra. Lo más probable es que Chromium sume en distinto orden lo que llega a una misma entrada (seis osciladores a la envolvente); no se ha comprobado. Al motor nuevo no se le puede pedir ahí más de unos −130 dB.
+- «Mover» mueve la tanda entera de esa nota.
+- **Ninguno de los dos lleva módulos con azar.** La semilla está puesta, pero no la ha probado ningún sonido: queda para el primero que lleve ruido, filtro o eco (N4 y N9). El motor en C++ ha de sacar los números de `azar.js`.
+- La web, al abrir, hace copias de módulos para calentarse: se cortan antes de grabar, como al tocar algo, para que `organo` no pida módulos que no usa.
+- Los relojes: la web se para cada 8 bloques (21 ms), así que las órdenes caen siempre en un bloque múltiplo de 8.
+
+## Qué hay en marcha
+
+Lo que llega a la salida, por donde sea, en las dos grabaciones:
+
+| | `organo` | `dos-voces` |
+|---|---|---|
+| Módulos | 10: 6 osciladores, teclado, envolvente, reverberación, canal | 8: 2 osciladores, 2 teclados, 2 envolventes, 2 canales |
+| Piezas | 53: 47 `GainNode`, 4 `WaveShaperNode`, 1 `ChannelSplitterNode`, 1 `ChannelMergerNode` | 43: 36, 4, 2 y 1 |
+| Uniones | 75 | 59 |
+| Lazos | ninguno | ninguno |
+
+- **Nacen más de los que suenan** (en total, unos 200 nodos): todos los de la web al abrir, también filtros, ruido o secuenciador. El motor que repita `organo` ha de saber crearlos, o dejarlos pasar sin hacer nada mientras no lleguen a la salida.
+- **El secuenciador llega a la salida, dormido, hasta el bloque 136** (al abrir el sonido).
+- **Mezclas de canales, solo a la salida del sistema**: de 1 a 2, varios `GainNode`; y de 13 a 2, el del secuenciador, hasta ese bloque. Todo lo demás va de mono a mono, y el estéreo lo hace el `ChannelMergerNode`. Ninguna de 2 a 1.
+
 ## Lo que falta
 
-- **Las grabaciones de `organo` y `dos-voces`, repetirlas y la comparación**, con su sabotaje. No se ha hecho nada de esto. Cómo, propuesto: abrir la web con un `OfflineAudioContext` en el sitio de su `AudioContext`, parado cada 8 bloques (`suspend`), con los relojes de la página llevados por el del sonido y `Math.random` con semilla en cada worklet. Así el original también se repite, y vale comparar tres: la web sin apuntador, con él, y la grabación repetida.
-- **Las mezclas de canales y los lazos que ocurren de verdad**: salen de recorrer las uniones apuntadas, y no se han sacado.
-- **Cuántas de cada en un sonido corriente y en el peor**: arriba está solo el total de la pasada.
-- **Lo que esta pasada no ha llegado a crear**: seguidor de envolvente, frecuencímetro, micrófonos, grabar a fichero y el multicanal del escritorio.
-- Que el apuntador no cambie el sonido: no comprobado.
+- **Las mezclas, los lazos y el recuento de los otros 12 sonidos**, y del peor: aquí solo están estos dos. Los lazos de la matriz no los ha visto ninguna grabación, y N3 los necesita.
+- **Lo que no ha creado nadie**: seguidor de envolvente, frecuencímetro, micrófonos, grabar a fichero y el multicanal del escritorio. Se apuntan en N11, N14, N15 y N16.

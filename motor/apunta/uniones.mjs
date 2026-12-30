@@ -43,6 +43,7 @@ function lazos(ids, salen) {
 export function recorrer(texto) {
   const g = leer(texto), nodos = new Map([[0, { nombre: 'salida', props: { channelCount: 2, channelCountMode: 'explicit' }, opciones: {}, pieza: 'salida' }]]), uniones = new Map();
   const mezclas = new Map(), vistos = new Map(), fotos = [];
+  const entre = (m) => [...m].map(([que, [desde, hasta]]) => ({ que, desde, hasta }));   // en qué bloques se ha visto
   const clave = (o) => `${o.de} ${o.salida} ${o.a.id} ${o.a.param ?? o.a.entrada}`;
   for (const { bloque, ordenes } of g.tandas) {
     let cambia = false;
@@ -61,14 +62,14 @@ export function recorrer(texto) {
     const c = canales(nodos, en);
     for (const id of llegan) for (const u of en.get(id) ?? []) {
       const [s, e] = [c.sale(u), c.entra(u, id)]; if (s === e) continue;
-      const k = `${nodos.get(u.de).nombre} → ${nodos.get(id).nombre}${u.param ? `.${u.param}` : ''}: ${s} a ${e}`; mezclas.set(k, Math.max(mezclas.get(k) ?? 0, 1));
+      const k = `${nodos.get(u.de).nombre} → ${nodos.get(id).nombre}${u.param ? `.${u.param}` : ''}: ${s} a ${e}`; mezclas.set(k, [mezclas.get(k)?.[0] ?? bloque, bloque]);
     }
-    for (const l of lazos(llegan, salen)) { const k = l.map(id => nodos.get(id).nombre).sort().join(' + '); if (!vistos.has(k)) vistos.set(k, bloque); }
+    for (const l of lazos(llegan, salen)) { const k = l.map(id => nodos.get(id).nombre).sort().join(' + '); vistos.set(k, [vistos.get(k)?.[0] ?? bloque, bloque]); }
     const cuenta = {}, dormidos = {}; for (const id of llegan) if (id) { const n = nodos.get(id); cuenta[n.nombre] = (cuenta[n.nombre] ?? 0) + 1; if (n.duerme) dormidos[n.nombre] = (dormidos[n.nombre] ?? 0) + 1; }
     const anchos = {}; for (const id of llegan) if (id) { const x = `${nodos.get(id).worklet ? 'módulo' : nodos.get(id).nombre} de ${c.sale({ de: id, salida: 0 })}`; anchos[x] = (anchos[x] ?? 0) + 1; }
     fotos.push({ bloque, s: +(bloque * 128 / g.sampleRate).toFixed(2), uniones: [...llegan].reduce((n, id) => n + (en.get(id)?.length ?? 0), 0), piezas: [...llegan].filter(id => id && !nodos.get(id).worklet).length, modulos: [...llegan].filter(id => nodos.get(id).worklet).length, cuenta, dormidos, anchos });
   }
-  return { fotos, mezclas: [...mezclas.keys()].sort(), lazos: [...vistos].map(([que, bloque]) => ({ que, bloque })), nacidos: nodos.size - 1 };
+  return { fotos, mezclas: entre(mezclas), lazos: entre(vistos), nacidos: nodos.size - 1 };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

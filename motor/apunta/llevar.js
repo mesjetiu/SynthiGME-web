@@ -56,12 +56,15 @@ export function LLEVAR({ bloques, frecuencia = 48000, cada = 8, azar }) {
     await espera(ms);
     while (L.pedidos) await espera(2);
   };
+  // Las copias con que la web se calienta al abrir (utils/calentar.js) no son del sonido, y traen módulos que no usa: se cortan como al tocar algo
+  const corta = setInterval(() => document.dispatchEvent(new CustomEvent('synth:userInteraction')), 10);
   /** Desde aquí, nada se mueve solo. */
   L.parar = () => { L.t = ya(); for (const r of relojes.values()) real.clearTimeout(r.real); for (const c of cuadros.values()) real.cancelAnimationFrame(c.real); };
 
   let fin = null;
   /** Un paso: los relojes que tocan, el cuadro, y `cada` bloques de sonido (con `sonido` a false, solo la página). */
   L.paso = async ({ sonido = true, ms } = {}) => {
+    if (sonido) clearInterval(corta);
     for (;;) {
       const r = [...relojes.values()].filter(x => x.cuando <= L.t).sort((a, b) => a.cuando - b.cuando || a.id - b.id)[0];
       if (!r) break;

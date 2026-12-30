@@ -27,14 +27,14 @@ const pin = (t, ...cual) => [[t, 'pin', ...cual]];
 export const GUIONES = {
   organo: { segundos: 16, gestos: [
     [300, 'sonido', 'organo'], ...nota(1500, 'upper', 48, 900), ...nota(2000, 'upper', 60, 900), ...nota(3100, 'upper', 72, 5200),
-    ...giro(3600, 'osc/3/sineLevel', 9), ...giro(4200, 'osc/1/pulseLevel', 6), ...giro(4800, 'reverb/mix', 8), ...giro(5400, 'osc/2/frequency', 5.2, 600), ...giro(6200, 'salida/1/level', 7),
+    ...giro(3600, 'osc/3/sineLevel', 0.95), ...giro(4200, 'osc/1/pulseLevel', 0.5), ...giro(4800, 'reverb/mix', 8), ...giro(5400, 'osc/2/frequency', 5.2, 600), ...giro(6200, 'salida/1/level', 7),
     ...giro(6700, 'salida/1/filter', 2), ...pin(7100, 'audio', 'osc/1/triPulse', 'osc/2/sync'), ...pin(7600, 'audio', 'osc/1/triPulse', 'osc/2/sync'), ...pin(7900, 'audio', 'osc/4/sineSaw', 'env/1'),
-    ...nota(8900, 'upper', 55, 1500), ...giro(9200, 'env/1/release', 2), ...giro(9700, 'salida/1/pan', -3), ...pin(10000, 'control', 'teclado/upper/pitch', 'osc/6/frequency'), ...pin(10700, 'audio', 'osc/4/sineSaw', 'env/1'),
+    ...nota(8900, 'upper', 55, 1500), ...giro(9200, 'env/1/release', 2), ...giro(9700, 'salida/1/pan', -0.6), ...pin(10000, 'control', 'teclado/upper/pitch', 'osc/6/frequency'), ...pin(10700, 'audio', 'osc/4/sineSaw', 'env/1'),
     ...nota(11000, 'upper', 52, 1200), ...pin(11600, 'audio', 'env/1', 'reverb'), ...pin(12300, 'audio', 'env/1', 'reverb'), ...nota(12600, 'upper', 64, 800)
   ] },
   'dos-voces': { segundos: 14, gestos: [
     [300, 'sonido', 'dos-voces'], ...nota(1500, 'lower', 48, 1800, 90), ...nota(1900, 'upper', 64, 600), ...nota(2300, 'upper', 67, 1200, 127), ...nota(3700, 'lower', 43, 3600, 40), ...nota(4000, 'upper', 71, 3000, 60),
-    ...giro(4400, 'osc/7/triangleLevel', 6), ...giro(4900, 'osc/1/sineSymmetry', 8), ...giro(5400, 'salida/2/pan', 3), ...giro(5900, 'osc/1/frequency', 5.5, 600),
+    ...giro(4400, 'osc/7/triangleLevel', 0.5), ...giro(4900, 'osc/1/sineSymmetry', 0.8), ...giro(5400, 'salida/2/pan', 0.5), ...giro(5900, 'osc/1/frequency', 5.5, 600),
     ...pin(7600, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...nota(7800, 'upper', 60, 900, 30), ...pin(8900, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...giro(9000, 'env/2/attack', 5), ...nota(9400, 'lower', 50, 1400, 110),
     ...pin(9900, 'audio', 'osc/7/triPulse', 'env/2'), ...pin(10300, 'audio', 'osc/7/triPulse', 'env/2'), ...giro(10900, 'teclado/upper/velocityLevel', 3), ...nota(11300, 'upper', 76, 700, 120), ...nota(11600, 'lower', 45, 900, 70)
   ] }

@@ -2,6 +2,7 @@
 // Repite una grabación de órdenes en Chromium sin tarjeta y sin la web: las piezas del navegador y los worklets de hoy. Es contra lo que se compara el motor en C++.
 //   node motor/apunta/repetir.mjs <organo|dos-voces|fichero.txt[.gz]> <salida.f32>      un canal detrás de otro, en float32
 import { chromium } from 'playwright';
+import { createServer } from 'node:http';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,18 +52,22 @@ export const deBase64 = (s) => { const b = Buffer.from(s, 'base64'); return new 
 /** @returns {Promise<Float32Array[]>} los dos canales */
 export async function repetir(texto, { navegador } = {}) {
   const n = navegador ?? await chromium.launch(), raiz = path.join(AQUI, '../..');
+  // Con servidor: a lo que pide un worklet, `page.route` no llega
+  const srv = createServer((q, r) => {
+    const u = new URL(q.url, 'http://x').pathname; if (u === '/') { r.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html>'); return; }
+    try { const b = readFileSync(path.join(raiz, u)); r.writeHead(200, { 'Content-Type': 'text/javascript' }).end(b); } catch { r.writeHead(404).end(); }
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
   try {
     const page = await n.newPage();
-    // Sin servidor: la página sale de aquí, y en localhost, que sin eso no hay worklets
-    await page.route('http://localhost/**', (r) => { const u = new URL(r.request().url()).pathname; return u === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : r.fulfill({ path: path.join(raiz, u), contentType: 'text/javascript' }); });
-    await page.goto('http://localhost/');
+    await page.goto(`http://127.0.0.1:${srv.address().port}/`);
     const usa = new Set([...texto.matchAll(/^n \d+ worklet (\S+)/gm)].map(m => m[1]));
     const ficheros = readdirSync(WORKLETS).filter(f => f.endsWith('.js') && [...readFileSync(path.join(WORKLETS, f), 'utf8').matchAll(/registerProcessor\(\s*'([^']+)'/g)].some(m => usa.has(m[1])));
     const { canales, fallos } = await page.evaluate(DENTRO, { texto, ficheros, azar: AZAR });
     await page.close();
     if (fallos.length) throw new Error(`la repetición falla: ${fallos.slice(0, 5).join(' | ')}`);
     return canales.map(deBase64);
-  } finally { if (!navegador) await n.close(); }
+  } finally { srv.close(); srv.closeAllConnections(); if (!navegador) await n.close(); }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

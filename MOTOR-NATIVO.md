@@ -31,7 +31,7 @@ Así que no se reescribe `engine.js`, ni `panelRouting.js`, ni `modules/`: **se 
 
 - **El grafo calcula de 128 en 128**, sea cual sea el bloque de la tarjeta: es lo que hace el navegador, y los lazos de la matriz dependen de ello (un bloque de retraso).
 - **En el hilo del sonido no se pide memoria, ni se espera a nadie, ni se escribe**: lo nuevo se prepara fuera y entra por una cola sin cerrojos. Las órdenes de un mismo gesto (abrir un patch) entran juntas, en el mismo bloque.
-- **Doble precisión y sin juntar cuentas** (`-ffp-contract=off`), como en `nativo/compilar.sh`; el azar, con semilla en las pruebas.
+- **Doble precisión dentro de los módulos, y simple entre piezas**, como hacen los worklets y Chromium; sin juntar cuentas (`-ffp-contract=off`), como en `nativo/compilar.sh`. El azar, con semilla en las pruebas.
 - El código, en `motor/`; `nativo/` se queda con la tarjeta y la tubería, y `design/motor-wasm/` con sus medidas. La voz suelta de `nativo/voz.h` y su opción en Ajustes siguen hasta que el grafo las sustituya.
 - **Web Audio mezcla canales por su cuenta** (de mono a estéreo, y al revés): el grafo hace lo mismo donde el Synthi lo use.
 

@@ -33,7 +33,7 @@ async function abrir({ compas = false, opciones = '', env = {} } = {}) {
   }
   const app = await _electron.launch({ cwd: raiz, args: ['.', '--no-sandbox', `--user-data-dir=${datos}`, '--enable-unsafe-swiftshader', '--mute-audio'],
     env: { ...process.env, SYNTHIGME_MOTOR: '1', SYNTHIGME_SONIDO: programa, SYNTHIGME_SONIDO_OPCIONES: `--salida ${compas ? 'jack' : 'nada'} --bloque 256 ${opciones}`, ...env } });
-  let dicho = ''; for (const s of ['stdout', 'stderr']) app.process()[s].on('data', (d) => { dicho += d; });
+  const proceso = app.process();
   const page = await app.firstWindow(), consola = []; page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) consola.push(m.text()); }); page.on('pageerror', (e) => consola.push(String(e.stack)));
   // La aplicación lleva la web en un solo fichero: los módulos que piden los gestos, de src/
   await page.route('**/assets/js/**', (r) => { const f = path.join(raiz, 'src', new URL(r.request().url()).pathname); return existsSync(path.join(raiz, 'dist-app', new URL(r.request().url()).pathname)) || !existsSync(f) ? r.continue() : r.fulfill({ path: f, contentType: 'text/javascript' }); });
@@ -47,9 +47,9 @@ async function abrir({ compas = false, opciones = '', env = {} } = {}) {
     // Mientras el inspector siga unido, el proceso no acaba de irse: basta con que haya soltado el programa por las buenas
     const suyo = pid(); await app.evaluate(({ app }) => { app.quit(); }).catch(() => {});
     for (let i = 0; suyo && existsSync(`/proc/${suyo}`); i++) { if (i > 100) throw new Error('al cerrar la aplicación, el programa sigue'); await dormir(100); }
-    app.process().kill('SIGKILL'); await dormir(500); rmSync(datos, { recursive: true, force: true, maxRetries: 5 });
+    proceso.kill('SIGKILL'); await dormir(500); rmSync(datos, { recursive: true, force: true, maxRetries: 5 });
   };
-  return { app, page, consola, cerrar, pid, dicho: () => dicho, cuentas: () => page.evaluate(() => window.__motor.cuentas()) };
+  return { app, page, consola, cerrar, pid, cuentas: () => page.evaluate(() => window.__motor.cuentas()) };
 }
 
 /** Lo que TOCAR espera de apunta/llevar.js, con el reloj de verdad. */

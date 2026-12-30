@@ -4,85 +4,18 @@
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { JSDOM } from 'jsdom';
+import { montar as synthi, pasar, dormir, reloj, nuevoReloj } from './_synthi.js';
 
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
-for (const k of ['document', 'CustomEvent', 'Event', 'HTMLElement', 'MutationObserver', 'getComputedStyle']) global[k] = dom.window[k];
-global.window = dom.window;
-global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-global.cancelAnimationFrame = (id) => clearTimeout(id);
-global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-
-const { SGME_Oscillator } = await import('../../src/assets/js/ui/sgmeOscillator.js');
-const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
-const { UndoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
-const { KeyboardModule } = await import('../../src/assets/js/modules/keyboard.js');
-const { JoystickModule } = await import('../../src/assets/js/modules/joystick.js');
-const { Pulsados, AQUI, OSC } = await import('../../src/assets/js/core/pulsados.js');
+const { AQUI, OSC } = await import('../../src/assets/js/core/pulsados.js');
 const { desde } = await import('../../src/assets/js/core/origen.js');
-const { serializeCurrentState, applyPatch } = await import('../../src/assets/js/stateSerializer.js');
-const { PARAMETROS } = await import('../../src/assets/js/sala/mandos.js');
-const { Grabadora } = await import('../../src/assets/js/sesion/grabadora.js');
-const { Reproductor, momentos } = await import('../../src/assets/js/sesion/reproductor.js');
+const { momentos } = await import('../../src/assets/js/sesion/reproductor.js');
 const { leerSesion, escribirSesion } = await import('../../src/assets/js/sesion/fichero.js');
 const { leerSeq, pareceSeq } = await import('../../src/assets/js/sesion/seq.js');
-
-let reloj = 0;
-/** Pasa el tiempo, de poco en poco y con los turnos de las promesas. */
-async function pasar(ms, paso = 5) {
-  for (let t = 0; t < ms; t += paso) {
-    const d = Math.min(paso, ms - t);
-    reloj += d;
-    mock.timers.tick(d);
-    for (let i = 0; i < 12; i++) await Promise.resolve();
-  }
-}
-
-function synthi() {
-  const app = { engine: null, _oscillatorUIs: {} };
-  for (const n of [1, 2]) {
-    const ui = new SGME_Oscillator({
-      id: `panel3-osc-${n}`,
-      knobOptions: PARAMETROS.map(() => ({ min: 0, max: 1, initial: 0 }))
-    });
-    document.body.appendChild(ui.createElement());
-    app._oscillatorUIs[ui.id] = ui;
-  }
-  const marco = document.createElement('div');
-  const tabla = marco.appendChild(document.createElement('table'));
-  document.body.appendChild(marco);
-  const mapa = new Map([...Array(6).keys()].map(i => [i, {}]));
-  app.largeMatrixAudio = new LargeMatrix(tabla, {
-    rows: 8, cols: 8, box: { x: 0, y: 0, w: 96, h: 96 }, sourceMap: mapa, destMap: mapa, defaultPinColor: 'WHITE', onToggle: async () => true
-  });
-  app.largeMatrixAudio.build();
-  app._keyboardModules = { upper: new KeyboardModule({}, 'u', 'upper') };
-  app._joystickModules = { left: new JoystickModule({}, 'j', 'left') };
-  app._serializeCurrentState = (o) => serializeCurrentState(app, o);
-  app._applyPatch = (p, o) => applyPatch(p, app, o);
-  app.pulsados = new Pulsados();
-  app.sonado = [];
-  for (const tipo of ['tecla', 'gate', 'boton']) {
-    app.pulsados.registrar(tipo, {
-      pulsar: (r, v) => app.sonado.push([reloj, `${tipo}/${r}`, v]), soltar: (r) => app.sonado.push([reloj, `${tipo}/${r}`, null])
-    });
-  }
-  app.historial = new UndoRedoManager();
-  app.historial.init(() => serializeCurrentState(app), (p) => applyPatch(p, app, { soloDiferencias: true }));
-  app.knob = (n, p = 'sineLevel') => app._oscillatorUIs[`panel3-osc-${n}`].knobs[PARAMETROS.indexOf(p)];
-  app.pines = () => app.largeMatrixAudio.pinesPuestos();
-  app.grabadora = new Grabadora(app, { pulsados: app.pulsados, reloj: () => reloj });
-  app.osc = [];
-  app.reproductor = new Reproductor(app, {
-    historial: app.historial, pulsados: app.pulsados, reloj: () => reloj, osc: { recibir: (...m) => app.osc.push([reloj, ...m]) }
-  });
-  return app;
-}
 
 const de = (s, clave) => s.eventos.filter(e => s.claves[e[1]] === clave);
 const idaYVuelta = (s) => leerSesion(escribirSesion({ nombre: 'x', ...s }));
 
-beforeEach(() => { reloj = 1000; mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); });
+beforeEach(() => { nuevoReloj(); mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); });
 afterEach(() => { mock.timers.reset(); document.body.innerHTML = ''; });
 
 describe('sesión: grabar, guardar, abrir y reproducir', () => {
@@ -113,7 +46,7 @@ describe('sesión: grabar, guardar, abrir y reproducir', () => {
     const b = synthi();
     b.knob(2).setValue(0.9);
     b.reproductor.cargar(s);
-    const cero = reloj;
+    const cero = reloj();
     b.reproductor.tocar();
     await pasar(100);
     assert.equal(b.knob(1).getValue(), 0.25, 'empieza por el patch');
@@ -194,7 +127,7 @@ describe('sesión: el momento', () => {
     const n = 6000;
     const s = { duracion: n * 100, inicio: null, claves: ['boton/reset'], eventos: Array.from({ length: n }, (_, i) => [i * 100, 0, true]) };
     a.reproductor.cargar(s);
-    const cero = reloj;
+    const cero = reloj();
     a.reproductor.tocar();
     // De siete en siete: ninguno cae justo
     await pasar(n * 100 + 50, 7);
@@ -292,13 +225,74 @@ describe('sesión: parar, seguir y tocar encima', () => {
   });
 });
 
+describe('sesión: lo que la dejaba a medias', () => {
+  const inicioDe = (a) => ({ patch: a._serializeCurrentState(), marcha: null, retenidas: {} });
+
+  it('tocar encima muchas veces no la para, y deshacer todo lo que se puede tampoco', async () => {
+    const a = synthi();
+    a.historial._leerAparte = () => ({});
+    a.reproductor.cargar({ duracion: 60000, inicio: inicioDe(a), claves: ['osc/1/sineLevel'], eventos: [[100, 0, 0.5]] });
+    a.reproductor.tocar();
+    await pasar(200);
+    for (let i = 1; i <= 60; i++) {
+      a.knob(2).setValue(i / 100);
+      a.historial.commitInteraction();
+      assert.equal(a.reproductor.deshecha, false, `al gesto ${i}`);
+    }
+    while (a.historial.undo()) await pasar(5);
+    assert.equal(a.reproductor.deshecha, false);
+    a.historial.clear();
+    assert.equal(a.reproductor.deshecha, true, 'empezar de nuevo sí');
+  });
+
+  it('pedir otra mientras se pone el patch de la primera la toca en cuanto acaba', async () => {
+    const a = synthi();
+    const poner = a._applyPatch;
+    a._applyPatch = async (...p) => { await new Promise((r) => { setTimeout(r, 300); }); return poner(...p); };
+    const de = (valor) => ({ duracion: 1000, inicio: inicioDe(a), claves: ['osc/1/sineLevel'], eventos: [[100, 0, valor]] });
+    a.reproductor.cargar(de(0.2));
+    a.reproductor.tocar();
+    await pasar(100);
+    a.reproductor.cargar(de(0.8));
+    a.reproductor.tocar();
+    await pasar(1000);
+    assert.equal(a.reproductor.estado, 'sonando');
+    assert.equal(a.knob(1).getValue(), 0.8);
+  });
+
+  it('de más de un día no se podría abrir: se avisa, y lo grabado se abre', async () => {
+    const a = synthi();
+    let avisos = 0;
+    a.grabadora._alLlenarse = () => { avisos++; };
+    a.grabadora.empezar();
+    a.knob(1).setValue(0.4);
+    await pasar(100);
+    assert.equal(avisos, 0);
+    // La página, dormida día y medio
+    dormir(1.5 * 864e5);
+    await pasar(100);
+    assert.ok(avisos > 0);
+    a.knob(1).setValue(0.6);
+    assert.equal(idaYVuelta(a.grabadora.parar()).eventos.at(-1)[2], 0.6);
+  });
+
+  it('una nota retenida que no es una nota no estropea el teclado', async () => {
+    const a = synthi();
+    const antes = a._keyboardModules.upper.retenida;
+    a.reproductor.cargar({ duracion: 10, inicio: { ...inicioDe(a), retenidas: { upper: 7 } }, claves: [], eventos: [] });
+    a.reproductor.tocar();
+    await pasar(100);
+    assert.equal(a._keyboardModules.upper.retenida, antes);
+  });
+});
+
 describe('sesión: las partes de una demo', () => {
   it('se avisa de cada una a su hora, sigue en la pausa, y al parar no hay ninguna', async () => {
     const app = synthi();
     const vistas = [];
-    app.reproductor._alCambiar = () => { if (app.reproductor.parte !== vistas.at(-1)?.[1]) vistas.push([reloj, app.reproductor.parte]); };
+    app.reproductor._alCambiar = () => { if (app.reproductor.parte !== vistas.at(-1)?.[1]) vistas.push([reloj(), app.reproductor.parte]); };
     app.reproductor.cargar({ duracion: 900, inicio: null, claves: ['parte', 'osc/1/sineLevel'], eventos: [[0, 0, 1], [300, 0, 2], [300, 1, 0.5], [600, 0, 3]] });
-    const cero = reloj;
+    const cero = reloj();
     await app.reproductor.tocar();
     await pasar(400);
     app.reproductor.pausar();

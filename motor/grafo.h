@@ -16,7 +16,11 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 namespace grafo {
 
 constexpr int N = 128, CANALES = 16, CITAS = 64;
-static inline double exp10de(double x) { return pow(10, x); }
+/**
+ * 10^x como en Chromium: la exponencial, en simple y bien redondeada. No con expf, que cada biblioteca la redondea a su manera: en
+ * un paso alto muy grave (el del micrófono, a 20 Hz) la última cifra de la Q se nota a -90 dB.
+ */
+static inline double exp10de(double x) { return (float)exp((float)(x * 2.30258509299404568402)); }
 
 /** De donde sale toda la memoria, al montar. Al calcular no se pide. */
 struct Memoria {

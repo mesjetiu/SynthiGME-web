@@ -27,6 +27,8 @@ export function casos(fs) {
   parametro('un mando que gira: cada bloque, una rampa desde ahora', 12, 'g.0 = 0.2',
     veces(9, i => [`bloque ${i + 1}`, `g.0 va ${0.3 + 0.07 * i} ${s((i + 1) * N)} 0.015`]));
   parametro('un mando que gira, con corte antes', 9, 'g.0 = 0.2', veces(6, i => [`bloque ${i + 1}`, `g.0 corta ${s((i + 1) * N)}`, `g.0 va ${0.9 - 0.1 * i} ${s((i + 1) * N)} 0.01`]));
+  parametro('cortar y volver a citar en mitad de una rampa: lo que hace el Synthi', 9, 'g.0 = 0.2', `g.0 va 0.9 0 ${s(400)}`, 'bloque 2', `g.0 corta ${s(2 * N)}`, `g.0 pon 0.35 ${s(2 * N)}`, `g.0 va 0.7 ${s(2 * N)} 0.015`,
+    'bloque 4', `g.0 corta ${s(4 * N)}`, `g.0 va -0.4 ${s(4 * N)} 0.005`, 'bloque 6', `g.0 corta ${s(6 * N)}`, `g.0 pon 0.1 ${s(6 * N)}`);
   parametro('citas que llegan tarde', 7, 'g.0 = 0.2', 'bloque 3', `g.0 pon 0.4 ${s(100)}`, `g.0 va 0.8 ${s(200)} ${s(60)}`, 'bloque 5', `g.0 va 0.1 0 ${s(20)}`);
   parametro('valor puesto en mitad de una rampa', 6, 'g.0 = 0', `g.0 va 1 0 ${s(100)}`, 'bloque 2', 'g.0 = 0.2', 'bloque 4', `g.0 va 1 ${s(4 * N + 30)} ${s(20)}`);
   parametro('cortar lo que está citado', 7, 'g.0 = 0.2', `g.0 va 1 0 ${s(300)}`, `g.0 pon 0.5 ${s(300)}`, `g.0 pon 0.6 ${s(500)}`, 'bloque 1', `g.0 corta ${s(400)}`, 'bloque 4', 'g.0 corta 0');
@@ -104,10 +106,12 @@ export function alAzar(semilla, fs) {
     else if (tipo === 'retardo') o.push(`retardo ${n} 0.01`);
     else o.push(`${tipo} ${n}`);
     if (tipo === 'ganancia') { mandos.push([`${n}.0`, -1, 1]); if (azar() < 0.3) o.push(`${n} canales ${uno([1, 2])} explicit ${uno(['speakers', 'discrete'])}`); }
-    if (tipo === 'constante') { mandos.push([`${n}.0`, -1, 1]); if (azar() < 0.8) o.push(`${n} empieza ${entre(0, 3000) / fs}`); }
-    if (tipo === 'mentira') mandos.push([`${n}.0`, -1, 1], [`${n}.1`, 0, 2], [`${n}.2`, -1, 1]);
+        if (tipo === 'mentira') mandos.push([`${n}.0`, -1, 1], [`${n}.1`, 0, 2], [`${n}.2`, -1, 1]);
     if (tipo !== 'constante') for (let k = 0; k < 1 + azar() * 2; k++) o.push(`${uno(salidas)} > ${tipo === 'cruce' ? `${n}r` : n}`);
-    if (azar() < 0.4 && !/cruce|conformador|retardo/.test(tipo)) o.push(`${uno(salidas)} > ${n}.0`);
+    const conSenal = azar() < 0.4 && !/cruce|conformador|retardo/.test(tipo);
+    if (conSenal) o.push(`${uno(salidas)} > ${n}.0`);
+    // Con señal en su parámetro, empieza ya: sin empezar, Chromium no calcula lo que solo va a ella
+    if (tipo === 'constante') { mandos.push([`${n}.0`, -1, 1]); if (conSenal) o.push(`${n} empieza 0`); else if (azar() < 0.8) o.push(`${n} empieza ${entre(0, 3000) / fs}`); }
     salidas.push(n);
   }
   // Un lazo flojo, y a la salida, lo último y algo más

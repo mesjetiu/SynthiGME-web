@@ -33,7 +33,7 @@ export function diferencia(sale, espera) {
     if (!(d <= peor)) { peor = Number.isNaN(d) ? Infinity : d; en = i; }
     pico = Math.max(pico, Math.abs(espera[i]));
   }
-  return { dB: peor ? 20 * Math.log10(peor / pico) : -Infinity, en: `bloque ${Math.floor(en / N)}, muestra ${en % N}: ${sale[en]} y no ${espera[en]}` };
+  return { dB: peor ? 20 * Math.log10(peor / pico) : -Infinity, pico, en: `bloque ${Math.floor(en / N)}, muestra ${en % N}: ${sale[en]} y no ${espera[en]}` };
 }
 
 const huella = casos => createHash('sha256').update(JSON.stringify(casos)).digest('hex');

@@ -18,7 +18,7 @@ const igual = (v) => v.every(x => x === v[0]);
 
 const apuntado = (nombre, Clase) => {
   if (nombre !== modulo.nombre) return Clase;
-  const descriptores = new Map(Clase.parameterDescriptors.map(d => [d.name, d])), { random } = Math;
+  const descriptores = new Map((Clase.parameterDescriptors ?? []).map(d => [d.name, d])), { random } = Math;
   return class extends Clase {
     constructor(o) {
       const semilla = vistos.length + 1;

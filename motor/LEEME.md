@@ -22,15 +22,28 @@ Leído en su código (143.0.7499.4, `third_party/blink/renderer/modules/webaudio
 - Si no le entra nada, cada pieza sigue lo que dura su cola y luego se calla de golpe: el biquad, cuando su respuesta baja de 1/32768 (y conserva su memoria); un conformador que con cero no da cero, nunca.
 - Un worklet sin salida unida se calcula igual, detrás del destino; lo demás que no llega al destino, no.
 
-## Estado: a medias
+- La Q del paso alto pasa de decibelios con la exponencial en simple (`exp10de`, en `grafo.h`): con la doble, el del micrófono se separa −105 dB.
+- Lo que solo va al parámetro de una constante sin empezar no se calcula, y sus citas esperan. Aquí se calcula igual: el Synthi empieza las suyas al crearlas.
 
-Está escrito y compila; una prueba suelta (rampa, módulo de mentira, un lazo, nada de memoria al calcular) da lo esperado. **Nada se ha comparado todavía con Chromium**, así que no está en el listón. Falta:
+## Cómo se compara
 
-1. El guion que graba las referencias en `OfflineAudioContext`, a 48.000 y 44.100, menos de 300 KB en total: cada pieza parada, con el parámetro moviéndose y con señal en él; citas fuera de hora, de los topes y muchas en el mismo instante (más de 64, que es cuando `compactar` actúa); colas del biquad y silencio; mono a estéreo y al revés; `discrete`; y un worklet de mentira con parámetros por muestra y por bloque.
-2. El test en `tests/motor/` (y añadir `motor` a la lista de carpetas de `npm test`), y sabotearlo una vez.
-3. Compilarlo a WebAssembly (con zig, como `design/motor-wasm/`).
+`tests/motor/`, dentro de `npm test`; tarda un segundo, y si no hay g++ se salta diciéndolo.
 
-Sin copiar, porque el Synthi no lo usa: sobremuestreo, `detune` y `gain` del biquad, mezclas de 4 y 6 canales (montar() lo dice), y el retardo con un tiempo distinto de 0, que está pero en Chromium se calcula en simple. Con un biquad en estéreo y el corte moviéndose, Chromium adelanta la rampa dos veces por bloque; aquí, una.
+- `grafo.casos.mjs`: los casos, en un texto que leen igual la página y el programa de C++ (la gramática, arriba del todo). También los hace al azar, con semilla.
+- `grafo.grabar.mjs`: los toca en Chromium sin tarjeta y los guarda en `grafo.referencias.br` (unos 110 KB). Si cambia un caso hay que volver a grabar, y el test lo dice. Con `azar 300` compara 300 grafos al azar, sin guardar nada.
+- `grafo.prueba.cpp`: los toca en C++, y vigila que al calcular no se pida memoria. `motor/compilar.sh` lo compila, nativo o en WebAssembly.
+- La prueba de WebAssembly pide zig: `ZIG="zig/bin/python -m ziglang" node --test tests/motor/grafo.test.js` (430 MB; cómo se pone, en `compilar.sh`). Sin él se salta.
+
+## Estado: N2, en el listón
+
+Con Chromium 143, el 30-dic-2026:
+
+- **Los 60 casos, a 48.000 y a 44.100: 119 de 120, idénticos muestra a muestra**; el otro, a −139 dB (tres señales sumadas en otro orden). En WebAssembly da lo mismo que nativo, sin una muestra distinta, también en 20 grafos al azar.
+- **600 grafos al azar, con citas que llegan sonando: 216 idénticos y 543 a −120 dB o menos.** De los 57 que se pasan (el peor, −63 dB), 56 se mueven lo mismo, o más, solo con sumar los cables en otro orden: Chromium los guarda en un conjunto sin orden fijo, y un biquad o una resta de cosas casi iguales agrandan la última cifra. El que queda es un biquad que se dispara hasta 10²⁴, y no se ha mirado.
+- Por eso, un sonido entero con varias señales en una misma toma puede no salir idéntico aunque todo esté bien.
+- El test avisa si se estropea algo: probado quitando el redondeo del biquad, y cambiando una rampa en una parte de cada 40.000.
+
+Sin copiar, porque el Synthi no lo usa: sobremuestreo, `detune` y `gain` del biquad, mezclas de 4 y 6 canales (`montar` lo dice), y el retardo con un tiempo distinto de 0, que está pero en Chromium se calcula en simple. Con un biquad en estéreo y el corte moviéndose, Chromium adelanta la rampa dos veces por bloque; aquí, una.
 
 ## Para N3
 

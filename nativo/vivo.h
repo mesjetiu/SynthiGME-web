@@ -1,0 +1,238 @@
+// El grafo de motor/, tocado en directo: lo que en el programa va entre la tubería y la tarjeta con `--grafo`. Lo que entra y lo que sale, en LEEME.md.
+// Tres hilos: el que lee la tubería, y no hace más; el del taller, que entiende las órdenes, las manda y dice lo que vuelve; y el del sonido, que solo calcula.
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+#if defined __x86_64__ || defined __i386__
+#include <xmmintrin.h>
+#endif
+#include "nucleo.h"
+#include "../motor/lector.h"
+
+#ifdef VIGILAR   // para los tests: que el hilo del sonido no pida memoria ni la suelte
+static thread_local bool sonando = false;
+extern "C" {
+void* __libc_malloc(size_t); void* __libc_calloc(size_t, size_t); void* __libc_realloc(void*, size_t); void __libc_free(void*);
+static void vigilar() { if (sonando) { sonando = false; std::fputs("memoria en el hilo del sonido\n", stderr); std::abort(); } }
+void* malloc(size_t n) { vigilar(); return __libc_malloc(n); }
+void* calloc(size_t n, size_t m) { vigilar(); return __libc_calloc(n, m); }
+void* realloc(void* p, size_t n) { vigilar(); return __libc_realloc(p, n); }
+void free(void* p) { vigilar(); __libc_free(p); }
+}
+#endif
+
+/** Los números diminutos (denormales), siempre con sus cuentas, como en las pruebas del motor: cada biblioteca de sonido los deja en su hilo a su manera. */
+struct Diminutos {
+#if defined __x86_64__ || defined __i386__
+  const unsigned antes = _mm_getcsr();
+  Diminutos() { _mm_setcsr(antes & ~0x8040u); }
+  ~Diminutos() { _mm_setcsr(antes); }
+#else
+  Diminutos() {}
+#endif
+};
+
+class Vivo final : public Fuente {
+  static constexpr int N = grafo::N; static constexpr uint32_t ENTRADAS = 1024, ANILLO = 1u << 16;   // ENTRADAS, más que Grafo::TANDAS: no se pisa lo que no se ha leído
+  using Reloj = std::chrono::steady_clock; using ms = std::chrono::milliseconds;
+public:
+  struct Fuera { void (*di)(const std::string&); void (*avisa)(const std::string&); void (*cuenta)(const std::string&); };   // cómo se habla, que es cosa del programa
+  Vivo(Nucleo& nucleo, Fuera fuera) : n_(nucleo), f_(fuera) {}
+
+  /** Antes de abrir la tarjeta. Vacío si va bien. */
+  std::string abre(int canales, const std::string& apunta, const std::string& guarda) {
+    canales_ = canales;
+    if (!apunta.empty() && !(apunta_ = std::fopen(apunta.c_str(), "wb"))) return "no se puede escribir en «" + apunta + "»";
+    if (!guarda.empty() && !(guarda_ = std::fopen(guarda.c_str(), "wb"))) return "no se puede escribir en «" + guarda + "»";
+    if (guarda_) anillo_.assign(size_t(ANILLO) * canales, 0);
+    return "";
+  }
+  void prepara(double hz) override {
+    g_.reloj.fs = hz; t_ = std::make_unique<grafo::Taller>(g_); l_ = std::make_unique<grafo::Lector>(*t_, canales_);
+    l_->enviar();                                          // la primera tanda, solo la salida: desde aquí ya se puede calcular
+    if (apunta_) cabecera(0);
+  }
+
+  // --- El hilo del sonido. De 128 en 128 pida lo que pida la tarjeta; lo que sobra de uno espera en la salida del grafo al bloque siguiente
+  void suena(float* const* sale, int canales, int n) override {
+    const Diminutos siempreIgual; const int64_t t0 = ahora();
+#ifdef VIGILAR
+    sonando = true;
+#endif
+    for (int i = 0; i < n;) {
+      if (!queda_) calcula(t0);
+      const int m = std::min(queda_, n - i); const grafo::Bus& b = *g_.destino->entra[0].ve;
+      for (int c = 0; c < canales; c++) if (c < b.canales) std::memcpy(sale[c] + i, b.c[c] + N - queda_, m * sizeof(float)); else std::memset(sale[c] + i, 0, m * sizeof(float));
+      queda_ -= m; i += m;
+    }
+    if (guarda_) {
+      const uint32_t p = puestas_.load(std::memory_order_relaxed);
+      if (ANILLO - (p - sacadas_.load(std::memory_order_acquire)) < uint32_t(n)) sinGuardar_ += n;
+      else { for (int i = 0; i < n; i++) for (int c = 0; c < canales; c++) anillo_[size_t((p + i) % ANILLO) * canales + c] = sale[c][i]; puestas_.store(p + n, std::memory_order_release); }
+    }
+#ifdef VIGILAR
+    sonando = false;
+#endif
+  }
+
+  // --- El hilo que lee: así no hay que preguntar si hay algo, que en cada sistema se pregunta de una manera
+  void lee() {
+    static char b[1 << 16];
+    for (;;) {
+#ifdef _WIN32
+      const int k = _read(0, b, sizeof b);
+#else
+      const ssize_t k = ::read(0, b, sizeof b); if (k < 0 && errno == EINTR) continue;
+#endif
+      { std::lock_guard<std::mutex> l(m_); if (k > 0) entrada_.append(b, size_t(k)); else cerrada_ = true; }
+      hay_.notify_one();
+      if (k <= 0) return;
+    }
+  }
+
+  // --- El hilo del taller. Acaba con «! fin», o al cerrarse la tubería
+  void atiende() {
+    std::string llega; bool fin = false; auto toca = Reloj::now();
+    while (!fin) {
+      bool cerrada; llega.clear();
+      {
+        std::unique_lock<std::mutex> l(m_); const auto hasta = abierta_ ? std::min(toca, Reloj::now() + ms(2)) : toca;
+        hay_.wait_until(l, hasta, [this] { return !entrada_.empty() || cerrada_; });
+        llega.swap(entrada_); cerrada = cerrada_;
+      }
+      const auto a = Reloj::now();
+      if (!llega.empty()) { ultima_ = a; llega_ = ahora(); }
+      for (size_t i = 0, j; i < llega.size() && !fin; i = j + 1) {
+        if ((j = llega.find('\n', i)) == std::string::npos) { media_.append(llega, i, std::string::npos); break; }
+        media_.append(llega, i, j - i); fin = linea(media_); media_.clear();
+      }
+      if (cerrada && !fin) { if (!media_.empty()) linea(media_); fin = true; }
+      if (fin || (abierta_ && a - ultima_ >= ms(2))) manda();   // quien no cierra sus tandas: con 2 ms de silencio se da por entera
+      if (a >= toca) { late(); toca = std::max(toca + ms(5), a); }
+    }
+    for (const int64_t t = ahora(); vistas_ < g_.escritas && ahora() - t < 1000000000ll;) std::this_thread::sleep_for(ms(1));   // lo último, que llegue a sonar
+    late();
+  }
+
+  /** Con la tarjeta ya cerrada: lo que quede por escribir, y la memoria. Vacío si va bien. */
+  std::string cierra() {
+    std::string mal; vuelca();
+    if (apunta_) { std::rewind(apunta_); cabecera(g_.reloj.trama / N); if (std::fclose(apunta_)) mal = "no se ha podido guardar lo apuntado"; }
+    if (guarda_ && std::fclose(guarda_)) mal = "no se ha podido guardar lo que ha sonado";
+    if (t_) { l_.reset(); t_->cerrar(); if (t_->enUso) mal = "queda memoria del grafo sin soltar"; }
+    return mal;
+  }
+
+private:
+  Nucleo& n_; const Fuera f_; int canales_ = 2; grafo::Grafo g_; std::unique_ptr<grafo::Taller> t_; std::unique_ptr<grafo::Lector> l_;
+  FILE *apunta_ = nullptr, *guarda_ = nullptr;
+  // del sonido, y lo que deja dicho
+  struct Entrada { int64_t bloque, cuando; };
+  int queda_ = 0; Entrada entro_[ENTRADAS]{}; std::atomic<uint64_t> vistas_{0};
+  std::vector<float> anillo_; std::atomic<uint32_t> puestas_{0}, sacadas_{0}, sinGuardar_{0};
+  // de la tubería
+  std::mutex m_; std::condition_variable hay_; std::string entrada_; bool cerrada_ = false;
+  // del taller. abierta_: hay órdenes leídas de una tanda que puede no estar entera
+  struct Tanda { uint64_t cual; int64_t llego; std::string texto; };
+  std::string media_, faltan_; bool abierta_ = false; std::deque<Tanda> van_; size_t sinMandar_ = 0; Reloj::time_point ultima_{};
+  int64_t llega_ = 0, hora_ = -1, peor_ = 0; uint32_t citas_ = 0, perdidos_ = 0, noGuardadas_ = 0;
+
+  void calcula(int64_t t0) {
+    const Entrada esta{g_.reloj.trama / N, t0}; const uint64_t de = g_.vistas;
+    g_.bloque(); queda_ = N;
+    for (uint64_t i = de; i < g_.vistas; i++) entro_[i % ENTRADAS] = esta;
+    if (de != g_.vistas) vistas_.store(g_.vistas, std::memory_order_release);
+  }
+  void cabecera(int64_t bloques) { std::fprintf(apunta_, "motor 1 %.17g %09lld\n", g_.reloj.fs, (long long)bloques); }   // siempre igual de larga: al acabar se escribe encima
+
+  /** Cierto si es la última */
+  bool linea(std::string& s) {
+    if (!s.empty() && s.back() == '\r') s.pop_back();
+    if (s.empty()) return false;
+    if (s[0] == '!') {
+      if (s == "! fin") return true;
+      if (s == "! ya") manda();
+      else if (s == "! cero") { peor_ = 0; n_.cola.pon({Que::cero, 0, 0, ahora()}); }
+      else if (s == "! cuentas") {
+        char x[160]; std::snprintf(x, sizeof x, ",\"espera_peor_ms\":%.2f,\"piezas\":%d,\"memoria\":%zu,\"avisos_perdidos\":%u", peor_ / 1e6, t_->piezas, t_->enUso, grafo::leer(g_.avisos.perdidos));
+        f_.cuenta(x);
+      } else f_.avisa("no entiendo: " + s);
+      return false;
+    }
+    if (!s.compare(0, 6, "motor ")) {                      // la cabecera de una grabación: aquí solo se mira que sea de esta frecuencia
+      double fs; int64_t b;
+      if (!grafo::Lector::cabecera(s.data(), s.size(), fs, b)) f_.avisa("no entiendo: " + s);
+      else if (fs != g_.reloj.fs) f_.avisa("esas órdenes son de otra frecuencia: " + s);
+      return false;
+    }
+    if (s[0] == '@') manda();                              // empieza otra: la de antes está entera
+    const auto que = l_->linea(s.data(), s.size());
+    if (que == grafo::Lector::MAL) { f_.avisa(l_->fallo); return false; }
+    if (que == grafo::Lector::TANDA) { van_.push_back({0, llega_, ""}); sinMandar_++; }
+    else if (apunta_ && !van_.empty()) {
+      if (!sinMandar_) { van_.push_back({0, llega_, ""}); sinMandar_++; }   // su «@» ya se mandó, por un silencio en medio
+      van_.back().texto += s + '\n';
+    }
+    abierta_ = true; return false;
+  }
+  /** Lo pedido, a la cola. Si no cabe se queda, y entra con lo siguiente. */
+  void manda() {
+    abierta_ = false;
+    const bool cabe = l_->enviar();
+    if (t_->fallo) { f_.avisa(t_->fallo); t_->fallo = nullptr; }
+    if (cabe) for (; sinMandar_; sinMandar_--) van_[van_.size() - sinMandar_].cual = g_.escritas - 1;
+    recoge();
+  }
+  /** En qué bloque ha entrado cada tanda: para apuntarla, y para saber lo que ha esperado */
+  void recoge() {
+    const uint64_t vistas = vistas_.load(std::memory_order_acquire);
+    while (van_.size() > sinMandar_ && van_.front().cual < vistas) {
+      const Tanda& t = van_.front(); const Entrada& e = entro_[t.cual % ENTRADAS]; const int64_t espera = std::max<int64_t>(0, e.cuando - t.llego);
+      n_.cuentas.espera = espera; peor_ = std::max(peor_, espera);
+      if (apunta_) std::fprintf(apunta_, "@ %lld\n%s", (long long)e.bloque, t.texto.c_str());
+      van_.pop_front();
+    }
+  }
+  void vuelca() {
+    if (!guarda_) return;
+    const uint32_t hasta = puestas_.load(std::memory_order_acquire); uint32_t va = sacadas_.load(std::memory_order_relaxed);
+    while (va != hasta) {
+      const uint32_t de = va % ANILLO, m = std::min(hasta - va, ANILLO - de);
+      if (std::fwrite(&anillo_[size_t(de) * canales_], sizeof(float) * canales_, m, guarda_) != m) sinGuardar_ += m;
+      sacadas_.store(va += m, std::memory_order_release);
+    }
+  }
+  /** Cada 5 ms: se manda aunque no se haya pedido nada (ahí se suelta la memoria), y se dice lo que haya vuelto */
+  void late() {
+    if (!abierta_) manda(); else recoge();
+    const int64_t h = grafo::leer(g_.hora) / N; std::string s; char x[80];
+    if (h != hora_) { hora_ = h; s = "{\"hora\":" + std::to_string(h) + "}\n"; }
+    for (grafo::Aviso a; g_.avisos.sacar(a);) {
+      const grafo::Ficha* f = l_->fichaDeNodo(a.de); if (!f) continue;   // tirado mientras el aviso venía
+      const auto& v = f->vueltas[a.que]; s += "{\"id\":" + std::to_string(a.de) + ",\"type\":\"" + v.tipo + '"';
+      for (int i = 0; i < 6 && v.campos[i]; i++) { std::snprintf(x, sizeof x, std::isfinite(a.x[i]) ? "%.17g" : "null", a.x[i]); s += std::string(",\"") + v.campos[i] + "\":" + x; }
+      s += "}\n";
+    }
+    if (!s.empty()) { s.pop_back(); f_.di(s); }
+    std::string faltan;
+    for (auto* f = l_->faltas; f; f = f->sig) if (f->llegan) faltan += (faltan.empty() ? "\"" : ",\"") + std::string(f->nombre) + '"';
+    if (faltan != faltan_) f_.di("{\"faltan\":[" + (faltan_ = faltan) + "]}");
+    if (const uint32_t k = grafo::leer(g_.citasPerdidas); k != citas_) { f_.avisa("citas que no han cabido en su parámetro: " + std::to_string(k - citas_)); citas_ = k; }
+    if (const uint32_t k = grafo::leer(g_.avisos.perdidos); k != perdidos_) { f_.avisa("avisos de los módulos perdidos: " + std::to_string(k - perdidos_)); perdidos_ = k; }
+    vuelca();
+    if (const uint32_t k = sinGuardar_; k != noGuardadas_) { f_.avisa("muestras sin guardar: " + std::to_string(k - noGuardadas_)); noGuardadas_ = k; }
+    if (apunta_) std::fflush(apunta_);
+    if (guarda_) std::fflush(guarda_);
+  }
+};

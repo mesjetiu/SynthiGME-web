@@ -7,6 +7,7 @@
 #include <thread>
 #include "nucleo.h"
 #include "salida_jack.h"
+#include "vivo.h"
 #define MA_NO_DECODING
 #define MA_NO_ENCODING
 #define MA_NO_ENGINE
@@ -23,11 +24,11 @@ static bool lee(std::string& l) { l.clear(); int c; while ((c = std::getchar()) 
 static std::string limpia(const std::string& s) { std::string r; for (char c : s) { if (c == '"' || c == '\\') r += '\\'; r += (unsigned char)c < 32 ? ' ' : c; } return r; }
 static int falla(int codigo, const std::string& por) { di("{\"error\":\"" + limpia(por) + "\"}"); std::fprintf(stderr, "synthigme-sonido: %s\n", por.c_str()); return codigo; }
 
-static void cuenta() {
+static void cuenta(const std::string& mas = "") {
   auto& c = nucleo.cuentas; char t[400];
-  std::snprintf(t, sizeof t, "{\"cuentas\":{\"bloque\":%u,\"bloques\":%u,\"gasto_mediana\":%.1f,\"gasto_999\":%.1f,\"gasto_peor\":%.1f,\"tarde\":%u,\"huecos_avisados\":%u,\"saltos\":%u,\"muestras_perdidas\":%lld,\"espera_ms\":%.2f}}",
+  std::snprintf(t, sizeof t, "{\"cuentas\":{\"bloque\":%u,\"bloques\":%u,\"gasto_mediana\":%.1f,\"gasto_999\":%.1f,\"gasto_peor\":%.1f,\"tarde\":%u,\"huecos_avisados\":%u,\"saltos\":%u,\"muestras_perdidas\":%lld,\"espera_ms\":%.2f",
                 c.muestras.load(), c.bloques.load(), c.parte(.5), c.parte(.999), c.parte(1), c.tarde.load(), c.avisos.load(), c.saltos.load(), (long long)c.perdidas.load(), c.espera.load() / 1e6);
-  di(t);
+  di(t + mas + "}}");
 }
 static void escucha() {
   for (std::string l; lee(l);) {
@@ -42,30 +43,40 @@ static void escucha() {
   acaba = 0;                                               // si la aplicación se cierra o se cae, aquí no se queda nada sonando
 }
 
+static void avisa(const std::string& s) { di("{\"aviso\":\"" + limpia(s) + "\"}"); }
+static Vivo vivo(nucleo, {di, avisa, [](const std::string& mas) { cuenta(mas); }});
+
 // miniaudio: Windows, Mac y, en Linux, ALSA o Pulse si no hay JACK. Da los canales entrelazados
-static float tira[CANALES][TROZO];
+constexpr int TIRA = 8192;                                 // el bloque más grande que se admite
+static float tira[CANALES][TIRA]; static int trozo = TROZO; // con el grafo, TIRA: el gasto se mide en el bloque entero
 static void bloqueMini(ma_device* d, void* sale, const void*, ma_uint32 n) {
   float* f = static_cast<float*>(sale); float* p[CANALES]; const int can = int(d->playback.channels);
   for (int c = 0; c < can; c++) p[c] = tira[c];
   // el bloque entero cuenta como uno solo si cabe; si no, a trozos, y el gasto se mide en cada uno
-  for (ma_uint32 i = 0; i < n; i += TROZO) {
-    const int m = int(n - i < TROZO ? n - i : TROZO); nucleo.bloque(p, can, m);
+  for (ma_uint32 i = 0; i < n; i += trozo) {
+    const int m = std::min(int(n - i), trozo); nucleo.bloque(p, can, m);
     for (int j = 0; j < m; j++) for (int c = 0; c < can; c++) f[(i + j) * can + c] = p[c][j];
   }
 }
 static void avisoMini(const ma_device_notification* a) { if (a->type == ma_device_notification_type_stopped) parada = true; }
 
 int main(int cuantos, char** v) {
-  std::string salida = "sola", tarjeta; int bloque = 128, canales = 2; bool exclusivo = false, lista = false;
+  std::string salida = "sola", tarjeta; int bloque = 128, canales = 2; bool exclusivo = false, lista = false, conGrafo = false; std::string apunta, guarda;
   for (int i = 1; i < cuantos; i++) {
     const std::string a = v[i]; const bool hay = i + 1 < cuantos;
-    if (a == "--exclusivo") exclusivo = true; else if (a == "--tarjetas") lista = true;
+    if (a == "--exclusivo") exclusivo = true; else if (a == "--tarjetas") lista = true; else if (a == "--grafo") conGrafo = true;
     else if (a == "--bloque" && hay) bloque = std::atoi(v[++i]); else if (a == "--canales" && hay) canales = std::atoi(v[++i]);
     else if (a == "--tarjeta" && hay) tarjeta = v[++i]; else if (a == "--salida" && hay) salida = v[++i];
-    else return falla(2, "no entiendo «" + a + "»: --bloque N, --canales N, --tarjeta <trozo del nombre>, --salida sola|jack|mini|nada, --exclusivo, --tarjetas");
+    else if (a == "--apunta" && hay) apunta = v[++i]; else if (a == "--guarda" && hay) guarda = v[++i];
+    else return falla(2, "no entiendo «" + a + "»: --grafo, --apunta <fichero>, --guarda <fichero>, --bloque N, --canales N, --tarjeta <trozo del nombre>, --salida sola|jack|mini|nada, --exclusivo, --tarjetas");
   }
   if (bloque < 16 || bloque > 8192 || canales < 1 || canales > CANALES) return falla(2, "el bloque va de 16 a 8192, y los canales, de 1 a 16");
   if (salida != "sola" && salida != "jack" && salida != "mini" && salida != "nada") return falla(2, "la salida es sola, jack, mini o nada");
+  if (!conGrafo && !(apunta + guarda).empty()) return falla(2, "--apunta y --guarda son del grafo: van con --grafo");
+  if (conGrafo && !lista) {
+    nucleo.otra = &vivo; trozo = TIRA;
+    if (const std::string mal = vivo.abre(canales, apunta, guarda); !mal.empty()) return falla(2, mal);
+  }
   char t[300];
 #ifdef __linux__
   SalidaJack jack; bool conJack = false;
@@ -89,17 +100,21 @@ int main(int cuantos, char** v) {
     if (lista) { di("{\"tarjetas\":\"" + limpia(nombres) + "\"}"); return 0; }
     if (!k) return falla(2, "no hay ninguna tarjeta de sonido");
     if (!tarjeta.empty() && !c.playback.pDeviceID) return falla(2, "no hay ninguna tarjeta con «" + tarjeta + "»; hay: " + nombres);
-    c.playback.format = ma_format_f32; c.playback.channels = ma_uint32(canales); c.sampleRate = 48000; c.periodSizeInFrames = ma_uint32(bloque); c.periods = 2;
+    c.playback.format = ma_format_f32; c.playback.channels = ma_uint32(canales); c.sampleRate = conGrafo ? 0 : 48000;   // 0, la de la tarjeta
+     c.periodSizeInFrames = ma_uint32(bloque); c.periods = 2;
     c.playback.shareMode = exclusivo ? ma_share_mode_exclusive : ma_share_mode_shared; c.performanceProfile = ma_performance_profile_low_latency;
     c.noFixedSizedCallback = MA_TRUE; c.noPreSilencedOutputBuffer = MA_TRUE; c.wasapi.noAutoConvertSRC = MA_TRUE; c.dataCallback = bloqueMini; c.notificationCallback = avisoMini;
-    nucleo.prepara(48000);
+    c.noDisableDenormals = conGrafo;                         // de eso se ocupa vivo.h
     if ((r = ma_device_init(&contexto, &c, &aparato)) != MA_SUCCESS) return falla(2, std::string("no se ha podido abrir la tarjeta: ") + ma_result_description(r));
+    nucleo.prepara(aparato.sampleRate);
     if ((r = ma_device_start(&aparato)) != MA_SUCCESS) return falla(2, std::string("la tarjeta no arranca: ") + ma_result_description(r));
     conMini = true;
     std::snprintf(t, sizeof t, "{\"listo\":{\"por\":\"%s\",\"hz\":%u,\"bloque\":%u,\"bloques\":%u,\"canales\":%d,\"tarjeta\":\"", ma_get_backend_name(contexto.backend), aparato.playback.internalSampleRate, aparato.playback.internalPeriodSizeInFrames, aparato.playback.internalPeriods, canales);
     di(t + limpia(aparato.playback.name) + "\"}}");
   }
-  std::thread(escucha).detach();
+  std::thread taller;
+  if (conGrafo) { std::thread([] { vivo.lee(); }).detach(); taller = std::thread([] { vivo.atiende(); acaba = 0; }); }
+  else std::thread(escucha).detach();
   const int64_t nace = ahora(); int codigo = 0;
   while ((codigo = acaba.load()) < 0) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -113,5 +128,6 @@ int main(int cuantos, char** v) {
   if (conJack && codigo == 0) jack.cierra();
 #endif
   if (conMini && codigo == 0) { ma_device_uninit(&aparato); ma_context_uninit(&contexto); }
+  if (conGrafo && codigo == 0) { taller.join(); if (const std::string mal = vivo.cierra(); !mal.empty()) codigo = falla(1, mal); }
   std::_Exit(codigo);                                      // el hilo que lee puede seguir esperando una línea: no se le espera
 }

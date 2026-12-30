@@ -61,10 +61,14 @@ struct Cuentas {
   }
 };
 
+/** Otro que calcula en vez de la voz: el grafo (vivo.h) */
+struct Fuente { virtual ~Fuente() = default; virtual void prepara(double hz) = 0; virtual void suena(float* const* sale, int canales, int n) = 0; };
+
 class Nucleo {
 public:
+  Fuente* otra = nullptr;
   Motor motor; Cola cola; Cuentas cuentas; std::atomic<int64_t> ultimo{0};
-  void prepara(double hz) { hz_ = hz; motor.prepara(hz); }
+  void prepara(double hz) { hz_ = hz; motor.prepara(hz); if (otra) otra->prepara(hz); }
   /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, o -1 si no la da. */
   void bloque(float* const* sale, int canales, int n, int64_t sitio = -1) {
     const int64_t t0 = ahora(), dura = int64_t(n * 1e9 / hz_), w0 = trabajado();
@@ -75,7 +79,8 @@ public:
       cuentas.espera = t0 - o.cuando;
     }
     float* p[CANALES];
-    for (int i = 0; i < n; i += TROZO) { for (int c = 0; c < canales; c++) p[c] = sale[c] + i; motor.procesa(p, canales, n - i < TROZO ? n - i : TROZO); }
+    if (otra) otra->suena(sale, canales, n);
+    else for (int i = 0; i < n; i += TROZO) { for (int c = 0; c < canales; c++) p[c] = sale[c] + i; motor.procesa(p, canales, n - i < TROZO ? n - i : TROZO); }
     while (trabajado() - w0 < int64_t(carga_ * dura)) {}
     cuentas.apunta(ahora() - t0, dura, n); ultimo = t0;
   }

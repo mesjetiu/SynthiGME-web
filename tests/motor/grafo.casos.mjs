@@ -92,6 +92,16 @@ export function casos(fs) {
   const tuerce = ['conformador w -0.33 -0.64 0.03', 'repartir p 2', 'w > p', 'p:1 > sale'];
   caso('un juntar vacío no vuelve estéreo a lo de detrás', 8, 2, tuerce, 'bloque 2', 'juntar j 2', 'j > w', 'bloque 5', 'constante c', 'c empieza 0', 'c > j:1');
   caso('un juntar al que le entra algo callado, sí', 6, 2, tuerce, 'ganancia g', 'juntar j 2', 'g > j:1', 'bloque 2', 'j > w');
+  // A lo que tiene cola le sueltan lo que entraba: cuando se le acaba, se apaga, y lo de detrás deja de verlo.
+  // Chromium lo apaga desde el hilo de la ventana, sin bloque fijo: parando en todos, sí lo es
+  const parando = (bloques, en) => veces(bloques - 1, i => [`bloque ${i + 1}`, ...(en[i + 1] ?? [])]);
+  caso('un retardo que acaba su cola ya no da canales', 14, 2, 'ruido r 1', 'retardo d 0.01', 'mentira m', 'r > d', 'd > m:1', 'm:1 > sale', parando(14, { 3: ['r x d'] }));
+  caso('las citas de detrás de un biquad que acaba su cola esperan', 40, 1, 'ruido r 1', 'biquad f alto', 'f.0 = 3000', 'ganancia g', 'g.0 = 0', 'r > f', 'f > g', 'g > sale',
+    `g.0 va 1 0 ${s(2500)}`, parando(40, { 3: ['r x f'], 30: ['r > f'] }));
+  caso('conformadores que se quedan sin nada: el que con cero da cero se apaga, y el otro no', 10, 2, 'ruido r 2', 'conformador w -1 0 1', 'conformador v -1 0.25 1', 'mentira m', 'r > w', 'r > v',
+    'w > m:0', 'v > m:1', 'm:1 > sale', parando(10, { 3: ['r x w', 'r x v'], 7: ['r > w'] }));
+  caso('un conformador al que le sueltan todo en el bloque en que nace', 6, 1, 'repartir p 2', 'bloque 1', 'constante c', 'c > p', 'bloque 3', 'conformador w -0.7 -0.3', 'p:1 > w', 'w > sale', 'c fuera');
+  parametro('su valor, en cada bloque', 60, veces(59, i => [`bloque ${i + 1}`, `g.0 = ${(i % 7 + 1) / 8}`]));
   caso('las citas de una ganancia que se queda sin nada', 12, 2, 'juntar j 2', 'ganancia g', 'g.0 = 0', 'constante c', 'c empieza 0', 'j > g', 'c > g', 'g > sale', 'g.0 va 1 0 0.02', 'bloque 6', 'c x g:0', 'bloque 9', 'c > g');
   return lista;
 }

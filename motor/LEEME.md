@@ -135,7 +135,17 @@ El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba c
 - **Dos fallos nuestros, arreglados**, cada uno con su caso grabado: un `juntar` sin nada enchufado no cuenta para los canales de lo de detrás (era la semilla 20: el conformador no pasaba a estéreo), y una ganancia sin nada enchufado, en su primer bloque callado, no adelanta sus citas (iban un bloque por delante). Las dos reglas salen de casos de tres piezas tocados en Chromium, no de leer su código.
 - Con lazos, que 34 de 40 no se repitan dice que Chromium no fija el resultado; **que sea por dónde corta el lazo sigue sin demostrar**: falta encontrar, para cada pasada, un orden de cables con el que el grafo dé lo mismo. Se puede: en `vivo(8, fs, 30)`, con lazos, uno de 60 órdenes al azar queda a −138 dB de Chromium, y el de siempre, a −18.
 - `npm test` mira dos grafos que cambian sonando, sin lazos (la 7 y la 26), de los que Chromium repite siempre.
-- Por dónde seguir: las semillas que Chromium repite y aquí no salen (2, 6, 18 y 32 sin lazos; 2 y 10 con ellos), empezando por la 2 sin lazos, que lleva un retardo y un biquad a los que les sueltan lo que entraba; luego, la búsqueda del orden; y las cien semillas a las dos frecuencias, que no se han vuelto a pasar.
+- **Lo de N3e** (el mismo día). Una regla sola era la causa de las cuatro sin lazos y de la 10 con ellos: a lo que tiene cola (biquad, retardo, conformador) le sueltan lo que le entraba y, **cuando la cola se le acaba, Chromium también lo apaga**: deja de contar para los canales, y las citas de lo de detrás esperan. Aquí seguía encendido. Las mismas pasadas, a 48.000:
+
+| | De las que Chromium repite, aquí no sale | De las que no repite, no sale ninguna pasada |
+|---|---|---|
+| `sinlazos` | 0 de 34 | 2 de 6: la 31 (−18 dB) y la 33 (−30) |
+| con lazos | 1 de 6: la 2 (−15) | 24 de 34 |
+
+- Chromium lo apaga desde el hilo de la ventana, así que el bloque exacto es una carrera, salvo que se pare antes: es una causa de que no se repita que no son los cables. Si es la de la 31 y la 33, sin mirar. Los casos grabados paran en todos los bloques, y ahí coincide el bloque justo.
+- **Quien use el taller ha de llamar a `enviar` de vez en cuando, aunque no pida nada**: es quien apaga lo que ha acabado (N7).
+- `Taller::valor`, que a veces deja la primera muestra del bloque con el valor de antes: Chromium hace lo mismo. Caso grabado, 59 bloques seguidos.
+- Por dónde seguir: la 2 con lazos, sin reducir; la búsqueda del orden; y las cien semillas a las dos frecuencias, que no se han vuelto a pasar.
 - **Dos hilos de verdad**, sin vigilante: 5 minutos, 1.855.350 tandas y 145 millones de órdenes mientras se calculaban 2,2 millones de bloques, con la cola llena 203.878 veces. Ni una petición de memoria en el hilo del sonido, y los mismos octetos las 539 veces que se contaron. Avisa: probado perdiendo las órdenes de una tanda, y soltando la memoria una tanda antes (AddressSanitizer).
 - Con ThreadSanitizer y con AddressSanitizer, 10 minutos cada uno: 69 y 182 millones de órdenes, sin una queja, y la memoria siempre en 13.608 octetos.
 - Se repite con `motor/compilar.sh hilos <carpeta>` y `<carpeta>/hilos hilos 300`; con `hilos-tsan` (si se queja del reparto de memoria, `setarch -R` delante) y `hilos-asan`, igual.
@@ -158,7 +168,7 @@ El 30-dic-2026. Oscilador (`synthOscillator.h`) y ruido (`noiseGenerator.h`), co
 - **Los tests de hoy**: `osciladorD100`, `mandosOscilador`, `synthOscillatorLimites` y `noiseGenerator.worklet`, 64 worklets, lo mismo. A mano, además, los de `batalla` que son de 128. No se pueden: los que llaman a `processSingle` sin pasar por `process` o tocan un campo por dentro (`oscillatorFreqSmoothing`), los que le meten un error (`processProtection`: el módulo no tiene ese aviso) y los bloques de más de 128 (`bloquesLargos`).
 - **Saboteado**: una constante cambiada en una parte de 10.000 se ve a −92, −85 y −80 dB; un mensaje saltado, en su bloque.
 - Sin comprobar: en WebAssembly. La tabla del oscilador usa la `tanh` de C, que con la de Linux coincide en todos sus puntos; con otra biblioteca hay que mirarlo (`mates.test.js`).
-- Visto de paso, en el grafo: `Taller::valor` a mitad del sonido deja a veces la primera muestra del bloque con el valor de antes (en el bloque 7 a 48.000: 896/48000·48000 redondea hacia arriba). No se ha mirado si Chromium hace lo mismo.
+- `Taller::valor` a mitad del sonido deja a veces la primera muestra del bloque con el valor de antes: Chromium también (N3e).
 
 ## Estado: N5, el teclado en el listón; falta la envolvente
 

@@ -15,7 +15,8 @@ struct Nodo {
   int *entra = nullptr, *sale = nullptr; void **memEntra = nullptr, **memSale = nullptr;   // sus canales, y su memoria
   void *aparte = nullptr, *curva = nullptr; Caja* suyas = nullptr;
   int pide = 2, entran = 0;                             // channelCount; cables en sus entradas
-  bool explicita = false, discreta = false, sola = false, apagada = false;
+  bool explicita = false, discreta = false, sola = false, apagada = false, acabando = false;   // acabando: se apaga cuando se le acabe la cola
+  uint64_t desde = 0;                                   // en qué tanda le soltaron lo último: antes de que suene no se mira su cola
   uint32_t vuelta = 0; int va = 0; Cable* sigue = nullptr; Nodo* padre = nullptr;   // para ordenar
 };
 
@@ -50,6 +51,7 @@ struct Taller {
       if (mas && !(n->aparte = pedir(mas))) return nullptr;
       p->recolocada(n->aparte, 1);
     }
+    if (p->conCola() && !ordenar({Orden::COLA, p, 0, 0, 0, 0, nullptr})) return nullptr;
     (ultimo ? ultimo->sig : primero) = n; n->ant = ultimo; ultimo = n;
     piezas++; cambiado = true;
     return p;
@@ -77,6 +79,7 @@ struct Taller {
     for (int i = 0; i < p->entradas + p->params; i++) while (n->toma[i]) cortar(n->toma[i]);
     (n->ant ? n->ant->sig : primero) = n->sig; (n->sig ? n->sig->ant : ultimo) = n->ant;
     piezas--; cambiado = true;
+    if (n->acabando) acabando--;
     tirarla(n);
   }
 
@@ -117,14 +120,16 @@ struct Taller {
     if (!m || !x) return false;
     memcpy(m, c, octetos);
     tirar(p->nodo->curva); p->nodo->curva = m;
+    p->nodo->desde = g.escritas + 1;   // con otra curva, otra cola
     *x = {0, {}, m, octetos, false};
     return ordenar({Orden::MENSAJE, p, 0, 0, 0, 0, x});
   }
 
   // --- Mandarlo
-  /** Deja en la cola lo pedido desde la última vez. Falso, si no cabe: se queda aquí, y entrará junto con lo que se pida después. */
+  /** Deja en la cola lo pedido desde la última vez, y apaga lo que haya acabado de sonar: conviene llamarlo aunque no se pida nada. Falso, si no cabe: se queda aquí, y entrará junto con lo que se pida después. */
   bool enviar() {
     limpiar();
+    apagarAcabadas();
     if (!cambiado && !cuantas) return true;
     if (g.escritas - leer(g.vistas) >= Grafo::TANDAS) return false;
     auto* t = (Tanda*)deTanda(sizeof(Tanda));
@@ -147,7 +152,7 @@ struct Taller {
     while (primero) { Nodo* n = primero; primero = n->sig; for (Cable* c = n->salen; c;) { Cable* o = c->otro; tirar(c); c = o; } tirarla(n); }
     tirar(ordenes); tirar(actual);
     while (basura) { Caja* c = basura; basura = c->sig; soltarla(c); }
-    ultimo = fin = nullptr; colaBasura = nullptr; ordenes = nullptr; actual = nullptr; cuantas = caben = piezas = 0; cambiado = false;
+    ultimo = fin = nullptr; colaBasura = nullptr; ordenes = nullptr; actual = nullptr; cuantas = caben = piezas = acabando = 0; cambiado = false;
     g.plano = nullptr; g.destino = nullptr; g.vistas = g.escritas;
   }
 
@@ -158,6 +163,7 @@ struct Taller {
   Plano* actual = nullptr; Plano::Cambio* cambios = nullptr; int cuantosCambios = 0, cabenCambios = 0;
   Nodo** orden = nullptr; int enOrden = 0; uint32_t vuelta = 0, serie = 0;
   bool cambiado = false;
+  int acabando = 0;   // cuántas
 
   // --- La memoria
   static Caja* caja(void* m) { return (Caja*)m - 1; }
@@ -242,14 +248,26 @@ struct Taller {
   }
   /**
    * La que se queda sin nada en sus entradas, Chromium la apaga, y con ella las de detrás a las que solo llegaba ella: no se
-   * calculan, y las citas de sus parámetros esperan. Como allí: solo si le han quitado algo, y no si va a un parámetro.
+   * calculan, y las citas de sus parámetros esperan. Como allí: solo si le han quitado algo, y no si va a un parámetro. La que tiene cola, cuando se le acaba.
    */
   void apagar(Nodo* n) {
-    if (n->apagada || n->entran > 1 || n->p->conCola()) return;
+    if (n->apagada || n->entran > 1) return;
+    if (n->p->conCola()) { if (!n->acabando) { n->acabando = true; acabando++; } n->desde = g.escritas + 1; return; }
+    apagarYa(n);
+  }
+  void apagarYa(Nodo* n) {
     n->apagada = true;
     for (Cable* c = n->salen; c; c = c->otro) if (c->toma < c->a->p->entradas) apagar(c->a);
   }
+  /** Con un bloque de retraso, como allí: lo ve al acabar un bloque y lo apaga antes del siguiente */
+  void apagarAcabadas() {
+    if (!acabando) return;
+    const uint64_t vistas = leer(g.vistas);
+    const double visto = (leer(g.hora) - N) / fs;
+    for (Nodo* n = primero; n; n = n->sig) if (n->acabando && vistas >= n->desde && leer(n->p->hasta) < visto) { n->acabando = false; acabando--; apagarYa(n); cambiado = true; }
+  }
   void encender(Nodo* n) {
+    if (n->acabando && n->entran) { n->acabando = false; acabando--; }
     if (!n->apagada || !n->entran) return;
     n->apagada = false;
     for (Cable* c = n->salen; c; c = c->otro) if (c->toma < c->a->p->entradas) encender(c->a);

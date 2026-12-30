@@ -194,6 +194,7 @@ struct Destino : Pieza {};
  * El que herede escribe `tocar` y, si los tiene, `mensaje`; y avisa a la ventana con `avisar`. Una entrada sin cable: !entra[i].unida() (allí llega vacía).
  */
 struct Modulo : Pieza {
+  double cola() const final { return INFINITY; }
   bool calla(const Reloj&) const override { return false; }
   bool conCola() const override { return true; }
   bool sigueCanales() const override { return false; }

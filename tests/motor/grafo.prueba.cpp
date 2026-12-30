@@ -100,6 +100,7 @@ static bool caso(char* texto, double fs, int canales, int bloques, float* sale, 
     if (!taller.enviar() || taller.fallo) return falla("al mandarlo", taller.fallo ? taller.fallo : "no cabe");
     sonando = true;
     while (g.reloj.trama < (int64_t)b * N) {
+      if (g.reloj.trama) { sonando = false; if (!taller.enviar()) return falla("al mandarlo", "no cabe"); sonando = true; }   // lo que haya acabado de sonar
       const int64_t en = g.reloj.trama; g.bloque();
       for (int k = 0; k < canales; k++) memcpy(sale + (int64_t)k * bloques * N + en, g.destino->entra[0].ve->c[k], N * sizeof(float));
     }

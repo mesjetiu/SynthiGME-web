@@ -24,8 +24,8 @@ constexpr int N = 128, CANALES = 16, CITAS = 64;
 static inline double exp10de(double x) { return (float)exp((float)(x * 2.30258509299404568402)); }
 
 // Lo que comparten los dos hilos. Con las del compilador, para no traer la biblioteca de C++ a WebAssembly.
-template <class T> static inline T leer(const T& x) { return __atomic_load_n(&x, __ATOMIC_ACQUIRE); }
-template <class T> static inline void dejar(T& x, T v) { __atomic_store_n(&x, v, __ATOMIC_RELEASE); }
+template <class T> static inline T leer(const T& x) { T v; __atomic_load(&x, &v, __ATOMIC_ACQUIRE); return v; }
+template <class T> static inline void dejar(T& x, T v) { __atomic_store(&x, &v, __ATOMIC_RELEASE); }
 
 struct Reloj { double fs = 48000; int64_t trama = 0; double ahora() const { return trama / fs; } };
 
@@ -248,6 +248,7 @@ struct Pieza {
   int entradas = 0, salidas = 0, params = 0, id = 0;
   bool explicita = false, discreta = false;   // channelCountMode y channelInterpretation
   int64_t sono = 0;         // hasta qué muestra le ha entrado algo
+  double hasta = INFINITY;  // cuándo se le acaba la cola (s). Lo escribe el sonido y lo lee el taller
   uint32_t plano = 0;       // de qué plano son los cables que ve
   Avisos* avisos = nullptr;
   Nodo* nodo = nullptr;     // del taller: el sonido no lo toca
@@ -259,6 +260,7 @@ struct Pieza {
   /** Lo que sigue sonando sin que le entre nada (s) */
   virtual double cola() const { return 0; }
   virtual bool calla(const Reloj& r) const { return sono / r.fs + cola() < r.ahora(); }
+  void decirCola(const Reloj& r) { dejar(hasta, sono / r.fs + cola()); }
   /** Ya tiene sus salidas con otros canales, porque han cambiado los de la entrada 0; `aparte`, lo que pidió para ellos, a cero */
   virtual void recolocada(void* aparte, int canales) { (void)aparte; (void)canales; }
   virtual void mensaje(const Mensaje&, const Reloj&) {}
@@ -269,7 +271,7 @@ struct Pieza {
   virtual bool sigueCanales() const { return true; }
   /** Octetos que necesita además, para `n` canales */
   virtual size_t aparte(int n) const { (void)n; return 0; }
-  /** Si al soltarle lo último que le entraba sigue con su cola. La que no la tiene, Chromium la apaga: ni se calcula ni se la espera. */
+  /** Si al soltarle lo último que le entraba sigue con su cola. La que no la tiene, Chromium la apaga: ni se calcula ni se la espera. La que sí, cuando se le acaba. */
   virtual bool conCola() const { return false; }
 
   void procesar(const Reloj& r) {
@@ -292,6 +294,7 @@ struct Pieza {
       calcular(r);
     }
     if (!callan) sono = r.trama + N;
+    decirCola(r);
   }
 };
 
@@ -321,7 +324,7 @@ struct Plano {
   uint32_t serie; int pasos, cambios; Paso* paso; Cambio* cambio;
 };
 struct Orden {
-  enum Que { VALOR, CITA, RAMPA, CANCELAR, POR_BLOQUE, MEZCLA, MENSAJE } que;
+  enum Que { VALOR, CITA, RAMPA, CANCELAR, POR_BLOQUE, MEZCLA, MENSAJE, COLA } que;
   Pieza* p; int cual; float v; double t, tau; const Mensaje* m;
 };
 /** Lo que entra junto, en el mismo bloque: primero el plano, si cambia, y luego las órdenes, en su orden */
@@ -372,7 +375,7 @@ struct Grafo {
     plano = nuevo;
     for (int i = 0; i < nuevo->cambios; i++) {
       const Plano::Cambio& c = nuevo->cambio[i];
-      if (c.bus) c.bus->forma((float*)c.m, c.canales); else c.p->recolocada(c.m, c.canales);
+      if (c.bus) c.bus->forma((float*)c.m, c.canales); else { c.p->recolocada(c.m, c.canales); c.p->decirCola(reloj); }
     }
   }
   void hacer(const Orden& o) {
@@ -385,7 +388,8 @@ struct Grafo {
       case Orden::CANCELAR: o.p->param[o.cual].cancelar(o.t, ahora); break;
       case Orden::POR_BLOQUE: o.p->param[o.cual].porBloque = o.v != 0; break;
       case Orden::MEZCLA: o.p->explicita = o.cual & 1; o.p->discreta = o.cual & 2; break;
-      case Orden::MENSAJE: o.p->mensaje(*o.m, reloj); break;
+      case Orden::COLA: o.p->decirCola(reloj); break;
+      case Orden::MENSAJE: o.p->mensaje(*o.m, reloj); o.p->decirCola(reloj); break;
     }
     if (!cabe) dejar(citasPerdidas, citasPerdidas + 1);
   }

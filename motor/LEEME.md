@@ -90,6 +90,7 @@ Puesto en `taller.h` al hacer N3, **sin leerlo allí, y sin confirmar**: la comp
 - Los parámetros llegan ya hechos: un `valor` entra en el bloque dicho, sin citas (de esas responde el grafo), y lo que cambie muestra a muestra es una señal enchufada al parámetro.
 - `compilar({ sabotaje: [fichero, lo que dice, lo que ha de decir] })` estropea algo a propósito, para ver que se nota.
 - `testsDeHoy(programa, MODULO, fichero)` corre un test de hoy del worklet apuntando lo que le entra, y se lo hace luego al módulo. Dice los que no se pueden pasar, y por qué.
+- Todos los del motor: `node --test tests/motor/*.test.js` (con la carpeta a secas, Node no corre nada y da fallo).
 - Lo largo: `SEMILLAS=50 GASTO=1 node --test tests/motor/<worklet>.test.js`, y otra vez con `ASAN=1` en vez de `GASTO`.
 
 ## Estado: N2, en el listón

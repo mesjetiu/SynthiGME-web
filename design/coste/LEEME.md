@@ -1578,6 +1578,25 @@ Ahora lo que se mueve con el módulo dormido se le pone ya, de golpe, y los osci
 | Ruido, color | -4,5 | -6 | -5,7 | -4,6 / -5,5 |
 
 - **El color del ruido** se aparta en los tres, antes y ahora. Puede ser el control de ganancia del circuito, que se durmió con otro color y tarda en soltarse; sin comprobar.
-- **Las octavas en WebKit** siguen casi mudas 40 ms: no es lo mismo, porque no las lleva un worklet y el arreglo no las cambia. La causa, sin buscar.
+- **Las octavas en WebKit** seguían casi mudas 40 ms: era el aviso, que esperaba a la pantalla (abajo, Q10c).
 - **Sin probar**: el mando y el pin a la vez (deshacer, cargar un patch), donde en Firefox los valores siguen llegando después; los módulos que no están en la tabla (voltaje al azar, seguidor, retardo de tensión, teclados); la entrada
   de micrófono en Firefox, que ahí no dio señal; y una tarjeta de verdad.
+
+### El módulo esperaba a la pantalla (Q10c, 30-dic-2026)
+
+**Las octavas mudas en WebKit no eran de las octavas ni de WebKit.** El aviso de despertar iba con el fotograma siguiente (`core/dormancyManager.js`), en todos los módulos y navegadores; con la pantalla cargada, decenas de ms. Solo se
+veía en las octavas porque, unidas y sin despertar, dejan pasar un resto a -36 a -60 dB, y `despertar_mandos.mjs` empieza a contar en la primera muestra que no es cero: los demás callan del todo y salían bien. Por eso sus cifras de las octavas
+bailan (al repetir, -3,6 dB en WebKit y -19,6 en Chromium).
+
+Ahora despierta al acabar la tarea en curso, que agrupa igual los pines; dormir sigue esperando al fotograma. Desde el pin, en ms, la mediana de ocho y entre qué valores (`despertar_aviso.mjs`; ese reloj no distingue por debajo de unos 15):
+
+| El sonido | WebKit, antes | WebKit, ahora | Chromium, antes / ahora | Firefox, antes / ahora |
+|---|---|---|---|---|
+| Octavas | 12 (1 a 126) | 2 (-1 a 8) y 3 (-1 a 21) | 0 (-3 a 9) / -1 (-3 a 0) | 36 (16 a 57) / 18 (14 a 35) |
+| Paso bajo | 15 (8 a 38) | 3 (1 a 7) y 4 (1 a 11) | 9 (-3 a 10) / -1 (-3 a 9) | 18 (15 a 35) / 18 (15 a 35) |
+| Ruido | 13 (1 a 21) | 3 (1 a 7) y 3 (1 a 9) | 9 (-2 a 22) / -2 (-2 a 10) | 18 (15 a 35) / 18 (15 a 35) |
+| El aviso, en los tres | 9 a 14 (1 a 37) | 1 (0 a 3) | 7 a 10 (1 a 17) / 1 (1 a 2) | 9 a 12 (1 a 37) / 1 a 2 (1 a 8) |
+
+- **La regla, puesta antes** (Chromium más 10 ms): se cumple en la mediana, 4 ms; no en la peor de las octavas, 21 ms contra 0.
+- **Queda sin explicar**: en WebKit, despertándolas en el acto, las octavas tardaron alguna vez 44 y hasta 105 ms (con la versión de antes, el paso bajo 41). Puede ser la máquina, que estaba ocupada; sin comprobar.
+- **Sin probar**: un aparato de Apple de verdad, un móvil, y los demás módulos uno a uno.

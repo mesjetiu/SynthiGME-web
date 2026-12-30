@@ -7,6 +7,7 @@ namespace grafo {
 /** GainNode. param 0: gain */
 struct Ganancia : Pieza {
   void calcular(const Reloj& r) override {
+    if (!entra[0].unida()) { sale[0].callar(); return; }   // el primer bloque sin nada: allí tampoco adelanta las citas
     const Bus& e = *entra[0].ve; Bus& s = sale[0]; Parametro& g = param[0];
     if (g.seMueve(r) && !g.porBloque) {
       g.muestras(r);
@@ -220,7 +221,8 @@ static inline Retardo* retardo(Taller& g, double maximo) {
   return p;
 }
 static inline Repartir* repartir(Taller& g, int n) { auto* p = g.crear<Repartir>(1, n, 0); if (p) g.canales(p, n, true, true); return p; }
-static inline Juntar* juntar(Taller& g, int n) { auto* p = g.crear<Juntar>(n, 1, 0); if (p) { g.canales(p, 1, true, false); g.salida(p, 0, n); } return p; }
+/** Sin nada enchufado, en Chromium no cuenta para los canales de lo que tenga detrás: nace apagada */
+static inline Juntar* juntar(Taller& g, int n) { auto* p = g.crear<Juntar>(n, 1, 0); if (p) { g.canales(p, 1, true, false); g.salida(p, 0, n); g.apagada(p); } return p; }
 static inline Destino* destino(Taller& g, int canales, bool discreta = false) {
   auto* p = g.crear<Destino>(1, 0, 0);
   if (p) { g.canales(p, canales, true, discreta); g.destino(p); }

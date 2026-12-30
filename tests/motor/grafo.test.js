@@ -16,9 +16,9 @@ describe('el grafo en C++, contra Chromium', { skip: salta }, () => {
   before(() => { carpeta = mkdtempSync(join(tmpdir(), 'synthi-grafo-')); compilar(carpeta); });
   after(() => rmSync(carpeta, { recursive: true, force: true }));
 
-  const listas = FRECUENCIAS.map(fs => casos(fs));
+  const listas = FRECUENCIAS.map(fs => [...casos(fs), ...vivosGrabados(fs)]);
   let grabado;
-  for (const [k, fs] of FRECUENCIAS.entries()) it(`cada pieza, y cuatro grafos que cambian sonando, a ${fs}`, () => {
+  for (const [k, fs] of FRECUENCIAS.entries()) it(`cada pieza, y dos grafos que cambian sonando, a ${fs}`, () => {
     grabado ??= referencias(listas.flat());
     const suyo = k ? grabado.slice(listas[0].length) : grabado;
     const mal = tocar(carpeta, listas[k], fs).map((m, i) => ({ caso: listas[k][i].nombre, ...diferencia(m, suyo[i]) })).filter(d => d.dB > LISTON);

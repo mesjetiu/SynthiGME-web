@@ -88,6 +88,11 @@ export function casos(fs) {
   mentira('fuera de los topes', 5, 'm.1 = 9', `m.2 pon 7 ${s(140)}`, 'bloque 3', `m.1 pon -8 ${s(3 * N)}`);
   mentira('señal en sus entradas y en sus parámetros', 3, RUIDO, 'ruido q 2', 'r > m:0', 'q > m:1', 'r > m.0', 'r > m.1', 'q > m.2', 'm.2 = 0.8');
   mentira('le entra algo callado', 4, RUIDO, 'ganancia g', 'r > g', 'g > m', 'bloque 2', 'g.0 = 0');
+  // Lo que salió al cambiar sonando (N3c): un juntar vacío no da canales, y una ganancia recién callada y sin nada no adelanta sus citas
+  const tuerce = ['conformador w -0.33 -0.64 0.03', 'repartir p 2', 'w > p', 'p:1 > sale'];
+  caso('un juntar vacío no vuelve estéreo a lo de detrás', 8, 2, tuerce, 'bloque 2', 'juntar j 2', 'j > w', 'bloque 5', 'constante c', 'c empieza 0', 'c > j:1');
+  caso('un juntar al que le entra algo callado, sí', 6, 2, tuerce, 'ganancia g', 'juntar j 2', 'g > j:1', 'bloque 2', 'j > w');
+  caso('las citas de una ganancia que se queda sin nada', 12, 2, 'juntar j 2', 'ganancia g', 'g.0 = 0', 'constante c', 'c empieza 0', 'j > g', 'c > g', 'g > sale', 'g.0 va 1 0 0.02', 'bloque 6', 'c x g:0', 'bloque 9', 'c > g');
   return lista;
 }
 
@@ -131,8 +136,8 @@ export function alAzar(semilla, fs) {
   return { nombre: `al azar, ${semilla}`, bloques, canales: 2, texto: o.join('\n') };
 }
 
-/** Los que se guardan grabados y se miran en cada `npm test` */
-export const vivosGrabados = fs => [3, 5, 8, 9].map(s => vivo(s, fs, 30));
+/** Los que cambian sonando y se miran en cada `npm test`: de los que Chromium da siempre igual, y cortos, que son ruido y abultan */
+export const vivosGrabados = fs => [7, 26].map(s => vivo(s, fs, 15, 'sinlazos'));
 
 /**
  * Un grafo al azar que cambia sonando: nacen piezas, se conectan, se sueltan y se quitan, con lazos, citas y parámetros.

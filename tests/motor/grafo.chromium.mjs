@@ -33,8 +33,9 @@ registerProcessor('mentira', class extends AudioWorkletProcessor {
 });`;
 
 /** En la página: monta un caso y lo toca. Da las muestras en base64. */
-async function enChromium({ caso, fs, worklets }) {
+async function enChromium({ caso, fs, worklets, relleno }) {
   const ctx = new OfflineAudioContext(caso.canales, caso.bloques * 128, fs);
+  const demas = Array.from({ length: relleno }, () => ctx.createGain());   // no suenan: mueven de sitio en la memoria a las demás
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklets], { type: 'text/javascript' })));
   const piezas = { sale: ctx.destination };
   const PARAMETROS = { GainNode: ['gain'], ConstantSourceNode: ['offset'], BiquadFilterNode: ['frequency', 'Q'], DelayNode: ['delayTime'] };
@@ -85,7 +86,7 @@ async function enChromium({ caso, fs, worklets }) {
     }).catch(e => { mal = e; }).then(() => ctx.resume());
   }
   const b = await ctx.startRendering();
-  if (mal) throw mal;
+  if (mal || demas.length !== relleno) throw mal;
   const todo = new Uint8Array(caso.canales * caso.bloques * 512);
   for (let k = 0; k < caso.canales; k++) todo.set(new Uint8Array(b.getChannelData(k).buffer), k * caso.bloques * 512);
   let s = '';
@@ -93,13 +94,25 @@ async function enChromium({ caso, fs, worklets }) {
   return btoa(s);
 }
 
-/** Abre el navegador. `tocar` da las muestras de un caso, los canales uno detrás de otro. */
+/**
+ * Abre el navegador. `tocar` da las muestras de un caso, los canales uno detrás de otro. Con `relleno`, en una página nueva y con esas
+ * piezas de más creadas antes: es la manera de que Chromium guarde los cables en otro orden.
+ */
 export async function abrirChromium() {
-  const navegador = await chromium.launch(), pagina = await navegador.newPage();
-  await pagina.route('**', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));   // los worklets piden una página segura
-  await pagina.goto('http://localhost:8881/');
+  const navegador = await chromium.launch();
+  const abrir = async () => {
+    const pagina = await navegador.newPage();
+    await pagina.route('**', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));   // los worklets piden una página segura
+    await pagina.goto('http://localhost:8881/');
+    return pagina;
+  };
+  const siempre = await abrir();
   return {
     version: navegador.version(), cerrar: () => navegador.close(),
-    tocar: async (caso, fs) => new Float32Array(new Uint8Array(Buffer.from(await pagina.evaluate(enChromium, { caso, fs, worklets: WORKLETS }), 'base64')).buffer)
+    tocar: async (caso, fs, relleno) => {
+      const pagina = relleno === undefined ? siempre : await abrir();
+      try { return new Float32Array(new Uint8Array(Buffer.from(await pagina.evaluate(enChromium, { caso, fs, worklets: WORKLETS, relleno: relleno ?? 0 }), 'base64')).buffer); }
+      finally { if (pagina !== siempre) await pagina.close(); }
+    }
   };
 }

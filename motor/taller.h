@@ -67,6 +67,7 @@ struct Taller {
     return nacer(p->sale[cual], p->nodo->sale[cual], p->nodo->memSale[cual], canales);
   }
   void sola(Pieza* p) { p->nodo->sola = true; }   // se calcula aunque su salida no vaya a ningún sitio (los worklets)
+  void apagada(Pieza* p) { p->nodo->apagada = true; }   // no cuenta hasta que le entre algo. Al crearla.
   void destino(Pieza* p) { fin = p->nodo; g.destino = p; }
   /** Ya no existe: se le sueltan los cables, y desde aquí no se la puede nombrar */
   void quitar(Pieza* p) {

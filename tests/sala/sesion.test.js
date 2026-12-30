@@ -286,6 +286,90 @@ describe('Sala: presencia y desconfianza', () => {
   });
 });
 
+/** Alguien que sabe el nombre de la sala y manda lo que quiere, no lo que debe. */
+describe('Sala: un aparato ajeno', () => {
+  const conIntruso = () => {
+    const { reloj, red } = montar();
+    const a = aparato(red, 'a', { m: 1, 'audio/1/1': 'RED' });
+    reloj.avanzar(5000);
+    const b = aparato(red, 'b', { m: 2 });
+    reloj.avanzar(ASENTADO);
+    const oye = [];
+    const x = red.transporte('x');
+    x.entrar({ alMensaje: (m) => oye.push(m), alLlegar() {}, alMarchar() {} });
+    reloj.avanzar(50);
+    const raiz = a.sesion.raiz;
+    const hola = (mas) => ({ t: 'hola', p: PROTOCOLO, id: 'x', nombre: 'x', raiz, edad: 1, h: '', g: 0, m: [], s: 1, yo: 1, ve: null, ma: null, d: false, q: null, ...mas });
+    x.enviar(hola());
+    reloj.avanzar(50);
+    const siguen = (de) => {
+      for (const [quien, v] of [[a, 'uno'], [b, 'dos']]) {
+        quien.tocar('m', v);
+        reloj.avanzar(MS_HOLA * 2);
+        for (const o of [a, b]) assert.equal(o.synthi.get('m'), v, `${de}: lo que toca ${quien.id} llega a ${o.id}`);
+      }
+      assert.equal(a.synthi.get('audio/1/1'), 'RED', `${de}: y el pin sigue`);
+      assert.equal(b.synthi.get('audio/1/1'), 'RED');
+    };
+    return { reloj, red, a, b, x, oye, raiz, hola, siguen };
+  };
+
+  it('una versión en el tope del contador no deja a nadie sin poder tocar', () => {
+    const { reloj, x, raiz, a, b, siguen } = conIntruso();
+    for (const n of [2 ** 50, 2 ** 50 - 1, 2 ** 40]) x.enviar({ t: 'cambios', raiz, e: [['m', 'intruso', n, 'x']] });
+    reloj.avanzar(50);
+    siguen('a los dos');
+    // Si solo le llega a uno, y luego la pisa: el otro no se queda atrás
+    a.sesion._recibir({ t: 'cambios', raiz, e: [['m', 'intruso', 2 ** 32, 'x']] }, 'x');
+    siguen('a uno');
+    assert.equal(a.sesion.doc.resumen(), b.sesion.doc.resumen());
+  });
+
+  it('un documento sin nada dentro no sustituye al de la sala', () => {
+    const { reloj, x, siguen } = conIntruso();
+    for (const e of [undefined, null, 'no', [], [[1, 2]], [['m', {}, 1, 'x']]]) x.enviar({ t: 'estado', raiz: { peso: 9e15, id: 'x' }, e });
+    reloj.avanzar(50);
+    siguen('vacío');
+  });
+
+  it('quien se presenta mal, o con el nombre de otro, no entra en la lista', () => {
+    const { reloj, a, b, hola, red, siguen } = conIntruso();
+    const y = red.transporte('y');
+    y.entrar({ alMensaje() {}, alLlegar() {}, alMarchar() {} });
+    reloj.avanzar(50);
+    for (const id of [undefined, null, 7, {}, ['b'], '', 'x'.repeat(65)]) y.enviar(hola({ id }));
+    a.sesion._recibir(hola({ id: 'a' }), 'y');
+    reloj.avanzar(50);
+    assert.deepEqual(a.sesion.aparatos().map(o => o.id), ['b', 'x', null]);
+    for (const nombre of [{ toString: 1 }, ['<b>'], 7, null]) y.enviar(hola({ id: 'y', nombre }));
+    reloj.avanzar(50);
+    for (const o of a.sesion.aparatos()) assert.equal(typeof o.nombre, 'string');
+    assert.equal(a.sesion.aparatos().at(-1).nombre, '');
+    siguen('mal presentado');
+  });
+
+  it('veinte mil claves de más no dejan fuera un pin nuevo', () => {
+    const { reloj, x, raiz, a, b, siguen } = conIntruso();
+    x.enviar({ t: 'cambios', raiz, e: [...Array(25000).keys()].map(i => [`basura/${i}`, 1, 1, 'x']) });
+    reloj.avanzar(50);
+    assert.ok(a.sesion.doc.tamano <= 20000);
+    a.tocar('audio/5/5', 'CYAN');
+    reloj.avanzar(50);
+    assert.equal(b.synthi.get('audio/5/5'), 'CYAN');
+    siguen('lleno');
+  });
+
+  it('pedir mil veces lo mismo, o decir que tiene claves imposibles, no hace mandar de más', () => {
+    const { reloj, x, raiz, oye, siguen } = conIntruso();
+    oye.length = 0;
+    x.enviar({ t: 'pide', raiz, k: Array(5000).fill('m') });
+    x.enviar({ t: 'versiones', raiz, v: [['k'.repeat(1e6), 5, 'x']] });
+    reloj.avanzar(50);
+    for (const m of oye) assert.ok(JSON.stringify(m).length < 1000, m.t);
+    siguen('pedigüeño');
+  });
+});
+
 describe('Sala: gestos', () => {
   const dos = (opciones) => {
     const { reloj, red } = montar(opciones);

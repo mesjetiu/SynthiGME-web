@@ -61,7 +61,7 @@ function sala(n, opciones) {
 describe('Sala: claves', () => {
   it('los pines, y nada que no lo sea', () => {
     assert.deepEqual(leerPin('control/3/65'), { matriz: 'control', r: 3, c: 65 });
-    for (const k of ['osc/1/range', 'audio/-1/2', 'audio/1/200', 'audio/1', 'filtro/1/2', '']) assert.equal(leerPin(k), null, k);
+    for (const k of ['osc/1/range', 'audio/-1/2', 'audio/1/200', 'audio/01/2', 'audio/1/02', 'audio/1', 'filtro/1/2', '']) assert.equal(leerPin(k), null, k);
     const estado = { modules: { matrixAudio: { connections: [[2, 2, 'RED']] } } };
     ponerPinEnEstado(estado, leerPin('audio/1/5'), 'CYAN');
     ponerPinEnEstado(estado, leerPin('audio/2/2'), null);

@@ -336,7 +336,7 @@ export class SesionSala {
         break;
       case 'cambios':
         // De otro documento no se mezcla nada: el «hola» lo pondrá en su sitio
-        if (orden === 0) this._integrar(m.e);
+        if (orden === 0) this._integrar(m.e, m.j === true);
         break;
       case 'versiones': {
         if (orden !== 0) break;
@@ -347,7 +347,7 @@ export class SesionSala {
       }
       case 'pide': {
         if (orden !== 0 || !Array.isArray(m.k)) break;
-        const e = m.k.map(k => this.doc.entrada(k)).filter(Boolean);
+        const e = [...new Set(m.k)].map(k => this.doc.entrada(k)).filter(Boolean);
         if (e.length) this._enviar({ t: 'cambios', raiz: this.raiz, e }, canal);
         break;
       }
@@ -356,8 +356,9 @@ export class SesionSala {
 
   _alHola(m, canal, otro) {
     const otraVersion = m.p !== PROTOCOLO;
-    const nombre = String(m.nombre ?? '').slice(0, MAX_NOMBRE);
+    const nombre = typeof m.nombre === 'string' ? m.nombre.slice(0, MAX_NOMBRE) : '';
     // Por el mismo canal, otra estancia: sus gestos empiezan de cero
+    if (!idValido(m.id) || m.id === this.id) return;
     if (otro.id !== null && otro.id !== m.id) {
       this._soltar(otro, canal, true);
       Object.assign(otro, { holas: 0, llego: null, ve: null });
@@ -366,7 +367,7 @@ export class SesionSala {
       Object.assign(otro, { id: m.id, nombre, otraVersion });
       this._alPresencia();
     }
-    if (otraVersion || !raizValida(m.raiz) || typeof m.id !== 'string') return;
+    if (otraVersion || !raizValida(m.raiz)) return;
     const suya = m.raiz;
     const orden = compararRaiz(suya, this.raiz);
     if (otro.id === this._ido) this._ido = null;
@@ -557,7 +558,8 @@ export class SesionSala {
   /** El documento del otro sustituye al mío. */
   _adoptar(m) {
     const doc = new Documento(this.id);
-    doc.integrar(m.e);
+    // Uno sin nada quitaría todos los pines
+    if (!doc.integrar(m.e).length) return;
     this.doc = doc;
     this.raiz = { peso: m.raiz.peso, id: m.raiz.id };
     if (Number.isFinite(m.edad)) this._desde = this._reloj.ahora() - m.edad;

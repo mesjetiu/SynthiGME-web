@@ -22,6 +22,10 @@ const MAX_ID = 64;
 /** Un trozo de la memoria del secuenciador son 152 letras (core/memoriaSecuenciador.js). */
 const MAX_TEXTO = 160;
 const MAX_CLAVES = 20000;
+/** Las de los pines nacen al ponerlos, y son las que son: el tope no va con ellas. */
+const PIN = /^(audio|control)\/\d{1,2}\/\d{1,2}$/;
+/** Lo que puede adelantarse una versión a la mayor que se conoce: tocando no se llega ni de lejos. */
+const SALTO = 2 ** 32;
 
 /** @returns {number} > 0 si la versión (n1, id1) gana a (n2, id2) */
 export function compararVersion(n1, id1, n2, id2) {
@@ -33,12 +37,14 @@ const valorValido = (v) => v === null || typeof v === 'boolean'
   || (typeof v === 'number' && Number.isFinite(v))
   || (typeof v === 'string' && v.length <= MAX_TEXTO);
 
+const claveValida = (k) => typeof k === 'string' && k.length > 0 && k.length <= MAX_CLAVE;
+
 const versionValida = (n, id) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_RELOJ
   && typeof id === 'string' && id.length > 0 && id.length <= MAX_ID;
 
 /** ¿Es una entrada [clave, valor, n, id] bien formada? Lo que llega de fuera no se da por bueno. */
 export function entradaValida(e) {
-  return Array.isArray(e) && typeof e[0] === 'string' && e[0].length > 0 && e[0].length <= MAX_CLAVE
+  return Array.isArray(e) && claveValida(e[0])
     && valorValido(e[1]) && versionValida(e[2], e[3]);
 }
 
@@ -95,8 +101,11 @@ export class Documento {
     for (const e of entradas) {
       if (!entradaValida(e)) continue;
       const [clave, v, n, id] = e;
+      // Con una versión en el tope nadie podría escribir después. No se acepta, pero se avanza hacia ella: si otro
+      // sí la ha dado por buena y ha seguido tocando, lo suyo entrará a la próxima
+      if (n > this.reloj + SALTO) { this.reloj += SALTO; continue; }
       const mia = this._claves.get(clave);
-      if (mia ? compararVersion(n, id, mia.n, mia.id) <= 0 : this._claves.size >= MAX_CLAVES) continue;
+      if (mia ? compararVersion(n, id, mia.n, mia.id) <= 0 : this._claves.size >= MAX_CLAVES && !PIN.test(clave)) continue;
       this._poner(clave, v, n, id);
       cambiadas.push(clave);
     }
@@ -132,7 +141,7 @@ export class Documento {
     const suyas = new Map();
     const pedir = [];
     for (const t of Array.isArray(versiones) ? versiones : []) {
-      if (!Array.isArray(t) || typeof t[0] !== 'string' || !versionValida(t[1], t[2])) continue;
+      if (!Array.isArray(t) || !claveValida(t[0]) || !versionValida(t[1], t[2])) continue;
       suyas.set(t[0], t);
       const mia = this._claves.get(t[0]);
       if (!mia || compararVersion(t[1], t[2], mia.n, mia.id) > 0) pedir.push(t[0]);

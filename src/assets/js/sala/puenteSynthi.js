@@ -34,7 +34,8 @@ const COLORES = new Set(['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYA
 
 /** Parte la clave de un pin; null si no lo es. */
 export function leerPin(clave) {
-  const m = /^(audio|control)\/(\d{1,2})\/(\d{1,2})$/.exec(clave);
+  // Sin ceros delante: cada pin, una sola clave
+  const m = /^(audio|control)\/(0|[1-9]\d?)\/(0|[1-9]\d?)$/.exec(clave);
   return m ? { matriz: m[1], r: Number(m[2]), c: Number(m[3]) } : null;
 }
 

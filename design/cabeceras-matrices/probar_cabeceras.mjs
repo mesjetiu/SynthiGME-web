@@ -147,7 +147,7 @@ async function probarLuz(page, panelId, r, nombreCaptura) {
   const luz = await page.evaluate((panelId) => {
     const host = document.getElementById(panelId).querySelector('.matriz-cabeceras');
     const caja = (sel) => { const b = host.querySelector(sel).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-    return { iluminada: host.classList.contains('is-iluminada'), columna: caja('.matriz-cabecera__luz--columna'), fila: caja('.matriz-cabecera__luz--fila'),
+    return { iluminada: host.classList.contains('is-iluminada'), columna: caja('.matriz-cabecera__luz--columna.is-encendida'), fila: caja('.matriz-cabecera__luz--fila.is-encendida'),
       cruzColumna: caja('.matriz-cabeceras__cruz--columna'), cruzFila: caja('.matriz-cabeceras__cruz--fila') };
   }, panelId);
   r.luz = { pin, ...luz };
@@ -157,11 +157,14 @@ async function probarLuz(page, panelId, r, nombreCaptura) {
   comprobar(r, 'la luz de la fila cae en la fila del pin',
     pin.y > luz.fila.top && pin.y < luz.fila.bottom, { pinY: pin.y, fila: [luz.fila.top, luz.fila.bottom] });
   // En ángulo: la columna baja hasta el pin y la fila llega hasta él, sin pasarse
-  const paso = luz.columna.right - luz.columna.left;
+  // (hasta 1 px del panel: la luz sigue las líneas del dibujo, y los pines no están justo en medio)
+  const px = m.panel.width / 760;
+  // (el paso, de la rejilla: en las cabeceras la luz se abre por niveles)
+  const paso = luz.cruzColumna.right - luz.cruzColumna.left;
   comprobar(r, 'la luz llega en ángulo de las cabeceras al pin, sin pasar de él',
     pin.x > luz.cruzColumna.left && pin.x < luz.cruzColumna.right && pin.y > luz.cruzFila.top && pin.y < luz.cruzFila.bottom
-    && Math.abs(luz.cruzColumna.bottom - (pin.y + (luz.fila.bottom - luz.fila.top) / 2)) < 2
-    && Math.abs(luz.cruzFila.right - (pin.x - paso / 2)) < 2,
+    && Math.abs(luz.cruzColumna.bottom - (pin.y + (luz.cruzFila.bottom - luz.cruzFila.top) / 2)) < 1 + px
+    && Math.abs(luz.cruzFila.right - (pin.x - paso / 2)) < 1 + px,
     { cruzColumna: luz.cruzColumna, cruzFila: luz.cruzFila });
   await page.screenshot({ path: path.join(SALIDA, `${nombreCaptura}.jpg`), type: 'jpeg', quality: 80 });
   // Fuera de la rejilla, la luz se apaga
@@ -337,9 +340,10 @@ if (MODOS.includes('pip')) {
   comprobarPegadas(r, m, 'PiP ×3');
   await page.screenshot({ path: path.join(SALIDA, 'pip-1-matriz6-x3.jpg'), type: 'jpeg', quality: 80 });
   // Mover la PiP con el teclado (flechas con la PiP enfocada)
-  await page.evaluate(() => { window.__synthPipDebug.focus('panel-6'); window.__synthPanFocusedPip(1, 1); });
+  await page.evaluate(() => { window.__synthPipDebug.focus('panel-6'); window.__synthPanFocusedPip(-1, -1); });
   await page.waitForTimeout(300);
   const movida = await medirFranjas(page, 'panel-6');
+  comprobar(r, 'la PiP ha quedado corrida, con su esquina fuera de la ventana', movida.panel.left < -100 && movida.panel.top < -100, movida.panel);
   r.movida = movida;
   comprobarPegadas(r, movida, 'tras mover la PiP');
   await probarLuz(page, 'panel-6', r, 'pip-2-luz');

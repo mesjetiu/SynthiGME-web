@@ -6,7 +6,8 @@
 // Uso:  node design/cabeceras-matrices/ver_niveles.mjs carpetaDeSalida
 //   NAVEGADOR=chromium|firefox|webkit   FIJAS=0 sin cabeceras fijas   RAIZ=otro árbol, para comparar
 //   SOLO=capturas o SOLO=medir          CORRIDA=1 la PiP salida por arriba y por la izquierda
-//   DEDO=1 con toques en vez de puntero
+//   DEDO=1 con toques en vez de puntero  NITIDEZ=2 el deviceScaleFactor
+//   URL=… una web ya servida, en vez de src/
 
 import * as motores from 'playwright';
 import { createServer } from 'node:http';
@@ -45,7 +46,7 @@ await mkdir(SALIDA, { recursive: true });
 
 // WEBKIT: el ejecutable de WebKit, si no es el que busca este Playwright
 const nav = await motores[NAVEGADOR].launch(NAVEGADOR === 'webkit' && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {});
-const ctx = await nav.newContext({ viewport: { width: 1700, height: 1720 }, deviceScaleFactor: 1, serviceWorkers: 'block', hasTouch: DEDO });
+const ctx = await nav.newContext({ viewport: { width: 1700, height: 1720 }, deviceScaleFactor: Number(process.env.NITIDEZ || 1), serviceWorkers: 'block', hasTouch: DEDO });
 await ctx.addInitScript((fijas) => {
   try {
     localStorage.clear();
@@ -56,22 +57,46 @@ await ctx.addInitScript((fijas) => {
 const page = await ctx.newPage();
 const errores = [];
 page.on('pageerror', (e) => errores.push(e.message));
-await page.goto(`http://127.0.0.1:${srv.address().port}/`);
+await page.goto(process.env.URL || `http://127.0.0.1:${srv.address().port}/`);
 await page.waitForFunction(() => window._synthApp?.largeMatrixAudio && document.querySelectorAll('.panel').length >= 7, null, { timeout: 90000 });
 await page.waitForTimeout(4000);
 await page.evaluate(() => document.querySelectorAll('.toast, .orientation-hint, .splash, #splash').forEach((e) => e.remove()));
 
 const matriz = (n) => (n === 5 ? 'largeMatrixAudio' : 'largeMatrixControl');
 const caja = (n) => page.evaluate((n) => { const r = document.getElementById(`panel-${n}`).getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 760 }; }, n);
+/** Cuántas luces se ven en las cabeceras, de fila y de columna. */
+const lucesDe = (n) => page.evaluate((n) => Object.fromEntries(['fila', 'columna'].map((q) => [q,
+  [...document.querySelectorAll(`#panel-${n} .matriz-cabecera__luz--${q}`)].filter((e) => getComputedStyle(e).display !== 'none').length])), n);
 const recortes = [];
 const medidas = {};
 for (const n of [5, 6]) {
-  await page.evaluate(async ({ n, corrida }) => {
-    const m = await import('./assets/js/ui/pipManager.js');
-    m.openPip(`panel-${n}`, corrida ? { x: -160, y: -130, width: 1560, height: 1590, scale: 2 } : { x: 60, y: 40, width: 1560, height: 1590, scale: 2 });
-  }, { n, corrida: CORRIDA });
+  await page.evaluate((n) => {
+    window.__synthPipDebug.open(`panel-${n}`, { x: 60, y: 40, width: 1560, height: 1590, scale: 2 });
+  }, n);
   await page.waitForTimeout(2500);
+  // WebKit sin tarjeta gráfica tarda mucho más en acabar de abrirla: se espera a verla quieta a ×2
+  for (let i = 0, antes = ''; i < 60; i++) {
+    const ahora = await caja(n);
+    if (Math.abs(ahora.k - 2) < 0.02 && JSON.stringify(ahora) === antes) break;
+    antes = JSON.stringify(ahora);
+    await page.waitForTimeout(700);
+  }
+  if (CORRIDA) {
+    // openPip no la deja abrirse fuera de la ventana: se corre después, como con las flechas
+    await page.evaluate((n) => {
+      window.__synthPipDebug.focus(`panel-${n}`);
+      const panel = document.getElementById(`panel-${n}`);
+      for (let i = 0; i < 40; i++) {
+        const { left, top } = panel.getBoundingClientRect();
+        if (left <= -100 && top <= -100) break;
+        window.__synthPanFocusedPip(left > -100 ? -1 : 0, top > -100 ? -1 : 0);
+      }
+    }, n);
+    await page.waitForTimeout(600);
+  }
   const p = await caja(n);
+  console.log(`Panel ${n} en pantalla: x ${p.x.toFixed(0)}, y ${p.y.toFixed(0)}, a ×${p.k.toFixed(2)}`);
+  if (CORRIDA && !(p.x <= -100 && p.y <= -100)) errores.push(`la PiP del panel ${n} no se ha corrido`);
   if (SOLO !== 'medir') {
     for (const [panel, f, c] of CASOS.filter((x) => x[0] === n)) {
       const celda = await page.evaluate(({ m, r, c }) => window._synthApp[m].celdaEnPanel(r, c), { m: matriz(n), r: fila(f), c: columna(c) });
@@ -88,10 +113,20 @@ for (const n of [5, 6]) {
       ];
       for (const [i, clip] of clips.entries()) recortes.push({ de: `P${panel} fila ${f} · columna ${c}`, i, img: (await page.screenshot({ clip })).toString('base64') });
       await page.evaluate(() => document.querySelectorAll('.matrix-tooltip, .pin-tooltip, .knob-tooltip').forEach((e) => { e.style.display = ''; }));
+      const luces = await lucesDe(n);
+      if (luces.fila !== 1 || luces.columna !== 1) errores.push(`P${panel} ${f}·${c}: luces encendidas ${JSON.stringify(luces)}`);
+    }
+    if (!DEDO) {
+      // Fuera de la rejilla se apaga: sobre la esquina de las cabeceras
+      await page.mouse.move(Math.max(p.x, 0) + 60, Math.max(p.y, 0) + 60, { steps: 3 });
+      await page.waitForTimeout(250);
+      const luces = await lucesDe(n);
+      console.log(`Panel ${n}, fuera de la rejilla: ${JSON.stringify(luces)}`);
+      if (luces.fila || luces.columna) errores.push(`P${n}: la luz no se apaga`);
     }
   }
   if (SOLO !== 'capturas') medidas[`panel ${n}`] = await medir(n);
-  await page.evaluate(async (n) => (await import('./assets/js/ui/pipManager.js')).closePip(`panel-${n}`), n);
+  await page.evaluate((n) => window.__synthPipDebug.close(`panel-${n}`), n);
   await page.waitForTimeout(800);
 }
 

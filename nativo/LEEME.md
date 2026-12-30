@@ -3,7 +3,7 @@
 Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, recibe notas por una tubería y las saca. Arranca con un **relleno** (un seno); con la orden `motor synthi` suena una voz del Synthi (abajo del todo). El motor está en `motor.h`, en `procesa` (n muestras, 128 como mucho, un canal por tira). La aplicación publicada no lo usa.
 
     nativo/compilar.sh [linux|windows|prueba|igual] <carpeta>          para windows, con zig: lo dice el guion
-    synthigme-sonido [--bloque 128] [--canales 2] [--tarjeta <trozo del nombre>] [--salida sola|jack|mini|nada] [--exclusivo] [--tarjetas]
+    synthigme-sonido [--grafo [--apunta <fichero>] [--guarda <fichero>]] [--bloque 128] [--canales 2] [--tarjeta <trozo del nombre>] [--salida sola|jack|mini|nada] [--exclusivo] [--tarjetas]
 
 - **Órdenes**, una por línea: `nota 60 100` · `fuera 60` · `altura 440` (Hz) · `nivel 0.2` · `ruido 0.03` (el segundo de ruido de `design/tarjetas/vuelta.py`) · `carga 25` (gasta ese tanto por ciento de cada bloque) · `cuentas` · `cero` (el recuento) · `fin`.
 - **De la voz**: `motor synthi` o `motor relleno` · `corte`, `resonancia`, `ataque` y `caida`, del 0 al 10 de los mandos · `onda sierra`, `seno`, `triangulo` o `pulso`. `nota`, `fuera` y `nivel` valen para los dos motores; la voz no hace caso de la pulsación, ni de teclas fuera de 36 a 96, como en la web.
@@ -11,6 +11,48 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 - **`cuentas`**: lo que gasta cada bloque, en % de lo que dura (mediana, 99,9 % y peor), los que llegaron tarde y, por JACK, los huecos que avisa el servidor y las muestras perdidas. Con miniaudio, los huecos no se saben.
 - En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado. `listo` dice el que hay: espera a los primeros bloques, ya unido a la tarjeta (hasta el 29-dic-2026 decía el pedido, 128, siendo 1024: PipeWire contesta eso antes de activarse). Si en un segundo no llega ninguno, dice el pedido, con un `aviso` delante. Comprobado con una biblioteca de JACK de mentira (`tests/nativo/bloque.test.js`), no todavía con PipeWire. Si el sistema lo cambia después, el de ese momento está en `cuentas`.
 - Prueba sin tarjeta: `tests/nativo/`, dentro de `npm test` (sin g++ se salta).
+
+## Con el grafo dentro (`--grafo`, N7b, 30-dic-2026)
+
+El mismo programa, con las mismas salidas, opciones y códigos, pero en vez de la voz suelta suena el motor entero (`motor/`), llevado por la web. Está en `vivo.h`. Sin `--grafo` no cambia nada.
+
+- **Entra**, una orden por línea: las de `motor/apunta/formato.js`, tal cual (la cabecera `motor 1 …` se admite, y solo se mira su frecuencia). Lo que es del programa va con «! » delante: `! cuentas` · `! cero` · `! fin` · `! ya`. Lo que no se entiende, `aviso`, y sigue.
+- **`! ya`: la tanda está entera, que entre.** Una tanda grande llega por la tubería a trozos y nada dice dónde acaba. Sin `! ya` también vale: se da por entera al empezar otra (`@`), o tras 2 ms sin que llegue nada; pero son 2 ms más de espera, y con el ordenador muy ocupado podría partirse.
+- **Sale**, un JSON por línea:
+  - `{"listo":{…}}`, como sin el grafo. `hz` es la frecuencia de la tarjeta, y a esa calcula el grafo.
+  - `{"hora":1234}`, los bloques de 128 ya calculados. Se mira cada 5 ms y se dice si ha cambiado; nunca va hacia atrás.
+  - `{"id":12,"type":"quieto","turno":1}`, los avisos de los módulos, con los campos de su ficha. Uno que no sea un número va como `null`.
+  - `{"faltan":["sequencer"]}`, los módulos sin hacer que han llegado a la salida, cuando cambia la lista. Solo crece: no se quita el que se suelte después.
+  - `aviso`, `error` y `cuentas`, como sin el grafo; `cuentas` lleva además `espera_peor_ms` (de llegar una tanda a entrar), `piezas`, `memoria` (octetos del grafo) y `avisos_perdidos`.
+- Sale con 1, además de los códigos de siempre, si al cerrar no se ha podido guardar algo o queda memoria sin soltar.
+- **Tres hilos**: el que lee la tubería; el del taller, que entiende las órdenes, las manda y contesta; y el del sonido, que solo calcula. `enviar` se llama cada 5 ms aunque no llegue nada.
+- **El bloque de la tarjeta, el que sea**: el grafo va de 128 en 128 y lo que sobra espera al bloque siguiente. Si es múltiplo de 128 no añade nada; si no, una orden encuentra ya calculadas 127 muestras como mucho (2,6 ms), la mitad de media.
+- `--apunta` escribe lo que ha entrado, con el bloque en que entró de verdad: es una grabación como las de `motor/apunta`. `--guarda`, lo que se le ha dado a la tarjeta (`f32`, canales entrelazados).
+- `k suspend` y `k close` se entienden, pero no paran nada: el sonido y la hora siguen.
+
+**Lo que suena en directo es lo que tenía que sonar.** `node nativo/vivo.mjs <programa> <lector>` manda una grabación a su hora, y lo apuntado, tocado a pasos por el lector (que ya está comparado con Chromium), se compara con lo que ha sonado. `dos-voces` (14 s) y `organo` (16 s), con bloque de 128, 256 y 441: **ni una muestra distinta** en las seis. Quitándole una orden a lo apuntado, o moviendo una tanda un bloque, avisa (−16 y −10 dB).
+
+**Lo que se retrasa una tanda**, del bloque que lleva escrito al bloque en que entra, con el guion haciendo de ventana (sin las de abrir):
+
+| `organo`: mediana y peor, en ms | 128 | 256 | 441 |
+|---|---|---|---|
+| Con un JACK de mentira, a compás | 2,7 y 8 | 0 y 5,3 | 2,7 y 8 |
+| Con la salida nula | 2,7 y 16 | 5,3 y 16 | 5,3 y 16 |
+
+Se cuenta en bloques de 128, y desde la última hora que el programa había dicho: a eso se añade lo vieja que fuera esa hora, hasta un bloque de la tarjeta y los 5 ms.
+
+La salida nula de miniaudio va a tirones de 10 ms (así espera ella), y eso es casi todo lo suyo; la de JACK es una biblioteca de mentira que pide a compás (`tests/nativo/jackDeMentira.cpp`), más parecida a una tarjeta. Ninguna es una tarjeta: eso es N8.
+
+**`organo` en bucle, 10 minutos, bloque de 256 y salida nula** (`node nativo/vivo.mjs seguido …`; 38 vueltas, 7.372 tandas, y en cada una se tira el sonido entero y nace otro):
+
+| | Mediana | 99,9 % | Peor | Bloques tarde |
+|---|---|---|---|---|
+| Por el reloj, en % del bloque | 3,6 | 46,2 | 315,6 | 15 de 114.000 |
+| Lo que trabaja el hilo, sin lo que está parado (otra pasada, de 96 s) | 3,5 | 6,3 | 9,5 | 0 de 18.001 |
+
+Los 15 son del ordenador, que estaba lleno (10 tareas para 6 núcleos) y aquí el hilo va sin prioridad: el motor no pasa del 10 % de su bloque. Si con tarjeta y prioridad no hay ninguno, lo dirá N8. **La memoria no crece**: la del grafo vuelve a los mismos números en cada vuelta (1,68 a 1,70 MB), y el programa entero, de 6.992 kB a los 20 s a 7.036 a los 600.
+
+ThreadSanitizer y AddressSanitizer, 128 s de `organo` cada uno, sin una queja (`OPCIONES="-g -fsanitize=thread" nativo/compilar.sh linux <carpeta>`; el de hilos, si no arranca, con `setarch -R` delante). **Sin comprobar**: ninguna tarjeta, Windows (ni compilado), más de dos canales, ni otra frecuencia que 48000.
 
 ## Comprobado, el 29-dic-2026
 

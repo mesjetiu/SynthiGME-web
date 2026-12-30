@@ -36,6 +36,7 @@ const REAL_SUBJECT_MARKERS = [
   /scripts\//,
   /capacitor\/pruebas\//,   // los guiones que prueban la aplicación de Android
   /nativo\/compilar\.sh/,   // compila la fuente C++ de verdad y la prueba
+  /\/motor\//,               // el motor en C++ y sus herramientas
   /readFile/,
   /import\(/,
   /require\(/,

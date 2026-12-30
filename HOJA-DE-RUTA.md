@@ -53,5 +53,5 @@ Aplazado o sin decidir: los cables entre enchufes (`QUE-FALTA.md`, 1.7) y el mot
 | ¿Por qué va fluido, y cuánto? | `design/zoom-general/ESTUDIO.md` (la vista) y `design/coste/LEEME.md` (el sonido) |
 | ¿Varios aparatos tocando un mismo Synthi? | `SALA-DISTRIBUIDA.md` |
 | ¿OSC y multicanal? | `OSC.md`, `MULTICHANNEL.md`, `MULTICANAL-WEB.md` |
-| ¿Plugin, aplicación nativa, SuperCollider? | `ESTRATEGIA-PLATAFORMAS.md` (estudio, sin decidir); la aplicación con sonido propio, `APLICACION-NATIVA.md` |
+| ¿Plugin, aplicación nativa, SuperCollider? | `ESTRATEGIA-PLATAFORMAS.md` (estudio, sin decidir); la aplicación con sonido propio, `APLICACION-NATIVA.md`; **el motor en C++, decidido el 30-dic-2026 y en marcha**, `MOTOR-NATIVO.md` |
 | ¿Está sano el código? | `AUDITORIA-2026-09.md`, y `npm test` |

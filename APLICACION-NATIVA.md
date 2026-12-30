@@ -20,7 +20,7 @@ El plan, del 29-dic-2026. El porqué: al tocar un teclado, la mayor parte de la 
 | 3 | La matriz y los módulos, uno a uno, con los tests de audio como listón: la misma salida que la web | Cada vez más patches; los que usen algo sin portar siguen por el camino de hoy, y se dice |
 | 4 | Los 16 canales, las entradas y grabar; los medidores y el osciloscopio, de vuelta a la ventana | El Synthi entero. Se ofrece como opción, y luego, si va bien, de fábrica |
 
-Las etapas 3 y 4 son la mayor parte del trabajo, y solo tienen sentido si 1 y 2 miden bien.
+Las etapas 3 y 4 son la mayor parte del trabajo. Las dos primeras midieron bien, y Carlos dijo que sí el 30-dic-2026: cómo se hacen, en trozos, en `MOTOR-NATIVO.md`.
 
 **Para el final, con todo hecho** (Carlos, 30-dic-2026): calcular varios osciladores o filtros a la vez con una sola instrucción (SIMD), que vale en el ordenador, en Android y en WebAssembly. Sin medir. Antes, un perfil que diga qué módulos pesan de verdad, y solo en esos; y como el orden de las cuentas puede cambiar el resultado en la última cifra, con su propia tolerancia frente a la versión de referencia, puesta antes.
 

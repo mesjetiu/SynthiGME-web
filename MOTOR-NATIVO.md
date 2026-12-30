@@ -1,0 +1,95 @@
+# El motor de sonido en C++
+
+El plan, del 30-dic-2026, con el sí de Carlos: módulo a módulo, sin tocar la web publicada y con una parada a mitad de camino. Por qué merece la pena, con las medidas: `APLICACION-NATIVA.md` y `design/motor-wasm/LEEME.md`. El estado de cada trozo, en la tabla de abajo; aquí manda este documento.
+
+## Lo que se quiere
+
+- **Un solo motor**, el mismo código para la aplicación de escritorio y, compilado a WebAssembly, para la web; después, Android.
+- **Suena igual que hoy.** Primero se copia, con sus cuentas en su orden. Mejorar algo del sonido es otro trabajo, y se hace después.
+- **La web publicada no cambia** hasta que el motor nuevo esté entero y probado en Chromium, Firefox y WebKit. Seguirá sin pedir permisos ni instalar nada.
+- El SIMD, al final (`APLICACION-NATIVA.md`).
+
+## Por dónde se corta
+
+Lo de hoy son dos cosas: los **worklets**, que hacen las cuentas de cada módulo, y el **grafo** que los une con piezas del navegador. Contadas las que usa el Synthi (leído en `src/`, 30-dic-2026), son muy pocas: `GainNode`, `WaveShaperNode`, `ConstantSourceNode`, `BiquadFilterNode`, `DelayNode` (solo en los lazos), repartir y juntar canales, y las citas de los parámetros `setValueAtTime` y `setTargetAtTime`. Aparte, lo que entra y sale del navegador: el micrófono (`MediaStreamSourceNode`), grabar, y el medidor de la regleta (`AnalyserNode`).
+
+Así que no se reescribe `engine.js`, ni `panelRouting.js`, ni `modules/`: **se les da otro contexto de audio**.
+
+    engine.js, panelRouting.js, modules/  (los de hoy, sin tocar)
+        │  crear, conectar, soltar, poner un parámetro, mandar un mensaje
+        ▼
+    contexto de mentira (JS)  ──órdenes──▶  grafo en C++, con los módulos dentro
+        ▲                                        │
+        └──────── avisos: luces, agujas, osciloscopio, la hora ◀──┘
+
+- **El contexto de mentira** tiene las mismas funciones que el del navegador, y en vez de sonar manda órdenes: por la tubería en el escritorio, por mensajes en la web.
+- **El grafo en C++** son las piezas del navegador, y cada worklet es una pieza más, con sus mismos parámetros, opciones y mensajes.
+- Lo que gana: matriz, pines, Dormancy, patches, sala, OSC y tutoriales siguen siendo los de hoy; cada módulo se compara con el suyo; y mientras falte alguno, se sabe cuál y se dice.
+- **Supuesto, y es lo primero que se comprueba (N1)**: que el Synthi no pida nada fuera de esa lista.
+
+### Decidido
+
+- **El grafo calcula de 128 en 128**, sea cual sea el bloque de la tarjeta: es lo que hace el navegador, y los lazos de la matriz dependen de ello (un bloque de retraso).
+- **En el hilo del sonido no se pide memoria, ni se espera a nadie, ni se escribe**: lo nuevo se prepara fuera y entra por una cola sin cerrojos. Las órdenes de un mismo gesto (abrir un patch) entran juntas, en el mismo bloque.
+- **Doble precisión y sin juntar cuentas** (`-ffp-contract=off`), como en `nativo/compilar.sh`; el azar, con semilla en las pruebas.
+- El código, en `motor/`; `nativo/` se queda con la tarjeta y la tubería, y `design/motor-wasm/` con sus medidas. La voz suelta de `nativo/voz.h` y su opción en Ajustes siguen hasta que el grafo las sustituya.
+- **Web Audio mezcla canales por su cuenta** (de mono a estéreo, y al revés): el grafo hace lo mismo donde el Synthi lo use.
+
+## El listón, puesto antes
+
+| Qué | Contra qué | Tiene que dar |
+|---|---|---|
+| Un módulo | su worklet de hoy, en Node, con los mismos números al azar, los mismos mensajes y cada parámetro movido | idéntico muestra a muestra; si no se puede (una función matemática distinta), −120 dB del pico o menos, y dicho por qué |
+| Una pieza del grafo | la del navegador, en Chromium sin tarjeta (`OfflineAudioContext`) | −120 dB o menos; donde los tres navegadores no coinciden entre sí, manda Chromium, y se escribe |
+| Un sonido entero | el mismo sonido y los mismos gestos, en Chromium sin tarjeta | −100 dB o menos en lo que no lleve azar; con azar, el mismo si va con semilla |
+| El gasto | los worklets de hoy, en el mismo ordenador | que ningún módulo gaste más que hoy |
+
+Cada trozo deja su test en `npm test` (el C++ se compila allí, como ya hace `tests/nativo/`). **Un módulo no está portado si solo se ha comparado parado**: se compara también con sus mandos girando, durmiendo y despertando, y con señal en todas sus entradas. Los tests de hoy del worklet se pasan también al de C++ donde se pueda.
+
+## Los trozos
+
+Uno o dos módulos por conversación. Los que están en la misma fase y no se pisan pueden ir a la vez.
+
+### Primera fase: hasta un sonido completo
+
+El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Usa teclado, seis osciladores enganchados, envolvente, reverberación, canal de salida y las dos matrices, y es con el que se midió el portátil (W2c2c).
+
+| | Qué | Listo cuando | Estado |
+|---|---|---|---|
+| **N1** | **Apuntar todo lo que el Synthi pide al navegador**: un contexto que apunta y deja pasar, puesto en la web de verdad con los 14 sonidos, tocando, girando, abriendo y cerrando pines. La lista completa de piezas, parámetros, mensajes de ida y de vuelta, y mezclas de canales; el formato de las órdenes; y las grabaciones de órdenes, que son la prueba de los trozos siguientes | la lista está, dice qué hay fuera de lo previsto, y repetir una grabación en Chromium da el mismo sonido que el original | |
+| **N2** | **El grafo**: las piezas del navegador en C++, sin módulos; parámetros con su valor, sus citas y señal que les entra; mezcla de canales | cada pieza, contra Chromium | |
+| **N3** | **El grafo en marcha**: órdenes que entran mientras suena, conectar y soltar, lazos, la cola y la memoria | un grafo al azar que cambia sonando, contra Chromium, cien semillas; y ni una petición de memoria en el hilo del sonido | |
+| **N4** | Oscilador (el de `design/motor-wasm/`, hecho pieza del grafo, con sus ocho parámetros y sus mensajes) y ruido | listón | |
+| **N5** | Teclado y envolvente, enteros: hoy en `nativo/voz.h` solo está lo que usaba un patch | listón | |
+| **N6** | Canal de salida y reverberación de muelle | listón | |
+| **N7** | **El contexto de mentira**, en JS, y la tubería: `organo` y `dos-voces` tocados desde la ventana de la aplicación por el motor nuevo, con salida nula | los dos sonidos, contra Chromium | |
+| **N8** | **LA PARADA.** En el portátil con su tarjeta: `organo` por el motor nuevo, 20 minutos tocando con bloque de 256, y de la tecla a la tarjeta. **La regla**: ni un hueco; y 15 ms y un tercio menos que la aplicación de hoy. Se le enseña a Carlos, que lo oye y decide si se sigue | la regla, o por qué no | |
+
+### Segunda fase: el Synthi entero
+
+| | Qué | Estado |
+|---|---|---|
+| **N9** | Filtros, paso bajo y paso alto (el de `design/motor-wasm/`, hecho pieza) y banco de octavas | |
+| **N10** | Modulador en anillo, limitador de pendiente y eco | |
+| **N11** | Seguidor de envolvente, conversor de altura en tensión y voltaje aleatorio | |
+| **N12** | Secuenciador, primera parte: reloj, transporte y salidas | |
+| **N13** | Secuenciador, segunda parte: grabar, editar, la memoria y los avisos a la ventana | |
+| **N14** | Lo que vuelve a la ventana: osciloscopio, frecuencímetro, agujas y luces | |
+| **N15** | Entradas: micrófonos, amplificadores y retornos | |
+| **N16** | Los 16 canales de salida y las 14 entradas, y grabar a fichero | |
+| **N17** | Los 14 sonidos y un mono que toca al azar, enteros, contra Chromium; Dormancy; una hora seguida | |
+| **N18** | En la aplicación de escritorio, como opción; y cuando Carlos lo diga, de fábrica. Windows necesita firma (`APLICACION-NATIVA.md`) | |
+
+### Tercera fase: la web, y Android
+
+| | Qué | Estado |
+|---|---|---|
+| **N19** | El motor en WebAssembly, en un solo worklet, detrás de una dirección de prueba que nadie ve por casualidad; el arranque en los tres navegadores | |
+| **N20** | Los tests de audio y el mono, en los tres navegadores; el gasto y los huecos, frente a lo publicado | |
+| **N21** | Que un navegador sin lo necesario siga con el motor de hoy, y se diga; pasarlo a fábrica, con el sí de Carlos | |
+| **N22** | Android: antes, la prueba en una tableta | |
+| **N23** | Quitar el motor viejo, cuando nada lo use. Los worklets de hoy se quedan como referencia de los tests | |
+
+## Mientras tanto
+
+Lo que se arregle en un worklet que ya esté portado se arregla en los dos a la vez, y su test de «suena igual» lo recuerda si se olvida.

@@ -27,6 +27,7 @@ La documentación está escrita y es buena. Leerla, no deducirla:
 | `CADENA-2026-12.md` | La primera cadena: cada módulo comprobado contra sus planos, y las reglas que siguen valiendo |
 | `ESTRATEGIA-PLATAFORMAS.md` | **Estudio, sin decidir**: motor único (C++ → WebAssembly y nativo), plugin, tablets en red y qué hacer con el quark de SuperCollider |
 | `APLICACION-NATIVA.md` | El plan de la aplicación con motor y salida de sonido propios; el programa, en `nativo/` |
+| `MOTOR-NATIVO.md` | **El motor de sonido en C++, en marcha** (desde el 30-dic-2026): por dónde se corta, el listón y los trozos con su estado |
 | `SALA-DISTRIBUIDA.md` | Varios aparatos en la Wi-Fi compartiendo un mismo Synthi: diseño, fases y lo medido |
 | `OSC.md`, `MULTICHANNEL.md` | OSC y el audio multicanal (16 salidas + 14 entradas) |
 | `MULTICANAL-WEB.md` | Todos los canales del Synthi: cómo se ha hecho en Electron, lo medido, y qué falta en la web |

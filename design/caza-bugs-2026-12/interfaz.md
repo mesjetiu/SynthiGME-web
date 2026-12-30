@@ -81,16 +81,36 @@ una matriz, el teclado de arriba y un joystick: **no lleva el secuenciador** ni 
 | Más de un día grabando daba un fichero que luego no se abría | El tope solo estaba al leer | La grabadora se para ahí y avisa |
 | Una nota retenida que no es una nota dejaba el teclado con ella dentro | No se comprobaba | Se comprueba |
 
-**Visto leyendo el código y sin reproducir**, para quien siga:
+**Visto leyendo el código y sin reproducir**: *en el móvil*, si el sistema cierra la página a media grabación, se pierde: solo se
+pregunta al cerrar o recargar. Lo decide Carlos.
 
-- *La marcha del secuenciador al deshacer.* Grabando, con el secuenciador en marcha: abrir un sonido de ejemplo y deshacer. Lo que
-  se apunta del patch se lee antes de reponer la marcha (`setupUndoRedo`, en `uiInitializer.js`), y al reproducir se quedaría
-  parado. Lo mismo con «Reiniciar»: su Master Reset no pasa por `pulsados`, y al reproducir el secuenciador seguiría.
-- *Guardar y grabar a la vez.* En el escritorio, si con el diálogo de guardar abierto se graba otra sesión, al acabar se daría
-  por guardada la nueva (`guardar()`, en `sesion/index.js`).
-- *En el móvil*, si el sistema cierra la página a media grabación, se pierde: solo se pregunta al cerrar o recargar.
+Las otras dos sospechas eran ciertas (`tests/sesion/sesionYSecuenciador.test.js`):
 
-**Los Ajustes no se han probado: solo leídos.** Por comprobar: con el almacenamiento lleno, los interruptores del catálogo
-fallan antes de hacer efecto (`siNo`, en `ui/ajustes/catalogo.js`); con el almacenamiento prohibido, varios módulos lo leen sin
-protección al arrancar (`app.js`, `encendido.js`, `i18n/index.js`); y con un valor roto, «Mandos» y el visor del secuenciador
-saldrían en blanco, y un interruptor pasaría a «no» en vez de a lo de serie.
+| Qué pasaba | Causa | Arreglo |
+|---|---|---|
+| Al deshacer un sonido de ejemplo mientras se graba, la sesión se reproducía con el secuenciador parado y vacío | La foto se tomaba antes de reponerlo | `applyPatch` lo repone (`alPonerlo`) y después avisa |
+| Tras «Reiniciar», o reiniciar el módulo, el secuenciador seguía corriendo al reproducir | El Master Reset no pasaba por donde oye la grabadora | El reinicio entero se apunta como un patch; el del módulo, como su botón |
+| Guardar una sesión con otra ya grabada daba la nueva por guardada | No se miraba cuál era | Se mira |
+
+## Los ajustes (30-dic-2026)
+
+`tests/ui/ajustesCatalogo.test.js` recorre el catálogo entero, la grabadora y OSC, y cada sesión es un hilo nuevo, como al abrir: cada
+ajuste se cambia, llega a quien lo usa, se guarda y sigue ahí. Eso ya iba bien. Lo que no, y está arreglado:
+
+| Qué pasaba | Arreglo |
+|---|---|
+| Con el almacenamiento prohibido (probado haciendo que nombrarlo dé error, como con las cookies bloqueadas), la aplicación no abría | `utils/almacen.js` pone otro en su lugar, que dura lo que la página |
+| Lleno: los interruptores fallaban antes de hacer efecto, y con «Empezar con el audio» quitado la aplicación no abría | `guardarAjuste()`: vale hasta que se cierra, y se avisa |
+| Lleno: el autoguardado fallaba callando, y un patch que no cabía se daba por guardado | Se avisa una vez; el patch espera a estar escrito |
+| Un valor roto: listas en blanco, interruptores en «no», el audio apagado, salidas que no se podían grabar, la página de OSC sin hacerse | Vale lo de serie, en Ajustes y para quien lo usa |
+| «Volver a los de serie»: al recargar se guardaba otra vez lo último que había, y el modo de tocar el teclado se quedaba | Los dos se van |
+
+En Chromium, recorridas las páginas y cambiado cada control una vez (33 y el idioma), sin errores, y al recargar está todo. El menú de
+escritorio no pide nada nuevo: `menuFrenteALaWeb.test.js` ya compara todos los controles, sus valores y sus nombres.
+
+**Queda:**
+
+- En `ui/audioSettingsModal.js`, sin tocar porque lo cambia otra rama: con el almacenamiento lleno, elegir la latencia, la tarjeta o la
+  salida da `QuotaExceededError` y no se dice. Se arregla cambiando sus `localStorage.setItem` por `guardarAjuste`.
+- **Para Carlos**: «Volver a los de serie» borra también las notas pegadas en los paneles, y no lo dice. O se quedan, como las
+  asignaciones MIDI, o se añade al texto.

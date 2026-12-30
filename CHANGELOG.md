@@ -269,6 +269,11 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Con las cookies bloqueadas, o sin sitio en el navegador, la aplicación funciona y lo dice**: con ellas bloqueadas no llegaba a abrirse; sin sitio, los interruptores de Ajustes no hacían nada, el autoguardado fallaba callando y un patch que no cabía se
+  daba por guardado. Ahora cada ajuste hace efecto hasta que se cierra, y se avisa de que no se ha podido guardar (`utils/almacen.js`).
+- **Un ajuste guardado que no se entiende vale lo de serie**: dejaba listas en blanco, interruptores al revés, el sonido apagado o salidas que no se podían grabar.
+- **«Volver a los de serie» lo restaura todo**: al recargar volvía a guardarse lo último que había, y el modo de tocar el teclado se quedaba.
+- **La sesión que se graba apunta bien el secuenciador al deshacer un sonido de ejemplo y al reiniciar**: al reproducirla se quedaba parado y vacío en lo primero, y seguía corriendo en lo segundo. Y guardar una sesión con otra ya grabada no da por guardada la nueva.
 - **Una sesión que se reproduce ya no se para sola al tocar mucho encima**: al llegar a cincuenta gestos se callaba, a mitad. Además, pedir una sesión o una demo mientras se está poniendo la anterior la toca en cuanto acaba (antes no hacía nada), y una grabación olvidada más de un día se para y se puede abrir (antes se guardaba un fichero que luego se rechazaba).
 - **Tocando juntos, un sonido que abre otro aparato entra al momento**, y lo mismo lo que deshace o reinicia: en los demás se deslizaba como si lo moviera una mano. Lo que otro mueve a mano sigue llegando suave (`sala/`).
 - **Tocando juntos, un aparato que mande datos rotos ya no estropea la sala**: podía dejar a los demás sin poder tocar, o quitarles todos los pines.

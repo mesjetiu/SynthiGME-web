@@ -45,6 +45,7 @@ const apuntado = (nombre, Clase) => {
         valores[k] = Float32Array.from(v);
       }
       const entrada = (entran ?? []).map(e => (e ?? []).map(c => Float32Array.from(c)));
+      for (const c of salen.flat()) c.fill(0);   // como el navegador: hay tests que la dan rellena, o con lo del bloque de antes
       const vive = super.process(entran, salen, params);
       suyo.bloques.push({ valores, entrada, sale: salen.flat().map(c => Float32Array.from(c)) });
       return vive;

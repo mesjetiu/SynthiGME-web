@@ -32,3 +32,13 @@ Queda en `fallo-<semilla>-<n>.json`, con sus acciones.
 
 Cuenta como fallo del Synthi si se repite y se reduce a unos pocos pasos; si no,
 primero hay que sospechar del mono.
+
+## Lo pasado, y lo que no prueba todavía
+
+30-dic-2026: semillas 1 a 10, de 300 acciones, sin fallos. Con estas reservas:
+
+- La rueda no movió nada (0 de 140) y arrastrar, 68 de 225: casi todo lo de los
+  mandos ha ido por `poner()`, sin pasar por el gesto.
+- Las semillas 6 y 7 no sonaron: de la salida, ahí no se ha vigilado nada.
+- `VUELTAS` y `REDUCE` no se han pasado nunca.
+- No se ha roto nada adrede para comprobar que el mono lo vea.

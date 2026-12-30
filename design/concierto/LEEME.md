@@ -86,7 +86,19 @@ sonido y vídeo, unas tres cuartas partes de un hilo, y un plan de energía pues
 - **Lo de los núcleos es una imitación**: el Edge entero sujeto a dos núcleos y a un solo hilo (los procesos que nacen después lo heredan), pero de un procesador rápido. Un portátil lento o que se calienta es otra cosa. Con un hilo, la página se
   atascó hasta 233 ms (64 con todos), y el sonido no lo notó.
 
-**Sin probar**: `PUBLICO`, cuatro que tocan, una hora seguida sin volver a abrir la página, otra tarjeta (la de la placa de un portátil), un ordenador lento de verdad, y otros navegadores.
+### En un portátil, con el sonido de su placa (30-dic-2026)
+
+La regla, puesta antes: con el colchón de fábrica, ni un hueco en tres tandas de diez minutos. **Se cumple: 0 huecos en 30 minutos**, con tres tocando desde otro ordenador y unos 82 gestos por minuto. Portátil con Linux (PipeWire), Chromium 158, callado, a 48.000.
+
+| Tanda | Huecos | Peor uso del colchón (10,7 ms) | El sonido ocupa | La página, atascada como mucho |
+|---|---|---|---|---|
+| semilla 1 | 0 | 36 % | 7 a 10 % | 129 ms |
+| semilla 2 | 0 | 31 % | 7 a 10 % | 94 ms |
+| semilla 3 | 0 | 33 % | 9 a 11 % | 109 ms |
+
+Antes se provocaron tres parones de 200 ms, y se vieron los tres; ninguna caída de conexión. Con el mini PC de arriba son ya dos ordenadores, dos tarjetas y dos sistemas. No dice nada de lo que tarda en sonar (el navegador da 40 ms de salida ahí) ni de cómo suena: iba mudo.
+
+**Sin probar**: `PUBLICO`, cuatro que tocan, una hora seguida sin volver a abrir la página, un ordenador lento de verdad, y otros navegadores.
 
 ### Lo que no cubre
 

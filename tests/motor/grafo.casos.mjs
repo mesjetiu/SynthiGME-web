@@ -134,8 +134,14 @@ export function alAzar(semilla, fs) {
 /** Los que se guardan grabados y se miran en cada `npm test` */
 export const vivosGrabados = fs => [3, 5, 8, 9].map(s => vivo(s, fs, 30));
 
-/** Un grafo al azar que cambia sonando: nacen piezas, se conectan, se sueltan y se quitan, con lazos, citas y parámetros. */
-export function vivo(semilla, fs, bloques = 100) {
+/**
+ * Un grafo al azar que cambia sonando: nacen piezas, se conectan, se sueltan y se quitan, con lazos, citas y parámetros.
+ * `solo`, para buscar qué falla, con comas: los cambios que se quieren (nacer, conectar, soltar, quitar, mover), «sinlazos», y «dos», que
+ * es a lo más dos cables por entrada y uno por parámetro: así no hay orden que valga al sumar.
+ */
+export function vivo(semilla, fs, bloques = 100, solo = '') {
+  const pedido = new Set(solo.split(',').filter(Boolean)), sinLazos = pedido.delete('sinlazos'), dos = pedido.delete('dos');
+  const vale = que => !pedido.size || pedido.has(que);
   let x = semilla * 2654435761 >>> 0 || 1;
   const azar = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 2 ** 32; };
   const entre = (a, b) => a + (b - a) * azar(), uno = l => l[Math.floor(azar() * l.length)];
@@ -147,6 +153,7 @@ export function vivo(semilla, fs, bloques = 100) {
   const unir = (de, a, toma) => {
     const s = Math.floor(azar() * salidas(de));
     if (cables.some(c => c[0] === de && c[1] === s && c[3] === toma)) return;
+    if (dos && cables.filter(c => c[3] === toma).length >= (toma.includes('.') ? 1 : 2)) return;
     cables.push([de, s, a, toma]); o.push(`${de}:${s} > ${toma}`);
   };
   const soltar = c => { cables.splice(cables.indexOf(c), 1); o.push(`${c[0]}:${c[1]} x ${c[3]}`); };
@@ -156,6 +163,7 @@ export function vivo(semilla, fs, bloques = 100) {
     if (/ruido/.test(tipo)) return;
     const toma = aMando ? `${a}.0` : tipo === 'mentira' || tipo === 'juntar' ? `${a}:${Math.floor(azar() * 2)}` : `${a}:0`;
     if (!llega(a, de)) return unir(de, a, toma);
+    if (sinLazos) return;
     const g = pon('ganancia'), w = pon('conformador', '-0.5 0 0.5');
     o.push(`${g}.0 = 0.3`); unir(de, g, `${g}:0`); unir(g, w, `${w}:0`);
     if (azar() < 0.5) { const d = pon('retardo', '0.01'); unir(w, d, `${d}:0`); unir(d, a, toma); } else unir(w, a, toma);
@@ -183,20 +191,21 @@ export function vivo(semilla, fs, bloques = 100) {
     o.push(uno([`${m} = ${v}`, `${m} pon ${v} ${t}`, `${m} va ${v} ${t} ${uno([0.015, 0.03, entre(1, 300) / fs])}`, `${m} va ${v} ${t} 0.01`, `${m} corta ${t}`]));
   };
   unir(pon('ruido', '1'), 'sale', 'sale:0'); pon('ruido', '2');
-  for (let i = 0; i < 6; i++) meter();
+  for (let i = 0; i < (vale('nacer') ? 6 : 12); i++) meter();
   for (bloque = 1; bloque < bloques; bloque++) {
     if (azar() < 0.6) continue;
     o.push(`bloque ${bloque}`);
     for (let k = 0; k < 1 + azar() * 5; k++) {
       const que = azar();
-      if (que < 0.2 && piezas.size < 40) meter();
-      else if (que < 0.4) conectar(alguna(), alguna());
-      else if (que < 0.62 && cables.length > 3) soltar(uno(cables));
+      if (que < 0.2 && piezas.size < 40) { if (vale('nacer')) meter(); }
+      else if (que < 0.4) { if (vale('conectar')) conectar(alguna(), alguna()); }
+      else if (que < 0.62 && cables.length > 3) { if (vale('soltar')) soltar(uno(cables)); }
       else if (que < 0.68 && piezas.size > 6) {
+        if (!vale('quitar')) continue;
         const n = alguna();
         for (const c of cables.filter(c => c[0] === n || c[2] === n)) cables.splice(cables.indexOf(c), 1);
         piezas.delete(n); o.push(`${n} fuera`);
-      } else mover();
+      } else if (vale('mover')) mover();
     }
   }
   return { nombre: `vivo, ${semilla}`, bloques, canales: 2, texto: o.join('\n') };

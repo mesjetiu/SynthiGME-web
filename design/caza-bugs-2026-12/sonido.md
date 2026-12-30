@@ -119,7 +119,37 @@ Gated F/R, además, soltando la puerta). Quitar el pin no basta, y con el pin pu
 
 ## Sin repasar
 
-- `core/engine.js`, `audioSetup.js` y `modules/` (unas 5.000 líneas de cambios), salvo cómo mandan sus valores la envolvente y el secuenciador.
+- `modules/`, salvo cómo mandan sus valores la envolvente y el secuenciador.
 - El cruce está leído, pero no entra en la batalla: tiene su propio test. Tampoco el seguidor ni el slew.
 - Los números diminutos que no acaban de apagarse: solo mirados leyendo, sin medir lo que cuestan.
 - Si Firefox y WebKit cambian un NaN por el valor de fábrica en los parámetros, como manda la norma.
+
+# El motor y el arranque, 30 de diciembre
+
+Repasado función a función lo cambiado desde el 23 en `core/engine.js` y `audioSetup.js`. Cada fallo tiene un test que fallaba antes; los marcados
+con ● se repiten además en Chromium con `llave.mjs`. Ninguno sale tocando con calma: hace falta coincidir con algo que está al llegar.
+
+## Arreglado
+
+| Qué pasaba | Causa | Cuándo |
+|---|---|---|
+| ● Se silencia y suena, o se quita el silencio y calla | la subida de la llave va pedida para tres décimas después, y se llevaba por delante lo del altavoz | en las tres décimas de después de girarla |
+| ● Dos o tres micrófonos abiertos a la vez, sumados | los que esperaban al anterior no lo soltaban al llegar | recorriendo la lista de Ajustes deprisa |
+| El micrófono, sumado a las entradas multicanal | llegaba cuando ya se había mirado si estaba | escritorio, al abrir con pines de entrada |
+| Selector en estéreo y las 16 salidas puestas, o dos veces abiertas | abrir y cerrar no se esperaban; ahora van por turno | escritorio, cambiando de idea mientras se abren |
+| Silencio al dejar las 16 salidas | los altavoces elegidos ya no estaban, y el fallo solo iba al registro. Ahora, los de por defecto, y se dice | escritorio |
+| El motor, en marcha con el motor quitado | al llegar los worklets se reanudaba sin volver a mirar | quitándolo en Ajustes mientras carga la página |
+| Motor puesto más tarde y worklets que fallan: mudo, sin aviso, y sin rehacer el patch al llegar | solo se vigilaba el primer arranque | sin red y sin copia guardada |
+| Quedaba el patch de antes, y los mandos sin suavizar hasta el siguiente | uno que esperaba a que bajara el volumen iba detrás del que no tenía que esperar | cargar, silenciar y cargar otro en una décima; solo en los tests |
+| Volumen a cero hasta tocar el altavoz o cargar otro | lo bajaba uno y no lo subía nadie | el sistema para el motor a mitad de cargar, y se carga otro; solo en los tests |
+| Ganancias viejas colgando de cada canal | al cambiar de número de canales se soltaban de un solo lado (`core/reparto.js`) | cada cambio; no se oye |
+
+## Mirado y sin fallos
+
+- Los mandos de los canales y de los osciladores: a mano, suaves; al abrir un patch, en su valor; dormido el canal, de golpe; y lo movido antes de llegar los worklets se recoge al nacer.
+- La llave: dos vueltas seguidas, apagar mientras arranca, y encender mientras se para. El cambio de tarjeta con los mismos canales o con otros, y las conexiones de los envíos, que se conservan.
+- La descarga de los worklets, con sus reintentos.
+
+## Sin comprobar
+
+Lo del escritorio con 16 salidas, solo con dobles, no con sus tarjetas. Y nada de esto se ha oído.

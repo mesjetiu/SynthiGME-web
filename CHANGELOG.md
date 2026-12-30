@@ -117,6 +117,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **La luz de las cabeceras de las matrices, por niveles**: al pasar por un pin, en los rótulos se encienden su número, su entrada y el módulo entero al que pertenece («FILTERS», «OSCILLATOR 1»), cada uno en su casilla. Antes era una tira recta
+  que cruzaba el nombre del módulo. En los dos paneles, con las cabeceras fijas y sin fijar (`ui/nivelesCabeceras.js`).
 - **La vista ya no pinta un lienzo negro de más** en las pantallas táctiles y en el modo rendimiento: se llenaba en cada fotograma sin ningún fondo que poner. En rendimiento, la sala y los altavoces quedan un punto más nítidos; lo demás se ve igual.
 - **Las teclas del Synthi suenan un poco antes** al tocarlas con el ratón o el dedo: unos 0,8 ms menos en el ordenador donde se ha medido. Antes de sonar se volvía a medir dónde está cada una de las 122 teclas; ahora solo si el teclado se ha movido
   (`ui/keyboardWindow.js`).

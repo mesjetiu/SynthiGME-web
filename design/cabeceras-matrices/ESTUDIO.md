@@ -58,8 +58,8 @@ Idea y decisiones de Carlos (13-dic-2026), hecho el mismo día. Código: `src/as
   fin de transición, apertura y cierre de PiP). Si algo se ha movido, se vuelve a
   mirar en el siguiente fotograma hasta que la vista se queda quieta; así siguen
   las animaciones.
-- La luz: `LargeMatrix` avisa del pin bajo el puntero (`alCambiarSonda`) y da la
-  caja de cada celda en px del panel (`celdaEnPanel`).
+- La luz: `LargeMatrix` avisa del pin bajo el puntero (`alCambiarSonda`); las cajas salen del dibujo
+  (`ui/nivelesCabeceras.js`; abajo, «La luz, por niveles»).
 
 ## Medido
 
@@ -131,6 +131,48 @@ fotograma suelto de unos 100 ms al empezar. El contador dice ahora qué paneles 
 
 **En el móvil de Carlos** (0.8.0-20261219.193035): los cinco gestos a 60 fps, peor 17 ms, ni un fotograma
 largo de 572; y ninguna línea «en marcha, en vivo». Era eso. «Me encanta, va súper fluido.»
+
+## La luz, por niveles (30-dic-2026)
+
+Antes, la luz de las cabeceras era una tira recta del ancho de la columna (o de la fila), que cruzaba el
+rótulo del módulo sin enseñar hasta dónde llega. Ahora se abre casilla a casilla, siguiendo las líneas del
+dibujo: el número del pin, su entrada, el grupo y el módulo. Con el pin de «Sine/Saw» del oscilador 1 por el
+filtro 3, se encienden el 17, el 3, «(LOW PASS)» y, más suave, todo «FILTERS»; y a la izquierda, el 91,
+«Sine/Saw» y «OSCILLATOR 1». Las casillas de cada panel están en `ui/nivelesCabeceras.js` (`NIVELES`), y
+`tests/ui/nivelesCabeceras.test.js` las compara con las líneas del SVG.
+
+- **Una luz hecha por fila y por columna** (la silueta, con `clip-path`), la primera vez que hace falta:
+  pasar de un pin a otro es apagar una y encender otra.
+- Sin el modo, los rótulos están en el fondo del panel: las cabeceras enteras se mezclan con él
+  (`mix-blend-mode: multiply`) para que la luz quede debajo de las letras y no las vele.
+- Los números encimados de las filas 123 a 126 del panel 6 son del dibujo, y no se han tocado.
+
+### Lo que cuesta
+
+La regla era «igual o menos que antes», y **no se cumple**. Se acepta así: hasta unos 4 ms más por pin, de
+unos 55, y de 1 a 2 ms más por fotograma. En Chromium **sin tarjeta gráfica**, que es el peor caso, saltando
+en cada fotograma a un pin lejano; cinco vueltas alternadas, mediana [mínimo-máximo], en ms por pin:
+
+| | Total, antes | Total, ahora | CPU, antes | CPU, ahora | Fotograma |
+|---|---|---|---|---|---|
+| Panel 5, cabeceras fijas | 56,3 [51,9-73,8] | 59,0 [55,2-99,5] | 37,9 [37,8-38,4] | 42,2 [41,6-42,7] | 25,2 → 26,1 |
+| Panel 6, cabeceras fijas | 54,9 [51,4-57,8] | 58,7 [55,5-61,9] | 37,5 [37,1-37,8] | 42,1 [41,1-42,4] | 24,8 → 26,2 |
+| Panel 5, sin fijar | 50,2 [48,2-70,9] | 50,6 [35,8-62,4] | 32,5 [32,2-32,9] | 35,0 [32,7-35,8] | 24,2 → 25,4 |
+| Panel 6, sin fijar | 46,8 [42,9-48,8] | 50,7 [33,3-53,6] | 32,7 [32,2-32,8] | 35,7 [32,0-35,8] | 23,8 → 25,8 |
+
+- El código por pin queda como estaba (unos 20 µs); lo de más es repintar una caja mayor. Lo que más pesa
+  ya estaba: la luz que cruza la rejilla (sin ella, 22 de CPU).
+- Quitar la silueta o el degradado no lo baja. Con `will-change: opacity` el total cae a 6-22 ms, pero el
+  fotograma se dobla (de 25 a 50): descartado.
+- **Sin medir**: un móvil, un ordenador con tarjeta gráfica, y el puntero yendo de un pin al de al lado.
+  Sin probar: una pieza por casilla, para repintar solo la que cambia.
+
+### Mirado
+
+`ver_niveles.mjs`, ampliado: Chromium (con cabeceras fijas y sin ellas, con el dedo y con la PiP corrida
+fuera de la ventana), Firefox y WebKit. En todos, los niveles en su sitio, una sola luz encendida por lado, y
+apagada al salir de la rejilla. `probar_cabeceras.mjs`, bien en la vista general con zoom y en PiP. Los dos
+guiones pedían la PiP corrida y `openPip` la devolvía a la ventana: ahora la corren después, y lo comprueban.
 
 ## Lo que queda
 

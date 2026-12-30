@@ -1,0 +1,27 @@
+// La exponencial y la potencia del motor (motor/mates.h) dan lo mismo que las de JavaScript, hasta la última cifra. De la tangente
+// hiperbólica se usa la de C, y basta con que coincida donde la pide el oscilador: los puntos de su tabla.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { azar, compilar, salta } from './modulo.comparar.mjs';
+
+describe('las cuentas del motor, como las de JavaScript', { skip: salta }, () => {
+  const enC = (parejas) => {
+    const { stdout, status } = spawnSync(compilar(), ['mates'], { input: Buffer.from(Float64Array.from(parejas.flat()).buffer), maxBuffer: 1 << 28 });
+    assert.equal(status, 0);
+    const r = new Float64Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length));
+    return parejas.map((_, i) => r.subarray(3 * i, 3 * i + 3));
+  };
+  const a = azar(7), entre = (x, y) => x + (y - x) * a();
+  const exigir = (parejas, cual, f) => { const r = enC(parejas); parejas.forEach((p, i) => { if (!Object.is(r[i][cual], f(...p))) assert.fail(`${p}: ${r[i][cual]}, y en JavaScript ${f(...p)}`); }); };
+
+  it('exp', () => {
+    exigir(Array.from({ length: 100000 }, (_, i) => [i % 3 ? entre(-20, 20) : -(10 ** entre(-12, 0)), 0]), 0, Math.exp);
+    exigir([0, 1, -1, 709.7, 710, -745, -746, -720, 1e-300, Infinity, -Infinity, NaN].map(x => [x, 0]), 0, Math.exp);
+  });
+  it('pow', () => {
+    exigir(Array.from({ length: 100000 }, (_, i) => (i % 2 ? [2, entre(-20, 20)] : [2 ** entre(-20, 20), i % 4 ? 1 / Math.round(entre(200, 6000)) : entre(-8, 8)])), 1, Math.pow);
+    exigir([[2, 0], [2, 1], [2, -1], [2, 0.5], [3, 2], [1, 5], [0, 3], [2, 1023], [2, -1000], [2, 5000], [2, -5000], [-2, 3], [NaN, 2], [2, NaN], [1e-310, 0.1]], 1, Math.pow);
+  });
+  it('tanh, en la tabla del oscilador', () => exigir([...Array.from({ length: 644 }, (_, i) => [(i - 1) / 64, 0]), [1.4, 0]], 2, Math.tanh));
+});

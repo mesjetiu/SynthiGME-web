@@ -1,6 +1,7 @@
 // Toca un módulo del motor, solo, como se lo diga un texto, y deja lo que suena y lo que avisa. La otra mitad, y quien escribe el
 // texto, modulo.comparar.mjs.
 //   modulos fichas                               los módulos que hay, con sus parámetros
+//   modulos mates < parejas                      de cada x, y en doble: exp(x), x^y y tanh(x), las del motor (mates.test.js)
 //   modulos <señales> <sale> [medir]  < texto    señales y sale: muestras en simple, seguidas. Los avisos, por la salida corriente.
 //                                                Con `medir`, en sale van los ns de cada bloque, en doble.
 // El texto, una cosa por línea, con tabuladores:
@@ -62,6 +63,10 @@ int main(int argc, char** argv) {
       const Ficha::Param& p = (*f)->params[i];
       printf("%s\t%s\t%.9g\t%.9g\t%.9g\t%d\n", (*f)->nombre, p.nombre, p.defecto, p.min, p.max, p.porBloque);
     }
+    return 0;
+  }
+  if (argc == 2 && !strcmp(argv[1], "mates")) {
+    for (double v[2]; fread(v, 8, 2, stdin) == 2;) { const double r[3] = {mates::exp(v[0]), mates::pow(v[0], v[1]), tanh(v[0])}; fwrite(r, 8, 3, stdout); }
     return 0;
   }
   if (argc < 3) mal("faltan los ficheros");

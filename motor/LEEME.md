@@ -5,6 +5,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `grafo.h`: el lado del sonido. Los canales y su mezcla, los parámetros con sus citas, la pieza, y `Grafo::bloque`, que recoge lo que haya llegado y calcula 128 muestras.
 - `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
+- `mates.h`: `mates::exp` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 
 Se compila con las opciones de `nativo/compilar.sh` (`-std=c++17 -O2 -ffp-contract=off`), y sin excepciones ni bibliotecas de C++, para que valga en WebAssembly.

@@ -1,0 +1,104 @@
+// La exponencial y la potencia, como las hace JavaScript (V8), hasta la última cifra: son las de fdlibm. Las de la biblioteca de C
+// redondean distinto una de cada diez veces, y cada sistema a su manera; con estas, el motor da lo mismo en todas partes.
+// tests/motor/mates.test.js las compara con las de Node.
+//
+// Copyright (C) 1993, 2004 by Sun Microsystems, Inc. All rights reserved.
+// Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved.
+#pragma once
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+namespace grafo { namespace mates {
+
+static inline uint64_t bits(double x) { uint64_t b; memcpy(&b, &x, 8); return b; }
+static inline double de(uint64_t b) { double x; memcpy(&x, &b, 8); return x; }
+static inline int32_t alta(double x) { return (int32_t)(bits(x) >> 32); }
+static inline double conAlta(double x, int32_t a) { return de((bits(x) & 0xffffffffull) | (uint64_t)(uint32_t)a << 32); }
+static inline double sinBaja(double x) { return de(bits(x) & 0xffffffff00000000ull); }
+
+constexpr double P1 = 1.66666666666666019037e-01, P2 = -2.77777777770155933842e-03, P3 = 6.61375632143793436117e-05,
+  P4 = -1.65339022054652515390e-06, P5 = 4.13813679705723846039e-08;
+
+static inline double exp(double x) {
+  constexpr double LN2_ALTO = 6.93147180369123816490e-01, LN2_BAJO = 1.90821492927058770002e-10, INV_LN2 = 1.44269504088896338700;
+  const int32_t h = alta(x), a = h & 0x7fffffff; const bool menos = h < 0;
+  double alto = 0, bajo = 0; int k = 0;
+  if (!(x <= 709.782712893383973096 && x >= -745.133219101941108420)) return x != x ? x : (menos ? 0 : HUGE_VAL);
+  if (a > 0x3fd62e42) {
+    if (a < 0x3ff0a2b2) {
+      if (x == 1) return 2.718281828459045;
+      alto = menos ? x + LN2_ALTO : x - LN2_ALTO; bajo = menos ? -LN2_BAJO : LN2_BAJO; k = menos ? -1 : 1;
+    } else {
+      k = (int)(INV_LN2 * x + (menos ? -0.5 : 0.5));
+      alto = x - k * LN2_ALTO; bajo = k * LN2_BAJO;
+    }
+    x = alto - bajo;
+  } else if (a < 0x3e300000) return 1 + x;
+  const double t = x * x, c = x - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+  if (!k) return 1 - ((x * c) / (c - 2) - x);
+  const double y = 1 - ((bajo - (x * c) / (2 - c)) - alto);
+  if (k == 1024) return y * 2 * 0x1p1023;
+  return k >= -1021 ? y * de((uint64_t)(0x3ff + k) << 52) : y * de((uint64_t)(0x3ff + k + 1000) << 52) * 0x1p-1000;
+}
+
+static inline double pow(double x, double y) {
+  constexpr double BP[] = {1, 1.5}, DP_A[] = {0, 5.84962487220764160156e-01}, DP_B[] = {0, 1.35003920212974897128e-08};
+  constexpr double L1 = 5.99999999999994648725e-01, L2 = 4.28571428578550184252e-01, L3 = 3.33333329818377432918e-01,
+    L4 = 2.72728123808534006489e-01, L5 = 2.30660745775561754067e-01, L6 = 2.06975017800338417784e-01;
+  constexpr double LG2 = 6.93147180559945286227e-01, LG2_A = 6.93147182464599609375e-01, LG2_B = -1.90465429995776804525e-09;
+  constexpr double CP = 9.61796693925975554329e-01, CP_A = 9.61796700954437255859e-01, CP_B = -7.02846165095275826516e-09;
+  // Lo que da un número redondo, y lo que se sale de la cuenta corriente: ahí no hay cifras que perder
+  if (!(x > 0) || x - x != 0 || y - y != 0 || x == 1 || y == 0 || fabs(y) > 0x1p31) return x == 1 && y == y ? 1 : ::pow(x, y);
+  if (y == 1) return x;
+  if (y == -1) return 1 / x;
+  if (y == 2) return x * x;
+  if (y == 0.5) return sqrt(x);
+  int n = 0;
+  if (x < 0x1p-1022) { x *= 0x1p53; n = -53; }
+  int32_t ix = alta(x);
+  n += (ix >> 20) - 0x3ff;
+  const int32_t j0 = ix & 0xfffff;
+  ix = j0 | 0x3ff00000;
+  int k = 0;
+  if (j0 > 0x3988e) { if (j0 < 0xbb67a) k = 1; else { n++; ix -= 0x100000; } }
+  x = conAlta(x, ix);
+  double u = x - BP[k], v = 1 / (x + BP[k]);
+  const double ss = u * v, sA = sinBaja(ss);
+  double tA = conAlta(0, ((ix >> 1) | 0x20000000) + 0x80000 + (k << 18)), tB = x - (tA - BP[k]);
+  const double sB = v * ((u - sA * tA) - sA * tB);
+  double s2 = ss * ss, r = s2 * s2 * (L1 + s2 * (L2 + s2 * (L3 + s2 * (L4 + s2 * (L5 + s2 * L6)))));
+  r += sB * (sA + ss);
+  s2 = sA * sA;
+  tA = sinBaja(3 + s2 + r); tB = r - ((tA - 3) - s2);
+  u = sA * tA; v = sB * tA + tB * ss;
+  double pA = sinBaja(u + v), pB = v - (pA - u);
+  const double zA = CP_A * pA, zB = CP_B * pA + pB * CP + DP_B[k], cuantas = n;
+  const double t1 = sinBaja(((zA + zB) + DP_A[k]) + cuantas), t2 = zB - (((t1 - cuantas) - DP_A[k]) - zA);
+
+  const double yA = sinBaja(y);
+  pB = (y - yA) * t1 + y * t2; pA = yA * t1;
+  double z = pB + pA;
+  if (!(z < 1024) || !(z > -1021)) return ::pow(2, z);   // desborda, o casi: ahí no llega nada del Synthi
+  const int32_t j = alta(z), i = j & 0x7fffffff;
+  k = (i >> 20) - 0x3ff; n = 0;
+  if (i > 0x3fe00000) {
+    n = j + (0x100000 >> (k + 1));
+    k = ((n & 0x7fffffff) >> 20) - 0x3ff;
+    const double t = conAlta(0, n & ~(0xfffff >> k));
+    n = ((n & 0xfffff) | 0x100000) >> (20 - k);
+    if (j < 0) n = -n;
+    pA -= t;
+  }
+  double t = sinBaja(pB + pA);
+  u = t * LG2_A; v = (pB - (t - pA)) * LG2 + t * LG2_B;
+  z = u + v;
+  const double w = v - (z - u);
+  t = z * z;
+  const double c = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+  r = (z * c) / ((c - 2) - (w + z * w));   // en fdlibm el paréntesis cierra antes; en V8, aquí, y se nota en la última cifra
+  z = 1 - (r - z);
+  return conAlta(z, alta(z) + n * 0x100000);
+}
+
+} }  // namespace grafo::mates

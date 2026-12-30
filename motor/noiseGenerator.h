@@ -2,6 +2,7 @@
 #pragma once
 #include "azar.h"
 #include "ficha.h"
+#include "mates.h"
 
 namespace grafo {
 
@@ -65,7 +66,7 @@ struct Ruido : Modulo {
   Colour filtro; Tope tope;
   bool dormido = false, parado = false;
 
-  double paso(double tau) const { return 1 - exp(-1 / (tau * fs)); }
+  double paso(double tau) const { return 1 - mates::exp(-1 / (tau * fs)); }
   bool montar(Taller& g, const Campos& o) {
     fs = g.fs;
     Azar azar; azar.sembrar(o.num("azar"));

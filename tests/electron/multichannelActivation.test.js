@@ -408,9 +408,11 @@ describe('Activación multicanal (audioSetup.js real)', () => {
       return app;
     }
 
-    /** Como el radio del modal: el modo ya cambió, y llega el callback. */
+    /** Como el radio del modal: el modo cambia y queda guardado (es lo que mira ensureAudio), y llega el callback. */
     async function requestMode(app, mode) {
-      app.audioSettingsModal.outputMode = mode;
+      app.audioSettingsModal.multichannelAvailable = true; // lo mira al buscar las tarjetas
+      app.audioSettingsModal.setOutputMode(mode, false);
+      assert.equal(app.audioSettingsModal.savedOutputMode, mode);
       await app.audioSettingsModal.onOutputModeChange(mode);
     }
 

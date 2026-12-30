@@ -93,7 +93,7 @@ export async function DENTRO() {
     arrastra: async () => {
       await espera(40); const { k, m, de, debe, tapado, como } = gesto, a = m.leer(), va = !Object.is(de, a); M.gestos[tapado ? 'tapados' : va ? 'mueven' : 'no']++;
       if (tapado) return `${k} tapado por ${tapado}`;
-      if (debe && !va) fallosDe.push({ clase: `el gesto no mueve ${k.replace(/\d+/g, '#')}`, detalle: `${k} sigue en ${de}: ${como}` });
+      if (debe && !va) fallosDe.push({ clase: `el gesto no mueve ${k.replace(/\d+/g, '#')}`, detalle: `${k} sigue en ${de}: ${como} | ${sucesos.join(' | ')}` });
       return `${k} ${de} → ${a} (${como})`;
     },
     // La rueda no gira los mandos: es de la vista, y con Ctrl, del zoom
@@ -138,9 +138,18 @@ export async function DENTRO() {
 
   const quien = (e) => (e ? `${e.tagName.toLowerCase()}#${e.id}.${String(e.className?.baseVal ?? e.className).split(' ').slice(0, 2).join('.')}` : 'nada');
   const quietoElSitio = async (el) => { let antes, igual = 0; for (let i = 0; i < 90 && igual < 4; i++) { await new Promise(r => requestAnimationFrame(r)); const r = el.getBoundingClientRect(), d = `${r.x.toFixed(1)} ${r.y.toFixed(1)} ${r.width.toFixed(1)}`; igual = d === antes ? igual + 1 : 0; antes = d; } };
+  // Lo que le llega a la página durante un gesto: si el mando no se mueve, dice hasta dónde llegó el ratón y quién lo cortó
+  const sucesos = [];
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture', 'dragstart', 'selectstart', 'contextmenu', 'blur'])
+    addEventListener(t, (e) => { if (gesto && sucesos.length < 40) sucesos.push(`${Math.round(performance.now() - gesto.t0)} ms ${t} ${e.target?.tagName ? quien(e.target) : 'página'}${e.clientY === undefined ? '' : ` ${Math.round(e.clientX)},${Math.round(e.clientY)} b${e.buttons}`}`); }, true);
   /** Va al panel de un mando, como quien se acerca, y dice por dónde ha de pasar el ratón. */
   M.apuntar = async ({ que, a }) => {
     const con = claves.filter(k => mandos.get(k).el()), k = elige(con, a[0]), m = mandos.get(k), el = m.el(), de = m.leer(), e = escalas.get(k), panel = el.closest('.panel')?.id, puntos = [];
+    const giro = que === 'arrastra' && (/\/[xy]$/.test(k) || typeof de === 'number' && e && !pasos.has(k) && !k.endsWith('retrigger')), aLoLargoDeX = /\/x$/.test(k);
+    // Nunca contra el tope: que un mando no pase de ahí no dice nada
+    const arriba = giro && (de >= e[1] - (e[1] - e[0]) * 0.02 ? false : de <= e[0] + (e[1] - e[0]) * 0.02 ? true : a[1] < 0.5), CORTO = 20;
+    // Ni fuera de la página: a Firefox, llevado por un guion, no le llega entonces que se ha soltado el botón, y el mando se queda cogido
+    const cabe = ([x, y]) => (aLoLargoDeX ? (arriba ? innerWidth - x : x) : arriba ? y : innerHeight - y) - 3;
     let sitio, tapado;
     for (let intento = 0; intento < 2; intento++) {
       if (intento) { document.querySelectorAll('.pip-close, .invitacion__cerrar').forEach(b => b.click()); closeKeyboard(); }   // lo que estorba, se cierra
@@ -152,18 +161,18 @@ export async function DENTRO() {
         sitio = [s.x + s.width / 2, faderThumbCenterY(s, desliza.offsetHeight, alto, (desliza.value - desliza.min) / (desliza.max - desliza.min))];
       } else sitio = pasos.has(k) && !k.startsWith('joystick') ? [x + Math.sin(a[1] * 6.283) * r.width * 0.3, y - Math.cos(a[1] * 6.283) * r.width * 0.3] : [x, y];
       const encima = document.elementFromPoint(...sitio); tapado = encima && el.contains(encima) ? null : quien(encima);
+      if (!tapado && giro && cabe(sitio) < CORTO) tapado = 'el borde de la página';
       if (!tapado) break;
     }
-    const [x, y] = sitio, giro = /\/[xy]$/.test(k) || typeof de === 'number' && e && !pasos.has(k) && !k.endsWith('retrigger');
+    const [x, y] = sitio;
     let debe = !pasos.has(k), como = 'un clic';
     if (que === 'rueda') { como = `rueda${a[3] < 0.5 ? ' con Ctrl' : ''} ${a[1] < 0.5 ? 'arriba' : 'abajo'}`; debe = false; }
     else if (giro) {
-      // Nunca contra el tope: que un mando no pase de ahí no dice nada
-      const arriba = de >= e[1] - (e[1] - e[0]) * 0.02 ? false : de <= e[0] + (e[1] - e[0]) * 0.02 ? true : a[1] < 0.5, largo = 20 + a[2] * 130;
-      for (let i = 1; i <= 5; i++) puntos.push([x + (/\/x$/.test(k) ? (arriba ? 1 : -1) * largo * i / 5 : 0), y + (/\/x$/.test(k) ? 0 : (arriba ? -1 : 1) * largo * i / 5)]);
+      const largo = Math.min(CORTO + a[2] * 130, Math.max(CORTO, cabe(sitio)));
+      for (let i = 1; i <= 5; i++) puntos.push([x + (aLoLargoDeX ? (arriba ? 1 : -1) * largo * i / 5 : 0), y + (aLoLargoDeX ? 0 : (arriba ? -1 : 1) * largo * i / 5)]);
       como = `arrastrado ${Math.round(largo)} px hacia ${arriba ? 'arriba' : 'abajo'}`;
     }
-    gesto = { k, m, de, debe, tapado, como, vista: el.getBoundingClientRect() };
+    sucesos.length = 0; gesto = { t0: performance.now(), k, m, de, debe, tapado, como, vista: el.getBoundingClientRect() };
     return { x, y, puntos, tapado, ctrl: a[3] < 0.5, rueda: a[1] < 0.5 ? -100 : 100, veces: 1 + Math.floor(a[2] * 6) };
   };
 

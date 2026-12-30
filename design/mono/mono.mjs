@@ -91,6 +91,8 @@ async function conElRaton({ page }, accion) {
     if (g.ctrl) await keyboard.up('Control');
     return page.waitForTimeout(150);
   }
+  const { width, height } = page.viewportSize() ?? await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  if (g.puntos.some(([x, y]) => x < 0 || y < 0 || x >= width || y >= height)) throw new Error(`el mono saca el ratón de la página: ${JSON.stringify(g)}`);
   await mouse.down(); for (const [x, y] of g.puntos) await mouse.move(x, y); await mouse.up();
 }
 

@@ -91,9 +91,8 @@ El mismo día, en lo demás:
 
 - **Escritorio**, 21 a 23, 300 acciones: sin fallos.
 - **WebKit**, 11 a 15: sin fallos. La 12 abrió a la tercera: la página se cayó dos veces antes de empezar.
-- **Firefox**, 11 a 15, con salida de sonido de prueba: la 13, sin fallos. En las otras, **un arrastre que no mueve el mando**, cada vez el mismo
-  (tres de tres): 11, acción 115, `osc/3/sineLevel`; 12, 272, `salida/8/filter`; 14, 82, `osc/8/pulseWidth`; 15, 40, `osc/2/frequency`. Son 4 de 83. En Chromium y WebKit
-  esas semillas mueven todos. Sin reducir: no se sabe aún si es del Synthi, de Firefox o del mono. Por la 15, que es la más corta: `NAVEGADOR=firefox REDUCE=…`.
+- **Firefox**, 11 a 15, con salida de sonido de prueba: la 13, sin fallos; en las otras, un arrastre que no movía su mando. **Era el mono**, y arreglado
+  pasan las cinco: abajo.
 - En Firefox, mientras nadie contesta al permiso del micrófono, un pin de los que lo piden se queda esperando (visto en la 11 y la 12). El mono lo concede ya solo; qué
   pasa con quien no contesta no se ha mirado.
 - **45 minutos de uso en Chromium, en 99 de reloj (la hora no se acabó: la cortó el límite de tiempo del guion): el montón no se para.** De 12,7 MB a 23,7, 30,3, 36,5, 42,3 y 48,9 tras cada tanda de nueve minutos (unas 800
@@ -106,6 +105,23 @@ El mismo día, en lo demás:
   el ruido, el paso bajo, el anillo, la reverberación, el eco y las octavas; las tensiones y el retorno, bien. El color del ruido
   se aparta 4,5 dB en los dos: mirar primero si es de la medida.
 - **Un botón del secuenciador antes de que cargue el sonido** se perdía: arreglado, y visto en los tres (`boton_pronto.mjs`).
+
+### El arrastre muerto en Firefox era el mono, que sacaba el ratón de la página (Q10b, 30-dic-2026)
+
+Semilla 15: el que no se mueve es el `osc/2/frequency` de la acción 40, pero la causa está en la 35. Allí el mando había quedado a 15 px del borde de arriba, tras
+un zoom con la rueda, y el mono lo arrastraba 115 px hacia arriba: hasta 100 px fuera de la página. A Firefox, llevado por un guion, fuera no le llega que el
+botón se suelta: ni `pointerup` ni nada. Ese mando se queda con el ratón cogido, y al coger el siguiente llega su `lostpointercapture`, que acaba el arrastre nuevo.
+
+- Sale en las dos pasadas con las acciones 33, 35, 36 y 37 (rueda, arrastre que se sale, nada, arrastre), y en ninguna de las tres sin la rueda, en que la 35 no se sale.
+- Las otras tres semillas no se han mirado paso a paso: con el mono arreglado, pasan.
+- **Con un ratón de verdad no pasa** (`raton_fuera.mjs`, Firefox con ventana y el ratón del servidor X): soltando fuera, por arriba o por abajo, el
+  `pointerup` llega y el siguiente mando se mueve, 12 de 12. Así que ni el Synthi ni el navegador de quien lo usa.
+- **El mono ya no sale de la página**: acorta el gesto y, si no cabe, vuelve a acercarse; si aun así se saliera, se para diciéndolo. Y cuando un mando no se
+  mueve, el fallo trae los sucesos del puntero.
+- Las cinco semillas, 300 acciones, en Firefox: sin fallos, 106 arrastres que mueven su mando, 0 que no y 2 sin hacer por estar tapado (antes, cuatro muertos). En Chromium, la 11 y la 12, igual que antes.
+
+Queda dicho, sin tocar: si alguna vez se perdiera un `pointerup` de verdad, `knob.js` seguiría girando el mando con el botón suelto, y el siguiente arrastre
+moriría igual. No se ha encontrado cómo llegar ahí con un ratón.
 
 ### La memoria que subía era la consola, no el Synthi (Q9, 30-dic-2026)
 

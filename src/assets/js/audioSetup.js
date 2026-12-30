@@ -8,6 +8,7 @@
  * Cada función recibe `app` como último parámetro en lugar de usar `this`.
  */
 
+import { leerSiNo } from './utils/almacen.js';
 import { createLogger } from './utils/logger.js';
 import { setParamSmooth } from './core/engine.js';
 import { attachProcessorErrorHandler, estaParado, latenciaElegida, reanudar } from './utils/audio.js';
@@ -61,8 +62,7 @@ export async function ensureAudio(app) {
 
       // Prevenir suspensión del sistema mientras hay audio activo (Electron)
       // Respeta la preferencia del usuario (misma que Wake Lock web)
-      const sleepPref = localStorage.getItem(STORAGE_KEYS.WAKE_LOCK_ENABLED);
-      if (isEncendido() && (sleepPref === null || sleepPref === 'true')) {
+      if (isEncendido() && leerSiNo(STORAGE_KEYS.WAKE_LOCK_ENABLED, true)) {
         window.powerAPI?.preventSleep();
       }
 

@@ -23,6 +23,7 @@
  * @module ui/signalFlowHighlighter
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 import { pinFromEvent } from './largeMatrix.js';
@@ -298,7 +299,7 @@ export class SignalFlowHighlighter {
    */
   setRequireModifier(require) {
     this._requireModifier = require;
-    localStorage.setItem(STORAGE_KEYS.SIGNAL_FLOW_REQUIRE_MODIFIER, String(require));
+    guardarAjuste(STORAGE_KEYS.SIGNAL_FLOW_REQUIRE_MODIFIER, require);
     if (require) {
       this._modifierKeyPressed = false;
       this._clearAllHighlights();
@@ -326,7 +327,7 @@ export class SignalFlowHighlighter {
    */
   setEnabled(enabled) {
     this._enabled = enabled;
-    localStorage.setItem(STORAGE_KEYS.SIGNAL_FLOW_ENABLED, String(enabled));
+    guardarAjuste(STORAGE_KEYS.SIGNAL_FLOW_ENABLED, enabled);
     if (!enabled) {
       this._modifierKeyPressed = false;
       this._clearAllHighlights();

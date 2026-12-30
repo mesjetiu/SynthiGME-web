@@ -28,6 +28,7 @@ export default {
   "files.saved": "Enregistré",
   "files.share": "Partager",
   "files.saveError": "Impossible d'enregistrer « {name} »",
+  "files.storageError": "Le dernier changement n'a pas pu être enregistré : le navigateur n'a plus de place ou ne le permet pas. Il sera perdu à la fermeture",
   "files.shareError": "Le fichier est enregistré, mais n'a pas pu être partagé",
   "settings.title": "Paramètres",
   "settings.close": "Fermer les paramètres",

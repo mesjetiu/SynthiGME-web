@@ -18,6 +18,7 @@
  *   if (result.confirmed) { ... }
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { t, onLocaleChange } from '../i18n/index.js';
 import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 
@@ -233,7 +234,7 @@ export class ConfirmDialog {
     
     // Guardar elección si se marcó "no volver a preguntar"
     if (remember && this._currentRememberKey) {
-      localStorage.setItem(`synthigme-confirm-${this._currentRememberKey}`, String(confirmed));
+      guardarAjuste(`synthigme-confirm-${this._currentRememberKey}`, confirmed);
     }
     
     // Ocultar

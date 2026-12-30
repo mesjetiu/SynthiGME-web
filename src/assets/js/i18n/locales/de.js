@@ -28,6 +28,7 @@ export default {
   "files.saved": "Gespeichert",
   "files.share": "Teilen",
   "files.saveError": "„{name}“ konnte nicht gespeichert werden",
+  "files.storageError": "Die letzte Änderung konnte nicht gespeichert werden: Der Browser hat keinen Platz mehr oder erlaubt es nicht. Sie geht beim Schließen verloren",
   "files.shareError": "Die Datei ist gespeichert, konnte aber nicht geteilt werden",
   "settings.title": "Einstellungen",
   "settings.close": "Einstellungen schließen",

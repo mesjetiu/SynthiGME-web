@@ -17,6 +17,7 @@
  * @module utils/telemetry
  */
 
+import { guardarAjuste } from './almacen.js';
 import { enAndroid } from './entorno.js';
 import { createLogger } from './logger.js';
 import { STORAGE_KEYS } from './constants.js';
@@ -198,7 +199,7 @@ export function isEnabled() {
  */
 export function setEnabled(enabled) {
   try {
-    localStorage.setItem(STORAGE_KEYS.TELEMETRY_ENABLED, String(!!enabled));
+    guardarAjuste(STORAGE_KEYS.TELEMETRY_ENABLED, !!enabled);
     if (enabled && !initialized) {
       init();
     }

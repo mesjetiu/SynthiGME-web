@@ -8,6 +8,7 @@
  * con: npm run build:i18n
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from './locales/_meta.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -84,7 +85,7 @@ export async function setLocale(lang, persist = true) {
   await loadLocale(lang);
   
   if (persist) {
-    localStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
+    guardarAjuste(STORAGE_KEYS.LANGUAGE, lang);
   }
   
   retraducir();

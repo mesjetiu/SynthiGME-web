@@ -596,6 +596,9 @@ export function setupSettingsModal(app) {
       }
     });
     
+    // Los ajustes y el autoguardado, cuando el navegador no deja guardar o no tiene sitio
+    document.addEventListener('synth:sinGuardar', () => showToast(t('files.storageError'), { level: 'error', duration: 8000 }));
+
     app.settingsModal = new SettingsModal({
       onAutoSaveIntervalChange: (intervalMs, intervalKey) => {
         sessionManager.configureAutoSave(intervalMs);

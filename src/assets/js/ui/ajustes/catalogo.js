@@ -18,6 +18,7 @@
 
 import { t, getLocale, setLocale, getSupportedLocales } from '../../i18n/index.js';
 import { STORAGE_KEYS, AUTOSAVE_INTERVALS, DEFAULT_AUTOSAVE_INTERVAL } from '../../utils/constants.js';
+import { guardarAjuste, leerSiNo } from '../../utils/almacen.js';
 import { WakeLockManager } from '../../utils/wakeLock.js';
 import { setEnabled as telemetrySetEnabled, hayDireccion } from '../../utils/telemetry.js';
 import { getGlowPreset, setGlowPreset, getGlowPresetIds } from '../glowManager.js';
@@ -36,19 +37,13 @@ import { PROPORCIONES_MUEBLE } from '../../utils/muebleProporciones.js';
 const K = STORAGE_KEYS;
 const avisar = (suceso, detail) => document.dispatchEvent(new CustomEvent(suceso, { detail }));
 
-/** Un sí o no guardado en el navegador. */
-export function leerSiNo(clave, deSerie) {
-  const v = localStorage.getItem(clave);
-  return v === null ? deSerie : v === 'true';
-}
-
 /** Interruptor guardado en el navegador; al cambiar, lo guarda y avisa. */
 const siNo = (id, clave, deSerie, alCambiar, resto) => ({
   id,
   tipo: 'interruptor',
   leer: () => leerSiNo(clave, deSerie),
   poner: (valor, ventana) => {
-    localStorage.setItem(clave, String(valor));
+    guardarAjuste(clave, valor);
     alCambiar?.(valor, ventana);
   },
   ...resto
@@ -95,7 +90,7 @@ const GENERAL = [
         opciones: () => lista('settings.autosave.interval', ['off', '30s', '1m', '5m', '10m']),
         leer: intervaloDeAutoguardado,
         poner: (clave, ventana) => {
-          localStorage.setItem(K.AUTOSAVE_INTERVAL, clave);
+          guardarAjuste(K.AUTOSAVE_INTERVAL, clave);
           ventana.onAutoSaveIntervalChange?.(AUTOSAVE_INTERVALS[clave], clave);
         }
       },
@@ -125,7 +120,7 @@ const GENERAL = [
         tipo: 'interruptor',
         nombre: 'settings.synth.confirmReset',
         leer: () => localStorage.getItem(K.CONFIRM_SYNTH_RESET) !== 'false',
-        poner: (si) => si ? localStorage.removeItem(K.CONFIRM_SYNTH_RESET) : localStorage.setItem(K.CONFIRM_SYNTH_RESET, 'false')
+        poner: (si) => si ? localStorage.removeItem(K.CONFIRM_SYNTH_RESET) : guardarAjuste(K.CONFIRM_SYNTH_RESET, false)
       },
       siNo('wakeLockCheckbox', K.WAKE_LOCK_ENABLED, true, (si, ventana) => ventana.onWakeLockChange?.(si), {
         nombre: 'settings.wakelock',
@@ -250,9 +245,9 @@ const PANTALLA = [
         tipo: 'desplegable',
         nombre: 'settings.display.knobStyle',
         opciones: () => lista('settings.display.knobStyle', ['svg', 'css']),
-        leer: () => localStorage.getItem(K.KNOB_STYLE) || 'svg',
+        leer: () => localStorage.getItem(K.KNOB_STYLE) === 'css' ? 'css' : 'svg',
         poner: (estilo) => {
-          localStorage.setItem(K.KNOB_STYLE, estilo);
+          guardarAjuste(K.KNOB_STYLE, estilo);
           aplicarEstiloDeMandos(estilo);
         }
       },
@@ -281,9 +276,9 @@ const PANTALLA = [
         tipo: 'desplegable',
         nombre: 'settings.display.seqDisplayFormat',
         opciones: () => lista('settings.display.seqDisplayFormat', ['decimal', 'hex']),
-        leer: () => localStorage.getItem(K.SEQUENCER_DISPLAY_FORMAT) || 'decimal',
+        leer: () => localStorage.getItem(K.SEQUENCER_DISPLAY_FORMAT) === 'hex' ? 'hex' : 'decimal',
         poner: (format) => {
-          localStorage.setItem(K.SEQUENCER_DISPLAY_FORMAT, format);
+          guardarAjuste(K.SEQUENCER_DISPLAY_FORMAT, format);
           avisar('synth:seqDisplayFormatChange', { format });
         }
       }
@@ -303,7 +298,7 @@ const PANTALLA = [
         visible: () => leerSiNo(K.SIGNAL_FLOW_ENABLED, true),
         leer: () => !leerSiNo(K.SIGNAL_FLOW_REQUIRE_MODIFIER, false),
         poner: (sinTecla) => {
-          localStorage.setItem(K.SIGNAL_FLOW_REQUIRE_MODIFIER, String(!sinTecla));
+          guardarAjuste(K.SIGNAL_FLOW_REQUIRE_MODIFIER, !sinTecla);
           avisar('synth:signalFlowModeChanged', { requireModifier: !sinTecla });
         }
       },

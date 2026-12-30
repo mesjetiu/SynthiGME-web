@@ -17,6 +17,7 @@
  * @module midi/midiLearnManager
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { createLogger } from '../utils/logger.js';
 import { midiAccess } from './midiAccess.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -188,7 +189,7 @@ class MIDILearnManagerClass {
   setEnabled(enabled) {
     this._enabled = enabled;
     if (!enabled) this._soltarTeclas();
-    localStorage.setItem(STORAGE_KEYS.MIDI_ENABLED, String(enabled));
+    guardarAjuste(STORAGE_KEYS.MIDI_ENABLED, enabled);
     log.info(`MIDI Learn ${enabled ? 'activado' : 'desactivado'}`);
     document.dispatchEvent(new CustomEvent('midi:enabledChanged', {
       detail: { enabled }

@@ -38,6 +38,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
+import { guardarAjuste, leerSiNo } from '../utils/almacen.js';
 import { createLogger } from '../utils/logger.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { showToast } from '../ui/toast.js';
@@ -52,8 +53,7 @@ export class DormancyManager {
     this.app = app;
     
     // Cargar preferencia guardada (por defecto activo)
-    const savedEnabled = localStorage.getItem(STORAGE_KEYS.DORMANCY_ENABLED);
-    this._enabled = savedEnabled === null ? true : savedEnabled === 'true';
+    this._enabled = leerSiNo(STORAGE_KEYS.DORMANCY_ENABLED, true);
     
     // Mapa de estados: moduleId → { isDormant: boolean }
     this._moduleStates = new Map();
@@ -80,7 +80,7 @@ export class DormancyManager {
     if (this._enabled === enabled) return;
     
     this._enabled = enabled;
-    localStorage.setItem(STORAGE_KEYS.DORMANCY_ENABLED, String(enabled));
+    guardarAjuste(STORAGE_KEYS.DORMANCY_ENABLED, enabled);
     
     log.info(`Dormancy system ${enabled ? 'enabled' : 'disabled'}`);
     
@@ -106,7 +106,7 @@ export class DormancyManager {
    */
   setDebugIndicators(enabled) {
     this._debugIndicators = enabled;
-    localStorage.setItem(STORAGE_KEYS.DORMANCY_DEBUG, String(enabled));
+    guardarAjuste(STORAGE_KEYS.DORMANCY_DEBUG, enabled);
     
     // Forzar actualización para aplicar/quitar indicadores
     this._applyDebugIndicators();

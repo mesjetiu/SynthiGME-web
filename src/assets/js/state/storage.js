@@ -98,8 +98,9 @@ export async function savePatch(patch, existingId = null) {
       ? store.put(patchData)
       : store.add(patchData);
     
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    // Sin sitio, se admite la petición y se anula al ir a escribirla: hasta que acaba, no está guardado
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = transaction.onerror = () => reject(request.error ?? transaction.error);
   });
 }
 
@@ -205,6 +206,7 @@ export async function renamePatch(id, newName) {
  * Guarda el último estado de la sesión.
  * @param {Object} state - Estado de la app a guardar
  * @param {Object} [metadata={}] - Metadatos opcionales (isAutoSave, savedOnExit, etc.)
+ * @returns {boolean} si ha quedado guardado
  */
 export function saveLastState(state, metadata = {}) {
   try {
@@ -215,8 +217,10 @@ export function saveLastState(state, metadata = {}) {
       ...metadata
     };
     localStorage.setItem(LAST_STATE_KEY, JSON.stringify(data));
+    return !localStorage.soloEnMemoria;
   } catch (err) {
     log.error(' Error saving last state:', err);
+    return false;
   }
 }
 
@@ -253,6 +257,7 @@ export function hasLastState() {
 // CONFIGURACIÓN DE GRABACIÓN (LOCALSTORAGE)
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { guardarFichero, elegirFichero } from '../utils/ficheros.js';
 
@@ -260,6 +265,8 @@ import { guardarFichero, elegirFichero } from '../utils/ficheros.js';
 const DEFAULT_RECORDING_TRACKS = 2;
 /** Formato de grabación por defecto */
 const DEFAULT_RECORDING_FORMAT = 'webm-opus';
+/** Los bitrates que se pueden elegir */
+export const RECORDING_BITRATES = Object.freeze([64000, 128000, 192000, 256000, 320000]);
 /** Bitrate por defecto (192 kbps) */
 const DEFAULT_RECORDING_BITRATE = 192000;
 
@@ -272,8 +279,8 @@ export function loadRecordingTracks(maxTracks) {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.RECORDING_TRACKS);
     if (stored) {
-      const count = parseInt(stored, 10);
-      if (count >= 1 && count <= maxTracks) return count;
+      const count = Number(stored);
+      if (Number.isInteger(count) && count >= 1 && count <= maxTracks) return count;
     }
   } catch { /* Ignorar */ }
   return DEFAULT_RECORDING_TRACKS;
@@ -284,7 +291,7 @@ export function loadRecordingTracks(maxTracks) {
  * @param {number} count
  */
 export function saveRecordingTracks(count) {
-  localStorage.setItem(STORAGE_KEYS.RECORDING_TRACKS, String(count));
+  guardarAjuste(STORAGE_KEYS.RECORDING_TRACKS, count);
 }
 
 /**
@@ -295,7 +302,7 @@ export function saveRecordingTracks(count) {
 export function loadRecordingFormat(validFormats) {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.RECORDING_FORMAT);
-    if (stored && validFormats[stored]) return stored;
+    if (stored && Object.hasOwn(validFormats, stored)) return stored;
   } catch { /* Ignorar */ }
   return DEFAULT_RECORDING_FORMAT;
 }
@@ -305,7 +312,7 @@ export function loadRecordingFormat(validFormats) {
  * @param {string} format
  */
 export function saveRecordingFormat(format) {
-  localStorage.setItem(STORAGE_KEYS.RECORDING_FORMAT, format);
+  guardarAjuste(STORAGE_KEYS.RECORDING_FORMAT, format);
 }
 
 /**
@@ -315,10 +322,7 @@ export function saveRecordingFormat(format) {
 export function loadRecordingBitrate() {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.RECORDING_BITRATE);
-    if (stored) {
-      const val = parseInt(stored, 10);
-      if (val > 0) return val;
-    }
+    if (RECORDING_BITRATES.includes(Number(stored))) return Number(stored);
   } catch { /* Ignorar */ }
   return DEFAULT_RECORDING_BITRATE;
 }
@@ -328,7 +332,7 @@ export function loadRecordingBitrate() {
  * @param {number} bitrate
  */
 export function saveRecordingBitrate(bitrate) {
-  localStorage.setItem(STORAGE_KEYS.RECORDING_BITRATE, String(bitrate));
+  guardarAjuste(STORAGE_KEYS.RECORDING_BITRATE, bitrate);
 }
 
 /**
@@ -351,7 +355,7 @@ export function loadRecordingRouting() {
  * @param {Array[]} matrix
  */
 export function saveRecordingRouting(matrix) {
-  localStorage.setItem(STORAGE_KEYS.RECORDING_ROUTING, JSON.stringify(matrix));
+  guardarAjuste(STORAGE_KEYS.RECORDING_ROUTING, JSON.stringify(matrix));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

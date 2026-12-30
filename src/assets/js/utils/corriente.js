@@ -13,6 +13,7 @@
  * Sin dependencias de la interfaz.
  */
 
+import { guardarAjuste } from './almacen.js';
 import { STORAGE_KEYS } from './constants.js';
 
 /** Lo que tardan en subir y en bajar las luces de los paneles, y lo que esperan al encender (ms). */
@@ -37,7 +38,6 @@ const REPARTO = Object.freeze({
 const PENUMBRA = 0.012;
 
 const leer = (clave) => { try { return globalThis.localStorage?.getItem(clave) ?? null; } catch { return null; } };
-const escribir = (clave, valor) => { try { globalThis.localStorage?.setItem(clave, String(valor)); } catch { /* sin almacenamiento */ } };
 function avisar(nombre, detail = {}) {
   try { globalThis.document?.dispatchEvent(new CustomEvent(nombre, { detail })); } catch { /* sin document */ }
 }
@@ -88,7 +88,7 @@ export const getPanelLights = () => leer(STORAGE_KEYS.PANEL_LIGHTS) !== 'false';
 export function setPanelLights(puesta) {
   if (!!puesta === getPanelLights()) return;
   deAhora();
-  escribir(STORAGE_KEYS.PANEL_LIGHTS, !!puesta);
+  guardarAjuste(STORAGE_KEYS.PANEL_LIGHTS, !!puesta);
   ir('paneles', puesta ? SUBE_MS / 2 : BAJA_MS);
   avisar('synth:lucesPuestas');
 }
@@ -97,7 +97,7 @@ export const isSalaAOscuras = () => leer(STORAGE_KEYS.SALA_A_OSCURAS) === 'true'
 export function setSalaAOscuras(si) {
   if (!!si === isSalaAOscuras()) return;
   deAhora();
-  escribir(STORAGE_KEYS.SALA_A_OSCURAS, !!si);
+  guardarAjuste(STORAGE_KEYS.SALA_A_OSCURAS, !!si);
   ir('sala', SALA_MS);
   avisar('synth:lucesPuestas');
 }

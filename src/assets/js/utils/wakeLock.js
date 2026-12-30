@@ -6,6 +6,7 @@
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API
  */
 
+import { guardarAjuste, leerSiNo } from './almacen.js';
 import { createLogger } from './logger.js';
 
 const log = createLogger('WakeLock');
@@ -177,9 +178,7 @@ export class WakeLockManager {
    * @returns {boolean}
    */
   _loadPreference() {
-    const saved = localStorage.getItem(this.storageKey);
-    // Por defecto habilitado (true) si no hay valor guardado
-    return saved === null ? true : saved === 'true';
+    return leerSiNo(this.storageKey, true);
   }
   
   /**
@@ -188,7 +187,7 @@ export class WakeLockManager {
    * @param {boolean} enabled
    */
   _savePreference(enabled) {
-    localStorage.setItem(this.storageKey, String(enabled));
+    guardarAjuste(this.storageKey, enabled);
   }
   
   /**

@@ -79,8 +79,8 @@ class OSCBridge {
     this.config = { ...this.config, ...config };
     
     // Leer puerto de localStorage si no se especifica
-    const savedPort = localStorage.getItem(STORAGE_KEYS.OSC_PORT);
-    const port = config.port || (savedPort ? parseInt(savedPort, 10) : 57121);
+    const guardado = Number(localStorage.getItem(STORAGE_KEYS.OSC_PORT));
+    const port = config.port || (Number.isInteger(guardado) && guardado >= 1024 && guardado <= 65535 ? guardado : 57121);
 
     try {
       const result = await window.oscAPI.start(port ? { port } : undefined);

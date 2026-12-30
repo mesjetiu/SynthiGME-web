@@ -28,6 +28,7 @@ export default {
   "files.saved": "Saved",
   "files.share": "Share",
   "files.saveError": "“{name}” could not be saved",
+  "files.storageError": "The last change could not be saved: this browser has no room left or does not allow it. It will be lost when you close",
   "files.shareError": "It is saved, but it could not be shared",
   "settings.title": "Settings",
   "settings.close": "Close settings",

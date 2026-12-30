@@ -7,12 +7,12 @@
 import { t, onLocaleChange } from '../i18n/index.js';
 import { OUTPUT_CHANNELS, MAX_RECORDING_TRACKS } from '../utils/constants.js';
 import { RecordingEngine } from '../core/recordingEngine.js';
+import { RECORDING_BITRATES } from '../state/storage.js';
 import { MEZCLAS } from './audioSettingsModal.js';
 import { el, grupo, desplegable, filaSigue, subpagina, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
 import { crearMatriz } from './ajustes/matrizConexiones.js';
 
 const NOMBRE_DE_FORMATO = { wav: 'wav', 'webm-opus': 'webmOpus' };
-const CALIDADES = [64000, 128000, 192000, 256000, 320000];
 
 export class RecordingSettingsModal {
   /**
@@ -36,7 +36,7 @@ export class RecordingSettingsModal {
     const calidad = desplegable({
       id: 'recording-bitrate',
       nombre: 'recording.bitrate.label',
-      opciones: CALIDADES.map(bps => [String(bps), ''])
+      opciones: RECORDING_BITRATES.map(bps => [String(bps), ''])
     });
     const pistas = desplegable({
       id: 'recording-track-count',

@@ -28,6 +28,7 @@ export default {
   "files.saved": "Salvato",
   "files.share": "Condividi",
   "files.saveError": "Impossibile salvare «{name}»",
+  "files.storageError": "Impossibile salvare l'ultima modifica: il browser non ha più spazio o non lo permette. Andrà persa alla chiusura",
   "files.shareError": "Il file è salvato, ma non è stato possibile condividerlo",
   "settings.title": "Impostazioni",
   "settings.close": "Chiudi impostazioni",

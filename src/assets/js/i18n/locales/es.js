@@ -28,6 +28,7 @@ export default {
   "files.saved": "Guardado",
   "files.share": "Compartir",
   "files.saveError": "No se ha podido guardar «{name}»",
+  "files.storageError": "No se ha podido guardar el último cambio: al navegador no le queda sitio o no lo permite. Se perderá al cerrar",
   "files.shareError": "Está guardado, pero no se ha podido compartir",
   "settings.title": "Ajustes",
   "settings.close": "Cerrar ajustes",

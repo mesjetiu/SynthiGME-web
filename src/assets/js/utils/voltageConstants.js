@@ -17,6 +17,7 @@
  * @module utils/voltageConstants
  */
 
+import { leerSiNo } from './almacen.js';
 import outputChannelConfig from '../configs/modules/outputChannel.config.js';
 
 // =============================================================================
@@ -383,9 +384,7 @@ export function semillaDePin(matriz, rowSynth, colSynth, pinType) {
  * @private
  */
 function _readVoltageSetting(key, defaultValue) {
-  if (typeof localStorage === 'undefined') return defaultValue;
-  const stored = localStorage.getItem(`synthigme-${key}`);
-  return stored === null ? defaultValue : stored === 'true';
+  return leerSiNo(`synthigme-${key}`, defaultValue);
 }
 
 /**
@@ -486,7 +485,5 @@ export function faderToGain(posicion, lineal = isFaderLinearResponseEnabled()) {
  * @returns {boolean} true si está en modo lineal, false si logarítmico
  */
 export function isFaderLinearResponseEnabled() {
-  if (typeof localStorage === 'undefined') return true; // Default: lineal
-  const saved = localStorage.getItem('synthigme-fader-linear-response');
-  return saved === null ? true : saved === 'true';
+  return leerSiNo('synthigme-fader-linear-response', true);
 }

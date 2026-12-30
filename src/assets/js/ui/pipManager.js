@@ -1,6 +1,7 @@
 // Gestor de paneles Picture-in-Picture (PiP)
 // Permite extraer paneles del viewport principal para verlos de forma flotante
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { createLogger } from '../utils/logger.js';
 import { perfMonitor } from '../utils/perfMonitor.js';
 import { t, onLocaleChange } from '../i18n/index.js';
@@ -4014,7 +4015,7 @@ export function isRememberPipsEnabled() {
  * @param {boolean} enabled
  */
 export function setRememberPips(enabled) {
-  localStorage.setItem(STORAGE_KEYS.REMEMBER_VISUAL_LAYOUT, String(enabled));
+  guardarAjuste(STORAGE_KEYS.REMEMBER_VISUAL_LAYOUT, enabled);
   if (!enabled) {
     clearPipState();
   }

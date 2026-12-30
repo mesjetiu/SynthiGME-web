@@ -176,7 +176,9 @@ export class RecordingEngine {
    * Default: out1 → track1, out2 → track2, etc.
    */
   _loadRoutingMatrix() {
-    return loadRecordingRouting() ?? this._createDefaultRoutingMatrix();
+    const guardada = loadRecordingRouting();
+    // La fila que falte o no se entienda, la de serie: sin ella, esa salida no se podría grabar
+    return this._createDefaultRoutingMatrix().map((fila, i) => Array.isArray(guardada?.[i]) ? guardada[i] : fila);
   }
 
   /**

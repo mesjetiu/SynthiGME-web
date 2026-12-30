@@ -1,4 +1,5 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
+import { guardarAjuste, leerSiNo } from '../utils/almacen.js';
 import { aLaVez, deGolpe, FUNDIDO_S, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
@@ -165,10 +166,8 @@ export class AudioEngine {
     // Se lee de localStorage al arrancar; se puede cambiar en vivo con
     // suspendDSP() / resumeDSP().
     // ─────────────────────────────────────────────────────────────────────────
-    const hasLS = typeof localStorage !== 'undefined';
-    const savedDsp = hasLS ? localStorage.getItem(STORAGE_KEYS.DSP_ENABLED) : null;
     // Por defecto el DSP está habilitado (comportamiento histórico)
-    this.dspEnabled = savedDsp === null ? true : savedDsp === 'true';
+    this.dspEnabled = leerSiNo(STORAGE_KEYS.DSP_ENABLED, true);
 
     // ─────────────────────────────────────────────────────────────────────────
     // CONFIGURACIÓN DE CANALES
@@ -1697,9 +1696,7 @@ export class AudioEngine {
    */
   async suspendDSP() {
     this.dspEnabled = false;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'false');
-    }
+    guardarAjuste(STORAGE_KEYS.DSP_ENABLED, false);
     if (this.audioCtx && this.audioCtx.state !== 'closed') {
       try {
         await this.audioCtx.suspend();
@@ -1718,9 +1715,7 @@ export class AudioEngine {
    */
   async resumeDSP() {
     this.dspEnabled = true;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'true');
-    }
+    guardarAjuste(STORAGE_KEYS.DSP_ENABLED, true);
     if (isEncendido() && estaParado(this.audioCtx)) {
       if (await reanudar(this.audioCtx)) log.info('DSP resumed (AudioContext running)');
     }

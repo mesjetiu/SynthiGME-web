@@ -11,6 +11,7 @@
  */
 
 import { createLogger } from '../utils/logger.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 import { saveLastState, loadLastState, clearLastState as storeClearLastState, hasLastState } from './storage.js';
 
 const log = createLogger('SessionManager');
@@ -73,8 +74,11 @@ class SessionManager {
 
     try {
       const state = this._serializeCallback();
-      saveLastState(state, { isAutoSave: true });
-      log.info(' State auto-saved');
+      const guardado = saveLastState(state, { isAutoSave: true });
+      if (guardado) log.info(' State auto-saved');
+      // Una vez, y otra si vuelve a fallar después de haber ido bien: no a cada autoguardado
+      else if (!this._sinGuardar) document.dispatchEvent(new CustomEvent('synth:sinGuardar', { detail: { clave: STORAGE_KEYS.LAST_STATE } }));
+      this._sinGuardar = !guardado;
     } catch (err) {
       log.warn(' Autosave failed:', err);
     }
@@ -92,8 +96,7 @@ class SessionManager {
 
     try {
       const state = this._serializeCallback();
-      saveLastState(state, { savedOnExit: true, isAutoSave: true });
-      log.info(' State saved on exit');
+      if (saveLastState(state, { savedOnExit: true, isAutoSave: true })) log.info(' State saved on exit');
     } catch (err) {
       log.warn(' Save on exit failed:', err);
     }

@@ -18,6 +18,7 @@
  * @module ui/glowManager
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ const _activeFlashTimers = new WeakMap();
  */
 export function initGlowManager() {
   const saved = localStorage.getItem(STORAGE_KEYS.GLOW_PRESET);
-  if (saved && GLOW_PRESETS[saved]) {
+  if (saved && Object.hasOwn(GLOW_PRESETS, saved)) {
     _currentPresetId = saved;
     _currentPreset = GLOW_PRESETS[saved];
   }
@@ -127,7 +128,7 @@ export function setGlowPreset(presetId) {
   if (!GLOW_PRESETS[presetId]) return;
   _currentPresetId = presetId;
   _currentPreset = GLOW_PRESETS[presetId];
-  localStorage.setItem(STORAGE_KEYS.GLOW_PRESET, presetId);
+  guardarAjuste(STORAGE_KEYS.GLOW_PRESET, presetId);
   _applyCSSVariables();
   
   // Notificar cambio para que la UI de settings se actualice

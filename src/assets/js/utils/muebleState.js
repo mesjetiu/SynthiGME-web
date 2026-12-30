@@ -26,6 +26,7 @@
  * las PiP y los Ajustes.
  */
 
+import { guardarAjuste } from './almacen.js';
 import { STORAGE_KEYS } from './constants.js';
 import { PROPORCIONES_MUEBLE } from './muebleProporciones.js';
 import { calcularMueble, normalizarInclinacion, normalizarLuzArmario, PANELES_PUPITRE } from './muebleGeometry.js';
@@ -39,10 +40,6 @@ export const LUZ_ARMARIO_POR_DEFECTO = PROPORCIONES_MUEBLE.luzArmario.porDefecto
 
 function leer(clave) {
   try { return globalThis.localStorage?.getItem(clave) ?? null; } catch { return null; }
-}
-
-function escribir(clave, valor) {
-  try { globalThis.localStorage?.setItem(clave, String(valor)); } catch { /* sin almacenamiento */ }
 }
 
 function avisar(nombre, detail) {
@@ -64,7 +61,7 @@ export function isVistaMueble() {
 export function setVistaGeneral(vista) {
   if (!VISTAS.includes(vista)) return false;
   const antes = getVistaGeneral();
-  escribir(STORAGE_KEYS.VISTA_GENERAL, vista);
+  guardarAjuste(STORAGE_KEYS.VISTA_GENERAL, vista);
   if (antes !== vista) avisar('synth:vistaChange', { vista });
   return true;
 }
@@ -78,7 +75,7 @@ export function getInclinacionPupitre() {
 export function setInclinacionPupitre(grados) {
   const g = normalizarInclinacion(grados);
   const antes = getInclinacionPupitre();
-  escribir(STORAGE_KEYS.INCLINACION_PUPITRE, g);
+  guardarAjuste(STORAGE_KEYS.INCLINACION_PUPITRE, g);
   if (antes !== g) avisar('synth:inclinacionChange', { inclinacion: g });
   return g;
 }
@@ -92,7 +89,7 @@ export function getLuzArmario() {
 export function setLuzArmario(luz) {
   const l = normalizarLuzArmario(luz);
   const antes = getLuzArmario();
-  escribir(STORAGE_KEYS.LUZ_ARMARIO, l);
+  guardarAjuste(STORAGE_KEYS.LUZ_ARMARIO, l);
   if (antes !== l) avisar('synth:luzArmarioChange', { luz: l });
   return l;
 }
@@ -110,7 +107,7 @@ export function isModoZoom() {
 export function setModoTrabajo(modo) {
   if (!MODOS_TRABAJO.includes(modo)) return false;
   const antes = getModoTrabajo();
-  escribir(STORAGE_KEYS.MODO_TRABAJO, modo);
+  guardarAjuste(STORAGE_KEYS.MODO_TRABAJO, modo);
   if (antes !== modo) avisar('synth:modoTrabajoChange', { modo });
   return true;
 }

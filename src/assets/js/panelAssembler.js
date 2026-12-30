@@ -2234,7 +2234,7 @@ export function buildPanel4(app) {
     };
 
     // Formato actual del display: 'decimal' (por defecto) o 'hex'
-    let seqDisplayFormat = localStorage.getItem(STORAGE_KEYS.SEQUENCER_DISPLAY_FORMAT) || 'decimal';
+    let seqDisplayFormat = localStorage.getItem(STORAGE_KEYS.SEQUENCER_DISPLAY_FORMAT) === 'hex' ? 'hex' : 'decimal';
     let lastCounterValue = 0;
 
     /** Formatea y muestra el counter según el formato actual */

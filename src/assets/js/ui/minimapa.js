@@ -17,6 +17,7 @@
  * Va fuera de #viewportOuter: lo que se hace encima no es un gesto de la vista.
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { getAplanadoObjetivo, geometriaVista, isModoZoom, isVistaMueble } from '../utils/muebleState.js';
 import { planoSegunEscala } from '../utils/muebleGeometry.js';
 import {
@@ -64,7 +65,7 @@ export function getMinimapa() {
 export function setMinimapa(opcion) {
   if (!OPCIONES_MINIMAPA.includes(opcion) || opcion === getMinimapa()) return;
   elegida = opcion;
-  try { localStorage.setItem(STORAGE_KEYS.MINIMAPA, opcion); } catch { /* sin almacenamiento */ }
+  guardarAjuste(STORAGE_KEYS.MINIMAPA, opcion);
   document.dispatchEvent(new CustomEvent('synth:minimapaChange', { detail: { opcion } }));
 }
 

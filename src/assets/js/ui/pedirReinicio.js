@@ -3,6 +3,7 @@
  * rápida, el atajo de teclado y el menú de Electron.
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { t } from '../i18n/index.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
@@ -24,7 +25,7 @@ export async function pedirReinicio() {
   if (result.confirmed) {
     // «No volver a preguntar» es el mismo ajuste que el de Ajustes → General
     if (result.remember) {
-      localStorage.setItem(STORAGE_KEYS.CONFIRM_SYNTH_RESET, 'false');
+      guardarAjuste(STORAGE_KEYS.CONFIRM_SYNTH_RESET, false);
       document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key: 'confirmReset', value: false } }));
     }
     reiniciar();

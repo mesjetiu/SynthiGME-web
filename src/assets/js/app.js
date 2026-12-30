@@ -1,4 +1,5 @@
 // Punto de entrada que ensambla el motor y todos los módulos de la interfaz Synthi
+import { guardarAjuste } from './utils/almacen.js'; // El primero: deja el almacenamiento usable para los demás
 import { serializeCurrentState, completarConFabrica, applyPatch as applyPatchFromSerializer } from './stateSerializer.js';
 import { findModuleById, getModulesForPanel, resetModule, resetToDefaults } from './moduleManager.js';
 import { alMomento } from './utils/deGolpe.js';
@@ -248,7 +249,7 @@ class App {
     const dspStartEnabled = localStorage.getItem(STORAGE_KEYS.DSP_START_ENABLED);
     if (dspStartEnabled === 'false') {
       this.engine.dspEnabled = false;
-      localStorage.setItem(STORAGE_KEYS.DSP_ENABLED, 'false');
+      guardarAjuste(STORAGE_KEYS.DSP_ENABLED, false);
     }
     
     // Configurar sessionManager con callbacks

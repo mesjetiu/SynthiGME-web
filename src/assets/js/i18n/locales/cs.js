@@ -28,6 +28,7 @@ export default {
   "files.saved": "Uloženo",
   "files.share": "Sdílet",
   "files.saveError": "Soubor „{name}“ se nepodařilo uložit",
+  "files.storageError": "Poslední změnu se nepodařilo uložit: prohlížeč už nemá místo nebo to nedovoluje. Po zavření se ztratí",
   "files.shareError": "Soubor je uložen, ale nepodařilo se ho sdílet",
   "settings.title": "Nastavení",
   "settings.close": "Zavřít nastavení",

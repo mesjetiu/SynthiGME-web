@@ -190,6 +190,15 @@ files.saveError:
   pt: "Não foi possível guardar «{name}»"
   cs: "Soubor „{name}“ se nepodařilo uložit"
 
+files.storageError:
+  en: "The last change could not be saved: this browser has no room left or does not allow it. It will be lost when you close"
+  es: "No se ha podido guardar el último cambio: al navegador no le queda sitio o no lo permite. Se perderá al cerrar"
+  fr: "Le dernier changement n'a pas pu être enregistré : le navigateur n'a plus de place ou ne le permet pas. Il sera perdu à la fermeture"
+  de: "Die letzte Änderung konnte nicht gespeichert werden: Der Browser hat keinen Platz mehr oder erlaubt es nicht. Sie geht beim Schließen verloren"
+  it: "Impossibile salvare l'ultima modifica: il browser non ha più spazio o non lo permette. Andrà persa alla chiusura"
+  pt: "Não foi possível guardar a última alteração: o navegador não tem espaço ou não o permite. Perde-se ao fechar"
+  cs: "Poslední změnu se nepodařilo uložit: prohlížeč už nemá místo nebo to nedovoluje. Po zavření se ztratí"
+
 files.shareError:
   en: "It is saved, but it could not be shared"
   es: "Está guardado, pero no se ha podido compartir"

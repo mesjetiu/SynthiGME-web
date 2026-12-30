@@ -8,24 +8,36 @@
 import { rotular } from '../../i18n/index.js';
 import { oscBridge } from '../../osc/oscBridge.js';
 import { STORAGE_KEYS } from '../../utils/constants.js';
-import { leerSiNo } from './catalogo.js';
+import { guardarAjuste, leerSiNo } from '../../utils/almacen.js';
 import { el, texto, grupo, fila, interruptor, desplegable, boton, parrafo } from './piezas.js';
 
 export const hayOsc = () => typeof window.oscAPI !== 'undefined';
 
 const K = STORAGE_KEYS;
 const SC_IP = '127.0.0.1';
-const PUERTO_SC = '57120';
+const PUERTO_SC = 57120;
+const PUERTO = 57121;
+const MODOS = ['peer', 'master', 'slave'];
 const esPuerto = (n, min = 1) => Number.isInteger(n) && n >= min && n <= 65535;
-const puertoSC = () => parseInt(localStorage.getItem(K.OSC_SUPERCOLLIDER_PORT) || PUERTO_SC, 10);
-const guardados = () => JSON.parse(localStorage.getItem(K.OSC_UNICAST_TARGETS) || '[]');
+/** Un puerto guardado, o el de serie si no vale. */
+const puertoGuardado = (clave, deSerie) => {
+  const n = Number(localStorage.getItem(clave));
+  return esPuerto(n, 1024) ? n : deSerie;
+};
+const puertoSC = () => puertoGuardado(K.OSC_SUPERCOLLIDER_PORT, PUERTO_SC);
+const guardados = () => {
+  try {
+    const destinos = JSON.parse(localStorage.getItem(K.OSC_UNICAST_TARGETS));
+    return Array.isArray(destinos) ? destinos.filter(d => d?.ip && esPuerto(d.port)) : [];
+  } catch { return []; }
+};
 
 async function ponerDestino(ip, port) {
   try {
     await window.oscAPI.addTarget(ip, port);
     const destinos = guardados();
     if (!destinos.some(d => d.ip === ip && d.port === port)) {
-      localStorage.setItem(K.OSC_UNICAST_TARGETS, JSON.stringify([...destinos, { ip, port }]));
+      guardarAjuste(K.OSC_UNICAST_TARGETS, JSON.stringify([...destinos, { ip, port }]));
     }
   } catch (error) {
     console.error('Error adding OSC target:', error);
@@ -35,7 +47,7 @@ async function ponerDestino(ip, port) {
 async function quitarDestino(ip, port) {
   try {
     await window.oscAPI.removeTarget(ip, port);
-    localStorage.setItem(K.OSC_UNICAST_TARGETS, JSON.stringify(guardados().filter(d => !(d.ip === ip && d.port === port))));
+    guardarAjuste(K.OSC_UNICAST_TARGETS, JSON.stringify(guardados().filter(d => !(d.ip === ip && d.port === port))));
   } catch (error) {
     console.error('Error removing OSC target:', error);
   }
@@ -54,7 +66,7 @@ function casilla(id, clave, key, nombre, detalle, despues) {
   pieza.control.checked = leerSiNo(clave, false);
   pieza.control.addEventListener('change', () => {
     const value = pieza.control.checked;
-    localStorage.setItem(clave, String(value));
+    guardarAjuste(clave, value);
     document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key, value } }));
     return despues?.(value);
   });
@@ -84,26 +96,26 @@ export function crearPaginaOsc() {
   const modo = desplegable({
     id: 'osc-mode',
     nombre: 'settings.osc.mode',
-    opciones: ['peer', 'master', 'slave'].map(m => [m, `settings.osc.mode.${m}`])
+    opciones: MODOS.map(m => [m, `settings.osc.mode.${m}`])
   });
-  modo.control.value = localStorage.getItem(K.OSC_MODE) || 'peer';
+  modo.control.value = MODOS.find(m => m === localStorage.getItem(K.OSC_MODE)) ?? 'peer';
   modo.control.addEventListener('change', () => {
-    localStorage.setItem(K.OSC_MODE, modo.control.value);
+    guardarAjuste(K.OSC_MODE, modo.control.value);
     oscBridge.aplicarAjustes();
   });
 
   const prefijo = escribible('text', 'osc-prefix-input', localStorage.getItem(K.OSC_PREFIX) || 'SynthiGME', { placeholder: 'SynthiGME' });
   prefijo.addEventListener('change', () => {
     prefijo.value = prefijo.value.replace(/[\s#*,?[\]{}]/g, '').replace(/^\/+|\/+$/g, '') || 'SynthiGME';
-    localStorage.setItem(K.OSC_PREFIX, prefijo.value);
+    guardarAjuste(K.OSC_PREFIX, prefijo.value);
     oscBridge.aplicarAjustes();
   });
 
-  const puerto = escribible('number', 'osc-port-input', localStorage.getItem(K.OSC_PORT) || '57121', { min: '1024', max: '65535' });
+  const puerto = escribible('number', 'osc-port-input', String(puertoGuardado(K.OSC_PORT, PUERTO)), { min: '1024', max: '65535' });
   puerto.addEventListener('change', () => {
     const n = parseInt(puerto.value, 10);
-    if (esPuerto(n, 1024)) localStorage.setItem(K.OSC_PORT, String(n));
-    else puerto.value = localStorage.getItem(K.OSC_PORT) || '57121';
+    if (esPuerto(n, 1024)) guardarAjuste(K.OSC_PORT, n);
+    else puerto.value = String(puertoGuardado(K.OSC_PORT, PUERTO));
   });
 
   // ── Destinos ──
@@ -127,7 +139,7 @@ export function crearPaginaOsc() {
   cargarDestinos();
 
   const ip = escribible('text', '', '');
-  const puertoDestino = escribible('number', '', PUERTO_SC, { min: '1', max: '65535' });
+  const puertoDestino = escribible('number', '', String(PUERTO_SC), { min: '1', max: '65535' });
   ip.classList.add('osc-targets-add__ip');
   puertoDestino.classList.add('osc-targets-add__port');
   for (const [campo, clave] of [[ip, 'settings.osc.targets.ip'], [puertoDestino, 'settings.osc.targets.port']]) {
@@ -158,7 +170,7 @@ export function crearPaginaOsc() {
       puertoDeSC.value = String(antes);
       return;
     }
-    localStorage.setItem(K.OSC_SUPERCOLLIDER_PORT, String(nuevo));
+    guardarAjuste(K.OSC_SUPERCOLLIDER_PORT, nuevo);
     if (!enviar.control.checked) return;
     await quitarDestino(SC_IP, antes);
     await ponerDestino(SC_IP, nuevo);

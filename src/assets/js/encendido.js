@@ -12,6 +12,7 @@
  * se enciende y hace de mando a distancia, sin sonar.
  */
 
+import { guardarAjuste } from './utils/almacen.js';
 import { adelantoDeLaLlave } from './core/engine.js';
 import { calentarCuando, dejarDeCalentar } from './utils/calentar.js';
 import { isEncendido, setEncendido } from './utils/corriente.js';
@@ -26,7 +27,7 @@ const BAJAR_MS = 260;
 let app = null;
 
 export const getEncenderAlAbrir = () => localStorage.getItem(STORAGE_KEYS.ENCENDER_AL_ABRIR) === 'true';
-export const setEncenderAlAbrir = (si) => localStorage.setItem(STORAGE_KEYS.ENCENDER_AL_ABRIR, String(!!si));
+export const setEncenderAlAbrir = (si) => guardarAjuste(STORAGE_KEYS.ENCENDER_AL_ABRIR, !!si);
 
 /** Antes de crear la aplicación: que nada nazca con luz ni sonando. */
 export function abrirApagado() {

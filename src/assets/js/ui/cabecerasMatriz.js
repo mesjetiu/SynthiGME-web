@@ -23,6 +23,7 @@
  * @module ui/cabecerasMatriz
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { onLocaleChange } from '../i18n/index.js';
 
@@ -450,7 +451,7 @@ export function setCabecerasFijas(valor) {
   const antes = getCabecerasFijas();
   fijas = v;
   apartadas = false;
-  try { localStorage.setItem(STORAGE_KEYS.CABECERAS_FIJAS, String(v)); } catch { /* sin almacenamiento */ }
+  guardarAjuste(STORAGE_KEYS.CABECERAS_FIJAS, v);
   aplicar(antes);
   return v;
 }

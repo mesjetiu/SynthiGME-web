@@ -16,11 +16,13 @@
 import { t, rotular, onLocaleChange } from '../i18n/index.js';
 import { enAndroid } from '../utils/entorno.js';
 import { checkForUpdates, applyUpdate, hasWaitingUpdate, onUpdateAvailable } from '../utils/serviceWorker.js';
-import { STORAGE_KEYS, STORAGE_PREFIX, AUTOSAVE_INTERVALS } from '../utils/constants.js';
+import { STORAGE_KEYS, AUTOSAVE_INTERVALS } from '../utils/constants.js';
+import { guardarAjuste, leerSiNo } from '../utils/almacen.js';
+import { sessionManager } from '../state/sessionManager.js';
 import { ConfirmDialog } from './confirmDialog.js';
 import { abrirDialogo, cerrarDialogo } from './dialogos.js';
 import { crearCierre } from './cierre.js';
-import { CATALOGO, aplicarEstiloDeMandos, intervaloDeAutoguardado, leerSiNo } from './ajustes/catalogo.js';
+import { CATALOGO, aplicarEstiloDeMandos, intervaloDeAutoguardado } from './ajustes/catalogo.js';
 import {
   el, texto, grupo, interruptor, desplegable, deslizador, filaBoton, filaSigue, subpagina, detalleDe, escribir
 } from './ajustes/piezas.js';
@@ -299,8 +301,8 @@ export class SettingsModal {
   _fila(def) {
     const { fila, control, pintar } = PIEZAS[def.tipo]({ ...def, opciones: def.opciones?.() });
     const poner = async () => {
-      await def.poner(valorDe(control), this);
-      this._refrescar();
+      // Si falla, el control vuelve a decir lo que hay
+      try { await def.poner(valorDe(control), this); } finally { this._refrescar(); }
     };
     control.addEventListener('change', poner);
     if (def.vivo) control.addEventListener('input', () => def.poner(valorDe(control), this));
@@ -399,7 +401,10 @@ export class SettingsModal {
     // Lo que se ha asignado a mano no es un ajuste: cuesta hacerlo, y cada cosa tiene su botón para borrarlo
     const seQueda = [STORAGE_KEYS.MIDI_MAPPINGS, STORAGE_KEYS.KEYBOARD_SHORTCUTS];
     const claves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-    claves.filter(clave => clave.startsWith(STORAGE_PREFIX) && !seQueda.includes(clave)).forEach(clave => localStorage.removeItem(clave));
+    // Con dos puntos hay dos: cómo se toca el teclado y dónde está el registro de OSC
+    claves.filter(clave => /^synthigme[-:]/.test(clave) && !seQueda.includes(clave)).forEach(clave => localStorage.removeItem(clave));
+    // Que al recargar no se guarde otra vez lo último que había
+    sessionManager.markClean();
     window.location.reload();
   }
 
@@ -499,7 +504,7 @@ export class SettingsModal {
 
   /** La pregunta de restaurar tiene su «no volver a preguntar»: la respuesta llega aquí. */
   setAskBeforeRestore(si) {
-    localStorage.setItem(STORAGE_KEYS.ASK_BEFORE_RESTORE, String(si));
+    guardarAjuste(STORAGE_KEYS.ASK_BEFORE_RESTORE, si);
     this._refrescar();
   }
 

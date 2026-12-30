@@ -30,6 +30,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
+import { guardarAjuste } from '../utils/almacen.js';
 import { t, onLocaleChange, rotular } from '../i18n/index.js';
 import { apuntarAbierto } from './dialogos.js';
 import { ConfirmDialog } from './confirmDialog.js';
@@ -676,7 +677,7 @@ export class PatchBrowser {
    * @param {boolean} enabled
    */
   _setVisualPref(enabled) {
-    localStorage.setItem(STORAGE_KEYS.PATCH_INCLUDE_VISUAL, String(enabled));
+    guardarAjuste(STORAGE_KEYS.PATCH_INCLUDE_VISUAL, enabled);
   }
   
   /**

@@ -214,3 +214,24 @@ de mediana como mucho, en el mismo navegador y con tandas alternas.
 - Probarlo en la tablet (Chrome): el toque en la franja, la nitidez de las
   franjas a ×6 y si la luz al tacto (se queda en el último pin tocado) ayuda o
   estorba.
+
+### El color de los pines bajo la luz, y lo que cuesta (31-dic-2026)
+
+La luz multiplica: el negro sigue negro. Con las cabeceras fijas no era así con la vista quieta,
+porque el `z-index` de su contenedor aislaba la mezcla; el lienzo, en marcha, sí multiplicaba, y el
+color cambiaba al soltar. `color_luz.mjs`, panel 5 a ×1,57, un pin negro bajo la luz:
+
+| | quieta | en marcha | al soltar |
+|---|---|---|---|
+| antes | 93,66,16 | 0,0,0 | 93,66,16 |
+| ahora | 0,0,0 | 0,0,0 | 0,0,0 |
+
+Con las cabeceras sueltas ya iba bien. En la PiP, quieta: de 77,50,0 a 0,0,0.
+
+El coste (`medir_toque.mjs`, 1000x700 a ×2 puntos, diez parejas, dibujando sin tarjeta gráfica):
+- En reposo, ningún fotograma, con luces y sin ellas. La cuenta de antes no valía: ni con una luz
+  latiendo avisaba. La de ahora, saboteada, pasa de 0 a 11.702.
+- Moviendo la vista ampliada: 17,3 ms de mediana entre fotogramas sin luces y con ellas, que es el tope
+  de 60 Hz. De trabajo de procesador, sumados todos los hilos, 2,3 ms más por fotograma sobre unos 63;
+  antes de este arreglo, 3,2. Es menos de lo que baila de una pareja a otra.
+- Moviendo la PiP, **sin medir**: el guion no consigue moverla.

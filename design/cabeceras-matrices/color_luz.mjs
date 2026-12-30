@@ -5,6 +5,7 @@
 //
 // Uso:  node design/cabeceras-matrices/color_luz.mjs carpetaDeCapturas
 //   VISTA=zoom|pip  PANEL=5|6  FIJAS=0  MEDIDA=1000x700  VECES=1.6  NITIDEZ=2  PUERTO=9773
+//   SIN_MEZCLA=1  como antes de que la luz llegara a los pines con las cabeceras fijas: tiene que fallar
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -15,13 +16,14 @@ const SRC = path.join(process.env.RAIZ || path.resolve(path.dirname(fileURLToPat
 const { VISTA = 'zoom', PANEL = '5', FIJAS = '1', MEDIDA = '1000x700', VECES = '1.6', NITIDEZ = '2' } = process.env;
 const [ANCHO, ALTO] = MEDIDA.split('x').map(Number);
 const SALIDA = path.resolve(process.argv[2] || 'capturas');
-const ID = `panel-${PANEL}`, NOMBRE = [VISTA, `P${PANEL}`, FIJAS === '1' ? 'fijas' : 'sueltas'].join('-');
+const ID = `panel-${PANEL}`, NOMBRE = [VISTA, `P${PANEL}`, FIJAS === '1' ? 'fijas' : 'sueltas', ...(process.env.SIN_MEZCLA ? ['antes'] : [])].join('-');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const srv = createServer(async (req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   try {
-    const cuerpo = await readFile(path.join(SRC, url === '/' ? 'index.html' : url));
+    let cuerpo = await readFile(path.join(SRC, url === '/' ? 'index.html' : url));
+    if (process.env.SIN_MEZCLA && url.endsWith('/main.css')) cuerpo = cuerpo.toString().replace(/\.matriz-cabeceras\.is-fijas \{\s*z-index: auto;\s*\}/, '').replace(/\.matriz-cabeceras\.is-fijas > \* \{\s*z-index: 3;\s*\}/, '');
     res.writeHead(200, { 'Content-Type': url === '/' ? 'text/html' : MIME[path.extname(url)] || 'application/octet-stream' });
     res.end(cuerpo);
   } catch { res.writeHead(404).end(); }
@@ -43,6 +45,8 @@ const dedos = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchP
 const estado = () => page.evaluate(() => { const e = window.__synthVistaHibrida.estado(); return { moviendo: e.moviendo, quieta: !e.moviendo && !e.enseñando && e.fondosListos && !e.borradores && !e.haciendose.length }; });
 const sinMenu = () => page.evaluate(() => document.querySelectorAll('.pip-context-menu, .context-menu').forEach((e) => e.remove()));
 const quieta = async () => { for (let i = 0; i < 360 && !(await estado()).quieta; i++) await espera(250); await espera(900); };
+/** La vista de la PiP, por su desplazamiento, que es lo que cambian sus gestos: con el dedo y la rueda del guion apenas se mueve. */
+const correr = (dx, dy) => page.evaluate(({ id, dx, dy }) => { const v = document.getElementById(id).closest('.pip-viewport'); v.scrollLeft += dx; v.scrollTop += dy; }, { id: ID, dx, dy });
 const sitio = () => page.evaluate((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.x, y: r.y, k: r.width / 760 }; }, ID);
 
 await quieta();
@@ -62,10 +66,20 @@ await page.evaluate(async ({ id, panel, COL, FILA }) => {
 if (VISTA === 'pip') {
   await page.evaluate(({ id, w, h, s }) => window.__synthPipDebug.open(id, { x: 30, y: 10, width: w - 60, height: h - 20, scale: s }), { id: ID, w: ANCHO, h: ALTO, s: Number(VECES) });
   await espera(2500);
+  await page.evaluate((id) => { const v = document.getElementById(id).closest('.pip-viewport'); v.scrollLeft = 60; v.scrollTop = 200; }, ID);
 } else {
-  await page.evaluate((id) => window.__synthAnimateToPanel(id, 0), ID);
-  for (let antes = '', i = 0; i < 40; i++) { await espera(500); const a = JSON.stringify(await sitio()); if (a === antes && i > 3) break; antes = a; }
-  await quieta();
+  // Recién abierta puede estar moviéndose sola: hasta que el panel esté centrado y quieto
+  for (let i = 0, bien = false; !bien; i++) {
+    if (i > 6) throw new Error('no se llega al panel');
+    await page.evaluate((id) => window.__synthAnimateToPanel(id, 0), ID);
+    await espera(1500);
+    await quieta();
+    const mira = () => page.evaluate((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2 - innerWidth / 2, r.width]; }, ID);
+    const a = await mira();
+    await espera(400);
+    const b = await mira();
+    bien = Math.abs(b[0]) < 60 && Math.abs(a[1] - b[1]) < 0.5;
+  }
   const falta = Math.max(1.05, Number(VECES) / (await sitio()).k);
   const abre = (d) => [{ x: ANCHO / 2 - d, y: ALTO / 2 }, { x: ANCHO / 2 + d, y: ALTO / 2 }];
   await dedos('touchStart', abre(40));
@@ -87,6 +101,7 @@ for (const luz of ['sin', 'con']) {
   await foto(`${luz}-quieta`);
   const [x, y] = [ANCHO * 0.7, ALTO * 0.75];
   const pasos = [...Array(12).keys()].map((i) => i + 1);
+  if (VISTA !== 'pip') {
   // Lejos enseguida, o con la máquina cargada parece un dedo apoyado y sale el menú
   dedos('touchStart', [{ x, y }]);
   dedos('touchMove', [{ x: x - 40, y: y - 30 }]);
@@ -100,11 +115,17 @@ for (const luz of ['sin', 'con']) {
     await dedos('touchMove', [{ x: x + dx, y: y + dy }]);
   }
   await espera(300);
+  } else {
+    let lejos = 0;
+    for (const d of [1, 1, 1, 1, -1, -1, -1, -1]) { await correr(d * 15, d * 15); await espera(40); const a = await sitio(); lejos = Math.max(lejos, Math.hypot(a.x - s.x, a.y - s.y)); }
+    for (let v = 0; v < 6; v++) { const a = await sitio(); if (Math.hypot(a.x - s.x, a.y - s.y) < 0.6) break; await page.evaluate(({ id, x, y }) => document.getElementById(id).closest('.pip-viewport').scrollBy(x, y), { id: ID, x: a.x - s.x, y: a.y - s.y }); await espera(30); }
+    bien(`${luz} luz, la PiP se mueve`, lejos > 10, `${lejos.toFixed(0)} px`);
+  }
   await sinMenu();
   const a = await sitio();
   bien(`${luz} luz, en marcha y en el mismo sitio`, (VISTA === 'pip' || (await estado()).moviendo) && Math.hypot(a.x - s.x, a.y - s.y) < 0.6, `a ${(a.x - s.x).toFixed(2)}, ${(a.y - s.y).toFixed(2)} px; moviendo: ${(await estado()).moviendo}`);
   await foto(`${luz}-marcha`);
-  await dedos('touchEnd', []);
+  if (VISTA !== 'pip') await dedos('touchEnd', []);
   await quieta();
   const b = await sitio();
   if (Math.hypot(b.x - s.x, b.y - s.y) > 0.6) console.log(`   ojo: al soltar se ha ido a ${(b.x - s.x).toFixed(1)}, ${(b.y - s.y).toFixed(1)}`);
@@ -136,11 +157,13 @@ const medidas = await page.evaluate(async ({ fotos, celdas }) => {
   }
   const punto = (d, x, y) => { const i = (Math.round(y) * d.width + Math.round(x)) * 4; return [d.data[i], d.data[i + 1], d.data[i + 2]]; };
   const centro = (d, q) => { const t = [0, 0, 0]; let n = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { punto(d, q.x + q.w / 2 + x, q.y + q.h / 2 + y).forEach((v, i) => { t[i] += v; }); n++; } return t.map((v) => v / n); };
+  // Solo donde es liso: al encenderse, el navegador vuelve a dibujar el panel y los bordes caen en otro punto
+  const liso = (d, x, y) => { for (let i = 0, a = punto(d, x, y); i < 9; i++) if (Math.abs(punto(d, x + i % 3 - 1, y + Math.floor(i / 3) - 1)[1] - a[1]) > 4) return false; return true; };
   return celdas.map((q) => {
     const aclara = {};
     for (const m of ['quieta', 'marcha', 'soltar']) {
       let peor = -255;
-      for (let y = 2; y < q.h - 2; y++) for (let x = 2; x < q.w - 2; x++) { const a = punto(datos[`sin-${m}`], q.x + x, q.y + y), b = punto(datos[`con-${m}`], q.x + x, q.y + y); for (let i = 0; i < 3; i++) peor = Math.max(peor, b[i] - a[i]); }
+      for (let y = 2; y < q.h - 2; y++) for (let x = 2; x < q.w - 2; x++) { if (!liso(datos[`sin-${m}`], q.x + x, q.y + y)) continue; const a = punto(datos[`sin-${m}`], q.x + x, q.y + y), b = punto(datos[`con-${m}`], q.x + x, q.y + y); for (let i = 0; i < 3; i++) peor = Math.max(peor, b[i] - a[i]); }
       aclara[m] = peor;
     }
     return { ...q, aclara, color: Object.fromEntries(Object.entries(datos).map(([n, d]) => [n, centro(d, q)])) };

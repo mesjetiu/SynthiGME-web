@@ -64,7 +64,7 @@ Para repetir o reducir un fallo provocado, el mismo `SABOTAJE=` delante.
     NAVEGADOR=firefox node design/mono/mono.mjs <carpeta> 11 300
     NAVEGADOR=webkit WEBKIT=<su pw_run.sh> node design/mono/mono.mjs <carpeta> 11 300
 
-@@NAV@@
+Sin pasar todavía ahí. `VUELTAS` no vale: cuenta con herramientas de Chromium.
 
 ## Lo pasado
 
@@ -72,7 +72,13 @@ Para repetir o reducir un fallo provocado, el mismo `SABOTAJE=` delante.
 
 - 1 a 10, con el mono de antes (los gestos, a medias; la 6 y la 7, sin sonido):
   sin fallos.
-@@RES@@
+- 11 a 20, con este: sin fallos. De 210 gestos, 209 mueven su mando y el otro es
+  un selector que ya estaba en esa posición; 8 más no se hicieron, por estar
+  tapado el mando. La rueda, 122 veces, no giró ninguno. Suena entre 22 y 87 de
+  cada 100 acciones, según la semilla: un canal cerrado al azar lo calla.
+- `VUELTAS=5`, semillas 1 y 2, 60 acciones: tras la primera vuelta, los nodos de
+  audio se quedan en 251, y en 256 a 260. El montón de JavaScript va de 15 a 17-18
+  MB, subiendo cada vez menos: si crece de verdad lo dirá una hora seguida.
 
 ## Lo que no vigila
 

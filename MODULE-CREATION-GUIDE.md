@@ -9,6 +9,27 @@ Checklist completo basado en tres implementaciones de referencia:
 
 ---
 
+> **Dónde está cada cosa hoy** (comprobado el 30-dic-2026 contra el Invertor/Buffer, `modules/invertorBuffer.js`). Lo que montaba `app.js` se ha repartido, y donde esta guía dice «app.js» o da
+> un número de línea, manda esta tabla. Para ver los sitios de un módulo entero: `grep -rn -i invertorBuffer src/assets/js tests`.
+>
+> | Qué | Dónde |
+> |---|---|
+> | La clase de audio | `modules/<módulo>.js`; hereda de `Module` (`core/engine.js`) |
+> | Su configuración | `configs/modules/<módulo>.config.js`, y de alta en `configs/index.js` |
+> | El worklet, si lleva | la lista de `_loadWorklet()`, en `core/engine.js` |
+> | Crear el módulo y sus mandos | `panelAssembler.js`: `buildPanel1()`, `buildPanel2()`, `buildOscillatorPanel()` (el 3), `buildPanel4()` y `setupOutputFaders()` (el 7) |
+> | Guardarlo en `app` | `app.js`: el campo en el constructor, y el `init` de su OSC |
+> | Filas y columnas de los pines | `panelBlueprints/panel5.audio.blueprint.js` y `panel6.control.blueprint.js` |
+> | De un pin a un nodo (`source.kind`, `dest.kind`) | `panelRouting.js`: `handlePanel5AudioToggle()` y `handlePanel6ControlToggle()` |
+> | Dormir y despertar | `core/dormancyManager.js`: `updateAllStates()` y `_findModule()` |
+> | Guardar y cargar un patch | `stateSerializer.js` |
+> | Reiniciar y valores de fábrica | `moduleManager.js` |
+> | Rótulos y resaltado de los pines | `ui/matrixTooltip.js` y `ui/signalFlowHighlighter.js` |
+> | OSC | `osc/osc<Módulo>Sync.js` |
+> | La sala, los lazos, el estado y los tutoriales | `sala/mandos.js`, `core/lazos.js`, `estado/arbol.js`, `tutoriales/filas.js` y `tutoriales/modulos.js` |
+
+---
+
 ## Índice
 
 1. [Resumen de archivos necesarios](#1-resumen-de-archivos-necesarios)
@@ -18,7 +39,7 @@ Checklist completo basado en tres implementaciones de referencia:
 5. [Config del módulo](#5-config-del-módulo)
 6. [Panel Blueprint (Matriz)](#6-panel-blueprint-matriz)
 7. [Registro del Worklet (Engine)](#7-registro-del-worklet-engine)
-8. [Integración en App.js](#8-integración-en-appjs)
+8. [Integración en app.js](#8-integración-en-appjs)
 9. [OSC Sync](#9-osc-sync)
 10. [Tooltips](#10-tooltips)
 11. [Signal Flow Highlighter](#11-signal-flow-highlighter)
@@ -63,7 +84,7 @@ Para un módulo nuevo llamado `myModule`, hay que crear o modificar estos archiv
 
 | # | Archivo | Cambio |
 |---|---------|--------|
-| 13 | `src/assets/js/core/engine.js` | Registrar worklet en `_loadWorklets()` |
+| 13 | `src/assets/js/core/engine.js` | Registrar worklet en `_loadWorklet()` |
 | 14 | `src/assets/js/configs/index.js` | Exportar/importar config |
 | 15 | `src/assets/js/panelBlueprints/panel6.control.blueprint.js` | Añadir filas source/dest |
 | 16 | `src/assets/js/panelBlueprints/panel3.blueprint.js` | Añadir UI defaults + módulo en `modules` |
@@ -407,7 +428,7 @@ export class RandomVoltage extends ModuleUI {
 > - **`_buildPanel4()`**: Crea el display de 7 segmentos CSS LED (`seq-event-time-display`)
 >   con 4 dígitos y supresión de ceros iniciales. Recibe actualizaciones via callback
 >   `onCounterChange(value, text)` desde el módulo de audio.
-> - **`_buildPanel7()`**: Crea switches (Toggle/RotarySwitch), botones de transporte
+> - **`setupOutputFaders()`**: Crea switches (Toggle/RotarySwitch), botones de transporte
 >   (step buttons con dual función: navegar + grabar), y knob de clock rate.
 >   Los botones usan `mousedown`/`mouseup` (momentary) y `pressButton()`/`releaseButton()`.
 >
@@ -518,7 +539,7 @@ export default {
   - `matrixTooltip.js` → `getLabelForSource()` (etiqueta en tooltip)
   - `signalFlowHighlighter.js` → `getModuleElementIds()` (highlight)
   - `dormancyManager.js` → `updateAllStates()` (dormancy)
-  - `app.js` → `_handlePanel6AudioToggle()` (ruteo)
+  - `panelRouting.js` → `handlePanel6ControlToggle()` (ruteo)
 - **`output`**: Identificador de la salida específica — debe coincidir con `getOutputNode(outputId)` del módulo
 - **`rowSynth`**: Fila en la matriz del Synthi 100 (coincide con `matrixRow` del config)
 
@@ -566,7 +587,7 @@ export default {
 
 ### Cambio
 
-Añadir la ruta del worklet al array de `_loadWorklets()`:
+Añadir la ruta del worklet al array de `_loadWorklet()`:
 
 ```javascript
 const worklets = [
@@ -585,7 +606,7 @@ const worklets = [
 
 ---
 
-## 8. Integración en App.js
+## 8. Integración en app.js
 
 **Archivo**: `src/assets/js/app.js` — El archivo más largo y con más puntos de integración.
 
@@ -747,7 +768,7 @@ if (this._randomVoltageUIs[moduleId]) {
 
 ### 8.14 Ruteo en Panel 6 (~línea 6236)
 
-En `_handlePanel6AudioToggle()` — el handler que conecta/desconecta fuentes de la matriz:
+En `handlePanel6ControlToggle()` (`panelRouting.js`) — el handler que conecta/desconecta fuentes de la matriz:
 
 ```javascript
 } else if (source.kind === 'randomCV') {
@@ -779,7 +800,7 @@ En `_handlePanel6AudioToggle()` — el handler que conecta/desconecta fuentes de
 >   audio, no la UI) bajo la clave `state.modules.keyboards`
 > - **Deserialización**: Itera `Object.entries(modules.keyboards)` y llama a `mod.deserialize(data)`
 > - **Reset**: Usa `mod.deserialize(defaults.keyboard)` en bucle
-> - **Ruteo multi-kind**: En `_handlePanel6AudioToggle()`, dos cases separados para
+> - **Ruteo multi-kind**: En `handlePanel6ControlToggle()` (`panelRouting.js`), dos cases separados para
 >   `source.kind === 'keyboardUpper'` y `source.kind === 'keyboardLower'`
 > - **getModulesForPanel / findModuleById**: Usa `this._keyboardModules` con prefix `keyboard-`
 
@@ -1029,7 +1050,26 @@ case 'randomCV': {
 
 **Archivo**: `src/assets/js/core/dormancyManager.js`
 
-### Cambios en `updateAllStates()` (~líneas 246-253)
+### Despertar de golpe: `sinSuavizar`
+
+Lo que `_onDormancyChange()` ponga va dentro de `sinSuavizar()` (`utils/deGolpe.js`): dormido, el módulo no sonaba, y si su mando se movió entretanto, con la rampa de siempre se le oiría bajar desde donde estaba.
+Los mandos guardan su valor aunque esté dormido, y al despertar se vuelven a poner todos:
+
+```javascript
+_onDormancyChange(dormant) {
+  sinSuavizar(() => {
+    if (dormant) { this._mover(this.levelGain?.gain, 0); return; }
+    this.setGain(this.values.gain);
+    this.setOffset(this.values.offset);
+  });
+}
+```
+
+- La función que se le pasa es **síncrona**. La marca la miran `setParamSmooth` (`core/engine.js`) y los mensajes a los worklets: un parámetro movido a mano con `setTargetAtTime` no la ve.
+- Los nodos se crean a la primera conexión y pueden nacer ya dormidos: su primer valor lo mira (`this._isDormant ? 0 : …`).
+- El módulo se añade a `tests/worklets/despertarDeGolpe.test.js` y a `tests/worklets/dormirAlAzar.js`.
+
+### Cambios en `updateAllStates()`
 
 ```javascript
 // RANDOM CONTROL VOLTAGE GENERATOR - filas 89-91 en Panel 6
@@ -1041,7 +1081,7 @@ case 'randomCV': {
 }
 ```
 
-### Cambios en `_findModule()` (~líneas 441-444)
+### Cambios en `_findModule()`
 
 ```javascript
 // Random Control Voltage Generator
@@ -1153,6 +1193,14 @@ const randomCVResolvedUI = resolveModuleUI(randomCVUIDefaults, randomCVBlueprint
 
 ## 16. Tests
 
+Un módulo de hoy se prueba en tres sitios (el Invertor/Buffer, de muestra):
+
+- **El suyo**, `tests/modules/<módulo>.test.js`: valores, límites y nodos.
+- **Con los demás**: `tests/integration/cadenaDelSonido.test.js` y los dos de dormir y despertar de la sección 13.
+- **Los que miran el conjunto**: `tests/core/dormancyManager.test.js`, y `tests/core/rampasFirefox.test.js`, que cuenta las rampas sueltas: una nueva hay que apuntarla allí.
+
+Una carpeta nueva dentro de `tests/` hay que añadirla en `package.json`, o no se pasa.
+
 ### Estructura de tests por área
 
 | Archivo | Describe blocks |
@@ -1194,13 +1242,13 @@ Se usa un mock del `AudioContext` con `createGain()`, `createChannelSplitter()`,
 
 ### Modificar archivos
 
-- [ ] **Engine** (`core/engine.js`): Añadir worklet al array `worklets` en `_loadWorklets()`
+- [ ] **Engine** (`core/engine.js`): Añadir worklet al array `worklets` en `_loadWorklet()`
 - [ ] **Configs index** (`configs/index.js`): `export { default as myModuleConfig } from './modules/myModule.config.js'` + añadir al objeto combinado
 - [ ] **Panel Blueprint** (`panelBlueprints/panel6.control.blueprint.js`): Añadir filas `{ rowSynth: N, source: { kind: 'myModule', output: '...' } }`
 - [ ] **Panel 3 Blueprint** (`panelBlueprints/panel3.blueprint.js`):
   - Añadir `myModuleUI: { knobSize, knobInnerPct, knobGap, ... }` (defaults visuales)
   - Añadir `modules.myModule: { visible: true }` 
-- [ ] **App.js** — 14 puntos:
+- [ ] **app.js** — 14 puntos:
   1. Import módulo de audio
   2. Import UI
   3. Import config
@@ -1214,7 +1262,7 @@ Se usa un mock del `AudioContext` con `createGain()`, `createChannelSplitter()`,
   11. Deserialización en `_applyPatch()`
   12. Reset en `_resetToDefaults()`
   13. Default values en `_defaultValues`
-  14. Ruteo de fuente en `_handlePanel6AudioToggle()` (el `source.kind` case)
+  14. Ruteo de fuente en `handlePanel6ControlToggle()` (`panelRouting.js`) (el `source.kind` case)
   15. `_getModulesForPanel()` — añadir al panel correspondiente
   16. `_findModuleById()` — añadir case de búsqueda
 - [ ] **matrixTooltip.js**: Añadir case `'myModule'` en `getLabelForSource()`
@@ -1263,7 +1311,7 @@ Se usa un mock del `AudioContext` con `createGain()`, `createChannelSplitter()`,
                     └──────────────────────┘
                                
 ┌────────────────┐  ┌──────────────────────┐  ┌───────────────────┐
-│  worklet.js    │  │   module class .js   │  │    UI class .js   │
+│  el worklet    │  │   module class .js   │  │    UI class .js   │
 │ (DSP thread)   │  │  (main thread)       │  │ extends ModuleUI  │
 │                │◀─│  owns AudioNodes     │  │ owns DOM + knobs  │
 │ registerProc   │  │  extends Module      │  └────────┬──────────┘
@@ -1279,7 +1327,7 @@ Se usa un mock del `AudioContext` con `createGain()`, `createChannelSplitter()`,
           ┌────────────┘   │   └──────────────┐
           ▼                ▼                  ▼
 ┌─────────────────┐ ┌──────────────┐ ┌──────────────────┐
-│ dormancyMgr.js  │ │ oscSync.js   │ │ configs/index.js │
+│ dormancyManager │ │ osc…Sync.js  │ │ configs/index.js │
 │ _findModule()   │ │ init(app)    │ │ config export    │
 │ updateAllStates │ │ sendChange() │ └──────────────────┘
 └─────────────────┘ └──────────────┘
@@ -1509,9 +1557,9 @@ El Digital Sequencer 1000 introduce patrones que van más allá de los modelos e
 **Cuándo**: El módulo necesita elementos visuales en dos o más paneles del sintetizador, sin ventana flotante.
 
 **Patrón**:
-- No se crea clase UI ni archivo de ventana — toda la construcción DOM se hace en métodos `_buildPanelN()` de app.js
+- No se crea clase UI ni archivo de ventana — toda la construcción DOM se hace en métodos `buildPanelN()` de `panelAssembler.js`
 - **Panel 4** (`_buildPanel4()`): Display de 7 segmentos CSS LED para feedback visual del counter
-- **Panel 7** (`_buildPanel7()`): Switches (Toggle/RotarySwitch), botones de transporte, knob de clock rate
+- **Panel 7** (`setupOutputFaders()`): Switches (Toggle/RotarySwitch), botones de transporte, knob de clock rate
 - Los knobs se almacenan en `this._sequencerKnobs = {}` (mapa `nombre → instancia`)
 - Las closures de display update se almacenan en `this._sequencerDisplayUpdate`
 - Serialización del módulo de audio (no de UI): `{ values: {...}, switches: {...} }`
@@ -1708,7 +1756,7 @@ Lecciones aprendidas de la implementación del Digital Sequencer 1000:
 
 7. **Clock rate vs clock input**: La frecuencia de reloj interna (`clockRate`) es un dial que genera ticks internamente. El clock input externo (Panel 5, col 51) es una entrada de audio que se procesa con Schmitt trigger. El switch `runClock` apagado bloquea los dos. Ambos pueden coexistir si el patching lo requiere.
 
-8. **Lazy start en routing bidireccional**: Como el sequencer tiene tanto outputs (fuentes) como inputs (destinos), el lazy start en `_handlePanel6AudioToggle()` se aplica tanto al conectar una fuente como un destino.
+8. **Lazy start en routing bidireccional**: Como el sequencer tiene tanto outputs (fuentes) como inputs (destinos), el lazy start en `handlePanel6ControlToggle()` (`panelRouting.js`) se aplica tanto al conectar una fuente como un destino.
 
 ---
 
@@ -1730,7 +1778,7 @@ Cuando el módulo solo necesita filtros estáticos o procesamiento que Web Audio
 | Aspecto | Con worklet | Sin worklet (nativo) |
 |---------|-------------|----------------------|
 | Archivos a crear | +1 worklet + test de worklet | Sin worklet ni su test |
-| Registro en engine.js | `_loadWorklets()` necesario | No registrar |
+| Registro en engine.js | `_loadWorklet()` necesario | No registrar |
 | Comunicación | `port.postMessage()` | `AudioParam.setTargetAtTime()` directo |
 | `_initAudioNodes()` | Crea WorkletNode | Crea BiquadFilterNode/etc nativos |
 | Inicio | `ctx.audioWorklet.addModule()` async | Síncrono, sin await |
@@ -1798,5 +1846,5 @@ _unbypassBand(i) {
 Al usar nodos nativos, se omiten:
 - `src/assets/js/worklets/myModule.worklet.js`
 - `tests/worklets/myModule.worklet.test.js`
-- Registro en `engine.js` (`_loadWorklets`)
+- Registro en `engine.js` (`_loadWorklet`)
 - Helpers `sendWorkletMessage()` / `postMessage`

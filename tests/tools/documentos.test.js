@@ -13,7 +13,10 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Lo escribe el build, o es de cada máquina
 const GENERADOS = new Set(['build-info.json', 'REQUIREMENTS.md', 'sw.js', 'CLAUDE.local.md'])
 
-const DOCUMENTOS = ['ARCHITECTURE.md', 'CLAUDE.md', 'HOJA-DE-RUTA.md', 'QUE-FALTA.md', 'REFACTORING.md', 'TODO.md'];
+// El módulo inventado de la guía
+const DE_EJEMPLO = /my_?module/i;
+
+const DOCUMENTOS = ['ARCHITECTURE.md', 'CLAUDE.md', 'HOJA-DE-RUTA.md', 'MODULE-CREATION-GUIDE.md', 'MULTICHANNEL.md', 'QUE-FALTA.md', 'REFACTORING.md', 'TODO.md'];
 
 function ficheros(carpeta) {
   return readdirSync(join(RAIZ, carpeta), { recursive: true }).map((ruta) => basename(ruta));
@@ -30,7 +33,7 @@ describe('Los documentos que mandan', () => {
     const texto = readFileSync(join(RAIZ, documento), 'utf8');
     const citados = texto.match(/(?<![\w.*<>…-])[\w][\w.-]*\.(?:m?js|cjs|css|ya?ml|json|html|md)\b/g) ?? [];
     const perdidos = [...new Set(citados)].filter(
-      (nombre) => !hay.has(nombre) && !GENERADOS.has(nombre) && nombre !== 'Node.js'
+      (nombre) => !DE_EJEMPLO.test(nombre) && !hay.has(nombre) && !GENERADOS.has(nombre) && nombre !== 'Node.js'
     );
     assert.deepEqual(perdidos, []);
   });

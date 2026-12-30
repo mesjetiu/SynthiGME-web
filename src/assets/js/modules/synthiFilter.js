@@ -116,7 +116,7 @@ export class SynthiFilterModule extends Module {
     this._mover('level', this._levelDialToGain(this.values.level), this.ramps.level);
   }
 
-  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van los tres. */
+  /** Lleva un mando al worklet. Dormido también, para que al poner el pin no quede nada por llegar. */
   _mover(parametro, valor, ramp) {
     const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();

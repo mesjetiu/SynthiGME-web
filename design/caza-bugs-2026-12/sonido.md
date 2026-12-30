@@ -179,6 +179,8 @@ fuentes, y sin el arreglo fallan las quince. En el navegador, `design/coste/desp
 - El conversor de altura, los slews, los seguidores y el azar, solo en Node: en el guion, el conversor sale a cero porque no le entra nada.
 - Las cuatro ganancias del navegador (entradas, retornos y envíos, joystick, invertor) se callan además de golpe al dormir: si no, el valor de antes se colaba el fotograma que tarda en despertar el módulo.
 
+- Un botón del secuenciador apretado antes de que carguen los worklets se perdía sin decirlo (30-dic-2026; `design/mono/boton_pronto.mjs`): ahora espera y se cumple al llegar.
+
 ## Mirado y sin fallos
 
 - Los nombres y los rangos de cada mando, contra los parámetros y los mensajes de su worklet. Lo puesto antes de que haya sonido llega al nacer el nodo.
@@ -187,5 +189,4 @@ fuentes, y sin el arreglo fallan las quince. En el navegador, `design/coste/desp
 
 ## Sin comprobar
 
-- Un botón del secuenciador apretado antes de que carguen los worklets se pierde sin decirlo. Es de antes de estos cambios, y visto solo leyendo.
 - Firefox (el guion no acabó: una vez por tiempo y otra porque se cerró el navegador) y WebKit, y el sonido de verdad en un altavoz.

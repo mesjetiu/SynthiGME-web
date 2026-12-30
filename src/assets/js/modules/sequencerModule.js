@@ -127,6 +127,8 @@ export class SequencerModule extends Module {
     this._marcha = PARADO;
     /** Ha cambiado el paso, el transporte o el visor. Solo se avisa con papel de maestro */
     this.onMarcha = null;
+    // Botones apretados antes de que haya worklet: se le cuentan al llegar
+    this._botones = [];
 
     this.isStarted = false;
   }
@@ -225,6 +227,8 @@ export class SequencerModule extends Module {
         sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha: this._marcha });
       }
 
+      for (const button of this._botones.splice(0)) this._sendToWorklet('button', button);
+
       // Arranca con el audio, a menudo sin ningún pin: si ya constaba dormido
       // antes de tener worklet, hay que decírselo ahora
       if (this._isDormant) this._sendToWorklet('setDormant', true);
@@ -298,7 +302,8 @@ export class SequencerModule extends Module {
   pressButton(button) {
     // Lo aprieta quien lleva el secuenciador, al que le ha llegado igual
     if (this._papel === 'seguidor') return;
-    this._sendToWorklet('button', button);
+    if (this.workletNode) this._sendToWorklet('button', button);
+    else this._botones.push(button);
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -315,6 +320,7 @@ export class SequencerModule extends Module {
   setPapel(papel) {
     if (papel === this._papel) return;
     this._papel = papel;
+    if (papel === 'seguidor') this._botones.length = 0;
     sendWorkletMessage(this.workletNode, { type: 'setPapel', papel });
     if (!this.workletNode && papel === 'maestro' && this.onMarcha) this.onMarcha(this._marcha);
   }
@@ -326,6 +332,7 @@ export class SequencerModule extends Module {
   ponerMarcha(marcha = PARADO, hora) {
     if (this._papel === 'seguidor') return;
     this._marcha = marcha;
+    this._botones.length = 0;
     sendWorkletMessage(this.workletNode, { type: 'setPapel', papel: this._papel, marcha, hora });
     this._ensenar(marcha);
   }

@@ -54,3 +54,34 @@ describe('SequencerModule: por dónde va', () => {
     assert.equal(s.sec.marcha.paso, 9);
   });
 });
+
+describe('SequencerModule: botones apretados antes de que haya sonido', () => {
+  const marcha = (s) => { const { paso, transporte } = s.bloques().entregar().sec.marcha; return { paso, transporte }; };
+
+  it('se cumplen, y por su orden, en cuanto llega el worklet', () => {
+    const s = secuenciador({ audio: false });
+    for (const b of ['stepForward', 'stepForward', 'runForward']) s.sec.pressButton(b);
+    s.arrancar();
+    const con = secuenciador();
+    for (const b of ['stepForward', 'stepForward', 'runForward']) con.sec.pressButton(b);
+    assert.equal(marcha(con).transporte, 1);
+    assert.deepEqual(marcha(s), marcha(con), 'igual que con el sonido ya puesto');
+    s.pulso(); con.pulso();
+    assert.deepEqual(marcha(s), marcha(con), 'y una sola vez');
+  });
+
+  it('lo que se coloca después manda: ni un patch ni una sala arrastran botones de antes', () => {
+    const s = secuenciador({ audio: false });
+    s.sec.pressButton('runForward');
+    s.sec.ponerMarcha();
+    s.arrancar();
+    assert.deepEqual(marcha(s), { paso: 0, transporte: 0 });
+
+    const otro = secuenciador({ audio: false });
+    otro.sec.pressButton('runForward');
+    otro.sec.setPapel('seguidor');
+    otro.arrancar();
+    otro.sec.setPapel('solo');
+    assert.equal(marcha(otro).transporte, 0);
+  });
+});

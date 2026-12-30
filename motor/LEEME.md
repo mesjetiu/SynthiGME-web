@@ -5,7 +5,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `grafo.h`: el lado del sonido. Los canales y su mezcla, los parámetros con sus citas, la pieza, y `Grafo::bloque`, que recoge lo que haya llegado y calcula 128 muestras.
 - `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
-- `mates.h`: `mates::exp` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
+- `mates.h`: `mates::exp`, `mates::log` y `mates::pow`, iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 
 Se compila con las opciones de `nativo/compilar.sh` (`-std=c++17 -O2 -ffp-contract=off`), y sin excepciones ni bibliotecas de C++, para que valga en WebAssembly.
@@ -170,9 +170,9 @@ El 30-dic-2026. Oscilador (`synthOscillator.h`) y ruido (`noiseGenerator.h`), co
 - Sin comprobar: en WebAssembly. La tabla del oscilador usa la `tanh` de C, que con la de Linux coincide en todos sus puntos; con otra biblioteca hay que mirarlo (`mates.test.js`).
 - `Taller::valor` a mitad del sonido deja a veces la primera muestra del bloque con el valor de antes: Chromium también (N3e).
 
-## Estado: N5, el teclado en el listón; falta la envolvente
+## Estado: N5, en el listón
 
-El 30-dic-2026. `keyboard.h`, con todos sus mensajes, a 48.000 y a 44.100. No tiene entradas, parámetros ni avisos:
+El 30-dic-2026. **El teclado**, `keyboard.h`, con todos sus mensajes, a 48.000 y a 44.100. No tiene entradas, parámetros ni avisos:
 
 - **Idéntico a su worklet muestra a muestra, sin tolerancia**, en once casos y en 50 semillas de 10 s de todo mezclado, con alguien tocando deprisa por encima; y con AddressSanitizer y UBSan, sin avisos.
 - **El gasto**, en ns por bloque de 128, mediana y peor bloque: con una nota puesta, 262 · 280 el worklet y 117 · 157 el motor; tocando y girando dos mandos en cada bloque, 800 · 1.093 y 320 · 396.
@@ -180,3 +180,24 @@ El 30-dic-2026. `keyboard.h`, con todos sus mensajes, a 48.000 y a 44.100. No ti
 - **Saboteado**: una constante de la pulsación cambiada en una parte de 10.000 se ve a −74 dB, desde la primera nota; un mensaje saltado, en su bloque.
 - Las teclas van de la 0 a la 127, enteras. Otra cosa, `entender` la rechaza; el worklet la aceptaría, pero `modules/keyboard.js` no deja pulsar ninguna de fuera.
 - `sequencerMontajeTipico` falló una vez de las diez que se ha apuntado, en su propia comprobación de las notas que bailan, y no en la comparación; suelto, ninguna de 112. Causa sin demostrar; se sospecha del ruido de su secuenciador, que no lleva semilla.
+
+**La envolvente**, `envelopeShaper.h`, el mismo día, con sus ocho entradas, sus cinco modos, todos sus mensajes y sus dos avisos, a 48.000 y a 44.100. No tiene parámetros, y las tres se crean igual:
+
+- **Idéntica a su worklet muestra a muestra, sin tolerancia**, con los mismos avisos en su bloque, en 53 casos y en 50 semillas de 10 s de todo mezclado; y con AddressSanitizer y UBSan, sin avisos. Entre los casos: cada modo con teclas, con Delay, disparado con sonido y con el botón; cada mando girando y cada tensión muestra a muestra; un NaN y un infinito por cada toma; dormirse y despertar.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque, con el ordenador ocupado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Dormida | 478 · 587 | 124 · 166 |
+| Abierta y con sonido | 5.077 · 7.583 | 4.570 · 5.285 |
+| Free Run al mínimo (113 ciclos por segundo) | 8.447 · 10.283 | 5.469 · 6.055 |
+| Además, señal en las ocho tomas | 22.094 · 784.687 | 19.036 · 23.484 |
+| Además, girando seis mandos en cada bloque | 21.788 · 34.724 | 20.071 · 25.086 |
+
+  El peor bloque del worklet con las ocho tomas, 784.687, sale así en las siete pasadas; no se ha mirado por qué.
+
+- **Los tests de hoy**: `envelopeShaper.worklet`, 71 worklets; `avisaQuieto`, 1; y en las pasadas largas `suenaIgual`, 252, `batalla`, 87, y `tensionSinSuavizar`, 159: lo mismo. No se pueden los bloques que no son de 128 (20 y 166 de los dos primeros de las largas, y `bloquesLargos`).
+- **Saboteada**: el número que pasa de decibelios a ganancia y de voltios a tiempo, cambiado en una parte de 10.000, se ve a −67 dB, desde el bloque 3; un mensaje saltado (el Decay), en la primera caída, y también en los avisos.
+- El logaritmo de JavaScript, en `mates.h`, comprobado como los demás.
+- `deGolpe` vale aquí dos cosas, sí y `momento`, y un sí o no no las distingue: `entender` lo lleva en el segundo número del mensaje.
+- El operacional que topa es el del ruido (`Ruido::Tope`). Si lo pide un tercero, su sitio es un fichero aparte.

@@ -1,6 +1,7 @@
 // Los módulos que hay, por el nombre de su worklet. Al añadir uno: su #include y su ficha, una línea cada cosa.
 #pragma once
 #include "ficha.h"
+#include "envelopeShaper.h"
 #include "keyboard.h"
 #include "noiseGenerator.h"
 #include "synthOscillator.h"
@@ -8,6 +9,7 @@
 namespace grafo {
 
 static const Ficha* const MODULOS[] = {
+  &ENVOLVENTE,
   &TECLADO,
   &RUIDO,
   &OSCILADOR,

@@ -4,7 +4,8 @@
 // depende de la máquina en la que se mida), lo que suman, y lo que tarda en verse (Event Timing: del suceso
 // al fotograma presentado). Es una medida, no una prueba: no falla.
 // Sin tarjeta gráfica los ms solo valen para comparar antes y después en la misma máquina.
-// TELON=1: con un zoom recién hecho, en cuanto sale el telón de las bandas (ui/vistaHibrida.js).
+// TELON=1: con un zoom recién hecho, en cuanto sale el telón de las bandas (ui/vistaHibrida.js); TELON=piezas, con el
+// telón aún puesto y el mueble ya en HTML, lo último antes de quitarlo. Al girar, también la mediana entre fotogramas.
 // Uso:  [WEB=../../docs] [PANEL=panel-3] [QUE=perilla|vernier|deslizador|joystick] [DPR=3] [FRENO=4] [VECES=3] node design/zoom-general/medir_agarrar.mjs
 import { abrir } from '../tutoriales/servir.mjs';
 
@@ -69,6 +70,18 @@ const como = () => page.evaluate(([id, q]) => {
 }, [PANEL, q]);
 
 let enciende = '';
+let entre = '';
+/** Empieza a apuntar lo que pasa de un fotograma al siguiente, o acaba y lo resume en `entre`. */
+const fotogramas = async (empieza) => {
+  const l = await page.evaluate((empieza) => {
+    if (!empieza) { const l = window.__entre; window.__entre = null; return l; }
+    const mio = window.__entre = [];
+    let antes = 0;
+    requestAnimationFrame(function uno(t) { if (window.__entre !== mio) return; if (antes) mio.push(t - antes); antes = t; requestAnimationFrame(uno); });
+    return null;
+  }, empieza);
+  if (l) entre = `${l.sort((a, b) => a - b)[l.length >> 1]?.toFixed(1)} ms de mediana, ${l[Math.floor(l.length * 0.95)]?.toFixed(1)} el 95 % (${l.length})`;
+};
 const cuando = [];
 const dicho = (que) => page.evaluate((q) => {
   const d = window.__sucesos.filter(x => x.que === q).map(x => x.dura);
@@ -76,19 +89,24 @@ const dicho = (que) => page.evaluate((q) => {
 }, que);
 for (let v = 1; v <= Number(VECES); v++) {
   console.log(`${PANEL} · ${QUE} · vuelta ${v} (${await como()})`);
-  if (TELON) await page.evaluate((id) => new Promise((si) => {
+  if (TELON) await page.evaluate(([id, piezas]) => new Promise((si) => {
     const t = performance.now();
     window.__synthAnimateToPanel(id, 300);
-    (function mirar() { if (window.__synthVistaHibrida.estado().telon || performance.now() - t > 15000) si(); else requestAnimationFrame(mirar); })();
-  }), PANEL);
+    const inner = document.getElementById('viewportInner');
+    (function mirar() {
+      const ya = window.__synthVistaHibrida.estado().telon && (!piezas || !inner.classList.contains('solo-lienzo'));
+      if (ya || performance.now() - t > 15000) si(); else requestAnimationFrame(mirar);
+    })();
+  }), [PANEL, TELON === 'piezas']);
   await mide([
     ['encenderlo', async () => { const baja = dedos('touchStart', [q]); await espera(60); await Promise.all([baja, dedos('touchEnd', [])]); await espera(TELON ? 340 : 800); if (TELON) enciende = await dicho('pointerup'); await page.evaluate(() => { window.__sucesos.length = 0; }); }],
     ['agarrarlo', async () => { if (TELON) cuando.push(await como()); await dedos('touchStart', [q]); await espera(150); }],
-    ['girarlo', async () => { for (let i = 1; i <= 20; i++) { await dedos('touchMove', [{ x: q.x, y: q.y - (v % 2 ? 1 : -1) * (18 + 2 * i) }]); await espera(33); } await espera(200); }],
+    ['girarlo', async () => { await fotogramas(true); for (let i = 1; i <= 20; i++) { await dedos('touchMove', [{ x: q.x, y: q.y - (v % 2 ? 1 : -1) * (18 + 2 * i) }]); await espera(33); } await fotogramas(false); await espera(200); }],
     ['soltarlo', async () => { await dedos('touchEnd', []); await espera(1000); }],
     ['apagarse', () => espera(6000)]
   ]);
   console.log(`  se ve: ${enciende ? `al encenderlo, ${enciende}; ` : ''}al agarrarlo, ${await dicho('pointerdown')}; al soltarlo, ${await dicho('pointerup')} (${await como()})`);
+  console.log(`  entre fotogramas, al girarlo: ${entre}`);
   if (TELON) { console.log(`  al agarrarlo estaba: ${cuando.pop()}`); break; }
 }
 if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO });

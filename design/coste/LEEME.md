@@ -1559,3 +1559,25 @@ unen. Fijado, con seis semillas, en `tests/worklets/dormirAlAzar.test.js`. No en
 
 - **Es una estimación**: el coste de cada módulo (`minimos.mjs`, en Node, el mínimo de 400 tandas de 20 ms) sumado. La máquina estaba ocupada (carga, 8-11) y no se pudo cronometrar como pide la norma. No está medido el ahorro en un navegador, ni en un móvil, ni contado en WebKit y Firefox.
 - **A decidir antes de hacerlo**: quien monta de atrás adelante y pone el pin de la salida al final oye hoy la reverberación o el eco ya llenos; dormida la cadena, empezarían vacíos, y los osciladores desde la fase en que se durmieron. Un momento, pero suena distinto.
+
+### Al poner un pin, en Firefox (Q10, 30-dic-2026)
+
+**Un aviso por el puerto y un valor de `AudioParam` puestos en la misma tarea no llegan a la vez**: en Firefox el aviso va de 12 a 20 ms por delante, 40 de 40; en Chromium, 0 ms las 40 (`orden_de_llegada.mjs`; en WebKit
+la página se cayó). El módulo despertaba y sonaba ese rato con los valores de antes de dormirse. Los osciladores, que se bajaban a cero al dormir, entraban desde el silencio y subían en los 50 ms de su suavizado: era lo que se
+medía en los filtros, el anillo, la reverberación, el eco y las octavas, que en la prueba suenan con uno.
+
+Ahora lo que se mueve con el módulo dormido se le pone ya, de golpe, y los osciladores dejan sus niveles puestos: el worklet calla solo. Lo que más se aparta, en dB, de 3 a 15 ms tras el pin (`despertar_mandos.mjs`, la peor de cuatro):
+
+| | Firefox, antes | Firefox, ahora | Chromium, ahora | WebKit, antes / ahora |
+|---|---|---|---|---|
+| Ruido, nivel | 25,7 | -1,0 | -0,7 | 1,3 / -1,1 |
+| Paso bajo, corte / nivel | -15,6 / -14,9 | 1,4 / -0,1 | 1,2 / 0 | 2,3 / 0 y 1,3 / 0 |
+| Anillo | -24,9 | 2,7 | 2,6 | 2,5 / 2,6 |
+| Reverberación / eco | -14,9 / -15 | 0 / -0,1 | 0 / 0 | 0 / 0 y -0,1 / 0 |
+| Octavas | -13,4 | -0,1 | -1,9 | **-67 / -60** |
+| Ruido, color | -4,5 | -6 | -5,7 | -4,6 / -5,5 |
+
+- **El color del ruido** se aparta en los tres, antes y ahora. Puede ser el control de ganancia del circuito, que se durmió con otro color y tarda en soltarse; sin comprobar.
+- **Las octavas en WebKit** siguen casi mudas 40 ms: no es lo mismo, porque no las lleva un worklet y el arreglo no las cambia. La causa, sin buscar.
+- **Sin probar**: el mando y el pin a la vez (deshacer, cargar un patch), donde en Firefox los valores siguen llegando después; los módulos que no están en la tabla (voltaje al azar, seguidor, retardo de tensión, teclados); la entrada
+  de micrófono en Firefox, que ahí no dio señal; y una tarjeta de verdad.

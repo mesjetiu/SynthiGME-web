@@ -270,6 +270,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **En Firefox, un mando movido con su módulo sin pines ya no se oye llegar al poner el pin**: entraba de 13 a 25 dB fuera de su sitio. Los osciladores tampoco suben ya desde el silencio al ponerles el primero.
 - **Un botón del secuenciador apretado antes de que cargue el sonido ya no se pierde**: con la red lenta, quien pulsaba Run nada más entrar no conseguía nada, y nada se lo decía. Ahora se cumple en cuanto llega el sonido, y por su orden; si entretanto se abre un
   patch o una sala coloca la secuencia, manda eso.
 - **Los tutoriales, al acabar**: si se acababa con algo de un paso anterior estropeado, «Reponerlo» lo ponía, pero el aviso se quedaba para siempre; y acabado uno, empezar otro desde el menú o abrir un sonido

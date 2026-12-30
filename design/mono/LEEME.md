@@ -99,8 +99,8 @@ El mismo día, en lo demás:
   En ese rato, un aviso: un arrastre que no movió `osc/12/pulseLevel` (semilla 106, acción 36). Desde el principio no se repite, dos veces
   seguidas: ahí el mando está tapado por la ventana de patches. No cuenta.
 - **Un mando movido con su módulo sin pines** (`design/coste/despertar_mandos.mjs`). En WebKit entra en su sitio (a menos de 2,5 dB), menos las
-  octavas, casi mudas los primeros 40 ms. **En Firefox se le oye llegar**: de 3 a 15 ms después de poner el pin se aparta de 13 a 25 dB en
-  el ruido, el paso bajo, el anillo, la reverberación, el eco y las octavas; las tensiones y el retorno, bien. Sin causa y sin arreglar. El color del ruido
+  octavas, casi mudas los primeros 40 ms. **En Firefox se le oía llegar** (arreglado en Q10: `design/coste/LEEME.md`): de 3 a 15 ms después de poner el pin se aparta de 13 a 25 dB en
+  el ruido, el paso bajo, el anillo, la reverberación, el eco y las octavas; las tensiones y el retorno, bien. El color del ruido
   se aparta 4,5 dB en los dos: mirar primero si es de la medida.
 - **Un botón del secuenciador antes de que cargue el sonido** se perdía: arreglado, y visto en los tres (`boton_pronto.mjs`).
 

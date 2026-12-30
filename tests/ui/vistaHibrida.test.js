@@ -1672,6 +1672,25 @@ describe('Vista híbrida', () => {
       assert.deepEqual([vivos(), recorte(), conTelon()], [['panel-3'], '', false]);
     });
 
+    it('un mando que se toca con el telón aún puesto y el mueble ya en HTML: el mueble se esconde, que taparía el lienzo, y vuelve al apagarse', async () => {
+      await ampliar();
+      await hasta(conTelon, 'el telón');
+      // Lo último de la cola, el mueble, ya mandado a la tarjeta, que aún no ha acabado con él
+      await hasta(() => { pintor.ocupada = piezasEnHtml(); return pintor.ocupada; }, 'el mueble en HTML');
+      assert.equal(conTelon(), true, 'con el telón todavía encima');
+      encendido = true;
+      suceso('pointerdown', mando);
+      assert.deepEqual([hibrida.estado().apartado, conTelon(), recorte()], ['panel-3', false, DEL_MANDO]);
+      assert.equal(piezasEnHtml(), false, 'si no, el resto del panel se ve negro: el fondo del mueble');
+      suceso('pointerup', mando);
+      await espera(mod.MANDO_MS * 2);
+      assert.deepEqual([conTelon(), piezasEnHtml()], [false, false], 'mientras siga encendido');
+      encendido = false;
+      pintor.ocupada = false;
+      await quieta();
+      assert.deepEqual([vivos(), recorte(), conTelon(), piezasEnHtml()], [['panel-3'], '', false, true]);
+    });
+
     it('si no se sabe dónde está lo que ha cambiado, todo de una vez: nunca lo de antes', async () => {
       await ampliar();
       medir(mando, 0, 0, 0);

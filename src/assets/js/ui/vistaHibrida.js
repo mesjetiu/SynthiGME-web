@@ -234,7 +234,7 @@ export function iniciarVistaHibrida({
   let ultimoToque = -Infinity;         // cuándo se levantó el último dedo
   let telon = false;
   const porBandas = new Map();         // los que aún tienen alguna banda sin descubrir, y qué trozo llevan descubierto
-  /** El telón, apartado para un mando que se toca: su panel, el mando (`el`) y los demás paneles, escondidos. */
+  /** El telón, apartado para un mando que se toca: su panel, el mando (`el`), los demás paneles, escondidos, y si el mueble estaba ya en HTML. */
   let apartado = null;
   const soloTrozo = new Set();         // los que en este zoom van vivos, pero solo lo que ha cambiado
   /** Los preparados que enseñan vivo solo un trozo: el mando que se toca (`el`) y lo que haya cambiado. */
@@ -857,19 +857,24 @@ export function iniciarVistaHibrida({
     if (!apartado) {
       const otros = [...porPintar].filter(otro => otro !== id);
       for (const otro of otros) panel(otro)?.classList.add('en-pausa');
+      // El mueble en HTML, que sale lo último, taparía el lienzo: el resto del panel se vería negro
+      const mueble = !inner.classList.contains('solo-lienzo');
+      if (mueble) inner.classList.add('solo-lienzo');
       outer.classList.remove('con-telon');
-      apartado = { id, otros };
+      apartado = { id, otros, mueble };
     }
     Object.assign(apartado, { el, caja });
     return true;
   }
   function reponerTelon() {
     if (!apartado) return;
-    const { id, otros } = apartado;
+    const { id, otros, mueble } = apartado;
     apartado = null;
     dejarSoloTrozo(panel(id), null);
     for (const otro of otros) panel(otro)?.classList.remove('en-pausa');
-    if (telon) outer.classList.add('con-telon');
+    if (!telon) return;
+    outer.classList.add('con-telon');
+    if (mueble) inner.classList.remove('solo-lienzo');
   }
 
   /**

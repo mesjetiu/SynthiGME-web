@@ -17,8 +17,9 @@
  * (decidido por Carlos, 13-dic-2026).
  *
  * Además, con el modo puesto o sin él, se iluminan la fila y la columna del
- * pin que está bajo el puntero o el dedo: en las franjas y, por la rejilla,
- * en ángulo desde las cabeceras hasta el pin.
+ * pin que está bajo el puntero o el dedo: por la rejilla, en ángulo desde las
+ * cabeceras hasta el pin, y en las franjas abriéndose por niveles, casilla a
+ * casilla, desde su número hasta el módulo (ui/nivelesCabeceras.js).
  *
  * @module ui/cabecerasMatriz
  */
@@ -26,6 +27,7 @@
 import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { onLocaleChange } from '../i18n/index.js';
+import { NIVELES, caminoDeCabecera, siluetaDeCabecera } from './nivelesCabeceras.js';
 
 /** Lado del panel en px (--panel-width) y del viewBox de su fondo, en mm. */
 export const PANEL_PX = 760;
@@ -201,14 +203,14 @@ export class CabecerasMatriz {
   /**
    * @param {object} opts
    * @param {HTMLElement} opts.panel - el panel (#panel-5, #panel-6)
-   * @param {object} opts.matriz - su LargeMatrix (para la caja de cada celda)
+   * @param {object} opts.niveles - las casillas de sus cabeceras (NIVELES, ui/nivelesCabeceras.js)
    * @param {string} opts.urlFondo - el SVG del fondo del panel
    * @param {Function} [opts.alPulsarBoton] - el botón del modo
    * @param {Function} [opts.textos] - () => ({ activar, desactivar })
    */
-  constructor({ panel, matriz, urlFondo, alPulsarBoton = null, textos = null }) {
+  constructor({ panel, niveles, urlFondo, alPulsarBoton = null, textos = null }) {
     this.panel = panel;
-    this.matriz = matriz;
+    this.niveles = niveles;
     this.urlFondo = urlFondo;
     this.geo = geometriaCabeceras();
     this.fijas = false;
@@ -216,7 +218,8 @@ export class CabecerasMatriz {
     this.ty = 0;
     this._alPulsarBoton = alPulsarBoton;
     this._textos = textos;
-    this._celda = null;
+    this._luces = { columnas: new Map(), filas: new Map() };
+    this._iluminadas = { columnas: null, filas: null };
     this._montar();
   }
 
@@ -398,31 +401,61 @@ export class CabecerasMatriz {
   }
 
   /**
+   * La luz de una fila o columna: su silueta en la franja y su casilla en la
+   * rejilla, en px del panel. Se calcula una vez. Null en los huecos.
+   * @private
+   */
+  _luz(cual, indice) {
+    const hechas = this._luces[cual];
+    let luz = hechas.get(indice);
+    if (luz === undefined) {
+      const k = PANEL_PX / FONDO_MM;
+      const eje = this.niveles[cual];
+      const camino = caminoDeCabecera(eje, indice);
+      const esFila = cual === 'filas';
+      luz = camino && {
+        silueta: siluetaDeCabecera(camino, k, this.geo[esFila ? 'izquierda' : 'arriba'], esFila),
+        ini: camino.niveles.at(-1).ini * k,
+        fin: camino.niveles.at(-1).fin * k
+      };
+      hechas.set(indice, luz);
+    }
+    return luz;
+  }
+
+  /**
    * Ilumina la columna y la fila de un pin (o nada, con null).
    * @param {{r:number, c:number}|null} pin
    */
   iluminar(pin) {
-    const celda = pin ? this.matriz?.celdaEnPanel?.(pin.r, pin.c) : null;
-    this._celda = celda;
-    if (!celda) {
+    const columna = pin ? this._luz('columnas', pin.c) : null;
+    const fila = pin ? this._luz('filas', pin.r) : null;
+    if (!columna || !fila) {
       this.host.classList.remove('is-iluminada');
       return;
     }
     const { arriba, izquierda } = this.geo;
-    this.luzColumna.style.left = `${celda.x - arriba.x}px`;
-    this.luzColumna.style.width = `${celda.w}px`;
-    this.luzFila.style.top = `${celda.y - izquierda.y}px`;
-    this.luzFila.style.height = `${celda.h}px`;
-    // El ángulo: la columna baja hasta la celda del pin (incluida) y la fila
-    // llega hasta ella (sin incluirla, para no iluminarla dos veces).
-    this.cruzColumna.style.left = `${celda.x}px`;
-    this.cruzColumna.style.width = `${celda.w}px`;
-    this.cruzColumna.style.top = `${izquierda.y}px`;
-    this.cruzColumna.style.height = `${Math.max(0, celda.y + celda.h - izquierda.y)}px`;
-    this.cruzFila.style.top = `${celda.y}px`;
-    this.cruzFila.style.height = `${celda.h}px`;
-    this.cruzFila.style.left = `${arriba.x}px`;
-    this.cruzFila.style.width = `${Math.max(0, celda.x - arriba.x)}px`;
+    const antes = this._iluminadas;
+    const nuevaColumna = antes.columnas !== columna;
+    const nuevaFila = antes.filas !== fila;
+    // El ángulo: la columna baja hasta la casilla del pin (incluida) y la fila
+    // llega hasta ella (sin incluirla, para no iluminarla dos veces). Con el
+    // ancho de su casilla en el dibujo, para seguir a la silueta sin escalón.
+    if (nuevaColumna) {
+      Object.assign(this.luzColumna.style, columna.silueta);
+      this.cruzColumna.style.left = `${columna.ini}px`;
+      this.cruzColumna.style.width = `${columna.fin - columna.ini}px`;
+      this.cruzColumna.style.top = `${izquierda.y}px`;
+      this.cruzFila.style.left = `${arriba.x}px`;
+      this.cruzFila.style.width = `${Math.max(0, columna.ini - arriba.x)}px`;
+    }
+    if (nuevaFila) {
+      Object.assign(this.luzFila.style, fila.silueta);
+      this.cruzFila.style.top = `${fila.ini}px`;
+      this.cruzFila.style.height = `${fila.fin - fila.ini}px`;
+      this.cruzColumna.style.height = `${Math.max(0, fila.fin - izquierda.y)}px`;
+    }
+    this._iluminadas = { columnas: columna, filas: fila };
     this.host.classList.add('is-iluminada');
   }
 }
@@ -526,7 +559,7 @@ function escucharMovimientos() {
 
 /**
  * Monta las cabeceras en las matrices.
- * @param {Array<{panel:HTMLElement, matriz:object, urlFondo:string}>} matrices
+ * @param {Array<{panel:HTMLElement, matriz:object, numero:5|6, urlFondo:string}>} matrices
  * @param {{textos?: Function}} [opts]
  * @returns {CabecerasMatriz[]}
  */
@@ -534,7 +567,7 @@ export function iniciarCabecerasMatrices(matrices, { textos = null } = {}) {
   const puestas = getCabecerasFijas();
   for (const m of matrices) {
     if (!m?.panel || !m?.matriz) continue;
-    const c = new CabecerasMatriz({ ...m, textos, alPulsarBoton: toggleCabecerasFijas });
+    const c = new CabecerasMatriz({ panel: m.panel, niveles: NIVELES[m.numero], urlFondo: m.urlFondo, textos, alPulsarBoton: toggleCabecerasFijas });
     c.setFijas(puestas);
     instancias.push(c);
     // La luz sigue al pin bajo el puntero o el dedo.

@@ -41,6 +41,7 @@ const {
   tamBoton, franjasEnTextura, cabecerasEnSuSitio, CabecerasMatriz, apartarCabeceras, getCabecerasFijas, setCabecerasFijas, toggleCabecerasFijas,
   iniciarCabecerasMatrices, _reiniciarCabecerasParaTests
 } = await import('../../src/assets/js/ui/cabecerasMatriz.js');
+const { NIVELES } = await import('../../src/assets/js/ui/nivelesCabeceras.js');
 const { LargeMatrix } = await import('../../src/assets/js/ui/largeMatrix.js');
 
 const CLAVE = 'synthigme-cabeceras-fijas';
@@ -141,12 +142,11 @@ describe('Cabeceras: dónde se quedan', () => {
 });
 
 describe('Cabeceras: las franjas en el panel', () => {
-  let panel, matriz, c;
+  let panel, c;
   beforeEach(() => {
     document.body.innerHTML = '<div id="panel-5" class="panel"></div>';
     panel = document.getElementById('panel-5');
-    matriz = { celdaEnPanel: (r, col) => ({ x: 100 + col * 9, y: 90 + r * 10, w: 9, h: 10 }) };
-    c = new CabecerasMatriz({ panel, matriz, urlFondo: './fondo.svg',
+    c = new CabecerasMatriz({ panel, niveles: NIVELES[5], urlFondo: './fondo.svg',
       textos: () => ({ activar: 'Fijar', desactivar: 'Soltar' }) });
   });
 
@@ -180,36 +180,56 @@ describe('Cabeceras: las franjas en el panel', () => {
     assert.equal(c.franjas.esquina.franja.style.transform, '');
   });
 
-  it('la luz cae en la columna y la fila del pin, dentro de cada franja', () => {
+  it('la luz cae en las casillas del pin, dentro de cada franja, y llega hasta él por la rejilla', () => {
     const g = geometriaCabeceras();
+    const mm = PANEL_PX / FONDO_MM;
+    const es = (el, prop, px) => assert.ok(Math.abs(parseFloat(el.style[prop]) - px) < 0.01, `${prop}: ${el.style[prop]} y no ${px}`);
+    // Fila 70 (INPUT AMPLIFIERS, 4) y columna 6 (RING MODULATORS, 2, B)
     c.iluminar({ r: 3, c: 5 });
     assert.ok(c.host.classList.contains('is-iluminada'));
-    assert.equal(c.luzColumna.style.left, `${145 - g.arriba.x}px`);
-    assert.equal(c.luzColumna.style.width, '9px');
-    assert.equal(c.luzFila.style.top, `${120 - g.izquierda.y}px`);
-    assert.equal(c.luzFila.style.height, '10px');
     assert.ok(c.franjas.arriba.franja.contains(c.luzColumna));
     assert.ok(c.franjas.izquierda.franja.contains(c.luzFila));
+    es(c.luzColumna, 'left', 29.51 * mm - g.arriba.x);
+    es(c.luzColumna, 'width', (44.62 - 29.51) * mm);
+    es(c.luzFila, 'top', 23.89 * mm - g.izquierda.y);
+    es(c.luzFila, 'height', (45.19 - 23.89) * mm);
     // Y por la rejilla, en ángulo: la columna desde arriba hasta el pin
     // (incluido) y la fila desde la izquierda hasta él, bajo las franjas
-    assert.equal(c.cruzColumna.style.left, '145px');
-    assert.equal(c.cruzColumna.style.width, '9px');
-    assert.equal(c.cruzColumna.style.top, `${g.izquierda.y}px`);
-    assert.equal(c.cruzColumna.style.height, `${130 - g.izquierda.y}px`);
-    assert.equal(c.cruzFila.style.top, '120px');
-    assert.equal(c.cruzFila.style.height, '10px');
-    assert.equal(c.cruzFila.style.left, `${g.arriba.x}px`);
-    assert.equal(c.cruzFila.style.width, `${145 - g.arriba.x}px`);
+    es(c.cruzColumna, 'left', 37.01 * mm);
+    es(c.cruzColumna, 'width', (39.57 - 37.01) * mm);
+    es(c.cruzColumna, 'top', g.izquierda.y);
+    es(c.cruzColumna, 'height', 34.59 * mm - g.izquierda.y);
+    es(c.cruzFila, 'top', 31.94 * mm);
+    es(c.cruzFila, 'height', (34.59 - 31.94) * mm);
+    es(c.cruzFila, 'left', g.arriba.x);
+    es(c.cruzFila, 'width', 37.01 * mm - g.arriba.x);
     const hijos = [...c.host.children];
     assert.ok(hijos.indexOf(c.cruzFila) < hijos.indexOf(c.franjas.izquierda.franja), 'las franjas tapan la cruz');
+    // Otro pin de la misma columna: solo cambian la fila y hasta dónde baja
+    const columna = c.luzColumna.getAttribute('style');
+    c.iluminar({ r: 4, c: 5 });
+    assert.equal(c.luzColumna.getAttribute('style'), columna);
+    es(c.cruzColumna, 'height', 37.41 * mm - g.izquierda.y);
+    es(c.cruzFila, 'top', 34.59 * mm);
     c.iluminar(null);
     assert.ok(!c.host.classList.contains('is-iluminada'));
+  });
+
+  it('en un hueco de la matriz no se ilumina nada', () => {
+    c.iluminar({ r: 3, c: 5 });
+    c.iluminar({ r: 31, c: 5 });
+    assert.ok(!c.host.classList.contains('is-iluminada'), 'fila sin pines');
+    c.iluminar({ r: 3, c: 5 });
+    c.iluminar({ r: 3, c: 33 });
+    assert.ok(!c.host.classList.contains('is-iluminada'), 'columna sin pines');
+    c.iluminar({ r: 3, c: 5 });
+    assert.ok(c.host.classList.contains('is-iluminada'));
   });
 
   it('el botón dice lo que hará, no deja arrastrar la vista y avisa al pulsarlo', () => {
     let pulsado = 0;
     document.body.innerHTML = '<div id="panel-6"></div>';
-    const otra = new CabecerasMatriz({ panel: document.getElementById('panel-6'), matriz, urlFondo: 'x.svg',
+    const otra = new CabecerasMatriz({ panel: document.getElementById('panel-6'), niveles: NIVELES[6], urlFondo: 'x.svg',
       alPulsarBoton: () => pulsado++, textos: () => ({ activar: 'Fijar', desactivar: 'Soltar' }) });
     assert.equal(otra.boton.getAttribute('aria-label'), 'Fijar');
     assert.equal(otra.boton.dataset.preventPan, 'true');
@@ -286,7 +306,7 @@ describe('Cabeceras: con la vista en movimiento (la textura del panel, ui/vistaH
   it('en la foto van en su sitio aunque al hacerla estuvieran corridas; el panel no se toca', () => {
     document.body.innerHTML = '<div id="panel-5" class="panel"></div>';
     const panel = document.getElementById('panel-5');
-    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => ({ x: 100, y: 90, w: 9, h: 10 }) }, urlFondo: './fondo.svg' });
+    const c = new CabecerasMatriz({ panel, niveles: NIVELES[5], urlFondo: './fondo.svg' });
     c.setFijas(true);
     c.colocar(30, 200);
     c.colocarBoton(30, 200);
@@ -309,7 +329,7 @@ describe('Cabeceras: la vista general en perspectiva', () => {
     // El panel a ×4, salido 400 px por la izquierda y 800 por arriba
     panel.getBoundingClientRect = () => ({ left: -400, top: -800, width: 3040, height: 3040 });
     document.getElementById('viewportOuter').getBoundingClientRect = () => ({ left: 0, top: 0, right: 1600, bottom: 1000 });
-    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => null }, urlFondo: 'x.svg' });
+    const c = new CabecerasMatriz({ panel, niveles: NIVELES[5], urlFondo: 'x.svg' });
     c.setFijas(true);
     document.body.classList.add('modo-zoom', 'mueble-en-perspectiva');
     c.actualizar();
@@ -326,7 +346,7 @@ describe('Cabeceras: la vista general en perspectiva', () => {
     Object.defineProperty(panel, 'offsetWidth', { value: 760, configurable: true });
     panel.getBoundingClientRect = () => ({ left: -400, top: -800, width: 3040, height: 3040 });
     document.getElementById('viewportOuter').getBoundingClientRect = () => ({ left: 0, top: 0, right: 1600, bottom: 1000 });
-    const c = new CabecerasMatriz({ panel, matriz: { celdaEnPanel: () => null }, urlFondo: 'x.svg' });
+    const c = new CabecerasMatriz({ panel, niveles: NIVELES[5], urlFondo: 'x.svg' });
     document.body.classList.add('modo-zoom');
     assert.equal(c.fijas, false);
     assert.equal(c.actualizar(), true);
@@ -391,11 +411,11 @@ describe('Cabeceras: el modo, para todas las matrices', () => {
 
   it('al montar, las dos matrices toman el modo guardado y la luz sigue a la sonda', async () => {
     localStorage.setItem(CLAVE, 'true');
-    const m5 = { celdaEnPanel: () => ({ x: 100, y: 100, w: 9, h: 10 }) };
-    const m6 = { celdaEnPanel: () => ({ x: 100, y: 100, w: 9, h: 10 }) };
+    const m5 = {};
+    const m6 = {};
     const [c5, c6] = iniciarCabecerasMatrices([
-      { panel: document.getElementById('panel-5'), matriz: m5, urlFondo: 'a.svg' },
-      { panel: document.getElementById('panel-6'), matriz: m6, urlFondo: 'b.svg' }
+      { panel: document.getElementById('panel-5'), matriz: m5, numero: 5, urlFondo: 'a.svg' },
+      { panel: document.getElementById('panel-6'), matriz: m6, numero: 6, urlFondo: 'b.svg' }
     ]);
     assert.ok(c5.fijas && c6.fijas);
     m5.alCambiarSonda({ r: 1, c: 2 });
@@ -471,8 +491,8 @@ describe('Cabeceras: los enganches', () => {
 
   it('se montan en las dos matrices con el fondo de su panel', () => {
     const asm = leer('src/assets/js/panelAssembler.js');
-    assert.match(asm, /panel: document\.getElementById\('panel-5'\), matriz: app\.largeMatrixAudio, urlFondo: '\.\/assets\/panels\/panel5_bg\.svg'/);
-    assert.match(asm, /panel: document\.getElementById\('panel-6'\), matriz: app\.largeMatrixControl, urlFondo: '\.\/assets\/panels\/panel6_bg\.svg'/);
+    assert.match(asm, /panel: document\.getElementById\('panel-5'\), matriz: app\.largeMatrixAudio, numero: 5, urlFondo: '\.\/assets\/panels\/panel5_bg\.svg'/);
+    assert.match(asm, /panel: document\.getElementById\('panel-6'\), matriz: app\.largeMatrixControl, numero: 6, urlFondo: '\.\/assets\/panels\/panel6_bg\.svg'/);
   });
 
   it('CSS: fuera de la regla que hace relativos los hijos del panel; opacas y tocables solo con el modo', () => {

@@ -3306,8 +3306,8 @@ export function buildLargeMatrices(app) {
     // Cabeceras fijas y luz de fila y columna (ui/cabecerasMatriz.js): las
     // franjas son ventanas al fondo de cada panel, el mismo que pone app.js.
     iniciarCabecerasMatrices([
-      { panel: document.getElementById('panel-5'), matriz: app.largeMatrixAudio, urlFondo: './assets/panels/panel5_bg.svg' },
-      { panel: document.getElementById('panel-6'), matriz: app.largeMatrixControl, urlFondo: './assets/panels/panel6_bg.svg' }
+      { panel: document.getElementById('panel-5'), matriz: app.largeMatrixAudio, numero: 5, urlFondo: './assets/panels/panel5_bg.svg' },
+      { panel: document.getElementById('panel-6'), matriz: app.largeMatrixControl, numero: 6, urlFondo: './assets/panels/panel6_bg.svg' }
     ], {
       textos: () => ({ activar: t('matrix.headers.fix'), desactivar: t('matrix.headers.unfix') })
     });

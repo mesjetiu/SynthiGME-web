@@ -3541,26 +3541,17 @@ body.render-performance .panel-inline-bg {
   box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.25);
 }
 
-/* La luz: la columna del pin en la franja de arriba, su fila en la izquierda */
+/* La luz: la columna del pin en la franja de arriba, su fila en la izquierda.
+   La caja, la silueta por niveles (clip-path) y sus tonos los pone
+   ui/nivelesCabeceras.js */
 .matriz-cabecera__luz {
   position: absolute;
   display: none;
   pointer-events: none;
-  background: rgba(255, 166, 0, 0.38);
   mix-blend-mode: multiply;
 }
 
-.matriz-cabecera__luz--columna {
-  top: 0;
-  bottom: 0;
-}
-
-.matriz-cabecera__luz--fila {
-  left: 0;
-  right: 0;
-}
-
-/* La misma luz, más suave, a lo largo de la rejilla: la coordenada entera */
+/* La misma luz, suave, a lo largo de la rejilla: la coordenada entera */
 .matriz-cabeceras__cruz {
   position: absolute;
   display: none;
@@ -3572,6 +3563,12 @@ body.render-performance .panel-inline-bg {
 .matriz-cabeceras.is-iluminada .matriz-cabecera__luz,
 .matriz-cabeceras.is-iluminada .matriz-cabeceras__cruz {
   display: block;
+}
+
+/* Sin el modo, los rótulos están fuera de aquí, en el fondo del panel: se mezcla
+   el conjunto con él, o la luz los velaría en vez de quedar por debajo */
+.matriz-cabeceras.is-iluminada:not(.is-fijas) {
+  mix-blend-mode: multiply;
 }
 
 /* El botón del modo: siempre en la esquina visible de la matriz, sobre las

@@ -22,14 +22,13 @@ export function VIGILAR() {
 export async function DENTRO() {
   const app = window._synthApp, V = window.__vigila, espera = (ms) => new Promise(r => setTimeout(r, ms));
   const { mandosDe } = await import('/assets/js/sala/mandos.js'), { undoRedoManager: H } = await import('/assets/js/state/undoRedoManager.js');
-  const { savePatch, loadPatch, deletePatch } = await import('/assets/js/state/storage.js'), { SONIDOS } = await import('/assets/js/sonidos/catalogo.js');
-  const IDS = SONIDOS.map(s => s.id), COLORES = ['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE'];
+  const { savePatch, loadPatch, deletePatch } = await import('/assets/js/state/storage.js'), { SONIDOS } = await import('/assets/js/sonidos/catalogo.js'), { faderThumbCenterY } = await import('/assets/js/utils/panel7Geometry.js');
+  const IDS = SONIDOS.map(s => s.id), SOLOS = SONIDOS.filter(s => s.para === 'solo').map(s => s.id), COLORES = ['WHITE', 'GREY', 'GREEN', 'RED', 'BLUE', 'YELLOW', 'CYAN', 'PURPLE'];
   const avisa = (tipo, detail) => document.dispatchEvent(new CustomEvent(tipo, { detail })), tocado = () => avisa('synth:userInteraction');
   const lee = (grabacion = false) => JSON.parse(JSON.stringify(app._serializeCurrentState({ grabacion })));
   const matriz = (x) => (x < 0.6 ? ['audio', app.largeMatrixAudio, () => app._panel3Routing] : ['control', app.largeMatrixControl, () => app._panel6Routing]);
   const elige = (l, x) => l[Math.min(l.length - 1, Math.floor(x * l.length))];
-  let mandos, escalas, claves, guardado = null, dedo = 9000, fuerte = 0;
-  for (const f of ['setPointerCapture', 'releasePointerCapture']) { const real = Element.prototype[f]; Element.prototype[f] = function (id) { if (id < 9000) return real.call(this, id); }; }
+  let mandos, escalas, claves, guardado = null, gesto = null; const pasos = new Set();
 
   /** Lo que hay distinto entre dos estados: hasta seis sitios. */
   const distinto = (a, b, ruta = '', r = []) => {
@@ -66,12 +65,12 @@ export async function DENTRO() {
   };
   const nuevos = () => V.fallos.splice(0);
 
-  const M = window.__mono = { pico: 0, ahora: 0 };
+  const M = window.__mono = { pico: 0, ahora: 0, oidas: 0, suenan: 0, gestos: { mueven: 0, no: 0, tapados: 0 }, ruedas: { mueven: 0, no: 0 } };
   M.deFabrica = async () => { document.querySelectorAll('.pip-close').forEach(b => b.click()); avisa('synth:resetToDefaults'); await espera(700); await quieto(); };
   M.empezar = async () => {
     await app.ensureAudio(); await app.engine.audioCtx.resume(); await app.engine.ensureWorkletReady();
     mandos = mandosDe(app); escalas = new Map();
-    for (const [k, m] of mandos) if (typeof m.leer() === 'number' && !k.endsWith('retrigger')) { const v = m.leer(); m.poner(-1e6); const min = m.leer(); m.poner(1e6); escalas.set(k, [min, m.leer()]); m.poner(v); }
+    for (const [k, m] of mandos) if (typeof m.leer() === 'number' && !k.endsWith('retrigger')) { const v = m.leer(); m.poner(-1e6); const min = m.leer(); m.poner(1e6); const max = m.leer(); escalas.set(k, [min, max]); const medio = min + 0.3712 * (max - min); m.poner(medio); if (Math.abs(m.leer() - medio) > (max - min) / 1000) pasos.add(k); m.poner(v); }
     claves = [...mandos.keys()].filter(k => !/memoria|retenida/.test(k));
     const locos = [...escalas].filter(([, [a, b]]) => !(b > a && b < 1e5)); if (locos.length) throw new Error(`escalas: ${JSON.stringify(locos)}`);
     await M.deFabrica(); M.pico = 0;
@@ -85,16 +84,18 @@ export async function DENTRO() {
       const v = e ? e[0] + (e[1] - e[0]) * (a[2] < 0.08 ? 0 : a[2] > 0.92 ? 1 : a[1]) : [true, false, 0, 1, 'hi', 'lo', 'signal', 'control'].find(x => x !== de && m.vale(x));
       if (v !== undefined) m.poner(v); tocado(); return `${k} ${de} → ${m.leer()}`;
     },
-    arrastra: async (a) => {
-      const con = claves.filter(k => mandos.get(k).el()), k = elige(con, a[0]), m = mandos.get(k), el = m.el(), de = m.leer(), id = ++dedo, r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-      const da = (tipo, dy) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: id, pointerType: a[2] < 0.5 ? 'mouse' : 'touch', isPrimary: true, button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1, clientX: x, clientY: y + dy }));
-      const alto = (a[1] - 0.5) * 300; da('pointerdown', 0); for (let i = 1; i <= 5; i++) { da('pointermove', alto * i / 5); await espera(12); } da('pointerup', alto); await espera(20);
-      return `${k} ${de} → ${m.leer()}`;
+    // El gesto lo ha hecho ya el ratón de verdad, desde fuera, donde ha dicho M.apuntar
+    arrastra: async () => {
+      await espera(40); const { k, m, de, debe, tapado, como } = gesto, a = m.leer(), va = !Object.is(de, a); M.gestos[tapado ? 'tapados' : va ? 'mueven' : 'no']++;
+      if (tapado) return `${k} tapado por ${tapado}`;
+      if (debe && !va) fallosDe.push({ clase: `el gesto no mueve ${k.replace(/\d+/g, '#')}`, detalle: `${k} sigue en ${de}: ${como}` });
+      return `${k} ${de} → ${a} (${como})`;
     },
-    rueda: async (a) => {
-      const con = claves.filter(k => mandos.get(k).el()), k = elige(con, a[0]), m = mandos.get(k), de = m.leer();
-      for (let i = 0; i < 1 + a[2] * 6; i++) m.el().dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: a[1] < 0.5 ? -100 : 100 })); await espera(30);
-      return `${k} ${de} → ${m.leer()}`;
+    // La rueda no gira los mandos: es de la vista, y con Ctrl, del zoom
+    rueda: async () => {
+      await espera(40); const { k, m, de, tapado, como, vista } = gesto, a = m.leer(), r = m.el().getBoundingClientRect(), va = Math.abs(r.x - vista.x) + Math.abs(r.y - vista.y) + Math.abs(r.width - vista.width) > 0.5; M.ruedas[va ? 'mueven' : 'no']++;
+      if (!Object.is(de, a)) fallosDe.push({ clase: 'la rueda gira un mando', detalle: `${k} ${de} → ${a}: ${como}` });
+      return `${k} ${como}: la vista ${va ? 'se mueve' : 'no se mueve'}${tapado ? `, tapado por ${tapado}` : ''}`;
     },
     pin: (a) => {
       const [n, m] = matriz(a[0]); let b, f, c;
@@ -117,7 +118,7 @@ export async function DENTRO() {
     },
     ventana: async (a) => { const x = elige([...document.querySelectorAll('.pip-menu__item[data-panel-id]')], a[0]); x?.click(); await espera(500); return x?.dataset.panelId; },
     ajustes: async (a) => { const que = a[0] < 0.6 ? 'synth:toggleSettings' : 'synth:togglePatches'; avisa(que); await espera(400); avisa(que); await espera(300); return que; },
-    sonido: async (a) => { const id = elige(IDS, a[0]); avisa('synth:sonidos', { id }); await espera(400 + 2000 * a[1]); return id; },
+    sonido: async (a) => { const id = elige(a[2] < 0 ? SOLOS : IDS, a[0]); avisa('synth:sonidos', { id }); await espera(400 + 2000 * a[1]); return id; },
     guarda: async () => {
       await quieto(); tocado(); if (guardado) await deletePatch(guardado.id); const estado = await app.patchBrowser.onSave();
       guardado = { estado: JSON.parse(JSON.stringify(estado)), id: await savePatch({ name: 'mono', ...estado }) }; return `patch ${guardado.id}`;
@@ -129,11 +130,43 @@ export async function DENTRO() {
     fabrica: async () => { avisa('synth:resetToDefaults'); await espera(500); return ''; }
   };
   let fallosDe = [];
+
+  const quien = (e) => (e ? `${e.tagName.toLowerCase()}#${e.id}.${String(e.className?.baseVal ?? e.className).split(' ').slice(0, 2).join('.')}` : 'nada');
+  const quietoElSitio = async (el) => { let antes, igual = 0; for (let i = 0; i < 90 && igual < 4; i++) { await new Promise(r => requestAnimationFrame(r)); const r = el.getBoundingClientRect(), d = `${r.x.toFixed(1)} ${r.y.toFixed(1)} ${r.width.toFixed(1)}`; igual = d === antes ? igual + 1 : 0; antes = d; } };
+  /** Va al panel de un mando, como quien se acerca, y dice por dónde ha de pasar el ratón. */
+  M.apuntar = async ({ que, a }) => {
+    const con = claves.filter(k => mandos.get(k).el()), k = elige(con, a[0]), m = mandos.get(k), el = m.el(), de = m.leer(), e = escalas.get(k), panel = el.closest('.panel')?.id, puntos = [];
+    let sitio, tapado;
+    for (let intento = 0; intento < 2; intento++) {
+      if (intento) document.querySelectorAll('.pip-close, .invitacion__cerrar').forEach(b => b.click());   // lo que estorba, se cierra
+      if (panel && (intento || window.__synthGetFocusedPanel() !== panel)) window.__synthAnimateToPanel(panel, 120);
+      await espera(150); await quietoElSitio(el);
+      const r = el.getBoundingClientRect(), desliza = el.querySelector('input[type=range]'), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (desliza) {
+        const s = desliza.getBoundingClientRect(), alto = parseFloat(getComputedStyle(desliza).getPropertyValue('--oc-fader-cap-h')) || 0;
+        sitio = [s.x + s.width / 2, faderThumbCenterY(s, desliza.offsetHeight, alto, (desliza.value - desliza.min) / (desliza.max - desliza.min))];
+      } else sitio = pasos.has(k) && !k.startsWith('joystick') ? [x + Math.sin(a[1] * 6.283) * r.width * 0.3, y - Math.cos(a[1] * 6.283) * r.width * 0.3] : [x, y];
+      const encima = document.elementFromPoint(...sitio); tapado = encima && el.contains(encima) ? null : quien(encima);
+      if (!tapado) break;
+    }
+    const [x, y] = sitio, giro = /\/[xy]$/.test(k) || typeof de === 'number' && e && !pasos.has(k) && !k.endsWith('retrigger');
+    let debe = !pasos.has(k), como = 'un clic';
+    if (que === 'rueda') { como = `rueda${a[3] < 0.5 ? ' con Ctrl' : ''} ${a[1] < 0.5 ? 'arriba' : 'abajo'}`; debe = false; }
+    else if (giro) {
+      // Nunca contra el tope: que un mando no pase de ahí no dice nada
+      const arriba = de >= e[1] - (e[1] - e[0]) * 0.02 ? false : de <= e[0] + (e[1] - e[0]) * 0.02 ? true : a[1] < 0.5, largo = 20 + a[2] * 130;
+      for (let i = 1; i <= 5; i++) puntos.push([x + (/\/x$/.test(k) ? (arriba ? 1 : -1) * largo * i / 5 : 0), y + (/\/x$/.test(k) ? 0 : (arriba ? -1 : 1) * largo * i / 5)]);
+      como = `arrastrado ${Math.round(largo)} px hacia ${arriba ? 'arriba' : 'abajo'}`;
+    }
+    gesto = { k, m, de, debe, tapado, como, vista: el.getBoundingClientRect() };
+    return { x, y, puntos, tapado, ctrl: a[3] < 0.5, rueda: a[1] < 0.5 ? -100 : 100, veces: 1 + Math.floor(a[2] * 6) };
+  };
+
   M.hacer = async ({ que, a, deprisa }) => {
     fallosDe = []; let detalle;
     try { detalle = await HACER[que](a); } catch (e) { fallosDe.push({ clase: `${que} lanza: ${e.message.replace(/\d+/g, '#').slice(0, 90)}`, detalle: e.stack }); }
     if (!deprisa) { fallosDe.push(...await quieto()); await espera(15); }
-    const o = oir(); fuerte = M.ahora > 20 ? fuerte + 1 : 0;
+    const o = oir(); M.oidas++; if (M.ahora > 0.001) M.suenan++;
     return { detalle: detalle ?? '', fallos: [...fallosDe, ...o, ...nuevos()] };
   };
 
@@ -149,6 +182,21 @@ export async function DENTRO() {
     r.push(...await quieto());
     r.push(...compara('deshacer y rehacer todo no lo deja igual', ini, lee()), ...pines(), ...oir(), ...nuevos());
     return r;
+  };
+
+  /** Romper algo adrede, para comprobar que el mono lo ve. Solo en esta página. */
+  M.sabotear = (que) => {
+    const SABOTAJES = {
+      // Reiniciar algo deja un error en la consola
+      consola: () => document.addEventListener('synth:resetContext', () => console.error('SABOTAJE: un error en la consola')),
+      // Una nota del teclado mete un NaN en lo que va a la salida
+      nan: () => document.addEventListener('synth:keyboardMIDI', () => { for (const { de } of V.oidos) if (de.numberOfInputs && de.context.state !== 'closed') { const b = new AudioBuffer({ length: 128, sampleRate: de.context.sampleRate }); b.getChannelData(0).fill(NaN); const s = new AudioBufferSourceNode(de.context, { buffer: b, loop: true }); s.connect(de); s.start(); } }),
+      // Deshacer no devuelve el nivel del seno a los osciladores
+      deshacer: () => { for (const ui of Object.values(app._oscillatorUIs)) { const mando = ui.knobs[2], real = mando.setValue; mando.setValue = function (...x) { if (!H.isApplying) real.apply(this, x); }; } },
+      // El mando gira, y su valor no
+      gesto: () => document.addEventListener('pointermove', (e) => e.stopImmediatePropagation(), true)
+    };
+    if (!SABOTAJES[que]) throw new Error(`sabotaje desconocido: ${que}. Hay ${Object.keys(SABOTAJES).join(', ')}`); SABOTAJES[que]();
   };
 
   M.alFinal = async () => {

@@ -1,19 +1,31 @@
 # El mono
 
 Un guion con semilla que toca el Synthi entero al azar, callado, y vigila lo que
-no debería pasar nunca, se toque lo que se toque. Solo Chromium; abre `src/`.
+no debería pasar nunca, se toque lo que se toque. Abre `src/`; con
+`WEB=../../docs`, lo compilado.
 
     node design/mono/mono.mjs <carpeta> 1-10 300
 
-Cada semilla es siempre la misma lista de acciones: mandos (puestos, arrastrados
-y con la rueda), pines (poner, quitar, cambiar de color), deshacer, rehacer,
+Cada semilla es siempre la misma lista de acciones: mandos (puestos, y movidos
+con el ratón), pines (poner, quitar, cambiar de color), deshacer, rehacer,
 teclas, secuenciador, reiniciar un módulo, un panel o todo, ventanas, Ajustes,
 abrir sonidos, guardar y recuperar patches. Una de cada cuatro no espera a que
 acabe la anterior, como quien toca deprisa.
 
+Empieza con un sonido de ejemplo de los que suenan solos, y abre otro cada 60
+acciones, después de la revisión, para que la salida tenga algo que vigilar. La
+línea de cada semilla dice en cuántas de cada 100 acciones había sonido.
+
+**Los gestos son del ratón del navegador**, no sucesos inventados: el mono va al
+panel, mira que nada tape el mando (si lo tapa una ventana, la cierra) y hace lo
+que ese mando pide: arrastrar, un clic en las palancas, un clic en su ángulo en
+los selectores, coger el asa en los deslizantes. Nunca empuja contra el tope.
+
 ## Lo que vigila
 
 - Errores de la consola, promesas sin atender y worklets que se rompen.
+- Que el gesto mueva el mando. Y que la rueda **no** lo mueva: es de la vista, y
+  con Ctrl, del zoom.
 - La salida: NaN, infinitos o un pico de más de 100. Y al acabar, cada worklet
   por separado, llegue o no a la salida.
 - Cada 60 acciones deshace todo y lo rehace todo: tras cada paso, el estado
@@ -28,17 +40,47 @@ Queda en `fallo-<semilla>-<n>.json`, con sus acciones.
 
     REPITE=<fichero> node design/mono/mono.mjs <carpeta>   lo repite
     REDUCE=<fichero> node design/mono/mono.mjs <carpeta>   busca las menos acciones con que sale (MINUTOS=8)
-    VUELTAS=5 node design/mono/mono.mjs <carpeta> 1 100    la misma lista cinco veces: lo que queda vivo
+    VUELTAS=5 node design/mono/mono.mjs <carpeta> 1 60     la misma lista cinco veces: lo que queda vivo (solo Chromium)
 
 Cuenta como fallo del Synthi si se repite y se reduce a unos pocos pasos; si no,
 primero hay que sospechar del mono.
 
-## Lo pasado, y lo que no prueba todavía
+## Comprobar al propio mono
 
-30-dic-2026: semillas 1 a 10, de 300 acciones, sin fallos. Con estas reservas:
+`SABOTAJE=` rompe algo adrede, solo en la página de la prueba, y el mono ha de
+avisar. Con el de deshacer, `REDUCE` pasó de 120 acciones a 1.
 
-- La rueda no movió nada (0 de 140) y arrastrar, 68 de 225: casi todo lo de los
-  mandos ha ido por `poner()`, sin pasar por el gesto.
-- Las semillas 6 y 7 no sonaron: de la salida, ahí no se ha vigilado nada.
-- `VUELTAS` y `REDUCE` no se han pasado nunca.
-- No se ha roto nada adrede para comprobar que el mono lo vea.
+| `SABOTAJE=` | Qué rompe |
+|---|---|
+| `consola` | reiniciar algo deja un error en la consola |
+| `nan` | una nota del teclado mete un NaN en la salida |
+| `deshacer` | deshacer no devuelve el nivel del seno de los osciladores |
+| `gesto` | el arrastre no llega a los mandos |
+
+Para repetir o reducir un fallo provocado, el mismo `SABOTAJE=` delante.
+
+## En otro navegador
+
+    NAVEGADOR=firefox node design/mono/mono.mjs <carpeta> 11 300
+    NAVEGADOR=webkit WEBKIT=<su pw_run.sh> node design/mono/mono.mjs <carpeta> 11 300
+
+@@NAV@@
+
+## Lo pasado
+
+30-dic-2026, Chromium, 300 acciones por semilla:
+
+- 1 a 10, con el mono de antes (los gestos, a medias; la 6 y la 7, sin sonido):
+  sin fallos.
+@@RES@@
+
+## Lo que no vigila
+
+- **El dedo**: ni el toque, ni el pellizco, ni encender el mando antes de moverlo.
+- **Cómo suena**: solo que no haya NaN ni se dispare. Un chasquido o un nivel
+  cambiado no los ve.
+- El vernier, el doble clic, el botón derecho y las teclas de atajo; el MIDI, el
+  OSC, la sala, las grabaciones y los tutoriales.
+- El osciloscopio, los voltímetros y los botones del secuenciador no pasan por el
+  ratón: se ponen por dentro o con un clic de la página.
+- La memoria, solo en vueltas cortas: una hora seguida no se ha pasado.

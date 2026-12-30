@@ -517,10 +517,7 @@ export function setupUndoRedo(app) {
       () => app._serializeCurrentState({ grabacion: false }),
       // Deshacer un mando no ha de cortar el sonido quitando y poniendo los pines. Deshacer un sonido entero, sí:
       // se baja como al abrirlo, y vuelve lo que hubiera en el secuenciador
-      async (state, aparte) => {
-        await app._applyPatch(state, aparte ? {} : { soloDiferencias: true });
-        if (aparte) ponerLoGrabado(app, aparte);
-      },
+      (state, aparte) => app._applyPatch(state, aparte ? { alPonerlo: () => ponerLoGrabado(app, aparte) } : { soloDiferencias: true }),
       () => leerLoGrabado(app)
     );
     // Recién abierto, antes de restaurar nada: así sale de fábrica

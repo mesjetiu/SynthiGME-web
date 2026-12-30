@@ -15,6 +15,7 @@ import { secuenciador } from './mocks/secuenciador.mock.js';
 if (typeof globalThis.document === 'undefined') {
   const fakeEl = { classList: { add: () => {}, remove: () => {} }, textContent: '', style: {} };
   globalThis.document = {
+    dispatchEvent: () => true,
     createElement: () => fakeEl,
     getElementById: () => null,
     body: { appendChild: () => {}, removeChild: () => {} },
@@ -28,6 +29,7 @@ import {
   resetModule,
   resetToDefaults,
 } from '../src/assets/js/moduleManager.js';
+import { pulsados } from '../src/assets/js/core/pulsados.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -285,7 +287,7 @@ describe('resetToDefaults', () => {
 
   it('borra lo grabado en el secuenciador; reiniciar solo el módulo, no', async () => {
     const memoria = [];
-    const _sequencerModule = { setClockRate() {}, setKnob() {}, setSwitch() {}, pressButton() {}, setMemoria: (t) => memoria.push(t) };
+    const _sequencerModule = { setClockRate() {}, setKnob() {}, setSwitch() {}, pressButton() {}, setMemoria: (t) => memoria.push(t), ponerMarcha() {} };
     const app = buildMockApp({ _sequencerModule, _sequencerKnobs: {}, _keyboardModules: {}, _outputFadersModule: null, _defaultValues: {} });
     resetModule('sequencer', _sequencerModule, app);
     assert.deepEqual(memoria, []);
@@ -302,6 +304,8 @@ describe('resetToDefaults', () => {
         _sequencerModule: s.sec, _sequencerKnobs: {}, _keyboardModules: {}, _outputFadersModule: null, _defaultValues: {},
         _sequencerDisplayUpdate: () => assert.fail('el visor no se toca por fuera del contador')
       });
+      // Como el panel: los botones llegan por ahí
+      pulsados.registrar('boton', { pulsar: (b) => s.sec.pressButton(b) });
       s.sec.pressButton('runForward');
       s.pulso(7).entregar();
       assert.equal(visor.at(-1), 7);

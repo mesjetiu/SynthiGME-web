@@ -144,7 +144,8 @@ export class Sesiones {
     if (!sesion) return;
     const nombre = (sesion.nombre ?? t('sesion.name')).replace(/[^\p{L}\p{N} ._-]+/gu, '_').slice(0, 80);
     if (!(await guardarFichero(`${nombre}${EXTENSION}`, escribirSesion(sesion)))) return;
-    this._guardada = true;
+    // Con el diálogo abierto se puede haber grabado otra: esa no está guardada
+    if (this.reproductor.sesion === sesion) this._guardada = true;
     this._contar();
     showToast(t('sesion.toast.saved'), { level: 'success' });
   }

@@ -238,9 +238,11 @@ export function serializeCurrentState(app, { grabacion = true } = {}) {
  * Aplica un patch cargado al sintetizador.
  * @param {object|null} patchData - Datos del patch a aplicar
  * @param {object} app - Instancia de App
- * @param {{ sessionManager?, flashGlow?, soloDiferencias?: boolean, abrir?: boolean, alPrincipio?: Function }} [deps] -
+ * @param {{ sessionManager?, flashGlow?, soloDiferencias?: boolean, abrir?: boolean, alPrincipio?: Function,
+ *   alPonerlo?: Function }} [deps] -
  *   Dependencias inyectables (tests), si se dejan en paz los pines que no cambian, si es alguien que abre un sonido, y cómo
- *   vuelve a empezar (core/engine.js, conElSonidoBajado)
+ *   vuelve a empezar (core/engine.js, conElSonidoBajado). `alPonerlo`, lo que se repone además y no va en el patch: antes de
+ *   contar que está puesto
  */
 export async function applyPatch(patchData, app, deps = {}) {
   const sm         = deps.sessionManager ?? defaultSessionManager;
@@ -278,6 +280,7 @@ export async function applyPatch(patchData, app, deps = {}) {
     // setLevel() durante dormancy salta el AudioParam y el wake-up dependía
     // de un requestAnimationFrame que podía deduplicarse o retrasarse)
     app.dormancyManager?.flushPendingUpdate();
+    deps.alPonerlo?.();
     // Con todo ya en su sitio: la grabadora de sesiones lo apunta como un patch, y no mando a mando
     if (!soloDiferencias) globalThis.document?.dispatchEvent?.(new CustomEvent('synth:patchPuesto'));
   };

@@ -7,6 +7,7 @@
  * @module moduleManager
  */
 
+import { pulsados } from './core/pulsados.js';
 import { flashGlow } from './ui/glowManager.js';
 import { sessionManager } from './state/sessionManager.js';
 import { undoRedoManager } from './state/undoRedoManager.js';
@@ -354,8 +355,8 @@ export function resetModule(type, ui, app) {
         ui.setSwitch(name, cfg.initial);
         app._sequencerSwitchUIs?.[name]?.setState(cfg.initial);
       }
-      // Parado y en el 0. El visor lo cambia el propio contador
-      ui.pressButton('masterReset');
+      // Parado y en el 0. El visor lo cambia el propio contador. Por donde todos los botones, que así lo apunta la sesión que se graba
+      pulsados.toque('boton/masterReset');
       return;
     }
 
@@ -463,6 +464,8 @@ export async function resetToDefaults(app) {
 
       // Forzar actualización síncrona de dormancy (misma razón que en _applyPatch)
       app.dormancyManager?.flushPendingUpdate();
+      // Para la sesión que se graba es un patch más; y la que se reproduce ya no es la suya
+      document.dispatchEvent(new CustomEvent('synth:patchPuesto'));
     };
     if (app.engine?.conElSonidoBajado) await app.engine.conElSonidoBajado(poner);
     else poner();
@@ -676,6 +679,8 @@ function ponerDeFabrica(app) {
       // Solo al reiniciarlo todo, que pide confirmación: reiniciar el módulo o el
       // panel no borra lo grabado
       app._sequencerModule.setMemoria('');
+      // Parado y en 0 desde ya: lo que tarde el worklet en decirlo, la sesión que se graba lo apuntaría en marcha
+      app._sequencerModule.ponerMarcha();
     }
   }
 

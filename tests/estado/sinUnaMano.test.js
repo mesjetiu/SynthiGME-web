@@ -34,7 +34,8 @@ describe('Suave, solo a la mano', () => {
 
   it('reiniciar, entrar en una sala y seguir una sesión', () => {
     assert.match(fuente('app.js'), /_handleContextReset\(detail\) \{\s*alMomento\(/);
-    assert.match(fuente('sala/enlaceSynthi.js'), /sustituir\(\) \{[^}]*alMomento\(\(\) => this\.aplicar\(claves\)\)/);
+    assert.match(fuente('sala/enlaceSynthi.js'), /sustituir\(\) \{[^}]*this\.aplicar\(claves, \{ sinMano: true \}\)/);
+    assert.match(fuente('sala/enlaceSynthi.js'), /if \(!sinMano\) return poner\(\);[^}]*alMomento\(poner\)/);
     assert.match(fuente('sesion/reproductor.js'), /alMomento\(\(\) => this\._poner\(claves\)\)/);
   });
 

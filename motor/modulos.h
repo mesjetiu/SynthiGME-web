@@ -2,11 +2,13 @@
 #pragma once
 #include "ficha.h"
 #include "noiseGenerator.h"
+#include "synthOscillator.h"
 
 namespace grafo {
 
 static const Ficha* const MODULOS[] = {
   &RUIDO,
+  &OSCILADOR,
   nullptr   // el final
 };
 

@@ -239,7 +239,7 @@ export default {
   "audio.native.title": "Teclado superior pelo programa de som à parte (em testes)",
   "audio.native.description": "Só o teclado superior: toca com uma voz fixa, que não obedece aos botões do Synthi nem entra na gravação",
   "audio.shortBlocks.title": "Responder mais depressa ao tocar (blocos de som curtos)",
-  "audio.shortBlocks.description": "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Vale ao voltar a abrir a aplicação",
+  "audio.shortBlocks.description": "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Tem efeito ao voltar a abrir a aplicação",
   "audio.shortBlocks.error": "Não foi possível guardar a definição dos blocos de som curtos. Motivo: {reason}",
   "startup.portInUse": "O Synthi GME não pode abrir: já há outro aberto, ou outro programa usa a porta {port}. Feche-o e tente novamente.",
   "startup.failed": "O Synthi GME não pode abrir: {reason}",

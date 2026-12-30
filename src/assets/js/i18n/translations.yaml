@@ -2118,9 +2118,9 @@ audio.native.description:
 audio.shortBlocks.title:
   en: "Quicker response when playing (short sound blocks)"
   es: "Responder antes al tocar (bloques de sonido cortos)"
-  fr: "Répondre plus vite au jeu (blocs de son courts)"
-  de: "Schneller ansprechen beim Spielen (kurze Klangblöcke)"
-  it: "Rispondere prima quando si suona (blocchi audio corti)"
+  fr: "Répondre plus vite quand on joue (blocs de son courts)"
+  de: "Schnellere Reaktion beim Spielen (kurze Klangblöcke)"
+  it: "Risposta più rapida quando si suona (blocchi audio corti)"
   pt: "Responder mais depressa ao tocar (blocos de som curtos)"
   cs: "Rychlejší odezva při hraní (krátké zvukové bloky)"
 
@@ -2128,9 +2128,9 @@ audio.shortBlocks.description:
   en: "The keys sound sooner, but heavy sounds may have the odd dropout. Takes effect when you reopen the application"
   es: "Las teclas suenan antes, pero con sonidos pesados puede haber algún corte. Vale al volver a abrir la aplicación"
   fr: "Les touches sonnent plus tôt, mais les sons lourds peuvent avoir quelques coupures. Prend effet à la réouverture de l'application"
-  de: "Die Tasten klingen früher, aber bei aufwendigen Klängen kann es zu Aussetzern kommen. Gilt nach dem erneuten Öffnen der Anwendung"
-  it: "I tasti suonano prima, ma con suoni pesanti può esserci qualche interruzione. Vale alla riapertura dell'applicazione"
-  pt: "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Vale ao voltar a abrir a aplicação"
+  de: "Die Tasten klingen früher, aber bei aufwendigen Klängen kann es zu Aussetzern kommen. Wirkt nach dem erneuten Öffnen der Anwendung"
+  it: "I tasti suonano prima, ma con suoni pesanti può esserci qualche interruzione. Ha effetto alla riapertura dell'applicazione"
+  pt: "As teclas soam mais cedo, mas com sons pesados pode haver algum corte. Tem efeito ao voltar a abrir a aplicação"
   cs: "Klávesy se ozvou dříve, ale u náročných zvuků může zvuk občas vypadnout. Projeví se po novém otevření aplikace"
 
 audio.shortBlocks.error:
@@ -2147,7 +2147,7 @@ startup.portInUse:
   en: "Synthi GME cannot start: it is already open, or another program is using port {port}. Close it and try again."
   es: "Synthi GME no puede abrirse: ya hay otro abierto, u otro programa usa el puerto {port}. Ciérralo y vuelve a intentarlo."
   fr: "Synthi GME ne peut pas démarrer : il est déjà ouvert, ou un autre programme utilise le port {port}. Fermez-le et réessayez."
-  de: "Synthi GME kann nicht starten: Es ist bereits geöffnet, oder ein anderes Programm verwendet Port {port}. Schließen Sie es und versuchen Sie es erneut."
+  de: "Synthi GME kann nicht starten: Es ist bereits geöffnet, oder ein anderes Programm verwendet den Port {port}. Schließe es und versuche es erneut."
   it: "Synthi GME non può avviarsi: è già aperto, o un altro programma usa la porta {port}. Chiudilo e riprova."
   pt: "O Synthi GME não pode abrir: já há outro aberto, ou outro programa usa a porta {port}. Feche-o e tente novamente."
   cs: "Synthi GME nelze spustit: už je otevřené, nebo port {port} používá jiný program. Zavřete ho a zkuste to znovu."

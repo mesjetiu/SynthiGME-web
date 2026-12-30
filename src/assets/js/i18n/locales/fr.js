@@ -238,7 +238,7 @@ export default {
   "audio.mode.unavailable": "Le multicanal ne fonctionne que sous Linux, avec PipeWire",
   "audio.native.title": "Clavier supérieur par le programme de son séparé (à l'essai)",
   "audio.native.description": "Seulement le clavier supérieur : il joue une voix fixe, qui n'obéit pas aux boutons du Synthi et n'est pas enregistrée",
-  "audio.shortBlocks.title": "Répondre plus vite au jeu (blocs de son courts)",
+  "audio.shortBlocks.title": "Répondre plus vite quand on joue (blocs de son courts)",
   "audio.shortBlocks.description": "Les touches sonnent plus tôt, mais les sons lourds peuvent avoir quelques coupures. Prend effet à la réouverture de l'application",
   "audio.shortBlocks.error": "Impossible d'enregistrer le réglage des blocs de son courts. Raison : {reason}",
   "startup.portInUse": "Synthi GME ne peut pas démarrer : il est déjà ouvert, ou un autre programme utilise le port {port}. Fermez-le et réessayez.",

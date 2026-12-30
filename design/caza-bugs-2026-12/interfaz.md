@@ -114,3 +114,22 @@ escritorio no pide nada nuevo: `menuFrenteALaWeb.test.js` ya compara todos los c
   salida da `QuotaExceededError` y no se dice. Se arregla cambiando sus `localStorage.setItem` por `guardarAjuste`.
 - **Para Carlos**: «Volver a los de serie» borra también las notas pegadas en los paneles, y no lo dice. O se quedan, como las
   asignaciones MIDI, o se añade al texto.
+
+## Los tutoriales y «Cómo está el Synthi» (30-dic-2026)
+
+Se ha mirado el comportamiento, no los textos. `tests/tutoriales/catalogo.test.js` ya recorría los 63; ahora además cada uno se deja en cada
+paso y se sigue otro día (con su foto, o rehecho si ha cambiado de versión), se vuelve atrás y se repite. Y ningún texto de la tarjeta falta
+ni sobra. En los demás idiomas los tutoriales no están, y se avisa.
+
+| Qué pasaba | Arreglo |
+|---|---|
+| Acabado con algo de antes estropeado, «Reponerlo» lo ponía y el aviso no se iba | La guía lo quita al reponerlo |
+| Acabado, empezar otro desde ☰ → Aprender o abrir un sonido lo apuntaba como a medias, en el último paso | Queda hecho |
+| Con una sesión sin patch de partida sonando (las de un `.seq`), seguía moviendo mandos dentro del tutorial | Al empezar, se para |
+
+`design/tutoriales/interrumpir.mjs` hace en Chromium lo que se le puede cruzar a uno: salir a la mitad, empezar otro, deshacerlo todo, abrir
+un sonido, quitar la llave (también con «Hazlo por mí» en marcha), cerrar la ventana de su panel y recargar. En todos vuelve igual lo que
+tenía quien tocaba. Lo guardado a medias son unos 5 KB por tutorial.
+
+«Cómo está el Synthi»: sin fallos. Las órdenes tienen tope de 100 y los errores de 50; todo se escribe como texto, nunca como código; y con
+300 patches al azar, lo que dice que duerme es lo que duerme `core/dormancyManager.js`, y nada de lo que se oye (`tests/estado/arbol.test.js`).

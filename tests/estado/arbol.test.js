@@ -6,6 +6,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PANELES, arbolDe, clavijasDe, libreAlLado, moduloDeClavija } from '../../src/assets/js/estado/arbol.js';
 import { moduloDe } from '../../src/assets/js/tutoriales/modulos.js';
+import '../mocks/localStorage.mock.js';
+import { DormancyManager } from '../../src/assets/js/core/dormancyManager.js';
+import { compilePanelBlueprintMappings } from '../../src/assets/js/core/blueprintMapper.js';
+import panel5AudioBlueprint from '../../src/assets/js/panelBlueprints/panel5.audio.blueprint.js';
+import panel6ControlBlueprint from '../../src/assets/js/panelBlueprints/panel6.control.blueprint.js';
 
 const TODOS = PANELES.flatMap(p => p.modulos);
 const abiertos = Array.from({ length: 8 }, () => ({ encendido: true, nivel: 5 }));
@@ -118,4 +123,42 @@ it('las clavijas, de las conexiones de la matriz; las de filas o columnas vacía
 it('la vista va al lado de la ventana: a la derecha tumbado, encima de pie', () => {
   assert.deepEqual(libreAlLado({ x: 0, y: 0, w: 764, h: 324 }, { x: 12, y: 12, w: 300, h: 300 }), { x: 312, y: 0, w: 452, h: 324 });
   assert.deepEqual(libreAlLado({ x: 0, y: 0, w: 390, h: 780 }, { x: 12, y: 400, w: 340, h: 368 }), { x: 0, y: 0, w: 390, h: 400 });
+});
+
+describe('con el sistema que duerme módulos de verdad', () => {
+  const rutas = [panel5AudioBlueprint, panel6ControlBlueprint].map(p => ({ ...compilePanelBlueprintMappings(p), connections: {} }));
+  const [_panel3Routing, _panel6Routing] = rutas;
+  const app = { _panel3Routing, _panel6Routing };
+  // Azar con semilla: si falla, falla siempre
+  let semilla = 7;
+  const azar = (n) => { semilla = (semilla * 48271) % 2147483647; return semilla % n; };
+
+  it('lo que duerme no tiene de dónde sacar nada, y lo que se oye no duerme: 300 patches al azar', () => {
+    globalThis.document ??= { hidden: false };
+    const dm = new DormancyManager(app);
+    // Sin los módulos de verdad delante, vale lo que apunta
+    dm._findModule = () => ({});
+    dm._enabled = true;
+    const vistos = new Set();
+    for (let vez = 0; vez < 300; vez++) {
+      for (const ruta of rutas) {
+        const [filas, columnas] = [[...ruta.sourceMap.keys()], [...ruta.destMap.keys()]];
+        ruta.connections = Object.fromEntries(Array.from({ length: 1 + azar(8) }, () => [`${filas[azar(filas.length)]}:${columnas[azar(columnas.length)]}`, {}]));
+      }
+      dm.updateAllStates();
+      const clavijas = [...clavijasDe(_panel3Routing, true), ...clavijasDe(_panel6Routing)];
+      const { paneles } = arbolDe({ clavijas, duerme: id => dm.isDormant(id), canales: abiertos });
+      for (const m of paneles.flatMap(p => p.modulos)) {
+        vistos.add(m.estado);
+        const pines = JSON.stringify(rutas.map(r => Object.keys(r.connections)));
+        if (m.estado === 'duerme') {
+          assert.deepEqual(m.llega, [], `${m.id} duerme y se oye: ${pines}`);
+          // De un canal al que no le entra nada se puede sacar un pin, y no lleva nada
+          if (m.sale.length) assert.ok(m.id.startsWith('salida/') && !m.entra.some(c => c.por.kind === 'outputBus'), `${m.id} duerme y alguien lo usa: ${pines}`);
+        }
+        if (m.estado === 'suelto') assert.deepEqual(m.duerme.filter(d => dm._moduleStates.has(d)), [], `${m.id}: suelto, y debería dormir: ${pines}`);
+      }
+    }
+    assert.deepEqual([...vistos].sort(), ['duerme', 'marcha', 'sinSenal']);
+  });
 });

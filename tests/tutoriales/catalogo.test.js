@@ -5,6 +5,7 @@
  */
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { synthiDeFabrica } from './comun.js';
 import { Metas, metasDe, pinDe } from '../../src/assets/js/tutoriales/metas.js';
 import { celdaDe, numerosDe } from '../../src/assets/js/tutoriales/filas.js';
@@ -14,6 +15,7 @@ import { TUTORIALES, CURSOS, ENLACES } from '../../src/assets/js/tutoriales/cata
 
 const { default: es } = await import('../../src/assets/js/tutoriales/textos/es.js');
 const { oscillatorConfig } = await import('../../src/assets/js/configs/index.js');
+const CARPETA = new URL('../../src/assets/js/tutoriales/', import.meta.url);
 const LOG = 'synthigme-fader-linear-response';
 
 describe('Tutoriales: el catálogo', () => {
@@ -69,6 +71,56 @@ describe('Tutoriales: el catálogo', () => {
         }
       });
     }
+  }
+
+  for (const tutorial of TUTORIALES) {
+    it(`«${tutorial.id}» se puede dejar en cualquier paso y seguirlo otro día, volver atrás y repetir`, async () => {
+      const { app, leer, poner, vista, fabrica } = synthiDeFabrica();
+      const metas = new Metas(app, vista);
+      vista.hacer = (clave) => metas.apuntar(clave);
+      const guiaNueva = () => new Guia({ tutorial, metas, leer, poner, fabrica });
+      const empieza = (guia, paso, como) => {
+        assert.equal(guia.paso, paso, como);
+        assert.deepEqual(guia.rotos, [], `${paso.id}, ${como}: falta lo de antes`);
+        // La vista no se guarda: al volver está el Synthi entero, y si es lo que se pedía, ya está
+        if (!paso.meta.vista) assert.equal(guia.cumplido, !!paso.meta.mira, `${paso.id}, ${como}: ya viene hecho`);
+      };
+      try {
+        const guia = guiaNueva();
+        await guia.empezar();
+        for (const [i, paso] of tutorial.pasos.entries()) {
+          vista.ir('entero');
+          const recienEmpezado = JSON.stringify(guia.apunte());
+          for (const meta of metasDe(paso)) { metas.hacer(meta); guia.comprobar(); }
+          const hecho = JSON.stringify(guia.apunte());
+          for (const [apunte, como] of [[recienEmpezado, 'con su foto'], [JSON.stringify({ paso: paso.id, version: -1 }), 'de otra versión']]) {
+            await poner(fabrica);
+            vista.ir('entero');
+            const otra = guiaNueva();
+            await otra.empezar(JSON.parse(apunte));
+            empieza(otra, paso, como);
+            if (i > 0) {
+              await otra.atras();
+              empieza(otra, tutorial.pasos[i - 1], `atrás, ${como}`);
+            }
+          }
+          // Dejado con el paso hecho: al volver se puede acabar otra vez
+          const otra = guiaNueva();
+          await otra.empezar(JSON.parse(hecho));
+          for (const meta of metasDe(paso)) { metas.hacer(meta); otra.comprobar(); }
+          assert.ok(otra.cumplido, `${paso.id}: no se puede acabar al volver`);
+          assert.deepEqual(otra.rotos, [], `${paso.id}: dejado hecho, al volver falta algo`);
+          vista.ir('entero');
+          await guia.repetir();
+          empieza(guia, paso, 'repetido');
+          for (const meta of metasDe(paso)) { metas.hacer(meta); guia.comprobar(); }
+          await guia.siguiente();
+        }
+        assert.ok(guia.fin);
+      } finally {
+        metas.quitar();
+      }
+    });
   }
 
   it('todo mando que pide un paso se puede iluminar', () => {
@@ -138,6 +190,16 @@ describe('Tutoriales: el catálogo', () => {
         }
       }
     }
+  });
+
+  it('de la tarjeta, el menú y los avisos no falta un texto, ni sobra ninguno', () => {
+    const codigo = readdirSync(CARPETA).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(f, CARPETA), 'utf8')).join('\n');
+    const usados = new Set([...codigo.matchAll(/\b(?:ui|textos|_ui|t)\.(\w+)/g)].map(m => m[1]));
+    const pedidos = new Set([...codigo.matchAll(/(?<![\w.])ui\.(\w+)/g)].map(m => m[1]));
+    for (const k of pedidos) assert.ok(k in es.ui, `falta ui.${k}`);
+    // Los que se eligen por cómo se mira: ui[lejos]
+    const elegidos = ['acercate', 'acercateMas'];
+    for (const k of Object.keys(es.ui)) assert.ok(usados.has(k) || elegidos.includes(k), `sobra ui.${k}`);
   });
 
   it('la fuente se cita entera: el libro, con su año o diciendo que no lo lleva, y las páginas', () => {

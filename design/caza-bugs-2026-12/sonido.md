@@ -88,13 +88,26 @@ los de ahora, muestra a muestra: solo cambia lo que pasaba del techo.
 
 **Una envolvente en Free Run se para del todo si algo lento le mueve el Sustain.** Pasos: Free Run, Delay 0, Attack 0 a 5, Decay
 y Release 3, Sustain 0, y un seno o una cuadrada de ±4 V, de 0,7 a 2,9 Hz, en la entrada de su Sustain del panel 6. Se para en
-menos de segundo y medio (con Attack 7, casi siempre en unos segundos); de 5 Hz para arriba, no se ha parado en 40 s. Vuelve al cambiar de modo.
+menos de segundo y medio (con Attack 7, casi siempre en unos segundos); de 5 Hz para arriba, no se ha parado en 40 s. Vuelve al cambiar de modo o al tocar GATE.
 
 Por qué: una tensión positiva deja el umbral de IC18 por debajo de cero, así que la curva llega al reposo con la puerta
 abierta; entonces la línea sube y se gasta el flanco. Cuando la tensión baja, IC18 cierra la puerta, pero la línea ya está
 alta y no hay flanco nuevo: ni Delay ni ataque. Está en `logica()` de `envelopeShaper.worklet.js`, y viene de antes de
-la aceleración: el worklet congelado hace lo mismo. **Falta saber si la máquina de Cuenca también se queda parada ahí**: hay que
-mirar en el D100-17 C1 si el biestable del Delay se arma por flanco o por nivel. Si es por nivel, es un fallo y tiene arreglo corto.
+la aceleración: el worklet congelado hace lo mismo.
+
+**Mirado en el plano (30-dic-2026): el Delay se arma por flanco, así que no es un fallo y no se toca.** D100-17 C1, página 47 del PDF
+del manual técnico de 1982, a vista sobre el escaneo; se lee sin dudas:
+
+- El biestable del Delay es medio IC7, un 4013. La línea de puerta entra directa en su **reloj** (pata 3); D está fija a +12 V y S a 0 V. Un 4013
+  solo copia D cuando el reloj **sube** ([hoja de TI](https://www.ti.com/lit/gpn/cd4013b)): con la línea quieta arriba no pasa nada. No hay otro camino que lo arme.
+- Lo que hace IC18 al cerrar es mandar un pulso (C14, R58) a la pata 10, el R del **otro** biestable, el de puerta. Ni baja la línea ni toca el del Delay.
+- La línea la sube IC19 cuando la envolvente está en reposo, y solo la baja que la envolvente suba. Para subir hace falta otro flanco: de ahí el paro.
+
+Por el plano, la máquina de Cuenca se quedaría parada igual. En ella no se ha probado.
+
+Cómo se sale, en el modelo: con el selector, y también **con un toque del botón GATE**, que levanta la envolvente y al caer da el flanco (en
+Gated F/R, además, soltando la puerta). Quitar el pin no basta, y con el pin puesto se vuelve a parar. Con Delay a 1,5 no se paró en los 10 s mirados
+(senos de 0,3 y 1 Hz). Lo fija un test en `tests/worklets/envelopeShaper.worklet.test.js`.
 
 ## Mirado y sin fallos
 

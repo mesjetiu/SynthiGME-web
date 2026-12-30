@@ -234,6 +234,26 @@ describe('Envolvente: los modos', () => {
     cerca(codo(10), 8.5, 0.2);
   });
 
+  it('el Delay se arma por flanco: en Free Run, si el Sustain cierra la puerta ya en reposo, se queda parada hasta otro flanco', () => {
+    // D100-17 C1: la línea va al reloj de un 4013. No es un fallo: design/caza-bugs-2026-12/sonido.md
+    const parada = () => {
+      const e = nuevaEnvolvente({ mode: FREE_RUN, attack: 3, decay: 3, release: 3 });
+      e.pasar(6, { sustain: seno(4, 1) });
+      assert.equal(ciclos(e.pasar(2).env), 0, 'ni quitando el pin');
+      return e;
+    };
+    const conBoton = parada();
+    conBoton.boton(true);
+    conBoton.pasar(0.1);
+    conBoton.boton(false);
+    assert.ok(ciclos(conBoton.pasar(2).env) > 5, 'el botón GATE la saca');
+    const conSelector = parada();
+    conSelector.poner({ mode: GATED });
+    conSelector.pasar(0.1);
+    conSelector.poner({ mode: FREE_RUN });
+    assert.ok(ciclos(conSelector.pasar(2).env) > 5, 'y el selector');
+  });
+
   it('Hold aguanta sin puerta hasta que se mueve el selector', () => {
     for (const mode of [GATED, TRIGGERED, GATED_FR]) {
       const e = nuevaEnvolvente({ mode: HOLD, sustain: 5 });

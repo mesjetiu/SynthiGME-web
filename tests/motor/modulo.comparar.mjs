@@ -15,7 +15,11 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deserialize } from 'node:v8';
 import { clasesDe } from '../mocks/motorDeAudio.js';
+import { azar } from './azar.mjs';
+
+export { azar };
 
 export const BLOQUE = 128;
 export const FRECUENCIAS = [48000, 44100];
@@ -23,11 +27,6 @@ export const salta = spawnSync('g++', ['--version']).status !== 0 ? 'no hay g++ 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const f32 = Math.fround;
 
-/** mulberry32, igual que en motor/azar.h */
-export const azar = (semilla) => {
-  let s = semilla | 0;
-  return () => { s = (s + 0x6D2B79F5) | 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-};
 
 // --- El programa
 
@@ -86,6 +85,7 @@ function escribir(modulo, caso) {
     `mezcla\t${canales}\t${+explicita}\t${+discreta}`];
   for (const [k, v] of aplanar({ ...caso.opciones, azar: caso.semilla ?? 1 }, trozos)) l.push(`opcion\t${k}\t${v}`);
   for (const s of caso.señales ?? []) { const [de] = s.map(c => trozos.poner(c)); l.push(`señal\t${s.length}\t${s[0].length}\t${de}`); }
+  if (caso.ignora) l.push('ignora');
   let b = 0;
   l.push('@\t0');
   for (const g of enOrden(caso)) {
@@ -289,4 +289,52 @@ export function alAzar(modulo, semilla, fs, segundos = 10) {
   }
   if (modulo.final && a() < 0.2) gestos.push({ b: bloques * 0.9 | 0, mensaje: modulo.final });
   return { nombre: `al azar ${semilla}`, fs, bloques, opciones: uno(modulo.variantes ?? [{}]), semilla, señales, gestos };
+}
+
+/** De lo apuntado, un caso: lo que en un bloque no cambia es un valor, y lo que cambia, una señal */
+function casoDe(modulo, { semilla, fs, opciones, bloques, mensajes }) {
+  const igual = (v) => v.every(x => x === v[0]), señales = [], gestos = [], puesta = new Map();
+  const hilo = (k, canales) => {   // la señal de esa toma, del largo del caso; se llena según va
+    if (!puesta.has(k)) { puesta.set(k, { n: señales.length, unida: false }); señales.push(Array.from({ length: canales }, () => new Float32Array(BLOQUE * bloques.length))); }
+    return puesta.get(k);
+  };
+  bloques.forEach(({ valores, entrada }, b) => {
+    const poner = (donde, canales) => {
+      const h = hilo(donde, canales?.length || 1);
+      if (!canales) { if (h.unida) gestos.push({ b, suelta: [h.n, donde] }); h.unida = false; return; }
+      canales.forEach((c, i) => señales[h.n][i].set(c, b * BLOQUE));
+      if (!h.unida) gestos.push({ b, enchufa: [h.n, donde] });
+      h.unida = true;
+    };
+    for (const [k, v] of Object.entries(valores)) {
+      if (igual(v)) { if (puesta.get(k)?.unida) poner(k, null); gestos.push({ b, valor: [k, v[0]] }); }
+      else { gestos.push({ b, valor: [k, 0] }); poner(k, [v]); }
+    }
+    for (let e = 0; e < modulo.entradas; e++) if (entrada[e]?.length) poner(e, entrada[e]); else if (puesta.get(e)?.unida) poner(e, null);
+  });
+  return { semilla, ignora: true, fs, opciones, bloques: bloques.length, señales, gestos: [...gestos, ...mensajes] };
+}
+
+/** Un test de hoy del worklet, pasado también al módulo (modulo.testsDeHoy.mjs): cuántos dan lo mismo, cuáles no, y los que no se pueden */
+export function testsDeHoy(programa, modulo, fichero) {
+  const carpeta = mkdtempSync(path.join(tmpdir(), 'synthi-hoy-')), APUNTADO = path.join(carpeta, 'apuntado');
+  const { NODE_TEST_CONTEXT, NODE_OPTIONS, ...entorno } = process.env;
+  try {
+    const { status, stdout, stderr } = spawnSync(process.execPath, ['--import', fileURLToPath(new URL('./modulo.testsDeHoy.mjs', import.meta.url)), path.join(RAIZ, 'tests', fichero)],
+      { encoding: 'utf8', cwd: RAIZ, maxBuffer: 1 << 28, env: { ...entorno, MODULO: JSON.stringify(modulo), APUNTADO } });
+    assert.equal(status, 0, `${fichero}: ${stderr || stdout.slice(-2000)}`);
+    const r = { iguales: 0, bloques: 0, sinPasar: {}, distintos: [] };
+    for (const v of deserialize(readFileSync(APUNTADO))) {
+      const porque = v.porque ?? (v.bloques.length ? null : 'sin pasar por process');
+      if (porque) { r.sinPasar[porque] = (r.sinPasar[porque] ?? 0) + 1; continue; }
+      const { sale } = enC(programa, { ...modulo, salidas: v.salidas }, casoDe(modulo, v)), n = v.salidas.reduce((x, y) => x + y, 0);
+      let mal = null;
+      v.bloques.forEach((b, i) => b.sale.forEach((c, k) => c.forEach((x, j) => {
+        const y = sale[(i * n + k) * BLOQUE + j];
+        if (x !== y && !(x !== x && y !== y)) mal ??= { bloque: i, canal: k, muestra: j, worklet: x, motor: y };
+      })));
+      if (mal) r.distintos.push({ cual: v.semilla, de: v.bloques.length, ...mal }); else { r.iguales++; r.bloques += v.bloques.length; }
+    }
+    return r;
+  } finally { rmSync(carpeta, { recursive: true, force: true }); }
 }

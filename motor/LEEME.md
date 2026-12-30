@@ -89,6 +89,7 @@ Puesto en `taller.h` al hacer N3, **sin leerlo allí, y sin confirmar**: la comp
 - `exigir(programa, MODULO, caso)` compara; `exigirFicha`, los parámetros; `alAzar(MODULO, semilla, fs, segundos)` lo mezcla todo; `gasto` cuenta los ns por bloque.
 - Los parámetros llegan ya hechos: un `valor` entra en el bloque dicho, sin citas (de esas responde el grafo), y lo que cambie muestra a muestra es una señal enchufada al parámetro.
 - `compilar({ sabotaje: [fichero, lo que dice, lo que ha de decir] })` estropea algo a propósito, para ver que se nota.
+- `testsDeHoy(programa, MODULO, fichero)` corre un test de hoy del worklet apuntando lo que le entra, y se lo hace luego al módulo. Dice los que no se pueden pasar, y por qué.
 - Lo largo: `SEMILLAS=50 GASTO=1 node --test tests/motor/<worklet>.test.js`, y otra vez con `ASAN=1` en vez de `GASTO`.
 
 ## Estado: N2, en el listón
@@ -128,3 +129,22 @@ El 30-dic-2026. Hecho: el taller, la cola, soltar la memoria fuera y la prueba c
 - Con ThreadSanitizer y con AddressSanitizer, 10 minutos cada uno: 69 y 182 millones de órdenes, sin una queja, y la memoria siempre en 13.608 octetos.
 - Se repite con `motor/compilar.sh hilos <carpeta>` y `<carpeta>/hilos hilos 300`; con `hilos-tsan` (si se queja del reparto de memoria, `setarch -R` delante) y `hilos-asan`, igual.
 - **El gasto**, en tiempo de procesador (`hilos gasto`), con 300 piezas y módulos que casi no hacen nada: un bloque, 236 µs, el peor 764; el que recoge 1.166 órdenes, 275, el peor 566. La tanda añade unos 40 µs a un bloque de 2.667: cabe holgada y no hay que repartirla. Prepararla, en el otro hilo, 121 µs.
+
+## Estado: N4, en el listón
+
+El 30-dic-2026. Oscilador (`synthOscillator.h`) y ruido (`noiseGenerator.h`), con todos sus parámetros y mensajes, a 48.000 y a 44.100:
+
+- **Idénticos a su worklet muestra a muestra, sin tolerancia**, en todos los casos (24 del oscilador y 7 del ruido) y en 50 semillas de 10 s de todo mezclado: 300 pasadas, contando el oscilador de cuatro ondas y el de una sola. La FM también: lo que la separaba en `design/motor-wasm` era `pow`, y ya no (`mates.h`). Ninguno de los dos avisa de nada a la ventana.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque (de cada bloque, lo menos de siete pasadas; al motor se le cuenta además el grafo de la prueba), con el ordenador ocupado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Oscilador quieto | 7.926 · 8.628 | 3.210 · 3.782 |
+| Girando todos los mandos | 9.154 · 9.874 | 4.278 · 4.530 |
+| Además, FM, ancho de pulso y sincronismo | 22.916 · 24.109 | 18.437 · 19.175 |
+| Ruido, girando los dos | 3.466 · 3.911 | 2.560 · 2.930 |
+
+- **Los tests de hoy**: `osciladorD100`, `mandosOscilador`, `synthOscillatorLimites` y `noiseGenerator.worklet`, 64 worklets, lo mismo. A mano, además, los de `batalla` que son de 128. No se pueden: los que llaman a `processSingle` sin pasar por `process` o tocan un campo por dentro (`oscillatorFreqSmoothing`), los que le meten un error (`processProtection`: el módulo no tiene ese aviso) y los bloques de más de 128 (`bloquesLargos`).
+- **Saboteado**: una constante cambiada en una parte de 10.000 se ve a −92, −85 y −80 dB; un mensaje saltado, en su bloque.
+- Sin comprobar: en WebAssembly. La tabla del oscilador usa la `tanh` de C, que con la de Linux coincide en todos sus puntos; con otra biblioteca hay que mirarlo (`mates.test.js`).
+- Visto de paso, en el grafo: `Taller::valor` a mitad del sonido deja a veces la primera muestra del bloque con el valor de antes (en el bloque 7 a 48.000: 896/48000·48000 redondea hacia arriba). No se ha mirado si Chromium hace lo mismo.

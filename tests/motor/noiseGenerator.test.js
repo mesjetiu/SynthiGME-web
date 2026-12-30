@@ -3,7 +3,7 @@
 import { before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { noiseConfig } from '../../src/assets/js/configs/index.js';
-import { alAzar, compilar, exigir, exigirFicha, FRECUENCIAS, gasto, llena, ruido, salta, seno } from './modulo.comparar.mjs';
+import { alAzar, compilar, exigir, exigirFicha, FRECUENCIAS, gasto, llena, ruido, salta, seno, testsDeHoy } from './modulo.comparar.mjs';
 
 const { SEMILLAS = 3, ASAN, GASTO } = process.env;
 const opciones = { circuito: noiseConfig.circuito };   // los dos ruidos se crean igual (modules/noise.js)
@@ -34,6 +34,11 @@ describe('el ruido en C++, contra su worklet', { skip: salta }, () => {
     for (const caso of casos(fs)) it(`${caso.nombre}, a ${fs}`, async () => { assert.ok((await exigir(programa, MODULO, caso)).pico > 0.1); });
     it(`todo al azar, a ${fs}`, async () => { for (let s = 1; s <= SEMILLAS; s++) await exigir(programa, MODULO, alAzar(MODULO, s, fs, SEMILLAS > 9 ? 10 : 2)); });
   }
+  for (const fichero of ['noiseGenerator.worklet']) it(`lo que prueba hoy ${fichero}, también aquí`, () => {
+    const r = testsDeHoy(programa, MODULO, `worklets/${fichero}.test.js`);
+    assert.deepEqual(r.distintos, []);
+    assert.ok(r.iguales > 3, JSON.stringify(r));
+  });
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {
     const g = await gasto(programa, MODULO, { ...alAzar(MODULO, 1, 48000), gestos: Array.from({ length: 3750 }, (_, b) => ({ b, valor: b % 2 ? ['colour', Math.sin(b / 50)] : ['level', b % 99 / 99] })) });
     console.log(JSON.stringify(g));

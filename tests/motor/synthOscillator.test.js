@@ -3,7 +3,7 @@
 import { before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { limitesDeFrecuencia } from '../../src/assets/js/utils/osciladorD100.js';
-import { alAzar, comparar, compilar, exigir, exigirFicha, FRECUENCIAS, gasto, llena, ruido, salta, seno } from './modulo.comparar.mjs';
+import { alAzar, comparar, compilar, exigir, exigirFicha, FRECUENCIAS, gasto, llena, ruido, salta, seno, testsDeHoy } from './modulo.comparar.mjs';
 
 const { SEMILLAS = 3, ASAN, GASTO } = process.env;
 const BAJO = limitesDeFrecuencia(true), ALTO = limitesDeFrecuencia(false);
@@ -60,6 +60,11 @@ describe('el oscilador en C++, contra su worklet', { skip: salta }, () => {
     const caso = casos(48000).find(c => c.nombre === 'la fase, a cero');
     const r = await comparar(programa, MODULO, caso, { otro: { ...caso, gestos: caso.gestos.filter(g => g.b !== 99) } });
     assert.ok(r.dB > -60 && r.donde.bloque === 99, JSON.stringify(r));
+  });
+  for (const fichero of ['osciladorD100', 'mandosOscilador', 'synthOscillatorLimites']) it(`lo que prueba hoy ${fichero}, también aquí`, () => {
+    const r = testsDeHoy(programa, { ...MODULO, faltan: { minFrequency: 0 } }, `worklets/${fichero}.test.js`);
+    assert.deepEqual(r.distintos, []);
+    assert.ok(r.iguales > 3, JSON.stringify(r));
   });
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {
     const fs = 48000, base = Object.entries(MODULO.inicio).map(valor => ({ b: 0, valor })), n = 1875;

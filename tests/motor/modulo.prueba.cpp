@@ -6,6 +6,7 @@
 //                                                Con `medir`, en sale van los ns de cada bloque, en doble.
 // El texto, una cosa por línea, con tabuladores:
 //   fs F · bloques B · crear nombre entradas salidas canales… · opcion clave valor · mezcla canales explicita discreta
+//   ignora                                       los mensajes que no entienda; si no, se para
 //   señal canales largo desde                    un trozo de <señales>, que se repite; canal tras canal
 //   @ b                                          lo de detrás entra antes del bloque b
 //   valor param v · enchufa señal e|p cual · suelta señal e|p cual · mensaje clave valor clave valor…
@@ -83,7 +84,7 @@ int main(int argc, char** argv) {
   static Grafo g; static Campo opciones[TROZOS]; static Pieza* senales[TROZOS];
   Taller* t = nullptr; const Ficha* ficha = nullptr; Pieza* m = nullptr;
   int cuantasOpciones = 0, cuantasSenales = 0, entradas = 0, salidas = 0, canales[CANALES] = {}, mezcla[3] = {2, 0, 0};
-  int64_t bloques = 0, va = 0;
+  int64_t bloques = 0, va = 0; bool ignora = false;
 
   const auto montar = [&] {   // con todas las opciones leídas
     if (m || !ficha) return;
@@ -123,6 +124,7 @@ int main(int argc, char** argv) {
     const Linea l(texto);
     if (!l.n) continue;
     if (l.es("fs")) { g.reloj.fs = l.num(1); t = new Taller(g); }
+    else if (l.es("ignora")) ignora = true;   // los mensajes que no conoce, como hace el worklet
     else if (l.es("bloques")) bloques = l.ent(1);
     else if (l.es("crear")) {
       if (!(ficha = fichaDe(l.t[1]))) mal("no hay ese módulo:", l.t[1]);
@@ -149,9 +151,10 @@ int main(int argc, char** argv) {
       for (int i = 1; i + 1 < l.n; i += 2) c[n++] = campo(l.t[i], l.t[i + 1]);
       const Campos campos{c, n};
       Mensaje x{};
-      if (!ficha->entender || !ficha->entender(campos, x)) mal("no entiende el mensaje", campos.dame("type") ? campos.dame("type")->texto : "");
+      const bool entiende = ficha->entender && ficha->entender(campos, x);
+      if (!entiende && !ignora) mal("no entiende el mensaje", campos.dame("type") ? campos.dame("type")->texto : "");
       x.deGolpe = campos.num("deGolpe");
-      t->mensaje(m, x);
+      if (entiende) t->mensaje(m, x);
       for (int i = 0; i < n; i++) { free((void*)c[i].clave); free((void*)c[i].texto); }
     }
     else mal("no entiendo", l.t[0]);

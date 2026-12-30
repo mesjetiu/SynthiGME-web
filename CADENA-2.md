@@ -238,7 +238,7 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
 - **Una directora y tres trabajando** (Carlos, 25-dic-2026: «una conversación directora que lo que hace es abrir esas 3 que trabajan. Cada una de esas, cuando termina, le devuelve el trabajo»; antes,
   de dos en dos y cada una abría la siguiente). **Los eslabones ya no abren a nadie.**
   - **La directora** no programa: elige eslabones «pendiente» de la tabla que no se pisen, los marca «en curso» con commit y push **antes** de abrirlos, y abre como mucho **tres** a la vez
-    (`create_session`, esfuerzo alto, sin `environment_id`), cada una con el encargo entero y el identificador de la directora. Mientras trabajan, espera sin sondear.
+    (`create_session`, modelo y esfuerzo según la tarea, sin `environment_id`), cada una con el encargo entero y el identificador de la directora. Mientras trabajan, espera sin sondear.
   - **La que trabaja**, al acabar (publicado, comprobado en la dirección publicada, tabla al día, repo cerrado y worktree quitado), se lo cuenta a la directora con `send_message`: qué ha hecho, los
     enlaces, lo que ha quedado para Carlos y lo que la siguiente deba saber. Si se atasca, también. Antes de escribir, mira en la memoria de la cadena quién dirige ahora.
   - **La directora comprueba lo devuelto** (la tabla, la versión publicada, `git status`), pasa a Carlos un resumen corto con los enlaces, y **archiva** la conversación cuando ya no hace falta: con su
@@ -251,7 +251,8 @@ Valen **enteras las «Reglas de la cadena» de `CADENA-2026-12.md`**: leerlas. L
 - **Agentes, sí, para leer y revisar** (permiso de Carlos del 25-dic-2026, para esta carrera): buscar en el código o en los manuales, mirar capturas, repasar textos. Dos a la vez como mucho **entre todas** las
   conversaciones, nunca de noche, y diciendo qué hacen. Lo que devuelven se comprueba.
 - **El modelo, según la tarea** (el mismo día, y lo valora quien lo abre): Opus es la base, y todo lo que se implementa. Sonnet, en agente o en conversación, para leer, resumir, revisar y lo que se
-  pueda comprobar con un test o de un vistazo.
+  pueda comprobar con un test o de un vistazo. **Y el esfuerzo también** (Carlos, 30-dic-2026): alto, para la directora y para lo que implementa código o es crítico; medio, para medir, investigar y
+  documentar; y lo mecánico y sencillo, con Sonnet.
 - **A12 y A13 van solas**: necesitan todo lo anterior acabado.
 - **Por turnos, con un cerrojo** (`flock`, uno para todas): los guiones de navegador, el escritorio y `npm test`. La memoria es de todas, y con varios navegadores el sistema mata páginas y parece que el
   Synthi se cuelga. Otro cerrojo para publicar, desde el `git fetch` hasta comprobar la dirección publicada.

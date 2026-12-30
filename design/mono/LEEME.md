@@ -64,7 +64,11 @@ Para repetir o reducir un fallo provocado, el mismo `SABOTAJE=` delante.
     NAVEGADOR=firefox node design/mono/mono.mjs <carpeta> 11 300
     NAVEGADOR=webkit WEBKIT=<su pw_run.sh> node design/mono/mono.mjs <carpeta> 11 300
 
-Sin pasar todavía ahí. `VUELTAS` no vale: cuenta con herramientas de Chromium.
+    ESCRITORIO=<perfil vacío> node design/mono/mono.mjs <carpeta> 21 300     Electron sin empaquetar, con `src/` copiado en `dist-app/`
+    HORA=60 node design/mono/mono.mjs <carpeta> 100                          la misma página, semilla tras semilla; cada 10 minutos, lo que queda vivo
+
+`CERROJO=<fichero>` reparte el navegador con otras pruebas: lo suelta cada nueve minutos, con la página abierta. `VUELTAS` y
+`HORA`, solo en Chromium. Firefox, sin tarjeta de sonido, no lo arranca: se dice y se sigue; con una de prueba (PulseAudio y su salida nula), sí.
 
 ## Lo pasado
 
@@ -80,6 +84,26 @@ Sin pasar todavía ahí. `VUELTAS` no vale: cuenta con herramientas de Chromium.
   audio se quedan en 251, y en 256 a 260. El montón de JavaScript va de 15 a 17-18
   MB, subiendo cada vez menos: si crece de verdad lo dirá una hora seguida.
 
+El mismo día, en lo demás:
+
+- **Escritorio**, 21 a 23, 300 acciones: sin fallos.
+- **WebKit**, 11 a 15: sin fallos. La 12 abrió a la tercera: la página se cayó dos veces antes de empezar.
+- **Firefox**, 11 a 15, con salida de sonido de prueba: la 13, sin fallos. En las otras, **un arrastre que no mueve el mando**, cada vez el mismo
+  (tres de tres): 11, acción 115, `osc/3/sineLevel`; 12, 272, `salida/8/filter`; 14, 82, `osc/8/pulseWidth`; 15, 40, `osc/2/frequency`. Son 4 de 83. En Chromium y WebKit
+  esas semillas mueven todos. Sin reducir: no se sabe aún si es del Synthi, de Firefox o del mono. Por la 15, que es la más corta: `NAVEGADOR=firefox REDUCE=…`.
+- En Firefox, mientras nadie contesta al permiso del micrófono, un pin de los que lo piden se queda esperando (visto en la 11 y la 12). El mono lo concede ya solo; qué
+  pasa con quien no contesta no se ha mirado.
+- **45 minutos de uso en Chromium, en 99 de reloj (la hora no se acabó: la cortó el límite de tiempo del guion): el montón no se para.** De 12,7 MB a 23,7, 30,3, 36,5, 42,3 y 48,9 tras cada tanda de nueve minutos (unas 800
+  acciones), ya limpio: unos 6 MB por tanda, que son 10 por cada 15 minutos de uso, el doble de la regla (5). Los nodos de audio sí se
+  paran, en 316. Falta saber de quién es: comparar dos fotos del montón, y descartar antes al mono y a la consola, que guarda lo que se le escribe.
+  En ese rato, un aviso: un arrastre que no movió `osc/12/pulseLevel` (semilla 106, acción 36). Desde el principio no se repite, dos veces
+  seguidas: ahí el mando está tapado por la ventana de patches. No cuenta.
+- **Un mando movido con su módulo sin pines** (`design/coste/despertar_mandos.mjs`). En WebKit entra en su sitio (a menos de 2,5 dB), menos las
+  octavas, casi mudas los primeros 40 ms. **En Firefox se le oye llegar**: de 3 a 15 ms después de poner el pin se aparta de 13 a 25 dB en
+  el ruido, el paso bajo, el anillo, la reverberación, el eco y las octavas; las tensiones y el retorno, bien. Sin causa y sin arreglar. El color del ruido
+  se aparta 4,5 dB en los dos: mirar primero si es de la medida.
+- **Un botón del secuenciador antes de que cargue el sonido** se perdía: arreglado, y visto en los tres (`boton_pronto.mjs`).
+
 ## Lo que no vigila
 
 - **El dedo**: ni el toque, ni el pellizco, ni encender el mando antes de moverlo.
@@ -89,4 +113,4 @@ Sin pasar todavía ahí. `VUELTAS` no vale: cuenta con herramientas de Chromium.
   OSC, la sala, las grabaciones y los tutoriales.
 - El osciloscopio, los voltímetros y los botones del secuenciador no pasan por el
   ratón: se ponen por dentro o con un clic de la página.
-- La memoria, solo en vueltas cortas: una hora seguida no se ha pasado.
+- La memoria: la cuenta, pero no avisa sola.

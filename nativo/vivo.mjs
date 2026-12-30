@@ -52,6 +52,18 @@ export function tocar(programa, lista, bloques, { bloque = 256, opciones = [], c
   });
 }
 
+/** Lo que ha sonado (`sonado.f32`, de --guarda) contra lo apuntado (`apuntado.txt`, de --apunta) tocado a pasos por el lector. → { dif, segundos, lector, entro, canales } */
+export function cotejar(lector, carpeta, como) {
+  const f = (x) => path.join(carpeta, x), lee = (x) => { const b = readFileSync(f(x)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const apuntado = readFileSync(f('apuntado.txt'), 'utf8'); writeFileSync(f('tocar.txt'), como ? estropear(apuntado, como) : apuntado);
+  const l = spawnSync(lector, [f('tocar.txt'), f('lector.f32')], { encoding: 'utf8' }); if (l.status) throw new Error(l.stderr);
+  const ha = lee('sonado.f32'), debe = lee('lector.f32'), n = ha.length / 2, canales = [new Float32Array(n), new Float32Array(n)];
+  for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) canales[c][i] = ha[2 * i + c];
+  if (n > debe.length / 2) throw new Error('ha sonado más de lo calculado');
+  const suyo = [0, 1].map(c => debe.subarray(c * debe.length / 2, c * debe.length / 2 + n));
+  return { dif: comparar(suyo, canales), segundos: n / 48000, lector: JSON.parse(l.stdout), entro: tandas(apuntado), canales };
+}
+
 /** Tocarla y comprobarla: → lo de `tocar`, con `dif` (de comparar), `enteras` (lo apuntado es lo mandado) y lo que se ha retrasado cada tanda, en ms (sin las de abrir, que esperan a que el programa esté listo) */
 export async function comprobar(programa, lector, texto, { hasta = Infinity, como, ...o } = {}) {
   const d = mkdtempSync(path.join(tmpdir(), 'synthi-vivo-')), f = (x) => path.join(d, x);
@@ -59,15 +71,9 @@ export async function comprobar(programa, lector, texto, { hasta = Infinity, com
     const bloques = Math.min(hasta, +texto.split(/\s/, 4)[3]), lista = tandas(texto, bloques);
     const r = await tocar(programa, lista, bloques, { ...o, opciones: ['--apunta', f('apuntado.txt'), '--guarda', f('sonado.f32'), ...(o.opciones ?? [])] });
     if (r.codigo) return r;
-    const apuntado = readFileSync(f('apuntado.txt'), 'utf8'), entro = tandas(apuntado); writeFileSync(f('tocar.txt'), como ? estropear(apuntado, como) : apuntado);
-    const l = spawnSync(lector, [f('tocar.txt'), f('lector.f32')], { encoding: 'utf8' }); if (l.status) throw new Error(l.stderr);
-    const lee = (x) => { const b = readFileSync(f(x)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-    const ha = lee('sonado.f32'), debe = lee('lector.f32'), n = ha.length / 2, canales = [new Float32Array(n), new Float32Array(n)];
-    for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) canales[c][i] = ha[2 * i + c];
-    if (n > debe.length / 2) throw new Error('ha sonado más de lo calculado');
-    const suyo = [0, 1].map(c => debe.subarray(c * debe.length / 2, c * debe.length / 2 + n)), ms = entro.flatMap((t, i) => (lista[i]?.bloque > 100 ? [(t.bloque - lista[i].bloque) * 128 / 48] : [])).sort((a, b) => a - b);
-    return { ...r, lector: JSON.parse(l.stdout), enteras: entro.length === r.mandadas && r.mandadas === lista.length && entro.every((t, i) => t.texto.split('\n').slice(1).join() === lista[i].texto.split('\n').slice(1).join()),
-      dif: comparar(suyo, canales), segundos: n / 48000, retraso: { mediana: ms[ms.length >> 1], peor: ms.at(-1) } };
+    const { entro, ...cotejo } = cotejar(lector, d, como), ms = entro.flatMap((t, i) => (lista[i]?.bloque > 100 ? [(t.bloque - lista[i].bloque) * 128 / 48] : [])).sort((a, b) => a - b);
+    return { ...r, ...cotejo, enteras: entro.length === r.mandadas && r.mandadas === lista.length && entro.every((t, i) => t.texto.split('\n').slice(1).join() === lista[i].texto.split('\n').slice(1).join()),
+      retraso: { mediana: ms[ms.length >> 1], peor: ms.at(-1) } };
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 

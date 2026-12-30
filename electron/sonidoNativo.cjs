@@ -40,7 +40,7 @@ class SonidoNativo {
     spawn = childProcess.spawn, plazo = PLAZO_MS, gracia = GRACIA_MS } = {}) {
     // El AppImage pone por delante sus bibliotecas, y el programa usa las del sistema
     const { LD_LIBRARY_PATH, ...limpio } = env;
-    Object.assign(this, { alCaer, env: limpio, spawn, plazo, gracia });
+    Object.assign(this, { alCaer, env: limpio, spawn, plazo, gracia, de: ['--bloque', '128'], despedida: 'fin\n' });
     this.opciones = (env.SYNTHIGME_SONIDO_OPCIONES ?? '').split(/\s+/).filter(Boolean);
     this.programa = plataforma === 'linux'
       ? [env.SYNTHIGME_SONIDO, recursos && path.join(recursos, 'nativo', NOMBRE)].find(f => f && fs.existsSync(f)) ?? null
@@ -64,7 +64,7 @@ class SonidoNativo {
       return este.promesa;
     }
     try {
-      este.proceso = this.spawn(this.programa, ['--bloque', '128', ...this.opciones],
+      este.proceso = this.spawn(this.programa, [...this.de, ...this.opciones],
         { env: this.env, stdio: ['pipe', 'pipe', 'inherit'] });
     } catch (err) {
       this._caer(este, err.message);
@@ -97,6 +97,7 @@ class SonidoNativo {
       const lineas = (resto + trozo).split('\n');
       resto = lineas.pop();
       for (const linea of lineas) if (linea.trim()) this._oir(este, linea);
+      this._alAcabarTrozo();
     });
     return este.promesa;
   }
@@ -114,10 +115,15 @@ class SonidoNativo {
     if (dicho.listo && this.actual === este && !este.listo) {
       clearTimeout(este.plazo);
       este.listo = true;
-      this.ordenar('motor synthi');
+      this._alEmpezar(este, dicho.listo);
       este.responder(true);
-    }
+    } else if (this.actual === este) this._otraCosa(dicho);
   }
+
+  // Lo que cambia con el grafo dentro (motor.cjs)
+  _alEmpezar() { this.ordenar('motor synthi'); }
+  _otraCosa() {}
+  _alAcabarTrozo() {}
 
   /** Una orden de las de nativo/LEEME.md. Sin programa en marcha no va a ninguna parte. */
   ordenar(linea) {
@@ -143,7 +149,7 @@ class SonidoNativo {
     este.responder(false);
     if (!este.proceso || este.ido) return;
     este.verdugo = setTimeout(() => este.proceso.kill('SIGKILL'), this.gracia);
-    if (este.proceso.stdin.writable) este.proceso.stdin.end('fin\n');
+    if (este.proceso.stdin.writable) este.proceso.stdin.end(this.despedida);
   }
 
   parar() {

@@ -73,6 +73,23 @@ window.sonidoNativoAPI = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// El motor en C++ para todo el Synthi (motor.cjs), solo si se ha pedido. Quien lo usa es motor/ventana.js. Se espera aquí a
+// que diga la frecuencia de la tarjeta: sin ella no puede nacer el contexto
+// ─────────────────────────────────────────────────────────────────────────────
+if (process.argv.includes('--synthigme-motor')) {
+  window.motorAPI = {
+    /** Lo que ha dicho el programa al abrir la tarjeta: { hz, bloque, canales… }, o { error } */
+    ...ipcRenderer.sendSync('motor:abrir'),
+    mandar: (texto) => ipcRenderer.send('motor:ordenes', texto),
+    alDecir: (callback) => ipcRenderer.on('motor:dice', (event, dichos) => callback(dichos)),
+    alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo))
+  };
+  // Suena todo por él: ni la voz suelta a la vez, ni los 16 canales por el navegador (MOTOR-NATIVO.md, N16)
+  window.sonidoNativoAPI.posible = false;
+  Object.assign(window.multicanalAPI, { posible: false, activo: false });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Los bloques de sonido cortos (bloquesCortos.cjs)
 // ─────────────────────────────────────────────────────────────────────────────
 window.bloquesCortosAPI = {

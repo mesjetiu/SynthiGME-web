@@ -14,6 +14,7 @@ const { rutaLocal } = require('./rutaLocal.cjs');
 const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
 const { SonidoNativo } = require('./sonidoNativo.cjs');
+const { Motor, pedido: motorPedido } = require('./motor.cjs');
 const { BloquesCortos } = require('./bloquesCortos.cjs');
 const { AvisosDeArranque } = require('./avisosDeArranque.cjs');
 const { abrirAlSalir } = require('./reabrir.cjs');
@@ -64,7 +65,17 @@ const sonidoNativo = new SonidoNativo({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('sonidoNativo:caido', motivo);
   }
 });
-if (esLaPrimera) multicanal.arrancar();
+// El motor en C++ para todo el Synthi, y no solo para una voz (motor.cjs). Escondido: sin SYNTHIGME_MOTOR=1, no hay ninguno
+const motor = motorPedido() ? new Motor({
+  env: { ...process.env },
+  alDecir: (dichos) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', dichos);
+  },
+  alCaer: (motivo) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:caido', motivo);
+  }
+}) : null;
+if (esLaPrimera && !motor) multicanal.arrancar();
 let volverAAbrir = false;
 
 app.on('second-instance', () => {
@@ -108,18 +119,19 @@ function startServer(docsPath) {
   if (server?.listening) return Promise.resolve(FIXED_PORT);
   return new Promise((resolve, reject) => {
     server = createServer((req, res) => {
-      const filePath = rutaLocal(docsPath, req.url);
+      const delMotor = motor?.sirve(req.url);
+      const filePath = delMotor ? '.js' : rutaLocal(docsPath, req.url);
       if (!filePath) {
         res.writeHead(404);
         res.end('Not found');
         return;
       }
       
-      const ext = path.extname(filePath);
+      const ext = delMotor ? '.js' : path.extname(filePath);
       const mimeType = mimeTypes[ext] || 'application/octet-stream';
       
       try {
-        const content = readFileSync(filePath);
+        const content = delMotor ?? (motor && ext === '.html' ? motor.pagina(readFileSync(filePath)) : readFileSync(filePath));
         // Headers para deshabilitar caché de Chromium
         // Esto asegura que siempre se carguen los archivos del paquete actual
         // COOP/COEP headers habilitan SharedArrayBuffer para comunicación lock-free
@@ -223,6 +235,7 @@ async function createWindow() {
       sandbox: true,
       // Preload script para exponer APIs seguras (OSC, etc.)
       preload: path.join(__dirname, 'preload.cjs'),
+      ...(motor && { additionalArguments: ['--synthigme-motor'] }),
       // Permitir autoplay de audio (necesario para síntesis)
       autoplayPolicy: 'no-user-gesture-required'
     }
@@ -342,6 +355,7 @@ async function createWindow() {
   });
 
   sonidoNativo.seguirA(mainWindow.webContents);
+  motor?.seguirA(mainWindow.webContents);
 
   // Si la página se cae (sin memoria, por ejemplo) la ventana se queda en blanco
   mainWindow.webContents.on('render-process-gone', async (e, { reason }) => {
@@ -557,6 +571,12 @@ ipcMain.handle('sonidoNativo:encender', () => sonidoNativo.encender());
 ipcMain.on('sonidoNativo:apagar', () => sonidoNativo.parar());
 ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
 
+// El motor en C++ (motor.cjs)
+if (motor) {
+  ipcMain.on('motor:abrir', async (event) => { event.returnValue = await motor.paraLaPagina(); });
+  ipcMain.on('motor:ordenes', (event, texto) => motor.ordenes(texto));
+}
+
 // Los bloques de sonido cortos (bloquesCortos.cjs)
 ipcMain.on('bloquesCortos:estado', (event) => { event.returnValue = bloquesCortos.estado(); });
 ipcMain.on('bloquesCortos:poner', (event, si) => { event.returnValue = bloquesCortos.poner(si); });
@@ -564,6 +584,7 @@ ipcMain.on('bloquesCortos:poner', (event, si) => { event.returnValue = bloquesCo
 // Cuando Electron esté listo, crear ventana
 app.whenReady().then(() => {
   if (!esLaPrimera) return;
+  motor?.encender(); // mientras se abre la ventana, que lo va a esperar
   createWindow();
   
   // Inicializar servidor OSC (no iniciado hasta que el usuario lo active)
@@ -602,6 +623,7 @@ app.on('will-quit', async () => {
   globalShortcut.unregisterAll();
 
   sonidoNativo.pararYa();
+  motor?.pararYa();
   multicanal.parar();
   if (volverAAbrir) {
     const args = process.argv.slice(1);

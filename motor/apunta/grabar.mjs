@@ -74,7 +74,7 @@ export const GUIONES = {
 };
 
 /** Dentro de la página: toca el guion, con el sonido a compás. */
-async function TOCAR({ gestos, bloques, cada }) {
+export async function TOCAR({ gestos, bloques, cada }) {
   const L = window.__lleva, app = window._synthApp, espera = (ms) => L.calma(ms), avisa = (t, detail) => document.dispatchEvent(new CustomEvent(t, { detail }));
   const { mandosDe } = await import('/assets/js/sala/mandos.js'), { celdaDe } = await import('/assets/js/tutoriales/filas.js');
   await app.engine.ensureWorkletReady();

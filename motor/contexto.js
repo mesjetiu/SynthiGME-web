@@ -93,7 +93,7 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     }
     connect(a, sale = 0, entra = 0) {
       const x = this.#union(a, sale, entra);
-      if (!this.#n.van.has(x)) { this.#n.van.add(x); nudos.get(llega(x)).entran++; di(`+ ${this.id} ${x}`); }
+      if (!this.#n.van.has(x)) { this.#n.van.add(x); nudos.get(llega(x)).entran++; if (suena(x)) di(`+ ${this.id} ${x}`); }
       return a instanceof AudioParam ? undefined : a;
     }
     disconnect(a, sale, entra) {
@@ -102,7 +102,7 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
         return a === undefined || (typeof a === 'number' ? +s === a : b === (a instanceof AudioParam ? a.nombre : String(a.id)) && (sale === undefined || +s === sale) && (entra === undefined || +e === entra));
       });
       if (a !== undefined && !van.length) throw new DOMException('esa unión no existe', 'InvalidAccessError');
-      for (const x of van) { this.#n.van.delete(x); di(`- ${this.id} ${x}`); const m = nudos.get(llega(x)); if (m) { m.entran--; mira(m.id); } }
+      for (const x of van) { this.#n.van.delete(x); if (suena(x)) di(`- ${this.id} ${x}`); const m = nudos.get(llega(x)); if (m) { m.entran--; mira(m.id); } }
     }
     #union(a, sale, entra) {
       if (!(a instanceof AudioParam) && !(a instanceof AudioNode)) nada(`cómo unir una pieza con ${a?.constructor?.name ?? a}`);
@@ -112,6 +112,12 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     /** Lo que ha de seguir contestando aunque la página solo guarde esto. */
     puertoDe(p) { this.#n.puerto = new WeakRef(p); }
   }
+  // Parado, el navegador no calcula. El motor sigue, con su hora: se calla quitándole lo que va a la salida, y al seguir se le vuelve a dar
+  let callado = false; const suena = (x) => !callado || llega(x) !== 0;
+  const alAltavoz = (calla) => {
+    if (calla === callado) return;
+    callado = calla; for (const n of nudos.values()) for (const x of n.van) if (llega(x) === 0) di(`${calla ? '-' : '+'} ${n.id} ${x}`);
+  };
   const cualidad = (C, nombre, defecto, guarda = (x) => x) => Object.defineProperty(C.prototype, nombre, { configurable: true, enumerable: true,
     get() { return this[`_${nombre}`] ?? (typeof defecto === 'function' ? defecto(this) : defecto); }, set(v) { this[`_${nombre}`] = guarda(v); di(`v ${this.id} ${nombre} ${valor(v)}`); } });
   cualidad(AudioNode, 'channelCount', 2); cualidad(AudioNode, 'channelCountMode', 'max'); cualidad(AudioNode, 'channelInterpretation', 'speakers');
@@ -195,7 +201,8 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     async #pasa(a, orden) {
       if (this.#estado === 'closed') throw new DOMException('el contexto está cerrado', 'InvalidStateError');
       if (this.#estado === a) return;
-      di(`k ${orden}`); await null; this.#estado = a; this.dispatchEvent(new Event('statechange'));
+      di(`k ${orden}`); alAltavoz(a !== 'running');
+      await null; this.#estado = a; this.dispatchEvent(new Event('statechange'));
     }
     resume() { return this.#pasa('running', 'resume'); }
     suspend() { return this.#pasa('suspended', 'suspend'); }

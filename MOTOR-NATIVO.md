@@ -75,6 +75,14 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 - **Los relojes de la web, de verdad**: `contexto.probar.mjs` los lleva a compás y cambia `resume` y `suspend` por los suyos; los del contexto solo los ha pasado su test.
 - **Un solo contexto**: el de `ui/easterEgg.js`, el segundo de `multicanal.js` y la prueba de latencia de Ajustes piden otro, y aquí da error. Se les da el del navegador, o se quitan de la vista.
 
+**Cómo se abre esto en un Linux con tarjeta, para N8** (escrito en N7c, sin ejecutarlo):
+
+- **Qué se copia.** Empaquetada no hay nada especial: el AppImage o el `.deb` de siempre (`npm run build:electron:linux`) llevan dentro el programa y los dos ficheros de `motor/` que usa la ventana. Sin empaquetar: `nativo/compilar.sh linux`, `node scripts/build.mjs --outdir=dist-app`, y se llevan `package.json`, `electron/`, `dist-app/`, `motor/contexto.js`, `motor/ventana.js`, `nativo/salida/synthigme-sonido` y, de `node_modules`, `electron` y lo que dé `npm ls --omit=dev --all --parseable`.
+- **La orden.** `SYNTHIGME_MOTOR=1 ./SynthiGME-….AppImage`; sin empaquetar, `SYNTHIGME_MOTOR=1 SYNTHIGME_SONIDO=$PWD/nativo/salida/synthigme-sonido node_modules/electron/dist/electron . --no-sandbox`. Va con bloque de 256 sin decirlo; para otro, o para elegir la tarjeta, `SYNTHIGME_SONIDO_OPCIONES="--bloque 128 --tarjeta <trozo del nombre>"`. Solo cabe una aplicación abierta, y se abre apagada: hay que girar la llave.
+- **Que es el nuevo el que suena**: en la consola de la ventana (o por `--remote-debugging-port`), `__motor.contexto` existe, y `await __motor.cuentas()` da el `bloque` que pide la tarjeta de verdad.
+- **Los huecos.** `motorAPI.mandar('! cero\n')` cuando ya esté sonando `organo`, veinte minutos tocando, y `await __motor.cuentas()`: `saltos`, `huecos_avisados` y `muestras_perdidas` tienen que ser cero. `tarde` son los bloques que han pasado de su tiempo, que pueden no llegar a hueco. Al lado, las faltas que apunta PipeWire en `pw-top`, como en `design/tarjetas/vuelta_nativo.py`. Tocar solo: el `seguido` de `motor/ventana.probar.mjs`.
+- **De la tecla a la tarjeta.** `design/tarjetas/vuelta.mjs` no vale tal cual: pide su ruido con `createBufferSource`, que el motor no tiene. Lo que tienen los dos es `createConstantSource`: arrancarla unida a `destination` y pararla a los 10 ms es un chasquido por el mismo camino que una nota. Se graba con `vuelta_linux.py` (da la hora por http, y el monitor de la salida además de la entrada), se busca el flanco, y se hace igual con la aplicación de hoy, sin la variable, en el mismo ordenador. Al abrir el micrófono todo pasa a bloques de 256 (`design/tarjetas/LEEME.md`): que el bloque sea el mismo en las dos tandas de cada una.
+
 ### Segunda fase: el Synthi entero
 
 | | Qué | Estado |

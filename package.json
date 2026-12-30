@@ -61,7 +61,9 @@
     },
     "files": [
       "dist-app/**/*",
-      "electron/**/*"
+      "electron/**/*",
+      "motor/contexto.js",
+      "motor/ventana.js"
     ],
     "asar": true,
     "toolsets": {

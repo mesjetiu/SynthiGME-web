@@ -52,6 +52,12 @@ describe('el contexto de mentira', () => {
     assert.deepEqual(van, ['running', 'suspended', 'closed']); assert.deepEqual(m.dicho().filter(l => l[0] === 'k'), ['k resume', 'k suspend', 'k close']);
     await assert.rejects(ctx.resume(), /cerrado/);
   });
+  it('parado calla, y al seguir vuelve lo que haya entonces', async () => {
+    const m = nuevo(), { ctx } = m, sale = ctx.destination, [a, b, c] = [1, 2, 3].map(() => ctx.createGain()); a.connect(sale); b.connect(sale); b.connect(a); await ctx.resume(); m.dicho();
+    await ctx.suspend(); assert.deepEqual(m.dicho().slice(1), ['k suspend', '- 1 0 0 0', '- 2 0 0 0']);
+    a.disconnect(sale); c.connect(sale); b.disconnect(a); assert.deepEqual(m.dicho().slice(1), ['- 2 0 1 0']);
+    await ctx.resume(); assert.deepEqual(m.dicho().slice(1), ['k resume', '+ 2 0 0 0', '+ 3 0 0 0']);
+  });
   it('lo que no está, error que dice qué es', () => {
     const { ctx, c } = nuevo(), g = ctx.createGain();
     assert.throws(() => ctx.createOscillator(), /createOscillator/); assert.throws(() => ctx.createMediaStreamSource({}), /createMediaStreamSource/);

@@ -94,6 +94,10 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 - **`stop()` a una hora que aún no ha llegado no está hecho en el motor, y no es un fallo del sonido**: al medir se pedía `k.stop(currentTime + .01)`, y los chasquidos se quedaban puestos y se sumaban (pico 10 en vez de 0,3). El motor rechaza esa orden a propósito (`marcha()`, en `motor/lector.h`; dicho en `motor/LEEME.md`), y la pieza sigue sonando. Leído en el código, sin repetirlo sonando. El instrumento no lo pide en ningún sitio: solo para piezas al momento. Si un día hace falta, se añade. Por eso lo de arriba se mide desconectando a los 60 ms, en las dos versiones.
 - **Sin hacer**: los 256, los 20 minutos seguidos de ninguna de las dos, y la vuelta entera con la cola de la tarjeta. `reloj.py` necesita dos tomas: con una, `pw-cat` no graba.
 
+**N8a2, el mismo ordenador a 256** (30-dic-2026; el bloque bajado en caliente con `pw-metadata` solo mientras se mide, y devuelto a 1024).
+
+- **Van a 256 de verdad las dos**: `pw-top` da QUANT 256 en la tarjeta con cualquiera de las dos abierta, y `cuentas()` del nuevo, `bloque` 256. No ha hecho falta `PIPEWIRE_QUANTUM`. Dos cosas que no son el bloque: el `trozo` de `reloj.py` sale 512 en las dos porque es lo que `pw-cat` entrega en cada lectura (su nodo pide 1024), y la de hoy pide 512 por su cuenta (Chromium; `baseLatency` 10,7 ms, el doble que el nuevo, 5,3), que es suyo y se deja.
+
 **Cómo se abre esto en un Linux con tarjeta, para N8** (escrito en N7c, sin ejecutarlo):
 
 - **Qué se copia.** Empaquetada no hay nada especial: el AppImage o el `.deb` de siempre (`npm run build:electron:linux`) llevan dentro el programa y los dos ficheros de `motor/` que usa la ventana. Sin empaquetar: `nativo/compilar.sh linux`, `node scripts/build.mjs --outdir=dist-app`, y se llevan `package.json`, `electron/`, `dist-app/`, `motor/contexto.js`, `motor/ventana.js`, `nativo/salida/synthigme-sonido` y, de `node_modules`, `electron` y lo que dé `npm ls --omit=dev --all --parseable`.

@@ -109,7 +109,7 @@ describe('SynthiFilterModule', () => {
     module.setFrequency(6);
     module.setResponse(7);
     const valor = (p) => module.workletNode.parameters.get(p).value;
-    assert.notEqual(valor('level'), 1);
+    assert.equal(valor('level'), 1, 'ya dormido: en Firefox el aviso de despertar llega antes que los valores');
     module.setDormant(false);
     assert.equal(valor('level'), 1);
     assert.equal(valor('response'), 7);

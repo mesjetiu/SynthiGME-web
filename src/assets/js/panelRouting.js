@@ -188,17 +188,13 @@ export function ensurePanelNodes(panelIndex, oscIndex, app) {
       console.log(`[Dormancy] Oscillator ${oscIndex} on panel ${panelIndex}: ${dormant ? 'DORMANT' : 'ACTIVE'}`);
     } catch (e) {
       console.warn('[Dormancy] Failed to send message to worklet:', e);
+      // Sin aviso no calla él: por los niveles
+      if (dormant) for (const poner of ['setSineLevel', 'setSawLevel', 'setTriLevel', 'setPulseLevel']) multiOsc[poner](0);
     }
 
-    if (dormant) {
-      // DORMANT: Silenciar todos los niveles en el worklet
-      try {
-        multiOsc.setSineLevel(0);
-        multiOsc.setSawLevel(0);
-        multiOsc.setTriLevel(0);
-        multiOsc.setPulseLevel(0);
-      } catch { /* Ignorar errores */ }
-    } else {
+    // Dormido, el worklet calla solo y sus niveles se quedan puestos: a cero, en Firefox entraba desde el silencio, porque el
+    // aviso de despertar le llega antes que ellos (design/coste/LEEME.md, Q10)
+    if (!dormant) {
       // ACTIVE: Restaurar niveles desde el estado
       const oscState = panelAudio.state?.[oscIndex];
       if (oscState) {

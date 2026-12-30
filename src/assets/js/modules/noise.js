@@ -9,7 +9,7 @@ import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } fr
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { clamp } from '../utils/math.js';
 import { noiseConfig } from '../configs/index.js';
-import { sinSuavizar } from '../utils/deGolpe.js';
+import { ponerDeGolpe, sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('NoiseModule');
 
@@ -81,12 +81,14 @@ export class NoiseModule extends Module {
     this._mover('level', this._levelDialToGain(this.values.level));
   }
 
-  /** Lleva un mando al worklet. Dormido no hace falta: al despertar van todos. */
+  /** Lleva un mando al worklet. Al despertar van otra vez todos. */
   _mover(parametro, valor) {
-    if (this._isDormant) return;
     const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp: noiseConfig.ramps[parametro] });
+    if (!param || !ctx) return;
+    // Dormido también, y de golpe: en Firefox, el aviso de despertar llega antes que los valores puestos a la vez
+    if (this._isDormant) ponerDeGolpe(param, valor, ctx);
+    else setParamSmooth(param, valor, ctx, { ramp: noiseConfig.ramps[parametro] });
   }
 
   getColour() {

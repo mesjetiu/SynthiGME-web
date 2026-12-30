@@ -294,7 +294,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     assert.equal(ensurePanelNodes(3, 5, app)._isDormant, false);
   });
 
-  it('dormant avisa al worklet (early exit) y pone los cuatro niveles a 0, sin rampa: dormido, el worklet ya calla', () => {
+  it('dormant avisa al worklet (early exit), que calla solo, y deja los cuatro niveles donde estaban: en Firefox llegarían después del aviso de despertar', () => {
     const app = buildRealApp();
     panelAudio.state[2] = { freq: 100, oscLevel: 0.8, sawLevel: 0.6, triLevel: 0.4, pulseLevel: 0.2 };
     const entry = ensurePanelNodes(3, 2, app);
@@ -306,7 +306,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
 
     assert.equal(entry._isDormant, true);
     assert.deepEqual(entry.multiOsc.port._messages.at(-1), { type: 'setDormant', dormant: true });
-    assert.deepEqual(levelsOf(entry.multiOsc), [0, 0, 0, 0]);
+    assert.deepEqual(levelsOf(entry.multiOsc), [0.8, 0.6, 0.4, 0.2]);
     assert.equal(sine._calls.setTargetAtTime, before);
   });
 
@@ -342,7 +342,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     panelAudio.state[0].sawLevel = undefined;
     panelAudio.state[0].triLevel = 'alto';
     entry.setDormant(false);
-    assert.deepEqual(levelsOf(entry.multiOsc), [0, 0, 0, 0.5], 'solo pulseLevel vuelve; los demás se quedan en 0');
+    assert.deepEqual(levelsOf(entry.multiOsc), [0.5, 0.5, 0.5, 0.5], 'los demás se quedan como estaban');
   });
 
   it('sin estado guardado, despertar deja los niveles a 0 pero avisa al worklet', () => {
@@ -389,7 +389,7 @@ describe('Dormancy de osciladores (ensurePanelNodes → entry.setDormant)', () =
     a.setDormant(true);
     assert.equal(a._isDormant, true);
     assert.equal(b._isDormant, false);
-    assert.deepEqual(levelsOf(a.multiOsc), [0, 0, 0, 0]);
+    assert.deepEqual(levelsOf(a.multiOsc), [0.5, 0, 0, 0], 'calla el worklet; los niveles se quedan, que en Firefox llegan después del aviso de despertar');
     assert.deepEqual(levelsOf(b.multiOsc), [0.6, 0, 0, 0]);
     assert.equal(b.multiOsc.port._messages.filter(m => m.type === 'setDormant').length, 0);
   });

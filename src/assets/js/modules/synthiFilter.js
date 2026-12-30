@@ -7,7 +7,7 @@ import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import { opcionesDelWorklet, voltiosDeFrecuencia } from '../utils/filtroD100.js';
 import { filterConfig } from '../configs/index.js';
 import { suavizadoSegunLlegan } from '../configs/suavizado.js';
-import { sinSuavizar } from '../utils/deGolpe.js';
+import { ponerDeGolpe, sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('SynthiFilterModule');
 
@@ -118,10 +118,12 @@ export class SynthiFilterModule extends Module {
 
   /** Lleva un mando al worklet. Dormido no hace falta: al despertar van los tres. */
   _mover(parametro, valor, ramp) {
-    if (this._isDormant) return;
     const param = this.workletNode?.parameters?.get(parametro);
     const ctx = this.getAudioCtx();
-    if (param && ctx) setParamSmooth(param, valor, ctx, { ramp, tension: parametro === 'cutoffControl' });
+    if (!param || !ctx) return;
+    // Dormido también, y de golpe: en Firefox, el aviso de despertar llega antes que los valores puestos a la vez
+    if (this._isDormant) ponerDeGolpe(param, valor, ctx);
+    else setParamSmooth(param, valor, ctx, { ramp, tension: parametro === 'cutoffControl' });
   }
 
   /** El propio worklet: los pines se suman en su entrada, sin nada en medio. */

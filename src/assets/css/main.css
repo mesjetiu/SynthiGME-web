@@ -3542,6 +3542,7 @@ body.render-performance .panel-inline-bg {
 }
 
 /* La luz: la columna del pin en la franja de arriba, su fila en la izquierda.
+   Hay una por fila y por columna, y solo se ve la encendida.
    La caja, la silueta por niveles (clip-path) y sus tonos los pone
    ui/nivelesCabeceras.js */
 .matriz-cabecera__luz {
@@ -3560,7 +3561,7 @@ body.render-performance .panel-inline-bg {
   mix-blend-mode: multiply;
 }
 
-.matriz-cabeceras.is-iluminada .matriz-cabecera__luz,
+.matriz-cabeceras.is-iluminada .matriz-cabecera__luz.is-encendida,
 .matriz-cabeceras.is-iluminada .matriz-cabeceras__cruz {
   display: block;
 }

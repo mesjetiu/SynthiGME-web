@@ -260,13 +260,6 @@ export class CabecerasMatriz {
       host.appendChild(franja);
       this.franjas[nombre] = { franja, img };
     }
-    // La luz de la columna va en la franja de arriba; la de la fila, en la izquierda.
-    this.luzColumna = document.createElement('div');
-    this.luzColumna.className = 'matriz-cabecera__luz matriz-cabecera__luz--columna';
-    this.franjas.arriba.franja.appendChild(this.luzColumna);
-    this.luzFila = document.createElement('div');
-    this.luzFila.className = 'matriz-cabecera__luz matriz-cabecera__luz--fila';
-    this.franjas.izquierda.franja.appendChild(this.luzFila);
 
     // El botón del modo: siempre en la esquina visible de la matriz, con el
     // modo puesto o sin él, para poder ponerlo ya ampliada y desplazada.
@@ -401,8 +394,11 @@ export class CabecerasMatriz {
   }
 
   /**
-   * La luz de una fila o columna: su silueta en la franja y su casilla en la
-   * rejilla, en px del panel. Se calcula una vez. Null en los huecos.
+   * La luz de una fila o columna: su silueta, ya puesta y apagada en su franja
+   * (la de la columna, en la de arriba; la de la fila, en la izquierda), y su
+   * casilla en la rejilla, en px del panel. Se hace la primera vez que hace
+   * falta y se queda: pasar de un pin a otro es apagar una y encender otra.
+   * Null en los huecos.
    * @private
    */
   _luz(cual, indice) {
@@ -413,11 +409,17 @@ export class CabecerasMatriz {
       const eje = this.niveles[cual];
       const camino = caminoDeCabecera(eje, indice);
       const esFila = cual === 'filas';
+      const franja = esFila ? 'izquierda' : 'arriba';
       luz = camino && {
-        silueta: siluetaDeCabecera(camino, k, this.geo[esFila ? 'izquierda' : 'arriba'], esFila),
+        el: document.createElement('div'),
         ini: camino.niveles.at(-1).ini * k,
         fin: camino.niveles.at(-1).fin * k
       };
+      if (luz) {
+        luz.el.className = `matriz-cabecera__luz matriz-cabecera__luz--${esFila ? 'fila' : 'columna'}`;
+        Object.assign(luz.el.style, siluetaDeCabecera(camino, k, this.geo[franja], esFila));
+        this.franjas[franja].franja.appendChild(luz.el);
+      }
       hechas.set(indice, luz);
     }
     return luz;
@@ -442,7 +444,8 @@ export class CabecerasMatriz {
     // llega hasta ella (sin incluirla, para no iluminarla dos veces). Con el
     // ancho de su casilla en el dibujo, para seguir a la silueta sin escalón.
     if (nuevaColumna) {
-      Object.assign(this.luzColumna.style, columna.silueta);
+      antes.columnas?.el.classList.remove('is-encendida');
+      columna.el.classList.add('is-encendida');
       this.cruzColumna.style.left = `${columna.ini}px`;
       this.cruzColumna.style.width = `${columna.fin - columna.ini}px`;
       this.cruzColumna.style.top = `${izquierda.y}px`;
@@ -450,12 +453,14 @@ export class CabecerasMatriz {
       this.cruzFila.style.width = `${Math.max(0, columna.ini - arriba.x)}px`;
     }
     if (nuevaFila) {
-      Object.assign(this.luzFila.style, fila.silueta);
+      antes.filas?.el.classList.remove('is-encendida');
+      fila.el.classList.add('is-encendida');
       this.cruzFila.style.top = `${fila.ini}px`;
       this.cruzFila.style.height = `${fila.fin - fila.ini}px`;
       this.cruzColumna.style.height = `${Math.max(0, fila.fin - izquierda.y)}px`;
     }
-    this._iluminadas = { columnas: columna, filas: fila };
+    antes.columnas = columna;
+    antes.filas = fila;
     this.host.classList.add('is-iluminada');
   }
 }

@@ -135,12 +135,17 @@ async function medir(n) {
   await cdp.send('Tracing.end');
   await fin;
   await cdp.detach();
+  // msPorPin, lo que tarda; cpu, lo que gasta su hilo, que se mueve menos si la máquina está ocupada
   const suma = {};
+  let cpu = 0;
   for (const e of eventos) {
-    if (e.ph === 'X' && ['UpdateLayoutTree', 'Layout', 'PrePaint', 'Paint', 'Layerize', 'Commit', 'RasterTask'].includes(e.name)) suma[e.name] = (suma[e.name] || 0) + e.dur / 1000;
+    if (e.ph === 'X' && ['UpdateLayoutTree', 'Layout', 'PrePaint', 'Paint', 'Layerize', 'Commit', 'RasterTask'].includes(e.name)) {
+      suma[e.name] = (suma[e.name] || 0) + e.dur / 1000;
+      cpu += (e.tdur || 0) / 1000;
+    }
   }
   const porPin = Object.fromEntries(Object.entries(suma).map(([k, v]) => [k, +(v / fotogramas.fotogramas).toFixed(3)]));
-  return { ...js, msPorPin: porPin, total: +Object.values(porPin).reduce((a, b) => a + b, 0).toFixed(3), msPorFotograma: +(fotogramas.ms / fotogramas.fotogramas).toFixed(2) };
+  return { ...js, msPorPin: porPin, total: +Object.values(porPin).reduce((a, b) => a + b, 0).toFixed(3), cpu: +(cpu / fotogramas.fotogramas).toFixed(3), msPorFotograma: +(fotogramas.ms / fotogramas.fotogramas).toFixed(2) };
 }
 
 const nombre = `${NAVEGADOR}${FIJAS ? '' : '-sin-fijar'}${CORRIDA ? '-corrida' : ''}${DEDO ? '-dedo' : ''}`;

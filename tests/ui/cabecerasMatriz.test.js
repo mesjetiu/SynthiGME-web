@@ -150,6 +150,13 @@ describe('Cabeceras: las franjas en el panel', () => {
       textos: () => ({ activar: 'Fijar', desactivar: 'Soltar' }) });
   });
 
+  /** La única luz encendida de una franja. */
+  const encendida = (franja) => {
+    const luces = c.franjas[franja].franja.querySelectorAll('.matriz-cabecera__luz.is-encendida');
+    assert.equal(luces.length, 1, `${franja}: una luz encendida`);
+    return luces[0];
+  };
+
   it('tres ventanas al fondo, cada una con su trozo, y sin cargarlo hasta poner el modo', () => {
     const host = panel.querySelector(':scope > .matriz-cabeceras');
     assert.ok(host);
@@ -186,13 +193,12 @@ describe('Cabeceras: las franjas en el panel', () => {
     const es = (el, prop, px) => assert.ok(Math.abs(parseFloat(el.style[prop]) - px) < 0.01, `${prop}: ${el.style[prop]} y no ${px}`);
     // Fila 70 (INPUT AMPLIFIERS, 4) y columna 6 (RING MODULATORS, 2, B)
     c.iluminar({ r: 3, c: 5 });
+    const luzColumna = encendida('arriba'), luzFila = encendida('izquierda');
     assert.ok(c.host.classList.contains('is-iluminada'));
-    assert.ok(c.franjas.arriba.franja.contains(c.luzColumna));
-    assert.ok(c.franjas.izquierda.franja.contains(c.luzFila));
-    es(c.luzColumna, 'left', 29.51 * mm - g.arriba.x);
-    es(c.luzColumna, 'width', (44.62 - 29.51) * mm);
-    es(c.luzFila, 'top', 23.89 * mm - g.izquierda.y);
-    es(c.luzFila, 'height', (45.19 - 23.89) * mm);
+    es(luzColumna, 'left', 29.51 * mm - g.arriba.x);
+    es(luzColumna, 'width', (44.62 - 29.51) * mm);
+    es(luzFila, 'top', 23.89 * mm - g.izquierda.y);
+    es(luzFila, 'height', (45.19 - 23.89) * mm);
     // Y por la rejilla, en ángulo: la columna desde arriba hasta el pin
     // (incluido) y la fila desde la izquierda hasta él, bajo las franjas
     es(c.cruzColumna, 'left', 37.01 * mm);
@@ -206,13 +212,29 @@ describe('Cabeceras: las franjas en el panel', () => {
     const hijos = [...c.host.children];
     assert.ok(hijos.indexOf(c.cruzFila) < hijos.indexOf(c.franjas.izquierda.franja), 'las franjas tapan la cruz');
     // Otro pin de la misma columna: solo cambian la fila y hasta dónde baja
-    const columna = c.luzColumna.getAttribute('style');
     c.iluminar({ r: 4, c: 5 });
-    assert.equal(c.luzColumna.getAttribute('style'), columna);
+    assert.equal(encendida('arriba'), luzColumna);
+    assert.notEqual(encendida('izquierda'), luzFila);
     es(c.cruzColumna, 'height', 37.41 * mm - g.izquierda.y);
     es(c.cruzFila, 'top', 34.59 * mm);
     c.iluminar(null);
     assert.ok(!c.host.classList.contains('is-iluminada'));
+  });
+
+  it('cada luz se hace una vez: al volver a un pin solo se apaga una y se enciende otra', () => {
+    const luces = () => [...c.host.querySelectorAll('.matriz-cabecera__luz')];
+    assert.equal(luces().length, 0, 'ninguna hasta que hace falta');
+    c.iluminar({ r: 3, c: 5 });
+    const primera = encendida('arriba');
+    c.iluminar({ r: 4, c: 6 });
+    c.iluminar(null);
+    assert.equal(luces().length, 4);
+    const estilos = luces().map((l) => l.getAttribute('style'));
+    c.iluminar({ r: 3, c: 5 });
+    assert.equal(encendida('arriba'), primera);
+    encendida('izquierda');
+    assert.equal(luces().length, 4, 'no se hacen más');
+    assert.deepEqual(luces().map((l) => l.getAttribute('style')), estilos, 'ni se reescriben');
   });
 
   it('en un hueco de la matriz no se ilumina nada', () => {

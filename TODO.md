@@ -52,8 +52,3 @@ El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del mod
 - [ ] **El zoom de las ventanas** es lo más lento que se ha medido (13,6 FPS en marzo). Mirar con `?perf=1` si se escribe algo más que `transform`.
 - [ ] **Capas en las ventanas**: que una se pueda dejar siempre encima.
 - [ ] **Las teclas `1`-`7` abren ventanas también en el modo zoom**, donde lo natural sería acercarse al panel.
-
-## Pruebas
-
-- [ ] **A las agujas de los voltímetros les falta 1 px en la base en la vista general.** Es lo que queda en «MAL» en `probar_vivo.mjs` (panel 4), y sale siempre: la aguja que va en capa (`ui/capasVivas.js`) acaba 1 px de la web antes que la del panel vivo, que llega
-  al borde de abajo de la ventanita. De lejos no se aprecia. Sospecha, sin comprobar: la tapa de `buscarAgujas()`, que empieza en el borde del cristal redondeado (`bajo`).

@@ -275,6 +275,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Los tutoriales, al acabar**: si se acababa con algo de un paso anterior estropeado, «Reponerlo» lo ponía, pero el aviso se quedaba para siempre; y acabado uno, empezar otro desde el menú o abrir un sonido
   lo dejaba como a medias en vez de hecho.
 - **Empezar un tutorial para la sesión que esté sonando**: una abierta de un `.seq` seguía moviendo mandos encima del tutorial.
+- **A las agujas de los voltímetros del panel 4 les faltaba el último píxel de abajo** con el mueble a la vista, y aparecía al acercarse: el borde del cristal cae en medio píxel y, medido con el zoom, se redondeaba al de antes
+  (`ui/capasVivas.js`).
 - **Con las cookies bloqueadas, o sin sitio en el navegador, la aplicación funciona y lo dice**: con ellas bloqueadas no llegaba a abrirse; sin sitio, los interruptores de Ajustes no hacían nada, el autoguardado fallaba callando y un patch que no cabía se
   daba por guardado. Ahora cada ajuste hace efecto hasta que se cierra, y se avisa de que no se ha podido guardar (`utils/almacen.js`).
 - **Un ajuste guardado que no se entiende vale lo de serie**: dejaba listas en blanco, interruptores al revés, el sonido apagado o salidas que no se podían grabar.

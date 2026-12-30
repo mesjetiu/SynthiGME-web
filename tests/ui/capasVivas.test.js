@@ -48,6 +48,13 @@ describe('Capas vivas', () => {
     assert.equal(tapa.trozo.y, 215 / 760, 'con lo mismo que hay ahí');
   });
 
+  it('a la aguja no le falta el último px, aunque el zoom deje la medida un pelo por debajo del medio', async () => {
+    medir(p.querySelector('.voltmeter__window'), 51, 184, 73, 30.49997);
+    capas = crearCapasVivas({ panel: (id) => document.getElementById(id), fotografo: { fotografiarLamina: async () => ({ width: 1, height: 1 }) }, alCambiar() {} });
+    await capas.preparar(['panel-4']);
+    assert.equal(capas.loDe('panel-4').filter(q => !q.fondo)[1].y, 215);
+  });
+
   it('otro fotograma solo si la aguja se ha movido lo que se ve', () => {
     capas.loDe('panel-4');
     aguja.setAttribute('transform', `rotate(${-50 + GIRO_MINIMO / 2}, 38, 44.75)`);

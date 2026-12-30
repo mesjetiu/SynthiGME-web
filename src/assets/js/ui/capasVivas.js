@@ -96,6 +96,9 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
   /** Donde la pinta el navegador: una caja sin transformar empieza en un px entero. */
   const cuadrada = (c) => ({ ...c, x: Math.round(c.x), y: Math.round(c.y) });
 
+  /** A un px entero, como el navegador, que cuenta en sesentaicuatroavos: medido con el zoom, 214,5 llega como 214,49997. */
+  const alPx = (v) => Math.round(Math.round(v * 64) / 64);
+
   /** Una pieza de la lámina: un trozo de la web, suelto, con la caja que hay que fotografiar de él. */
   const piezas = [];
   function pieza(nombre, caja, hacer) {
@@ -129,7 +132,7 @@ export function crearCapasVivas({ panel, fotografo, alCambiar, alFallar = () => 
       });
       const eje = { x: dial.x + x1, y: dial.y + y1 };
       // El eje queda por debajo del cristal: lo que asoma lo vuelve a tapar el panel
-      const bajo = Math.round(cristal.y + cristal.alto);
+      const bajo = alPx(cristal.y + cristal.alto);
       return [{
         el, aguja: true, pieza: 'aguja', x: dial.x + caja.x - AIRE, y: dial.y + caja.y - AIRE, eje, giro: giroDe(el), pintado: NaN,
         tapa: { x: cristal.x, y: bajo, ancho: cristal.ancho, alto: eje.y + AIRE - bajo }

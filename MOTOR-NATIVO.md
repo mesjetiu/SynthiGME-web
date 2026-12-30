@@ -63,7 +63,7 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 | **N5** | Teclado y envolvente, enteros: hoy en `nativo/voz.h` solo está lo que usaba un patch | listón | |
 | **N6** | Canal de salida y reverberación de muelle | listón | |
 | **N7** | **El contexto de mentira**, en JS, y la tubería: `organo` y `dos-voces` tocados desde la ventana de la aplicación por el motor nuevo, con salida nula | los dos sonidos, contra Chromium | |
-| **N8** | **LA PARADA.** En el portátil con su tarjeta: `organo` por el motor nuevo, 20 minutos tocando con bloque de 256, y de la tecla a la tarjeta. **La regla**: ni un hueco; y 15 ms y un tercio menos que la aplicación de hoy. Se le enseña a Carlos, que lo oye y decide si se sigue | la regla, o por qué no | |
+| **N8** | **LA PARADA.** En un ordenador corriente con su tarjeta, y mejor en dos distintos (el resultado no puede depender de una máquina): `organo` por el motor nuevo, 20 minutos tocando con bloque de 256, y de la tecla a la tarjeta. **La regla**, en cada uno: ni un hueco; y 15 ms y un tercio menos que la aplicación de hoy en ese mismo ordenador. Se le enseña a Carlos, que lo oye y decide si se sigue | la regla, o por qué no | |
 
 ### Segunda fase: el Synthi entero
 

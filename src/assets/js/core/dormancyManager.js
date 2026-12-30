@@ -60,6 +60,9 @@ export class DormancyManager {
     
     // ID de requestAnimationFrame pendiente
     this._pendingUpdate = null;
+    // Hay pines recién cambiados por mirar, al acabar la tarea en curso
+    this._porDespertar = false;
+    this._soloDespertar = false;
     
     // Flag para mostrar indicadores visuales de debug
     this._debugIndicators = localStorage.getItem(STORAGE_KEYS.DORMANCY_DEBUG) === 'true';
@@ -184,7 +187,17 @@ export class DormancyManager {
     // Con la página escondida no hay fotogramas, y un pin puesto desde fuera (la sala, OSC) se quedaría mudo hasta volver a ella
     if (globalThis.document?.hidden) return this.flushPendingUpdate();
     
-    // Usar requestAnimationFrame para agrupar múltiples cambios rápidos
+    // Despertar, en cuanto acabe lo que se está haciendo: al fotograma, un pin tardaba en oírse lo que tardase la pantalla
+    if (!this._porDespertar) {
+      this._porDespertar = true;
+      queueMicrotask(() => {
+        if (!this._porDespertar) return;
+        this._porDespertar = false;
+        this.updateAllStates({ soloDespertar: true });
+      });
+    }
+    
+    // Dormir, al fotograma: no corre prisa, y quien quita un pin y pone otro no duerme al módulo entre medias
     if (this._pendingUpdate) return;
     
     this._pendingUpdate = requestAnimationFrame(() => {
@@ -206,6 +219,7 @@ export class DormancyManager {
   flushPendingUpdate() {
     if (!this._enabled) return;
     
+    this._porDespertar = false;
     if (this._pendingUpdate) {
       cancelAnimationFrame(this._pendingUpdate);
       this._pendingUpdate = null;
@@ -226,9 +240,17 @@ export class DormancyManager {
 
   /**
    * Recalcula el estado dormant de todos los módulos.
+   * @param {{soloDespertar?: boolean}} [opciones] - `soloDespertar`: a los que ya no hacen falta, dejarlos como estén
    */
-  updateAllStates() {
+  updateAllStates({ soloDespertar = false } = {}) {
     if (!this._enabled) return;
+    
+    this._soloDespertar = soloDespertar;
+    try { this._recalcular(); } finally { this._soloDespertar = false; }
+  }
+
+  /** @private */
+  _recalcular() {
     
     // Acumular cambios para toast consolidado
     this._pendingChanges = { woke: [], slept: [] };
@@ -548,6 +570,7 @@ export class DormancyManager {
    * @private
    */
   _setModuleDormant(moduleId, dormant) {
+    if (dormant && this._soloDespertar) return;
     const currentState = this._moduleStates.get(moduleId);
     const module = this._findModule(moduleId);
     // El que se haya creado después (los canales de salida, al encender) nace despierto, conste lo que conste

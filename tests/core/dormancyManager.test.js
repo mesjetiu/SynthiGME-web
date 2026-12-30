@@ -593,6 +593,42 @@ describe('DormancyManager — agrupación por requestAnimationFrame', () => {
     assert.equal(pendingFrames.size, 1);
   });
 
+  it('despertar no espera al frame: al acabar la tarea, el módulo del pin ya está despierto', async () => {
+    const { manager, app } = freshManager();
+    manager.updateAllStates();
+    const { noise1 } = app._panel3LayoutData.noiseAudioModules;
+    noise1.calls.length = 0;
+    app._panel3Routing.connections['22:36'] = {};
+    manager.onConnectionChange();
+    manager.onConnectionChange();
+    await Promise.resolve();
+    assert.equal(manager.isDormant('noise-1'), false);
+    assert.deepEqual(noise1.calls, [false]);
+    runFrames();
+    assert.deepEqual(noise1.calls, [false], 'el frame no lo repite');
+  });
+
+  it('dormir sí espera: mover un pin de sitio no duerme al módulo entre medias', async () => {
+    const { manager, app } = freshManager();
+    app._panel3Routing.connections['22:36'] = {};
+    manager.updateAllStates();
+    const { noise1 } = app._panel3LayoutData.noiseAudioModules;
+    noise1.calls.length = 0;
+    delete app._panel3Routing.connections['22:36'];
+    manager.onConnectionChange();
+    await Promise.resolve();
+    assert.equal(manager.isDormant('noise-1'), false);
+    app._panel3Routing.connections['22:36'] = {};
+    manager.onConnectionChange();
+    await Promise.resolve();
+    runFrames();
+    assert.deepEqual(noise1.calls, []);
+    delete app._panel3Routing.connections['22:36'];
+    manager.onConnectionChange();
+    runFrames();
+    assert.equal(manager.isDormant('noise-1'), true);
+  });
+
   it('flushPendingUpdate cancela el frame y actualiza en el acto', () => {
     const { manager, app } = freshManager();
     app._panel3Routing.connections['22:36'] = {};

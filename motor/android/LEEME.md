@@ -30,6 +30,24 @@ acabar desinstala el APK.
 - La página del APK no tiene sonido que enseñar: luces, agujas y osciloscopio quietos. La pantalla trabaja con la vista, pero algo menos que en la web.
 - `organo` gasta menos que `secuencia`, que es la que se corta; por eso se toca también dos y tres veces.
 
-## Comprobado
+## Comprobado (31-dic-2026)
 
-- **A fichero, idéntico** (31-dic-2026): `organo` entero, en el emulador x86_64, da la misma huella que en el ordenador, muestra a muestra.
+**A fichero, idéntico**: `organo` entero da la misma huella que en el ordenador, muestra a muestra, en x86_64 (emulador) y en arm64 (un móvil).
+
+**En ese móvil** (Android 16, Chrome 159, cargando), cinco minutos cada parte; AAudio a 48 kHz, baja latencia, compartido, ráfagas de 256 y búfer de 512:
+
+| | huecos, quieto | huecos, moviendo la vista | de la orden a la salida, moviendo la vista, ms (mediana, peor) | bloque, moviendo la vista, µs (mediana, peor; caben 2667) |
+|---|---|---|---|---|
+| Motor, una copia | 0 | **0** | **24,2; 26,0** | 525; 2412 |
+| Motor, dos | 0 | 4 | 22,0; 35,7 | 1454; 5447 |
+| Motor, tres | 154 | 66 | 21,3; 31,2 | 1829; 6392 |
+| Web a 100 ms, una | 0 (6 al abrir, 608 ms perdidos) | 0 | 224 de salida, según Chrome | — |
+
+**La regla se cumple con una copia, y no con dos ni con tres.** Lo que dice y lo que no:
+
+- **La latencia baja de verdad**: unos 24 ms frente a los 224 que declara Chrome en la salida (no es la misma medida: la de la web no cuenta desde la orden).
+- **Que quite los cortes al mover la vista no queda demostrado**: con `organo` la web tampoco se corta ahí, solo al abrir. Haría falta `secuencia`, que el motor aún no toca aquí.
+- **El margen es poco**: con dos copias y un búfer de dos ráfagas ya hay huecos. El motor suena en un solo hilo; no se ha probado con más ráfagas (cada una, 5,3 ms más), que es lo primero que mirar.
+- **Quieto, la peor orden pasa de 40 ms** (96,9, 81,6 y 99,7 con una, dos y tres copias). Sin investigar; podría ser el arranque, que cae en esa parte.
+- **El hilo que manda las órdenes se retrasa a veces**: la peor, 28 bloques (75 ms). La cuenta de arriba empieza cuando la orden sale, así que ese retraso no está dentro.
+- Una tanda de cada cosa, en un solo aparato. La primera medida larga de la web se cortó y se repitió entera: al acabar estaba delante la tienda de aplicaciones.

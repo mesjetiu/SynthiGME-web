@@ -1173,7 +1173,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
-- **Los dibujos de los rótulos** (DIB1): ponerse encima de los niveles y las formas de un oscilador, y de Frequency y Response de un paso bajo. ¿Gustan? ¿Se entienden? ¿Estorban en el móvil? De eso depende hacer los demás. Se quitan en Ajustes → Pantalla.
+- **Los dibujos de los rótulos** (DIB1): ponerse encima de los niveles y las formas de un oscilador, y de Frequency y Response de un paso bajo. ¿Gustan? ¿Se entienden? ¿Estorban en el móvil? De eso depende hacer los demás. Se quitan en Ajustes → Pantalla → Rótulos de los mandos.
 - **Deshacer, rehacer y reiniciar, al momento** (F1i6): mover un mando con algo sonando y deshacer: el sonido ha de saltar a donde estaba, sin deslizarse y sin chasquido. A mano, igual de suave que antes.
 - **Los bloques de sonido** (F1e5a2): tres comparaciones cortas, 128, 256 y 512 seguidos: el bombo de «Ritmo», un oscilador que se modula solo y un filtro que vuelve a su entrada. Se propone dejar 128, como está; si a ti te suenan igual de bien, se vuelve a mirar.
 - **La prueba de la latencia** (F2b, ☰ → Ajustes → Audio → «Buscar la mejor para este aparato»), en el móvil y en el ordenador con la tarjeta con la que toques: qué dice, y si aceptándola y volviendo a abrir se toca mejor y sin chasquidos. Se deshace en el desplegable de arriba.

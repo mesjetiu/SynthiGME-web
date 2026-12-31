@@ -118,6 +118,12 @@ const callados = Object.values(await recorrer(sin)).filter(Boolean).length;
 comprobar(callados === 0, `con el general quitado, ${callados} rótulos con el ratón`);
 
 const MOVIL = { viewport: { width: 800, height: 360 }, hasTouch: true };
+// El tacto de la de antes, para saber si algo raro es de ahora o ya estaba
+if (antes) {
+  const [v, h] = [await conElDedo(await abrir(antes, {}, MOVIL)), await conElDedo(await abrir(url, {}, MOVIL))];
+  comprobar(JSON.stringify(v.hecho) === JSON.stringify(h.hecho), `con el dedo, igual que antes\n    ${v.hecho.map(x => x.join(' ')).join('\n    ')}`);
+  if (JSON.stringify(v.hecho) !== JSON.stringify(h.hecho)) console.log('   ahora:', h.hecho.map(x => x.join(' ')).join('\n    '));
+}
 const [a, b] = [await conElDedo(await abrir(url, {}, MOVIL)), await conElDedo(await abrir(url, { tooltips: 'false' }, MOVIL))];
 comprobar(a.rotulos > 4 && b.rotulos === 0, `con el dedo: ${a.rotulos} rótulos puestos, ${b.rotulos} quitados`);
 comprobar(JSON.stringify(a.hecho) === JSON.stringify(b.hecho), `y todo se enciende, obedece y se apaga igual\n    ${a.hecho.map(h => h.join(' ')).join('\n    ')}`);

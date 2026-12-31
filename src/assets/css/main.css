@@ -3543,13 +3543,18 @@ body.render-performance .panel-inline-bg {
 
 /* La luz: la columna del pin en la franja de arriba, su fila en la izquierda.
    Hay una por fila y por columna, y solo se ve la encendida.
-   La caja, la silueta por niveles (clip-path) y sus tonos los pone
+   La caja y, dentro, un rectángulo por nivel con su tono los pone
    ui/nivelesCabeceras.js */
 .matriz-cabecera__luz {
   position: absolute;
   display: none;
   pointer-events: none;
   mix-blend-mode: multiply;
+}
+
+.matriz-cabecera__luz > div {
+  position: absolute;
+  inset: 0;
 }
 
 /* La misma luz, suave, a lo largo de la rejilla: la coordenada entera */

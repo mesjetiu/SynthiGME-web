@@ -285,25 +285,43 @@ describe('Niveles de las cabeceras: la silueta', () => {
   const geo = geometriaCabeceras();
   const num = (s) => s.match(/-?[\d.]+(?=px)/g).map(Number);
 
-  it('una sola pieza, que se abre a escalones: la fila 91 del panel 5, Sine/Saw y OSCILLATOR 1', () => {
+  it('un rectángulo por nivel, que se abre a escalones: la fila 91 del panel 5, Sine/Saw y OSCILLATOR 1', () => {
     const camino = caminoDeCabecera(NIVELES[5].filas, 91 - 67);
     assert.deepEqual(rotulos(camino), ['OSCILLATOR 1', 'Sine/Saw']);
-    const s = siluetaDeCabecera(camino, k, geo.izquierda, true);
+    const { caja: s, piezas } = siluetaDeCabecera(camino, k, geo.izquierda, true);
     const cerca = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} y no ${b}`);
     // La caja, la del grupo entero hasta los pines
     cerca(num(s.left)[0], 0.88 * k); cerca(num(s.top)[0] + geo.izquierda.y, 87.86 * k);
     cerca(num(s.height)[0], (93.28 - 87.86) * k); cerca(num(s.left)[0] + num(s.width)[0], geo.izquierda.w);
     // El grupo, las dos filas; desde el corte, solo la de Sine/Saw
-    const p = num(s.clipPath);
     const [w, h, corte, medio] = [num(s.width)[0], num(s.height)[0], (11.15 - 0.88) * k, (90.44 - 87.86) * k];
-    [0, 0, corte, 0, corte, 0, w, 0, w, medio, corte, medio, corte, h, 0, h].forEach((v, i) => cerca(p[i], v));
-    assert.match(s.background, /^linear-gradient\(to right, rgba\(255, 166, 0, 0\.3\) 0px .*rgba\(255, 166, 0, 0\.42\)/);
+    const puntos = [[0, 0, 0, h, corte, h, corte, 0], [corte, 0, corte, medio, w, medio, w, 0]];
+    assert.equal(piezas.length, 2);
+    piezas.forEach((p, i) => num(p.clipPath).forEach((v, j) => cerca(v, puntos[i][j])));
+    assert.deepEqual(piezas.map((p) => p.background), ['rgba(255, 166, 0, 0.3)', 'rgba(255, 166, 0, 0.42)']);
+  });
+
+  // Un recorte que no sea convexo cuenta como «trazado lento»: con unos pocos, Chromium dibuja la capa
+  // entera, que es el panel, con suavizado múltiple, y la ventana flotante se atascaba (31-dic-2026)
+  it('ningún recorte tiene más de cuatro esquinas, en ninguna fila ni columna', () => {
+    for (const panel of [5, 6]) for (const [cual, franja] of [['filas', 'izquierda'], ['columnas', 'arriba']]) {
+      const eje = NIVELES[panel][cual];
+      for (const { fisica, bordes } of eje.tramos) for (let i = 0; i < bordes.length - 1; i++) {
+        const { caja, piezas } = siluetaDeCabecera(caminoDeCabecera(eje, fisica + i), k, geo[franja], cual === 'filas');
+        assert.equal(caja.clipPath, undefined);
+        for (const p of piezas) {
+          const n = num(p.clipPath);
+          assert.equal(n.length, 8, `${panel}, ${cual} ${fisica + i}: ${p.clipPath}`);
+          assert.ok(new Set(n.filter((_, j) => j % 2 === 0)).size === 2 && new Set(n.filter((_, j) => j % 2)).size === 2, 'un rectángulo');
+        }
+      }
+    }
   });
 
   it('el tono baja de lo concreto a lo general, con tres niveles y con uno', () => {
     assert.ok(TONOS[0] > TONOS[1] && TONOS[1] > TONOS[2]);
     const tonos = (fisica) => siluetaDeCabecera(caminoDeCabecera(NIVELES[6].columnas, fisica), k, geo.arriba, false)
-      .background.match(/0, [\d.]+\)/g).map((t) => Number(t.match(/[\d.]+(?=\))/)[0]));
+      .piezas.map((p) => Number(p.background.match(/[\d.]+(?=\))/)[0]));
     assert.deepEqual(tonos(46), [TONOS[2], TONOS[1], TONOS[0]], 'OUTPUT CHANNELS, LEVEL CONTROL, 1');
     assert.deepEqual(tonos(0), [TONOS[0]], 'REVERB MIX');
   });

@@ -224,18 +224,23 @@ const GEO = geometriaCabeceras();
 const SIN_CORRER = { ...GEO, maxX: 0, maxY: 0 };
 
 /** La luz a lo largo de la rejilla, y el recuadro del cruce (main.css, .matriz-cabeceras__linea y __cruce). */
-const TINTE_LINEA = tinteDeLuz(0.3);
+const TONO_LINEA = 0.3;
+const TINTE_LINEA = tinteDeLuz(TONO_LINEA);
 const TINTE_CRUCE = [0.8, 0.16, 0.02];
 /** El recuadro: su grueso y lo que se separa de la casilla (px del panel). */
 const CRUCE_PX = 1.5;
 
-/** Deja sin luz el hueco de la matriz que cruza un grupo. Lo normal es que no haya ninguno. */
-function recorteDeTrozos({ ini, trozos }, esFila) {
+/**
+ * Deja sin luz el hueco de la matriz que cruza un grupo. Lo normal es que no haya ninguno, y vale el
+ * fondo de main.css. Con el fondo y no con un recorte, que encarece el panel entero (siluetaDeCabecera).
+ */
+function fondoDeTrozos({ ini, trozos }, esFila) {
   if (trozos.length < 2) return '';
-  const puntos = trozos.flatMap((t) => [[t.ini, '0px'], [t.fin, '0px'], [t.fin, '100%'], [t.ini, '100%'], [t.ini, '0px']]);
-  // De un trozo al siguiente se va y se vuelve por el mismo canto, que no pinta nada
-  puntos.push([trozos[0].ini, '0px']);
-  return `polygon(${puntos.map(([a, l]) => (esFila ? `${l} ${a - ini}px` : `${a - ini}px ${l}`)).join(', ')})`;
+  const paradas = trozos.flatMap((t, i) => [
+    ...(i ? [`transparent ${trozos[i - 1].fin - ini}px ${t.ini - ini}px`] : []),
+    `rgba(255, 166, 0, ${TONO_LINEA}) ${t.ini - ini}px ${t.fin - ini}px`
+  ]);
+  return `linear-gradient(to ${esFila ? 'bottom' : 'right'}, ${paradas.join(', ')})`;
 }
 
 /** Lado del botón del modo en px del panel, para que mida unos 28 px en pantalla. */
@@ -479,7 +484,9 @@ export class CabecerasMatriz {
       };
       if (luz) {
         luz.el.className = `matriz-cabecera__luz matriz-cabecera__luz--${esFila ? 'fila' : 'columna'}`;
-        Object.assign(luz.el.style, siluetaDeCabecera(camino, k, this.geo[franja], esFila));
+        const { caja, piezas } = siluetaDeCabecera(camino, k, this.geo[franja], esFila);
+        Object.assign(luz.el.style, caja);
+        for (const pieza of piezas) Object.assign(luz.el.appendChild(document.createElement('div')).style, pieza);
         this.franjas[franja].franja.appendChild(luz.el);
       }
       hechas.set(clave, luz);
@@ -569,7 +576,7 @@ export class CabecerasMatriz {
       luz.el.classList.add('is-fija');
       const [x, y, w, h] = cual === 'columnas'
         ? [luz.ini, izquierda.y, luz.fin - luz.ini, izquierda.h] : [arriba.x, luz.ini, arriba.w, luz.fin - luz.ini];
-      Object.assign(this.lineas[cual].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, clipPath: recorteDeTrozos(luz, cual === 'filas') });
+      Object.assign(this.lineas[cual].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, background: fondoDeTrozos(luz, cual === 'filas') });
     }
     if (!cambia) return;
     const { columna, fila } = this._fijas();

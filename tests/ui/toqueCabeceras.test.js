@@ -194,16 +194,18 @@ describe('Tocar una cabecera: se queda encendida', () => {
     assert.equal(c.host.querySelectorAll('.matriz-cabeceras__cruce').length, 1);
   });
 
-  it('el hueco de la matriz que cruza un grupo se queda sin luz, y al pasar a otra no deja el recorte', () => {
+  it('el hueco de la matriz que cruza un grupo se queda sin luz, y al pasar a otra no lo deja marcado', () => {
     c.fijar({ columnas: [23, 35] });
-    assert.match(c.lineas.columnas.style.clipPath, /^polygon/);
+    const fondo = c.lineas.columnas.style.background;
+    assert.match(fondo, /^linear-gradient\(to right, rgba\(255, 166, 0, 0\.3\) 0px .*transparent .*rgba\(255, 166, 0, 0\.3\)/);
+    assert.equal(c.lineas.columnas.style.clipPath, '', 'sin recorte, que encarece dibujar el panel entero');
     const { rejilla } = c.luzFija();
     const { tramos } = NIVELES[5].columnas;
     assert.equal(rejilla.length, 2);
     assert.ok(Math.abs(rejilla[0].x + rejilla[0].w - tramos[0].bordes.at(-1) * K) < 0.01);
     assert.ok(Math.abs(rejilla[1].x - tramos[1].bordes[0] * K) < 0.01);
     c.fijar({ columnas: C27 });
-    assert.equal(c.lineas.columnas.style.clipPath, '');
+    assert.equal(c.lineas.columnas.style.background, '');
   });
 
   it('la línea va de punta a punta y el cruce rodea su casilla', () => {

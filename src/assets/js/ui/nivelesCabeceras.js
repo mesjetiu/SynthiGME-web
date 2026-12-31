@@ -290,12 +290,15 @@ const COLOR = AMBAR.join(', ');
 export const tinteDeLuz = (tono) => AMBAR.map((c) => 1 - tono * (1 - c / 255));
 
 /**
- * La silueta de un camino: una sola pieza, sin juntas ni solapes, y el tono de cada nivel.
+ * La silueta de un camino: su caja y, dentro, un rectángulo por nivel con su tono, sin huecos ni solapes.
+ * De uno en uno y no en una sola pieza en escalera: con unos pocos recortes que no sean convexos,
+ * Chromium dibuja con suavizado múltiple toda la capa, que es el panel entero, y mover la ventana
+ * flotante pasaba de 6 a 155 ms por trozo.
  * @param {{niveles:object[]}} camino de caminoDeCabecera
  * @param {number} k px del panel por mm
  * @param {{x:number, y:number}} origen de la franja donde va, en px del panel
  * @param {boolean} esFila si los niveles van de izquierda a derecha
- * @returns {{left:string, top:string, width:string, height:string, clipPath:string, background:string}}
+ * @returns {{caja:{left:string, top:string, width:string, height:string}, piezas:{clipPath:string, background:string}[]}}
  */
 export function siluetaDeCabecera({ niveles }, k, origen, esFila) {
   const px = (v) => Math.round(v * 1000) / 1000;
@@ -303,28 +306,17 @@ export function siluetaDeCabecera({ niveles }, k, origen, esFila) {
   const fin = Math.max(...niveles.map((n) => n.fin));
   const desde = niveles[0].desde;
   const hasta = niveles.at(-1).hasta;
-  // Se baja por un lado y se vuelve por el otro
-  const ida = [], vuelta = [];
-  for (const n of niveles) {
-    for (const largo of [n.desde, n.hasta]) {
-      ida.push([n.ini, largo]);
-      vuelta.unshift([n.fin, largo]);
-    }
-  }
-  const puntos = [...ida, ...vuelta].map(([ancho, largo]) => {
-    const [a, l] = [`${px((ancho - ini) * k)}px`, `${px((largo - desde) * k)}px`];
-    return esFila ? `${l} ${a}` : `${a} ${l}`;
-  });
-  const franjas = niveles.map((n, i) => {
+  const piezas = niveles.map((n, i) => {
+    const [a0, a1, l0, l1] = [n.ini - ini, n.fin - ini, n.desde - desde, n.hasta - desde].map((v) => `${px(v * k)}px`);
+    const puntos = [[a0, l0], [a1, l0], [a1, l1], [a0, l1]].map(([a, l]) => (esFila ? `${l} ${a}` : `${a} ${l}`));
     const tono = TONOS[Math.min(niveles.length - 1 - i, TONOS.length - 1)];
-    return `rgba(${COLOR}, ${tono}) ${px((n.desde - desde) * k)}px ${px((n.hasta - desde) * k)}px`;
+    return { clipPath: `polygon(${puntos.join(', ')})`, background: `rgba(${COLOR}, ${tono})` };
   });
   const ancho = [px(ini * k), px((fin - ini) * k)];
   const largo = [px(desde * k), px((hasta - desde) * k)];
   const [[x, w], [y, h]] = esFila ? [largo, ancho] : [ancho, largo];
   return {
-    left: `${px(x - origen.x)}px`, top: `${px(y - origen.y)}px`, width: `${w}px`, height: `${h}px`,
-    clipPath: `polygon(${puntos.join(', ')})`,
-    background: `linear-gradient(to ${esFila ? 'right' : 'bottom'}, ${franjas.join(', ')})`
+    caja: { left: `${px(x - origen.x)}px`, top: `${px(y - origen.y)}px`, width: `${w}px`, height: `${h}px` },
+    piezas
   };
 }

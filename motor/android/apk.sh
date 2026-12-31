@@ -40,7 +40,7 @@ cambiar $principal/AndroidManifest.xml '</application>' '<receiver android:name=
 # Que la pantalla no se apague en los cinco minutos quieto
 cambiar $principal/java/com/synthigme/prueba/MainActivity.java 'super.onCreate(savedInstanceState);' 'super.onCreate(savedInstanceState); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);'
 cp "$aqui/MotorOrden.java" $principal/java/com/synthigme/prueba/
-mkdir -p $principal/assets; cp "$raiz/motor/apunta/grabaciones/organo.txt.gz" $principal/assets/
+mkdir -p $principal/assets; cp "$raiz/motor/apunta/grabaciones/organo.txt.gz" $principal/assets/organo.grabacion   # con .gz, Android lo descomprime y le quita el nombre
 for abi in arm64-v8a x86_64; do mkdir -p $principal/jniLibs/$abi; cp "$fuera/$abi/libmotor.so" $principal/jniLibs/$abi/; done
 (cd android && ./gradlew assembleDebug --no-daemon -q)
 cp $app/build/outputs/apk/debug/app-debug.apk "$fuera/synthigme-motor.apk"

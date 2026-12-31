@@ -111,7 +111,7 @@ function aFichero() {
   rmSync(f32); return { abi, igual: !difieren, muestras: b.length, difieren, peor, huella };
 }
 
-const GUARDIAN = '/data/local/tmp/n22-guardian', VIVO = '/data/local/tmp/n22-vivo', CLAUDE = 'am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.anthropic.claude';
+const GUARDIAN = '/data/local/tmp/n22-guardian', VIVO = '/data/local/tmp/n22-vivo', CLAUDE = 'am start -n com.anthropic.claude/.mainactivity.MainActivity';
 let latido, saliendo = false;
 async function acabar(codigo) {
   if (saliendo) return; saliendo = true; clearInterval(latido);

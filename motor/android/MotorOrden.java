@@ -19,7 +19,7 @@ public class MotorOrden extends BroadcastReceiver {
     final int veces = i.getIntExtra("veces", 1);
     parar();
     if (veces <= 0) { Log.i("N22a", "{\"que\":\"parada\"}"); return; }
-    try (InputStream e = new GZIPInputStream(c.getAssets().open("organo.txt.gz"))) {
+    try (InputStream e = new GZIPInputStream(c.getAssets().open("organo.grabacion"))) {
       ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[65536];
       for (int n; (n = e.read(t)) > 0;) b.write(t, 0, n);
       if (!empezar(b.toByteArray(), veces, i.getBooleanExtra("exclusivo", true))) Log.e("N22a", "{\"error\":\"no ha empezado\"}");

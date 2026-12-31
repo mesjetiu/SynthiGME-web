@@ -10,6 +10,7 @@
 //     node scripts/build.mjs --outdir=dist-app, y con xvfb-run -a -s '-screen 0 1600x1000x24'
 //   CON=dedo|raton   VISTA=zoom|pip   MEDIDA=1400x900|764x324   PANELES=5,6   FIJAS=0   NITIDEZ=2
 //   TRAZA=1  apunta lo que le llega a la página de cada toque y, si no vale, por qué
+//   SOLO=zooms  desde la vista general y a cada zoom: un pin y una cabecera han de responder los dos, o ninguno
 //   SOLO=mirar  las dos luces y la captura, sin los gestos
 import * as motores from 'playwright';
 import { createServer } from 'node:http';
@@ -176,6 +177,55 @@ const quieta = async () => {
 };
 const APARTE = 1100; // para que dos toques seguidos no sean uno doble
 
+/** De la vista general al tamaño k del panel, con los dedos o con la rueda, por pasos y sin pasarse. */
+async function acercar(panel, k) {
+  for (let i = 0; i < 14; i++) {
+    await quieta();
+    const s = await sitio(panel), falta = k / s.k;
+    if (falta < 1.04) return s;
+    // Sobre el centro del panel, o lo más cerca que deje la ventana
+    const x = Math.min(ANCHO - 140, Math.max(140, s.x + 380 * s.k)), y = Math.min(ALTO - 60, Math.max(60, s.y + 380 * s.k));
+    if (DEDO) await pellizcar([x - 20, y], 40 * Math.min(2.5, falta) + (falta < 1.3 ? 4 : 0));
+    else { await raton.move(x, y); await js(`document.elementFromPoint(${x}, ${y}).dispatchEvent(new WheelEvent('wheel', { deltaY: -${Math.min(120, 300 * Math.log(falta))}, ctrlKey: true, clientX: ${x}, clientY: ${y}, bubbles: true, cancelable: true }))`); }
+  }
+  return sitio(panel);
+}
+/** Un pin, una columna, una fila y un rótulo de grupo: en qué responde cada uno a este tamaño. */
+async function zooms(panel) {
+  await js(`window.__synthRestoreViewportState({})`); await espera(1500);
+  for (const k of [0, 0.3, 0.4, 0.5, 0.65, 0.8, 1.2]) {
+    const s = await acercar(panel, k);
+    const plano = !await js(`document.body.classList.contains('mueble-en-perspectiva')`);
+    const libre = async ([x, y]) => x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}')`);
+    const busca = async (cual, desde, a, b, piso) => { for (let d = 0; d < 60; d++) for (const n of [desde + d, desde - d]) if (n >= a && n <= b && (piso === undefined || caminoDeCabecera(NIVELES[panel][cual], fisica(cual, n)).niveles.length > 1) && await libre(await dondeCabecera(panel, cual, n, piso))) return n; return null; };
+    const C = await busca('columnas', 27, 1, 66), F = await busca('filas', 88, 67, 126), G = await busca('columnas', 27, 1, 66, 0);
+    const pin = await js(`(() => { const c = window._synthApp.${panel === 5 ? 'largeMatrixAudio' : 'largeMatrixControl'}.celdaEnPanel(${fisica('filas', F)}, ${fisica('columnas', C)}); return [${s.x} + (c.x + c.w / 2) * ${s.k}, ${s.y} + (c.y + c.h / 2) * ${s.k}]; })()`);
+    const ilumina = () => js(`document.querySelector('#panel-${panel} .matriz-cabeceras').classList.contains('is-iluminada')`);
+    const antes = await ilumina();
+    await tocar(pin); await espera(APARTE);
+    const elPin = !antes && await ilumina();
+    await tocar(await dondeCabecera(panel, 'columnas', C)); await espera(APARTE);
+    const una = await luces(panel);
+    await tocar(await dondeCabecera(panel, 'filas', F)); await espera(APARTE);
+    const dos = await luces(panel);
+    await foto(path.join(SALIDA, `${nombre}-P${panel}-a${s.k.toFixed(2)}.png`));
+    await tocar(await dondeCabecera(panel, 'columnas', G, 0)); await espera(APARTE);
+    const grupo = await luces(panel);
+    console.log(`   P${panel} escala ${s.k.toFixed(3)} ${plano ? 'plano' : 'EN PERSPECTIVA'} (${s.x.toFixed(0)},${s.y.toFixed(0)}): pin ${elPin ? 'SÍ' : 'no'}${antes ? ' (ya había luz de paso)' : ''} · columna ${C} → ${una} · fila ${F} → ${dos} · rótulo → ${grupo}`);
+    if (DEDO) bien(`P${panel} a ${s.k.toFixed(2)}: la cabecera responde si responde el pin`, elPin === (una !== 'null·null'), `pin ${elPin}, cabecera ${una}`);
+    if (plano) {
+      bien(`P${panel} a ${s.k.toFixed(2)}: la que está bajo el dedo`, una === `${C}·null` && dos === `${C}·${F} cruce`, `${una} | ${dos}`);
+      bien(`P${panel} a ${s.k.toFixed(2)}: el rótulo de grupo, las suyas`, /^\d+-\d+·/.test(grupo) && grupo.endsWith(`·${F} cruce`), grupo);
+    }
+    if (k === 1.2) { // Y de vuelta: la luz sigue, y se ve de lejos
+      await js(`window.__synthRestoreViewportState({})`); await espera(2500); await quieta();
+      await son(panel, 'en la vista general siguen encendidas', grupo);
+      await foto(path.join(SALIDA, `${nombre}-P${panel}-general.png`));
+    }
+    await js(`window._synthApp._resetToDefaults()`); await espera(1000);
+  }
+}
+
 try {
   await hasta('la aplicación', `!!(window._synthApp?.largeMatrixAudio && document.querySelectorAll('.panel').length >= 7)`);
   await hasta('que se vaya el telón', `!document.querySelector('#splash:not(.hidden), .splash:not(.hidden)')`);
@@ -183,6 +233,7 @@ try {
   await js(`document.querySelectorAll('.toast, .orientation-hint').forEach((e) => e.remove())`);
   if (FIJAS !== '1') await js(`document.querySelector('#panel-5 .matriz-cabeceras__boton').click()`);
   for (const panel of PANELES.split(',').map(Number)) {
+    if (SOLO === 'zooms') { await zooms(panel); continue; }
     // La PiP, del tamaño de su panel: por dentro no se desplaza (pipManager.js), se mueve la ventana entera
     if (VISTA === 'pip') await js(`(() => { const p = document.getElementById('panel-${panel}'), k = ${ALTO < 500 ? 1.4 : 1.5}; window.__synthPipDebug.open('panel-${panel}', { x: 40, y: 20, width: p.offsetWidth * k, height: p.offsetHeight * k, scale: k }); })()`);
     else {

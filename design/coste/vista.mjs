@@ -3,10 +3,10 @@ const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
 /**
  * Pellizcos y arrastres seguidos durante esos segundos, con dos dedos puestos por el depurador (los de `synthesizePinchGesture` no siempre acercan).
- * `anchos`, lo que mide el panel 5 al acabar cada gesto: si no cambia, no se ha acercado nada.
+ * `sitio`, el centro de los gestos, si no es el de la ventana. `anchos`, lo que mide el panel 5 al acabar cada gesto: si no cambia, no se ha acercado nada.
  */
-export async function moverLaVista(p, segundos) {
-  const [w, h] = await p.evaluar(() => [innerWidth, innerHeight]), x = Math.round(w / 2), y = Math.round(h / 2), fin = Date.now() + 1000 * segundos;
+export async function moverLaVista(p, segundos, sitio) {
+  const [w, h] = await p.evaluar(() => [innerWidth, innerHeight]), [x, y] = sitio ?? [Math.round(w / 2), Math.round(h / 2)], fin = Date.now() + 1000 * segundos;
   const toque = (type, ...puntos) => p.pag('Input.dispatchTouchEvent', { type, touchPoints: puntos.map(([a, b], id) => ({ x: a, y: b, id, radiusX: 8, radiusY: 8, force: 1 })) });
   // Sin esperar a que conteste cada uno: que la conexión no marque el compás
   const gesto = async (puntos, ms = 500) => {

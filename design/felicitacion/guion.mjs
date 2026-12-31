@@ -21,17 +21,17 @@ export const VOZ = [
   [61.4, 'Más.', 0.5],
   [72.4, 'Lo vacío.', 0.8],
   [77, 'Viento.', 0.6],
-  [82, 'Y el filtro canta.', 1.2],
+  [82, 'El filtro canta.', 1.2],
   [91.4, 'Todo dentro…', 1],
   [97.2, '¡Ya!', 0.4],
   [107.6, 'Doce osciladores.', 1.3],
   [123.4, 'Y una mano encima.', 1.3],
-  [157.2, 'El Synthi 100 sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha.', 6.6],
-  [177.2, 'Feliz 2027.', 2]
+  [156.8, 'Sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha.', 7.2],
+  [180, 'Feliz 2027.', 2]
 ];
 /** Cómo se leen, si la voz no lo sabe. */
 export const LECTURA = { 'Synthi 100': 'Sinti cien', ITCT: 'i-te-ce-te', 'Fuzzy Gab': 'Fasi Gab', 2027: 'dos mil veintisiete' };
-export const CARTEL = { b: 176.6, texto: 'Feliz 2027', pie: ['Gabinete de Música Electroacústica de Cuenca', 'ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab'] };
+export const CARTEL = { b: 179.6, texto: 'Feliz 2027', pie: ['Gabinete de Música Electroacústica de Cuenca', 'ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab'] };
 
 // ── La cámara ───────────────────────────────────────────────────────────────
 // Plano a plano, a mano. En `b` la cámara YA ha llegado; el viaje empieza `viaje` segundos antes, sale y llega suave, y un poco antes que las
@@ -87,8 +87,8 @@ export const CAMARA = [
   { b: 146, viaje: 1.2, mira: ['todo'], aire: 1.02, deriva: 'aleja', nota: 'El lema, tres veces, con todo a la vista.' },
   { b: 157.5, viaje: 1.6, mira: ['salida/1', 'salida/8'], aire: 1.3, deriva: 'acerca', nota: 'Las capas que se apagan.' },
   { b: 163, viaje: 1.6, mira: ['panel-5', 'panel-6'], aire: 1.05, deriva: 'aleja', nota: 'Todos los pines que se han puesto.' },
-  { b: 171.6, viaje: 1.6, mira: ['teclado/lower'], aire: 1.25, deriva: 'acerca', nota: 'El plano del principio, con el mismo lema.' },
-  { b: 177, viaje: 1.8, mira: ['todo'], aire: 1.15, deriva: 'aleja', nota: 'Y el cartel.' }
+  { b: 174.6, viaje: 1.6, mira: ['teclado/lower'], aire: 1.25, deriva: 'acerca', nota: 'El plano del principio, con el mismo lema.' },
+  { b: 180, viaje: 1.8, mira: ['todo'], aire: 1.15, deriva: 'aleja', nota: 'Y el cartel.' }
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

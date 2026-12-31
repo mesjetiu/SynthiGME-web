@@ -13,11 +13,11 @@
 //  V6    123  Discanto a mano y hemiola; el lema tres veces:            | Cm | Ab | F7/A| Bb | G/B| Cm | Fm Bb | Cb | Fm Bb | Ab6 | Eb |
 //  Final 156  Mi bemol; se apagan las capas y queda el lema en las campanas, como empezó.
 
-export const VUELTAS = { intro: -39, v1: -24, v2: 0, v3: 24, v4: 48, puente: 72, corte: 96, v5: 99, v6: 123, final: 156, fin: 186 };
+export const VUELTAS = { intro: -39, v1: -24, v2: 0, v3: 24, v4: 48, puente: 72, corte: 96, v5: 99, v6: 123, final: 156, fin: 189 };
 
 // ── El tiempo ───────────────────────────────────────────────────────────────
 /** [negra, negras por minuto]; de uno a otro se llega girando el reloj del secuenciador. */
-export const TEMPO = [[-39, 152], [0, 152], [22, 156], [27, 162], [46, 164], [51, 168], [96, 168], [100, 178], [146, 178], [156, 150], [186, 150]];
+export const TEMPO = [[-39, 152], [0, 152], [22, 156], [27, 162], [46, 164], [51, 168], [96, 168], [100, 178], [146, 178], [156, 150], [189, 150]];
 export const tempoEn = (b) => {
   const k = TEMPO.findIndex(([x]) => x > b);
   if (k < 0) return TEMPO.at(-1)[1];
@@ -236,6 +236,8 @@ mueve(80, 'osc/2/pulseWidth', 0.55, 0.85, 3); mueve(84, 'osc/2/pulseWidth', 0.85
 // Las tripas del discanto
 pin(86, 'c', 'teclado/upper/pitch', 'osc/9/frequency'); pin(86.6, 'c', 'teclado/upper/gate', 'salida/8/level'); pin(87.2, 'c', 'osc/11/sineSaw', 'osc/9/frequency', 'PURPLE'); pin(88.4, 'a', 'osc/9/triPulse', 'salida/8'); pon(89, 'salida/8/power', true); pin(89.6, 'a', 'salida/8', 'eco'); pin(90.2, 'a', 'salida/8', 'reverb', 'GREEN');
 mueve(88, 'lp/1/frequency', 6, 8.2, 8); mueve(91, 'lp/4/frequency', 4.5, 8.2, 7.8); mueve(92, 'lp/4/level', 6, 9, 6); mueve(93, 'osc/12/frequency', lento(0.35), lento(6), 6);
+// En el corte, el segundo oscilador sube una octava: de ahí al final canta arriba
+mueve(96.4, 'osc/2/frequency', hz(DO * 1.003), hz(DO * 2.006), 2.2);
 // Estalla
 mueve(97.5, 'salida/1/level', 8.85, 8.98, 1.2); mueve(98, 'salida/6/level', 8.6, 8.8, 1);
 pon(99, 'lp/4/level', 0); mueve(99, 'lp/3/frequency', 6.6, 8.2, 1); mueve(99, 'lp/1/response', 6.5, 3, 1); mueve(99, 'lp/2/frequency', 4.6, 6, 1); mueve(100, 'osc/12/frequency', lento(6), lento(1.5), 3); mueve(101, 'osc/1/sawtoothLevel', 0.71, 1, 1);
@@ -251,8 +253,9 @@ mueve(129, 'lp/1/frequency', 8.2, 9, 4); mueve(133, 'eco/feedback', 6.5, 5, 2); 
 // Final: se cierra todo menos las campanas, que repiten el lema a mano
 for (const [i, m] of ['pitch', 'pitch', 'gate'].entries()) { quita(158.2 + i * 0.3, 'c', i < 2 ? 'secuenciador/voltageF' : 'secuenciador/key4', ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); pin(159.2 + i * 0.3, 'c', `teclado/lower/${m}`, ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); }
 mueve(158, 'salida/3/level', 8.6, 2, 8); mueve(158.2, 'salida/4/level', 8.15, 2, 8); mueve(160, 'env/2/decay', 6.6, 8.2, 1); mueve(160.5, 'env/2/release', 7.6, 8.2, 1);
-nota('lower', [...frase(161, 'sol6 1.5,mi-6 1.5,si-5 2, do6 1.5,sol5 1.5,mi-5 2'), ...frase(172, 'si-5 .5,si-5 .5, do6 1,fa6 1,re6 1.25, mi-6 6')]);
-boton(182, 'stop');
+nota('lower', [...frase(161, 'sol6 1.5,mi-6 1.5,si-5 2, do6 1.5,sol5 1.5,mi-5 2, sol5 1.5,si-5 2'), ...frase(175, 'si-5 .5,si-5 .5, do6 1,fa6 1,re6 1.25, mi-6 6')]);
+mueve(158.8, 'salida/6/level', 8.8, 9.6, 3);
+boton(185, 'stop');
 // El reloj, a mano: el tempo sube de vuelta en vuelta
 for (let k = 1; k < TEMPO.length; k++) if (TEMPO[k - 1][0] >= 0 && TEMPO[k][1] !== TEMPO[k - 1][1]) mueve(TEMPO[k - 1][0], 'secuenciador/clockRate', TEMPO[k - 1][1], TEMPO[k][1], TEMPO[k][0] - TEMPO[k - 1][0]);
 S.filter(x => x.mando === 'secuenciador/clockRate').forEach(x => { x.de = reloj(x.de); x.a = reloj(x.a); });

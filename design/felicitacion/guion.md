@@ -19,12 +19,12 @@ Sale de `guion.mjs`, que es el que manda. Voz de quien va contando lo que hacen 
 | 38,4 | Más. | 0,5 s |
 | 42,3 | Lo vacío. | 0,8 s |
 | 43,9 | Viento. | 0,6 s |
-| 45,7 | Y el filtro canta. | 1,2 s |
+| 45,7 | El filtro canta. | 1,2 s |
 | 49,1 | Todo dentro… | 1 s |
 | 51,2 | ¡Ya! | 0,4 s |
 | 54,7 | Doce osciladores. | 1,3 s |
 | 60,0 | Y una mano encima. | 1,3 s |
-| 71,8 | El Synthi 100 sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha. | 6,6 s |
-| 79,8 | Feliz 2027. | 2 s |
+| 71,6 | Sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha. | 7,2 s |
+| 80,9 | Feliz 2027. | 2 s |
 
-Cartel, en el segundo 79,5: **Feliz 2027** / Gabinete de Música Electroacústica de Cuenca / ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab
+Cartel, en el segundo 80,7: **Feliz 2027** / Gabinete de Música Electroacústica de Cuenca / ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab

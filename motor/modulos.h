@@ -6,6 +6,7 @@
 #include "noiseGenerator.h"
 #include "outputChannel.h"
 #include "springReverb.h"
+#include "synthiFilter.h"
 #include "synthOscillator.h"
 
 namespace grafo {
@@ -16,6 +17,7 @@ static const Ficha* const MODULOS[] = {
   &RUIDO,
   &CANAL_DE_SALIDA,
   &REVERBERACION,
+  &FILTRO,
   &OSCILADOR,
   nullptr   // el final
 };

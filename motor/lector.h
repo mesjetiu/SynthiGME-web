@@ -20,6 +20,7 @@ static const Forma FORMAS[] = {
   {"output-channel", 2, 4, {1, 1, 1, 1}},
   {"spring-reverb", 1, 1, {1, 0, 0}},
   {"synth-oscillator", 1, 2, {1, 1, 0}},
+  {"synthi-filter", 1, 1, {1, 0, 0}},
 };
 static inline const Forma* formaDe(const char* nombre) {
   for (const Forma& f : FORMAS) if (!strcmp(f.nombre, nombre)) return &f;

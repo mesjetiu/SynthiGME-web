@@ -5,7 +5,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `grafo.h`: el lado del sonido. Los canales y su mezcla, los parámetros con sus citas, la pieza, y `Grafo::bloque`, que recoge lo que haya llegado y calcula 128 muestras.
 - `taller.h`: el otro lado. Crear, conectar, soltar, quitar, parámetros y mensajes, mientras suena; `enviar` lo deja todo junto en la cola.
 - `piezas.h`: ganancia, conformador, constante, biquad (paso alto y paso banda), retardo, repartir, juntar, destino, y `Modulo`, la base de los módulos.
-- `mates.h`: `mates::exp`, `log`, `pow`, `tanh` y `tan` (esta, hasta π/4; más allá va la de C), iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces.
+- `mates.h`: `mates::exp`, `log`, `pow`, `tanh` y `tan` (esta, hasta π/4; más allá va la de C), iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces. Y `tanhDeTabla`, la de los worklets que la sacan de una tabla.
 - `circuito.h`: lo que comparten varios módulos: el operacional que topa (`Tope`) y la red de Colour y de Filter (`RedDeFiltro`). En los worklets va copiado en cada uno: quien cambie uno allí, que mire los demás.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
 - `lector.h`: de las órdenes escritas (`apunta/LEEME.md`, «El formato») al taller.
@@ -308,5 +308,29 @@ El 30-dic-2026. **El canal de salida**, `outputChannel.h`, con sus cuatro mandos
 - Es, con mucho, el módulo más caro de los portados, y casi todo son los 400 pasa-todos de los muelles. Los cuatro viajes no dependen unos de otros dentro de una muestra, así que se podrían calcular a la vez sin cambiar una cifra; sin hacer.
 - **Los tests de hoy**: `springReverb.worklet`, 15 worklets, lo mismo; del que queda, hasta que el test le corta la cola por dentro; y en las pasadas largas `batalla`, 87. No se pueden los bloques que no son de 128 (166 de `batalla`).
 - **Saboteada**: lo que pierde el muelle, cambiado en una parte de 10.000, se ve a −75 dB, desde el primer viaje; la corriente de los muelles, a −82; un «duérmete» saltado, en su bloque; un «despierta», en cuanto vuelve a sonar.
-- La tangente hiperbólica y la tangente de JavaScript, en `mates.h`, comprobadas como las demás. El oscilador sigue con la `tanh` de C en su tabla; con la de aquí daría lo mismo en cualquier sistema.
+- La tangente hiperbólica y la tangente de JavaScript, en `mates.h`, comprobadas como las demás.
 - Sin comprobar: en WebAssembly.
+
+## Estado: N9, los filtros
+
+El 31-dic-2026. **El paso bajo y el paso alto**, `synthiFilter.h`, con sus tres mandos, señal en ellos y sus dos mensajes, a 48.000 y a 44.100. Los cuatro de cada tipo se crean iguales. No avisan de nada:
+
+- **Idénticos a su worklet muestra a muestra, sin tolerancia**, los dos, en 19 casos y en 50 semillas de 10 s de todo mezclado; y con AddressSanitizer y UBSan, sin avisos. Entre los casos: oscilando solos desde el ruido, con el corte barrido muestra a muestra, la respuesta al tope con el corte arriba y abajo del todo, los topes, NaN e infinitos por la matriz, y dormir y despertar resonando.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque (al motor se le cuenta además el grafo de la prueba):
+
+| | Paso bajo, worklet | Paso bajo, motor | Paso alto, worklet | Paso alto, motor |
+|---|---|---|---|---|
+| Dormido | 124 · 136 | 86 · 135 | 127 · 139 | 86 · 131 |
+| Despierto, sin nada ni resonancia | 17.161 · 18.072 | 9.137 · 9.218 | 19.580 · 20.757 | 8.783 · 8.873 |
+| Quieto, sonando | 38.030 · 40.532 | 32.044 · 33.030 | 40.585 · 42.312 | 30.516 · 30.696 |
+| Oscilando | 37.015 · 38.879 | 32.196 · 33.385 | 57.538 · 58.875 | 42.997 · 44.664 |
+| Girando los tres mandos | 37.395 · 70.615 | 30.725 · 63.597 | 41.310 · 84.340 | 30.078 · 65.348 |
+| Además, señal en ellos y topando | 44.343 · 68.555 | 39.450 · 60.696 | 47.166 · 74.759 | 35.537 · 59.605 |
+
+- **Los tests de hoy**: `synthiFilter.worklet`, 22 worklets, y en las pasadas largas `dormirYDespertar`, 1, y `batalla`, 174: lo mismo. No se pueden los bloques que no son de 128 (332 de `batalla`) ni `synthiFilterAliasing`, que pone su propio azar. El adaptador, `modulo.testsDeHoy.mjs`, da ahora los mismos dados también a lo que se tira al sonar: el filtro tira uno en cada muestra.
+- **Saboteados**: el corte cambiado en una parte de 10.000 se ve a +3 dB (oscilando, la fase se va); lo que vuelve por la resonancia, a −41; un «duérmete» o un «despierta» saltados, en su bloque.
+- La tangente hiperbólica de tabla es la misma cuenta en el filtro y en el oscilador, y ahora es una, en `mates.h`, llena con la nuestra y no con la de C. El oscilador sigue dando lo mismo.
+- De los 14 sonidos de ejemplo, según sus pines, `viento` y `batalla` solo esperaban a estos filtros. Sin montar ni oír.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero contra Chromium.
+
+**El banco de octavas** no es un módulo: son nodos del navegador (`GainNode`, `WaveShaperNode` y ocho `BiquadFilterNode` de paso banda, sin lazos entre ellos), y el grafo y el lector ya tienen los tres. Falta comprobarlo sonando contra Chromium, con una grabación de la web: N9b.

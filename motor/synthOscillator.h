@@ -21,19 +21,6 @@ struct Oscilador : Modulo {
   static double mayor(double a, double b) { return a > b ? a : b; }
   static double menor(double a, double b) { return a < b ? a : b; }
 
-  // --- La tangente hiperbólica, de una tabla que comparten todos y se llena al montar el primero
-  static constexpr int TANH_PUNTOS = 64, TANH_HASTA = 10, TANH_CUANTOS = TANH_PUNTOS * TANH_HASTA + 4;
-  static double* tabla() { static double t[TANH_CUANTOS]; return t; }
-  static double tangente(const double* T, double x) {
-    const double a = x < 0 ? -x : x;
-    if (!(a < TANH_HASTA)) return x > 0 ? 1 : (x < 0 ? -1 : x);
-    const double p = a * TANH_PUNTOS + 1;
-    const int k = (int)p;
-    const double t = p - k, u = t - 1, v = t - 2;
-    const double y = u * v * ((t + 1) * T[k] / 2 - t * T[k - 1] / 6) + t * (t + 1) * (u * T[k + 2] / 6 - v * T[k + 1] / 2);
-    return x < 0 ? -y : y;
-  }
-
   /** Un mando: por dónde va, adónde, y las muestras de este bloque. `hay`: ya se le ha hecho su recta. */
   struct Mando {
     double v = 0, meta = NAN, quedan = 0, paso = 0, desde = -INFINITY;
@@ -57,9 +44,7 @@ struct Oscilador : Modulo {
 
   bool montar(Taller& g, const Campos& o) {
     fs = g.fs;
-    double* t = tabla();
-    if (t[TANH_CUANTOS - 1] == 0) for (int i = 0; i < TANH_CUANTOS; i++) t[i] = ::tanh((i - 1) / (double)TANH_PUNTOS);
-    T = t;
+    T = mates::tablaDeTanh();
     multi = o.es("mode", "multi"); onda = deOnda(o);
     muestras = redondo(MANDO_S * fs); tope = redondo(MANDO_TOPE_S * fs); fundido = redondo(FUNDIDO_S * fs);
     aDetune = unPolo(CORTE_FRECUENCIA_HZ, fs); aPulso = unPolo(CORTE_PULSO_HZ, fs); aSeno = unPolo(SENO_CORTE_HZ, fs);
@@ -157,7 +142,7 @@ struct Oscilador : Modulo {
   }
   static double triangulo(double f) { return f < 0.5 ? 1 - 4 * f : 4 * f - 3; }
   static double sierra(double f, double dt) { return 2 * f - 1 - polyBlep(f, dt); }
-  static double seno(const double* T, double t, double s) { return SENO_TOPE * tangente(T, -SENO_K * t - (s - 0.5) * 2 * SENO_DESPLAZA); }
+  static double seno(const double* T, double t, double s) { return SENO_TOPE * mates::tanhDeTabla(T, -SENO_K * t - (s - 0.5) * 2 * SENO_DESPLAZA); }
   static double pulso(double f, double ancho, double dt) {
     const double w = mayor(0, menor(1, ancho)), p = f + 0.5 + w / 2, q = p >= 1 ? p - 1 : p;
     double s = q < w ? 1 : -1;
@@ -193,7 +178,7 @@ struct Oscilador : Modulo {
   void una(const float* sinc) {
     frecuencias();
     const double *w = suavizar(width, PULSE_WIDTH, aPulso), *s = girar(symmetry, SYMMETRY, 2), *g = girar(gain, GAIN, 4);
-    const double pico = SENO_TOPE * ::tanh(SENO_K);
+    const double pico = SENO_TOPE * mates::tanh(SENO_K);
     for (int i = 0; i < N; i++) {
       if (sinc) sincronizar(sinc[i]);
       const double dt = menor(hz[i] / fs, 0.5);

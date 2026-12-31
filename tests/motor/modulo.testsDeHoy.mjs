@@ -5,7 +5,7 @@
  * en modulo.comparar.mjs; desde aquí no se carga aquello, que trae sus propios globales y los tests ponen los suyos.
  *
  * No se puede con el worklet al que el test le cambia algo por dentro, le llama a trozos sin pasar por `process`, o le da bloques
- * que no son de 128 o valores que un AudioParam no deja pasar: se dice cuántos, y por qué.
+ * que no son de 128, valores que un AudioParam no deja pasar o su propio azar: se dice cuántos, y por qué.
  */
 import { writeFileSync } from 'node:fs';
 import { serialize } from 'node:v8';
@@ -18,13 +18,20 @@ const igual = (v) => v.every(x => x === v[0]);
 
 const apuntado = (nombre, Clase) => {
   if (nombre !== modulo.nombre) return Clase;
-  const descriptores = new Map((Clase.parameterDescriptors ?? []).map(d => [d.name, d])), { random } = Math;
+  const descriptores = new Map((Clase.parameterDescriptors ?? []).map(d => [d.name, d]));
+  /** Con los dados de ese worklet, también los que tire al sonar; salvo que el test haya puesto los suyos */
+  const { random: deSerie } = Math, conSusDados = (dados, suyo, f) => {
+    const { random } = Math;
+    Math.random = random === deSerie ? dados : () => { suyo.porque ??= 'el test pone el azar'; return random(); };
+    try { return f(); } finally { Math.random = random; }
+  };
   return class extends Clase {
     constructor(o) {
-      const semilla = vistos.length + 1;
-      Math.random = azar(semilla);
+      const semilla = vistos.length + 1, dados = azar(semilla), { random } = Math;
+      Math.random = dados;
       super(o);
       Math.random = random;
+      Object.defineProperty(this, 'dados', { value: dados, enumerable: false });
       const suyo = { semilla, fs: globalThis.sampleRate, opciones: structuredClone(o?.processorOptions ?? {}), bloques: [], mensajes: [], salidas: null, porque: null };
       vistos.push(suyo);
       Object.defineProperty(this, 'apuntado', { value: suyo, enumerable: false });
@@ -48,7 +55,7 @@ const apuntado = (nombre, Clase) => {
       for (const c of salen.flat()) c.fill(0);   // como el navegador: hay tests que la dan rellena, o con lo del bloque de antes
       // Un AudioParam da simples; el test que le pasa un [0.6] a secas le da un doble, que el navegador no le daría
       const dados = { ...params, ...Object.fromEntries(Object.keys(valores).filter(k => params[k]).map(k => [k, params[k] instanceof Float32Array ? params[k] : valores[k]])) };
-      const vive = super.process(entran, salen, dados);
+      const vive = conSusDados(this.dados, suyo, () => super.process(entran, salen, dados));
       suyo.bloques.push({ valores, entrada, sale: salen.flat().map(c => Float32Array.from(c)) });
       return vive;
     }

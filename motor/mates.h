@@ -186,4 +186,22 @@ static inline double tan(double x) {
   return (menos ? -1 : 1) * (1 - 2 * (x - (y * y / (y + 1) - r)));
 }
 
+/** La tangente hiperbólica de los worklets: de una tabla que comparten todos, y entre punto y punto, una cúbica */
+constexpr int TANH_PUNTOS = 64, TANH_HASTA = 10, TANH_CUANTOS = TANH_PUNTOS * TANH_HASTA + 4;
+/** Se llena la primera vez: se pide en `montar`, fuera del hilo del sonido */
+static inline const double* tablaDeTanh() {
+  static double t[TANH_CUANTOS];
+  if (t[TANH_CUANTOS - 1] == 0) for (int i = 0; i < TANH_CUANTOS; i++) t[i] = tanh((i - 1) / (double)TANH_PUNTOS);
+  return t;
+}
+static inline double tanhDeTabla(const double* T, double x) {
+  const double a = x < 0 ? -x : x;
+  if (!(a < TANH_HASTA)) return x > 0 ? 1 : (x < 0 ? -1 : x);
+  const double p = a * TANH_PUNTOS + 1;
+  const int k = (int)p;
+  const double t = p - k, u = t - 1, v = t - 2;
+  const double y = u * v * ((t + 1) * T[k] / 2 - t * T[k - 1] / 6) + t * (t + 1) * (u * T[k + 2] / 6 - v * T[k + 1] / 2);
+  return x < 0 ? -y : y;
+}
+
 } }  // namespace grafo::mates

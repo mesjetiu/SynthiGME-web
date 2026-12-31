@@ -233,6 +233,9 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | A10 | Tutoriales: maneras de hacer síntesis (7) | pendiente |
 | A11 | Tutoriales: lo que queda de 2 y 10 | pendiente |
 | A12 | Los tutoriales, en los otros seis idiomas | pendiente |
+| DIB1 | **Dibujos de ayuda en los rótulos de los mandos** (los pidió Carlos el 31-dic-2026), primera parte: el oscilador y el paso bajo | **hecho** (31-dic-2026): la onda con su forma y su nivel, y la curva del paso bajo con el corte, el realce y cuándo oscila; de las cuentas del worklet, y un test las compara (la onda, a 0,06 V; el filtro, a 1 dB). Girando, el rótulo cuesta 0,2–0,3 ms de mediana por fotograma (0,1 antes, y apagado); sin rótulo no corre nada. Dibuja lo que marcan los mandos, no lo que añada un cable. `design/rotulos/dibujos.mjs` lo prueba en los tres navegadores y `coste.mjs` lo mide |
+| DIB1b | **Un apartado de rótulos en Ajustes** (lo pidió Carlos el 31-dic-2026): un interruptor general («Mostrar rótulos»; apagado, a ciegas, como en el Synthi original) y, dentro, cuatro sueltos: la posición del mando (0 a 10), voltajes y resistencias, frecuencias y ganancias, y el dibujo. Los tres últimos ya existen, en Pantalla → `settings.group.hints`: se juntan. Con todo quitado, tampoco sale un rótulo vacío. Ojo: al tacto, el primer toque enciende el mando y se sabe por su rótulo (`encendido: () => !!this.tooltip`, `ui/knob.js`); y también sacan rótulo las matrices, los deslizadores y los conmutadores. En los siete idiomas y en el menú de escritorio | pendiente, lo siguiente |
+| DIB2 | Los demás dibujos: envolventes según su modo, con milisegundos, **y un punto que la recorre mientras suena** (lo pidió Carlos el 31-dic-2026; hoy el worklet solo avisa del piloto: ha de decir tramo y altura, solo con el rótulo a la vista, y sonar igual, `suenaIgual.test.js`), y el banco de octavas con las ocho bandas, su suma y la que se toca | pendiente, cuando Carlos diga si le gustan los primeros |
 | A13 | Repaso de todo junto, y la hoja de escucha para Carlos | pendiente |
 
 **Por qué este orden.** Manda lo dicho por Carlos: «Lo primero son los módulos, el sonido y cosas importantes de implementación». Los sonidos de ejemplo van pronto porque montan instrumentos
@@ -1168,6 +1171,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **Los dibujos de los rótulos** (DIB1): ponerse encima de los niveles y las formas de un oscilador, y de Frequency y Response de un paso bajo. ¿Gustan? ¿Se entienden? ¿Estorban en el móvil? De eso depende hacer los demás. Se quitan en Ajustes → Pantalla.
 - **Deshacer, rehacer y reiniciar, al momento** (F1i6): mover un mando con algo sonando y deshacer: el sonido ha de saltar a donde estaba, sin deslizarse y sin chasquido. A mano, igual de suave que antes.
 - **Los bloques de sonido** (F1e5a2): tres comparaciones cortas, 128, 256 y 512 seguidos: el bombo de «Ritmo», un oscilador que se modula solo y un filtro que vuelve a su entrada. Se propone dejar 128, como está; si a ti te suenan igual de bien, se vuelve a mirar.
 - **La prueba de la latencia** (F2b, ☰ → Ajustes → Audio → «Buscar la mejor para este aparato»), en el móvil y en el ordenador con la tarjeta con la que toques: qué dice, y si aceptándola y volviendo a abrir se toca mejor y sin chasquidos. Se deshace en el desplegable de arriba.

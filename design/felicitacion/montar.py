@@ -15,7 +15,7 @@ import argparse, json, math, os, re, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import wavfile
 from scipy.ndimage import minimum_filter1d
-from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
+from scipy.signal import butter, lfilter, resample_poly, sosfilt, sosfiltfilt
 from PIL import ImageFont
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -23,9 +23,13 @@ LETRAS = os.path.join(AQUI, '..', 'fonts')
 FS = 48000
 ANTES = .13             # lo que se ve y se oye antes de la primera campana
 COLA = 87.2             # segundo en que acaba: la música se ha ido y el cartel se queda un momento
-LUFS, PICO = -15, -2.3  # el pico, con holgura: al comprimir a AAC sube (hasta 1 dB en la de WhatsApp)
-SOBRE = 9               # dB que la voz saca a la música en lo que da un móvil: mono y de 300 a 5000 Hz
-BAJA = (4, 10)          # lo que baja la música bajo la voz, de menos a más, según lo que haga falta
+LUFS, PICO = -14.2, -2.3  # el pico, con holgura: al comprimir a AAC sube (hasta 1 dB en la de WhatsApp)
+FUERZA = {'esteroides': 1, 'media': .5}
+SOBRE = (15.5, 18.5)    # dB que la voz saca a la música en mono, en el peor trozo de 0,4 s: de 300 a 5000 Hz y de 1 a 4 kHz
+ANTES_SOBRE = (4, 5)    # y los que sacaba la primera mezcla, medidos igual: la media se queda a mitad de camino
+VOZ_A = -15.9           # nivel de la voz en la banda del móvil
+TOPE = 24               # lo más que baja la música en una banda
+SEGUIDAS = 1.05         # segundos entre dos frases para que la música no vuelva a subir entre ellas
 LARGA = 38              # letras a partir de las que un subtítulo se parte por los puntos y, si no basta, por las comas
 db = lambda x: 10 * math.log10(float(np.mean(np.square(x))) + 1e-12)
 gana = lambda d: 10 ** (d / 20)
@@ -58,17 +62,92 @@ def lee(f):
     return x
 
 
-MOVIL = butter(4, [300, 5000], 'bandpass', fs=FS, output='sos')
-movil = lambda x: sosfilt(MOVIL, x if x.ndim == 1 else x.mean(1))
+pasa = lambda x, a, b, n=4: sosfilt(butter(n, [a, b], 'bandpass', fs=FS, output='sos'), x)
+bajos = lambda x, f, n=2: sosfiltfilt(butter(n, f, fs=FS, output='sos'), x, axis=0)
+MOVIL, PALABRA = (300, 5000), (1000, 4000)   # lo que da un móvil, y donde se distinguen las consonantes
+BLOQUE = 48                                  # las ganancias se calculan cada milésima y se unen con rectas
 
 
-def viste(x):
-    """La voz, puesta para que se entienda sobre la música: sin retumbe, más presencia y pareja de nivel."""
-    x = sosfilt(butter(2, 110, 'highpass', fs=FS, output='sos'), x)
-    x = x + .45 * sosfiltfilt(butter(1, [2200, 5000], 'bandpass', fs=FS, output='sos'), x)
-    e = np.sqrt(np.maximum(sosfiltfilt(butter(1, 12, fs=FS, output='sos'), x ** 2), 1e-9))
-    u = .35 * e.max()
-    return x * np.where(e > u, (u / e) ** .6, 1)
+def nivel(x, seg):
+    """dB de cada bloque, con la energía promediada en `seg` segundos a los dos lados: sin retraso."""
+    e = np.square(x) if x.ndim == 1 else np.square(x).mean(1)
+    e = np.pad(e, (0, -len(e) % BLOQUE)).reshape(-1, BLOQUE).mean(1)
+    v = np.hanning(max(1, round(seg * FS / BLOQUE)) + 2)[1:-1]
+    return 10 * np.log10(np.convolve(np.pad(e, len(v), mode='edge'), v / v.sum(), 'same')[len(v):-len(v)] + 1e-9)
+
+
+def aplica(x, g):
+    g = gana(np.interp(np.arange(len(x)), np.arange(len(g)) * BLOQUE + BLOQUE / 2, g))
+    return x * (g if x.ndim == 1 else g[:, None])
+
+
+def ataque(g, sube, baja):
+    """La ganancia (en dB, negativa) llega en `sube` segundos y se va en `baja`; mira 3 ms por delante, para no dejar pasar el golpe."""
+    k, r = [math.exp(-BLOQUE / FS / s) for s in (sube, baja)], np.empty(len(g))
+    y = 0.
+    for i, v in enumerate(np.append(g[3:], [0, 0, 0])[:len(g)]):
+        q = k[0] if v < y else k[1]
+        y = r[i] = q * y + (1 - q) * v
+    return r
+
+
+def comprime(x, umbral, razon, sube, baja): return aplica(x, ataque(np.minimum(0, umbral - nivel(x, .006)) * (1 - 1 / razon), sube, baja))
+
+
+def campana(x, f, dB, q=1.):
+    """Ecualizador de campana (el de siempre, de Bristow-Johnson)."""
+    A, w = 10 ** (dB / 40), 2 * math.pi * f / FS
+    c, h = -2 * math.cos(w), math.sin(w) / (2 * q)
+    return sosfilt([[(1 + h * A) / (1 + h / A), c / (1 + h / A), (1 - h * A) / (1 + h / A), 1, c / (1 + h / A), (1 - h / A) / (1 + h / A)]], x, axis=0)
+
+
+def viste(x, k):
+    """La voz, pegada a la cara: densa, pareja, con cuerpo y presencia. Sale a -20 dB en la banda del móvil, contando solo donde habla."""
+    def iguala(x):
+        n = nivel(pasa(x, *MOVIL), .02)
+        return x * gana(-20 - 10 * np.log10(np.mean(10 ** (n[n > n.max() - 25] / 10))))
+    x = np.pad(x, (0, int(.03 * FS)))
+    x = iguala(sosfilt(butter(4, 95, 'highpass', fs=FS, output='sos'), x))
+    x = campana(campana(campana(x, 190, 1.5 * k), 420, -2.5 * k), 2800, 3 + 3 * k, .7)
+    x = x + (gana(2.5 * k) - 1) * (x - bajos(x, 7000, 1))
+    s = x - bajos(x, 5200)                                                 # las eses: solo su banda, y solo cuando manda sobre lo demás
+    x = x - s + aplica(s, ataque(np.minimum(0, nivel(x - s, .12) - 5 - nivel(s, .008)) * .75, .001, .04))
+    x = comprime(iguala(x), -20, 2 + 2 * k, .002, .07)                     # la primera coge los golpes
+    n = nivel(x, .18)                                                      # a mano, sílaba a sílaba: las flojas suben, el silencio no
+    n = np.where(n > n.max() - 22, np.clip(np.median(n[n > n.max() - 22]) - n, -6, 7) * (.35 + .4 * k), 0)
+    v = np.hanning(122)[1:-1]
+    x = aplica(x, np.convolve(np.pad(n, 120, mode='edge'), v / v.sum(), 'same')[120:-120])
+    x = comprime(iguala(x), -21, 2 + k, .012, .16)                         # la segunda, lenta, la deja quieta
+    w = bajos(x, 4600) - bajos(x, 950)                                     # y la zona de la palabra, por su cuenta: en una «u» o una «n» también se la oye
+    q = nivel(w, .12) - nivel(x, .12)
+    x = x + aplica(w, np.where(nivel(x, .12) > -42, np.clip(-6 - q, 0, 9) * k, 0)) - w
+    x = iguala(x)
+    if k:                                                                  # un punto de saturación, a cuatro veces la frecuencia para que no pliegue
+        y = resample_poly(x, 4, 1) * 2.6
+        x = x + .5 * k * (resample_poly(np.tanh(y + .12) - math.tanh(.12), 1, 4)[:len(x)] / 2.6 - x)
+    x = limita(iguala(x)[:, None], gana(-20 + 12 - 2.5 * k))[:, 0]
+    r = np.ones(len(x)); r[:192] = np.linspace(0, 1, 192); r[-960:] = .5 + .5 * np.cos(np.linspace(0, np.pi, 960))
+    return iguala(sosfilt(butter(2, 80, 'highpass', fs=FS, output='sos'), x) * r)
+
+
+def engorda(m, k):
+    """La música, más grande cuando está sola: peso, brillo, pegada y anchura. En centro y lados: en mono, los lados se van y no se anula nada."""
+    c, l = m.mean(1), (m[:, 0] - m[:, 1]) / 2
+    lento = nivel(m, 3)
+    crece = np.interp(lento, [-27, -14], [.45, 1])                         # todo esto crece con la pieza
+    mas = lambda x, dB: x * np.interp(np.arange(len(x)), np.arange(len(crece)) * BLOQUE, gana(dB * k * crece))
+    b = bajos(c, 150); b, medio = b + .35 * k * (np.tanh(4 * b) / 4 - b), c - b   # con armónicos, para que el bajo exista en un móvil
+    aire = medio - bajos(medio, 6000, 1)
+    c = mas(b, 4) + medio + mas(aire, 4.5) - aire
+    eco = medio                                                            # el centro, revuelto y solo a los lados: ancho sin tocar el mono
+    for d, g in ((149, .6), (263, -.55), (431, .5)): eco = lfilter(np.r_[g, np.zeros(d - 1), 1], np.r_[1, np.zeros(d - 1), g], eco)
+    l = l - bajos(l, 180); eco = eco - bajos(eco, 350)
+    l = mas(l, 6) + eco * np.interp(np.arange(len(l)), np.arange(len(crece)) * BLOQUE, .6 * k * crece)
+    y = np.stack([c + l, c - l], 1)
+    # Pegada: se comprime lo que sobresale de su propia media de 3 segundos, así que la pieza sigue creciendo igual. Por bandas, para que el bombo no arrastre lo demás.
+    y = aplica(y, k * np.interp(lento, [-24, -20, -16], [3.6, 3, .9]))   # lo de antes de la subida, algo más cerca; de ahí al final sigue habiendo un salto
+    g, a = bajos(y, 160), y - bajos(y, 3500)
+    return sum(aplica(x, ataque(np.minimum(0, nivel(x, 3) + 1 - nivel(x, .01)) * .5 * k, s, .12)) for x, s in ((g, .02), (y - g - a, .012), (a, .006)))
 
 
 def limita(x, techo):
@@ -83,10 +162,23 @@ def limita(x, techo):
 
 def sonoridad(f):
     r = corre('ffmpeg', '-hide_banner', '-nostats', '-i', f, '-map', '0:a', '-af', 'ebur128=peak=true', '-f', 'null', '-').stderr.split('Summary:')[1]
-    return float(re.search(r'I:\s+(-?[\d.]+)', r)[1]), float(re.search(r'Peak:\s+(-?[\d.]+)', r)[1])
+    return tuple(float(re.search(p, r)[1]) for p in (r'I:\s+(-?[\d.]+)', r'Peak:\s+(-?[\d.]+)', r'LRA:\s+(-?[\d.]+)'))
 
 
-def mezcla(sonido, cero, frases, carpeta, salida):
+def saca(voz, bandas, k0, k1):
+    """Cuántos dB saca la voz a la música en mono, en trozos de 0,4 s cada 0,1 y solo donde habla más de la mitad. Devuelve una función:
+    dadas las bajadas de cada banda de la música, el peor trozo en [móvil, palabra]."""
+    n, w, a = nivel(pasa(voz[k0:k1], *MOVIL), .02), 400, max(0, k0 - FS)
+    habla = n > n.max() - 25
+    ts = [i for i in range(0, max(1, len(n) - w + 1), 100) if habla[i:i + w].mean() > .5]
+    trozo = lambda x: np.array([np.square(x[i * BLOQUE:(i + w) * BLOQUE]).mean() for i in ts]) + 1e-12
+    v = [trozo(pasa(voz[k0:k1], *b)) for b in (MOVIL, PALABRA)]
+    m = [[pasa(x[a:k1], *b)[k0 - a:] for x in bandas] for b in (MOVIL, PALABRA)]
+    return lambda baja: np.array([10 * np.log10(q / trozo(sum(x * gana(-g) for x, g in zip(z, baja)))).min() for q, z in zip(v, m)])
+
+
+def mezcla(sonido, cero, frases, carpeta, salida, fuerza, pistas=False):
+    k = FUERZA[fuerza]
     n = int((COLA + ANTES) * FS)
     m = lee(sonido)
     if m.ndim == 1: m = np.repeat(m[:, None], 2, 1)
@@ -94,42 +186,65 @@ def mezcla(sonido, cero, frases, carpeta, salida):
     m = np.pad(m[max(0, a):], ((max(0, -a), 0), (0, 0)))[:n]
     m = np.pad(m, ((0, n - len(m)), (0, 0)))
     m[:480] *= np.linspace(0, 1, 480)[:, None]; m[-9600:] *= np.linspace(1, 0, 9600)[:, None]
-    mm = movil(m)
-    voz, baja, mal = np.zeros(n), np.zeros(n), []
-    t = np.arange(n) / FS + -ANTES
-    print(' n  segundo   dura / cabe   música  voz   sobre ella')
+    m = engorda(m, k)
+    # La música, en centro y lados y en cuatro bandas que suman lo mismo: graves, cuerpo, palabra y aire.
+    c, l = m.mean(1), (m[:, 0] - m[:, 1]) / 2
+    parte = lambda x: np.diff([np.zeros(n)] + [bajos(x, f, q) for f, q in ((230, 2), (850, 3), (4600, 2))] + [x], axis=0)
+    C, L = parte(c), parte(l)
+    quiere = np.array([a + k * (b - a) for a, b in zip(ANTES_SOBRE, SOBRE)])
+    voz, mal, puntos = np.zeros(n), [], []
     for i, f in enumerate(frases, 1):
         x = lee(f'{carpeta}/{i:02}.wav')
         if x.ndim > 1: x = x.mean(1)
-        x = viste(x)
-        f['dura'] = len(x) / FS; f['audio'] = x
-        k = round((f['t'] + ANTES) * FS); fin = min(n, k + len(x))
-        musica = db(mm[k:fin])
-        b = movil(x); activa = np.abs(b) > .05 * np.abs(b).max()
-        # La voz, siempre parecida: -17 dB en la banda del móvil, algo más fuerte donde la música aprieta. Lo que falte lo baja la música.
-        nivel = min(-14, max(-19, musica - BAJA[0] + SOBRE))
-        cuanto = min(BAJA[1], max(BAJA[0], musica + SOBRE - nivel))
-        x *= gana(nivel - db(b[activa]))
-        voz[k:fin] += x[:fin - k]
+        x = viste(x, k)
+        f['dura'] = len(x) / FS - .03; f['audio'] = x
+        k0 = round((f['t'] + ANTES) * FS); k1 = min(n, k0 + len(x))
+        # La voz, siempre parecida: algo más fuerte donde la música aprieta. Lo que falte lo baja la música, y lo de la palabra, más.
+        suya = db(pasa(c, *MOVIL)[k0:k1])
+        x = x * gana(20 + VOZ_A + min(2.5, max(-1, .4 * (suya + 21))))
+        voz[k0:k1] += x[:k1 - k0]
+        baja = np.array([2., 4, 5, 3]) * (.6 + .4 * k)                     # lo mínimo: graves, cuerpo, palabra y aire
+        mide = saca(voz, C, k0, k1)
+        falta = lambda b: np.maximum(0, quiere - mide(b)).sum()
+        while (hay := falta(baja)) > 0:                                    # medio dB cada vez, en la banda donde más se gana
+            prueba = [baja + .5 * np.eye(4)[q] for q in range(4) if baja[q] < (8, TOPE, TOPE, TOPE)[q]]
+            da = [falta(b) for b in prueba]
+            if not da or hay - min(da) < .01: break
+            baja = prueba[int(np.argmin(da))]
+        baja[0] = max(baja[0], min(6, .35 * baja[1])); baja[3] = max(baja[3], .5 * baja[2])
+        f['baja'] = baja
+    t = np.arange(0, n, BLOQUE) / FS - ANTES
+    g = np.zeros((4, len(t)))
+    for i, f in enumerate(frases):                                         # llega antes que la voz y se va suave; entre dos frases seguidas, no vuelve
         T0, T1 = f['t'], f['t'] + f['dura']
-        sube = np.clip((t - T0 + .22) / .2, 0, 1) * np.clip((T1 + .6 - t) / .55, 0, 1)
-        baja = np.maximum(baja, cuanto * (.5 - .5 * np.cos(np.pi * sube)))
-        saca = nivel - (musica - cuanto)
-        aviso = ''
-        if f['dura'] > f['cabe'] + .1: aviso += '  NO CABE'
-        if saca < 6: aviso += '  TAPADA'
+        sube = np.clip((t - T0 + .26) / .24, 0, 1) * np.clip((T1 + .62 - t) / .57, 0, 1)
+        g = np.maximum(g, f['baja'][:, None] * (.5 - .5 * np.cos(np.pi * sube)))
+        s = frases[i + 1] if i + 1 < len(frases) else None
+        if s and s['t'] - T1 < SEGUIDAS:
+            e = np.clip((t - T1) / (s['t'] - T1), 0, 1); en = (t >= T1) & (t <= s['t'])
+            g = np.where(en, np.maximum(g, f['baja'][:, None] + (s['baja'] - f['baja'])[:, None] * (.5 - .5 * np.cos(np.pi * e))), g)
+    c = sum(aplica(x, -q) for x, q in zip(C, g))
+    l = sum(aplica(x, -q * p) for x, q, p in zip(L, g, (1, .6, .5, .5)))   # los lados bajan la mitad: la música sigue ahí, alrededor de la voz
+    print(' n  segundo   dura / cabe   voz sobre la música, en el peor trozo: móvil  palabra   baja: graves cuerpo palabra aire')
+    for i, f in enumerate(frases, 1):
+        k0 = round((f['t'] + ANTES) * FS); r = saca(voz, [c], k0, min(n, k0 + len(f['audio'])))([0])
+        aviso = ('  NO CABE' if f['dura'] > f['cabe'] + .1 else '') + ('  TAPADA' if r[0] < quiere[0] - .5 or r[1] < quiere[1] - .5 else '')
         if aviso: mal.append(i)
-        print(f"{i:2} {f['t']:7.1f} {f['dura']:7.2f} / {f['cabe']:<4} {musica:7.1f} {nivel:6.1f} {saca:6.1f}   baja {cuanto:.1f}{aviso}")
-    y = m * gana(-baja)[:, None] + voz[:, None]
-    g = 0
-    for _ in range(4):                    # el volumen se acerca en unas vueltas, porque el limitador quita un poco
-        z = limita(y * gana(g), gana(PICO))
+        print(f"{i:2} {f['t']:7.1f} {f['dura']:7.2f} / {f['cabe']:<4} {r[0]:42.1f} {r[1]:8.1f}        " + ' '.join(f'{q:6.1f}' for q in f['baja']) + aviso)
+    m = np.stack([c + l, c - l], 1)
+    y = m + voz[:, None]
+    v = 0
+    for _ in range(6):                    # el volumen se acerca en unas vueltas, porque el limitador quita un poco
+        z = limita(y * gana(v), gana(PICO))
         wavfile.write(salida, FS, (z * 32767).round().astype('<i2'))
-        I, p = sonoridad(salida)
-        if abs(I - LUFS) < .15: break
-        g += LUFS - I
-    mono = db(z.mean(1)) - db(z)
-    print(f'mezcla: {I} LUFS, pico real {p} dBFS, {g:+.1f} dB; en mono, {mono:+.1f} dB; en un móvil quedan {db(movil(z)) - db(z):+.1f} dB')
+        I, p, lra = sonoridad(salida)
+        if abs(I - LUFS) < .1: break
+        v += LUFS - I
+    if pistas:
+        for x, q in ((voz, 'voz'), (m, 'musica')): wavfile.write(salida[:-4] + f'-{q}.wav', FS, (x * gana(v)).astype('<f4'))
+    quita = nivel(y * gana(v), .05) - nivel(z, .05)
+    print(f'mezcla {fuerza}: {I} LUFS, LRA {lra}, pico real {p} dBFS, {v:+.1f} dB; el limitador quita {quita.max():.1f} dB en lo peor; '
+          f'en mono, {db(z.mean(1)) - db(z):+.1f} dB; en un móvil quedan {db(pasa(z.mean(1), *MOVIL)) - db(z):+.1f} dB')
     if mal: print('OJO, frases:', mal)
     return mal
 
@@ -260,7 +375,7 @@ def video(a, d, wav, tmp):
         corre(*base, '-i', a.salida, '-vf', esc, *hilos, '-c:v', 'libx264', '-preset', 'fast' if a.rapido else 'slower', '-b:v', f'{kb}k', '-maxrate', f'{kb * 2}k', '-bufsize', f'{kb * 4}k',
               '-pass', vuelta, '-passlogfile', f'{tmp}/dos', *color, *(['-an', '-f', 'null', '-'] if vuelta == 1 else ['-c:a', 'aac', '-b:a', '128k', wa]))
     for f in (a.salida, wa):
-        I, p = sonoridad(f)
+        I, p, _ = sonoridad(f)
         mb = os.path.getsize(f) / 1e6
         print(f'{f}: {mb:.1f} MB, {I} LUFS, pico real {p} dBFS')
         dura = float(corre('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f).stdout)
@@ -274,6 +389,7 @@ def main():
     for x in ('toma', 'imagen', 'sonido', 'voz', 'salida', 'textos'): p.add_argument('--' + x)
     p.add_argument('--cero', type=float); p.add_argument('--hilos', type=int, default=4)
     p.add_argument('--rapido', action='store_true'); p.add_argument('--solo-sonido', action='store_true')
+    p.add_argument('--mezcla', choices=FUERZA, default='esteroides'); p.add_argument('--pistas', action='store_true')
     a = p.parse_args()
     j = {}
     if a.toma:
@@ -285,7 +401,7 @@ def main():
     d = guion(a.textos)
     d['arriba'] = set(j.get('arriba', []))
     wav = re.sub(r'\.mp4$', '', a.salida) + '-mezcla.wav'
-    mal = mezcla(a.sonido, a.ceroSonido, d['voz'], a.voz, wav)
+    mal = mezcla(a.sonido, a.ceroSonido, d['voz'], a.voz, wav, a.mezcla, a.pistas)
     if not a.solo_sonido:
         with tempfile.TemporaryDirectory() as tmp: video(a, d, wav, tmp)
     if mal: sys.exit(1)

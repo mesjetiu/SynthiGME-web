@@ -33,9 +33,27 @@ export function bandasDePanel(hueco, vista, lado = hueco.alto) {
   return bandas.map(b => ({ ...b, desde: b.desde * k, hasta: b.hasta * k }));
 }
 
-/** Deja a la vista solo ese trozo del panel. */
+const esDeCabeceras = (el) => !!el.classList?.contains('matriz-cabeceras');
+/** Lo que sobresale la sombra de una franja (px del panel): sin contarla, el recorte se la comería. */
+const SOMBRA_PX = 20;
+/** Lo que corre una pieza su `translate`, que offsetTop no cuenta. */
+const corrida = (el) => Number(/translate\([^,]+,\s*(-?[\d.]+)/.exec(el.style.transform)?.[1]) || 0;
+
+/**
+ * Deja a la vista solo ese trozo del panel. De las cabeceras de una matriz (ui/cabecerasMatriz.js) se
+ * recortan las piezas y no la caja: recortada, la caja se apila aparte, y las franjas quedaban debajo de
+ * los pines, a la vista y para el dedo.
+ */
 export function recortarPanel(panel, { desde, hasta }) {
   for (const el of panel.children) {
+    if (esDeCabeceras(el)) {
+      for (const pieza of el.children) {
+        const arriba = el.offsetTop + pieza.offsetTop + corrida(pieza);
+        const [falta, sobra] = [desde - arriba, arriba + pieza.offsetHeight - hasta].map(v => (v > 0 ? v : -SOMBRA_PX).toFixed(1));
+        pieza.style.clipPath = pieza.offsetHeight ? `inset(${falta}px -${SOMBRA_PX}px ${sobra}px -${SOMBRA_PX}px)` : '';
+      }
+      continue;
+    }
     const bajo = el.offsetTop + el.offsetHeight - hasta;
     el.style.clipPath = `inset(${Math.max(0, desde - el.offsetTop).toFixed(1)}px 0 ${Math.max(0, bajo).toFixed(1)}px 0)`;
   }
@@ -43,7 +61,9 @@ export function recortarPanel(panel, { desde, hasta }) {
 
 /** Lo contrario: el panel (o su copia), entero. */
 export function destaparPanel(panel) {
-  for (const el of panel.children) if (el.style?.clipPath) el.style.clipPath = '';
+  for (const hijo of panel.children) {
+    for (const el of esDeCabeceras(hijo) ? hijo.children : [hijo]) if (el.style?.clipPath) el.style.clipPath = '';
+  }
 }
 
 /**

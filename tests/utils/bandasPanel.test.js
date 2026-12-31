@@ -61,6 +61,23 @@ describe('Bandas de un panel', () => {
     assert.ok([...p.children].every(e => !e.style.clipPath));
   });
 
+  it('de las cabeceras se recortan las piezas y no la caja, que se iría debajo de los pines', () => {
+    const p = panel([0, 800], [0, 800]);
+    const caja = p.lastChild;
+    caja.className = 'matriz-cabeceras is-fijas';
+    // La franja de arriba corrida 70 px, la de la izquierda, una línea apagada
+    const piezas = [...panel([0, 100], [100, 700], [0, 0]).children];
+    piezas[0].style.transform = 'translate(0px, 70px)';
+    caja.append(...piezas);
+    recortarPanel(p, { desde: 90, hasta: 250 });
+    assert.equal(caja.style.clipPath, '', 'la caja recortada es un contexto de apilado aparte');
+    const recorte = (e) => e.style.clipPath.match(/-?[\d.]+/g)?.map(Number);
+    assert.deepEqual(piezas.map(recorte), [[20, -20, -20, -20], [-20, -20, 550, -20], undefined]);
+    assert.ok(p.firstChild.style.clipPath, 'lo demás, como siempre');
+    destaparPanel(p);
+    assert.ok([p.firstChild, caja, ...piezas].every(e => !e.style.clipPath));
+  });
+
   it('recortar no es un cambio del panel; cualquier otro estilo, sí', () => {
     const p = panel([0, 10]);
     const h = p.firstChild;

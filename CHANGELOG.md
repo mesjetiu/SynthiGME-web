@@ -8,6 +8,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Un dibujo de lo que hace el mando, en su rótulo** (el oscilador y el filtro paso bajo): al ponerse encima o tocarlo, la onda como queda con su nivel y su forma, y por detrás, tenue, a tope; y en Frequency y Response del
+  paso bajo, lo que deja pasar, en hercios y decibelios, con el corte, cuánto se realza el borde y cuándo oscila solo. Se mueve con el mando, lo gire la mano o MIDI. Las curvas salen de las cuentas del sonido. Se quita en Ajustes →
+  Pantalla, y en el escritorio también en su menú (`ui/dibujosDeMandos.js`, `ui/rotuloDibujado.js`).
 - **Encender un grupo entero de la matriz** (paneles 5 y 6): tocar el rótulo que abarca varias columnas o filas («FILTERS», «(LOW PASS)», «OSCILLATOR 1») las deja encendidas todas, en una banda, y tocarlo otra vez las apaga.
   Con algo encendido en el otro eje, un solo recuadro señala el cruce entero. Antes ese rótulo no hacía nada (`ui/nivelesCabeceras.js`).
 - **Dejar encendida una fila y una columna** en las matrices de los paneles 5 y 6: se toca su número o su rótulo en la cabecera y se queda iluminada hasta tocarla otra vez; con las dos, el cruce queda señalado, que es donde va el pin.
@@ -282,6 +285,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **El rótulo de un mando ya no se queda atrás** si, estando a la vista, lo gira MIDI u otro mensaje: antes seguía diciendo el valor de antes. Y si no cabe ni encima ni debajo del mando, va a un lado.
 - **La ventana suelta de las matrices ya no se frena con una fila o una columna encendidas** (paneles 5 y 6): al moverla casi se paraba, porque la forma de las luces obligaba al navegador a dibujar el panel entero de una manera mucho
   más lenta. Ahora se mueve casi como sin luces (`ui/nivelesCabeceras.js`).
 - **Los pines ya no cambian de color bajo la luz de su fila o su columna** con los rótulos de la matriz fijos: el negro sigue negro. Y al acercarse, esos rótulos no quedan ni un momento debajo de los pines.

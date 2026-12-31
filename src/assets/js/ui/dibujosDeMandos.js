@@ -104,12 +104,12 @@ export function dibujoDePasoBajo(banco, { frecuencia, response, fs }) {
   const marca = `${corte < grave ? '◂ ' : ''}${oscila ? `${t('dibujo.oscila')} ` : ''}${cifra}`;
   const lado = x < 70 ? 'izquierda' : x > 140 ? 'derecha' : 'centro';
 
-  // Del fondo a la punta del borde, y al lado, cuánto es
+  // Del fondo a la punta del borde, y al lado, cuánto es: a la derecha, que ahí la curva cae; si no cabe, a la izquierda y arriba
   const xPico = sitioDeHz(entre(pico, grave, agudo));
   const [abajo, arriba] = [alturaDeDb(fondo), entre(alturaDeDb(fondo + realce), y0, y1)];
   const seRealza = !oscila && realce >= REALCE_MINIMO && cabe(pico);
   const cuanto = `+${realce.toFixed(realce < 10 ? 1 : 0)} dB`;
-  const aLaDerecha = xPico < x1 - 56;
+  const aLaDerecha = xPico < x1 - 48;
 
   return {
     clase: oscila ? 'filtro rotulo-dibujo--oscila' : 'filtro', ancho, alto,
@@ -122,7 +122,7 @@ export function dibujoDePasoBajo(banco, { frecuencia, response, fs }) {
       ['path', 'realce', { d: seRealza ? `M${f(xPico)} ${f(abajo)}V${f(arriba)}` : '' }],
       ['text', `cifra cifra--marca cifra--${lado}`, { x: f(x), y: y0 - 5 }, marca],
       ['text', `cifra cifra--realce cifra--${aLaDerecha ? 'izquierda' : 'derecha'}`,
-        { x: f(xPico + (aLaDerecha ? 9 : -9)), y: f(entre((abajo + arriba) / 2 + 3, y0 + 8, y1)) }, seRealza ? cuanto : '']
+        { x: f(xPico + (aLaDerecha ? 9 : -9)), y: f(entre(aLaDerecha ? (abajo + arriba) / 2 + 3 : arriba + 4, y0 + 8, y1)) }, seRealza ? cuanto : '']
     ]
   };
 }

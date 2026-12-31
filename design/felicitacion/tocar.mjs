@@ -29,6 +29,7 @@ export async function preparar(page) {
       const de = seq.onCounterChange;
       seq.onCounterChange = (v, txt) => { de?.(v, txt); const a = performance.now(); if (paso > 0 && v === paso + 1) porPaso += (Math.min(200, a - cuando) - porPaso) * 0.2; paso = v; cuando = a; };
       const donde = () => paso < 1 ? Math.min(-0.001, primera + (performance.now() - t0) / 60000 * d.PPM) : (paso - 1 + Math.min(0.99, (performance.now() - cuando) / porPaso)) / 4;
+      window.dondeVa = donde;
       const vivos = new Set(); const caen = [];
       const vuelta = () => {
         const b = donde();

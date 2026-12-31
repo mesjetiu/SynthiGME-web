@@ -241,3 +241,20 @@ El coste (`medir_toque.mjs`, 1000x700 a ×2 puntos, diez parejas, dibujando sin 
   como cumplido.
 - Recortar las cabeceras pieza a pieza al descubrir el panel (`recortarPanel`, `medir_recorte.mjs`, 20 parejas
   alternas), por banda y con el estilo ya calculado: panel 5, de 0,16 a 0,34 ms; panel 6, de 0,22 a 0,45.
+
+### La ventana flotante, frenada por las luces (31-dic-2026)
+
+Con una fila y una columna encendidas, la PiP casi no se movía. La traza (`PERFIL=1` en `medir_toque.mjs`) lo
+sitúa en el dibujo, no en JavaScript: cada trozo del panel, de unos 6 a unos 155 ms. La causa era el recorte en
+escalera de las luces (`clip-path` no convexo): con unos pocos, Chromium dibuja la capa entera con suavizado
+múltiple. Sin el recorte, o con `--gpu-rasterization-msaa-sample-count=0`, con luces costaba como sin ellas.
+Ahora cada nivel es un rectángulo, y el hueco que cruza un grupo se deja sin luz con el fondo.
+
+| PiP, cuatro parejas, sin tarjeta gráfica | media por fotograma | trabajo por fotograma |
+|---|---|---|
+| antes, con una fila y una columna | 190-484 ms | 626 ms (sin luces, 167) |
+| ahora, con una fila y una columna | 37-44 ms (sin luces, 34-38) | 191 ms (sin luces, 174) |
+| ahora, con dos grupos | 43-46 ms (sin luces, 35-42) | 210 ms (sin luces, 186) |
+
+En una de las cuatro tandas sin luces de la primera medida la ventana no se movió, y no cuenta. Con grupos se pasa
+un poco del 10 % puesto como listón. Sin explicar: el fotograma de más de 5 s al encender la primera luz sigue igual.

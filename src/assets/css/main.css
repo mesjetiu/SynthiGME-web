@@ -317,6 +317,16 @@ body {
   -webkit-touch-callout: none; /* Evita menú contextual en iOS/Android */
 }
 
+/* Con dos dedos la página no crece: con una ventana o una tarjeta delante, el pellizco no llega al
+   Synthi y se la llevaba el navegador, que con ella agrandada le quita el sitio al sonido. Si ya lo
+   está (navigation/paginaAgrandada.js), se deja para poder volver. */
+html {
+  touch-action: pan-x pan-y;
+}
+html.pagina-agrandada {
+  touch-action: auto;
+}
+
 /* Prevenir menú contextual en elementos interactivos (Android Chrome) */
 #viewportOuter,
 #viewportOuter * {

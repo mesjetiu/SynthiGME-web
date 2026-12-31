@@ -288,6 +288,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Con una ventana o una tarjeta delante, dos dedos ya no agrandan la página**: «¿Restaurar última sesión?», Ajustes, los diálogos, los tutoriales y la tarjeta de cada sonido. El gesto se lo llevaba el navegador, la página se
+  quedaba agrandada y el sonido podía cortarse. A cambio, ahí no se puede agrandar la letra con los dedos. Si la página ya lo estaba, se puede volver (`navigation/paginaAgrandada.js`).
 - **El rótulo de un mando ya no se queda atrás** si, estando a la vista, lo gira MIDI u otro mensaje: antes seguía diciendo el valor de antes. Y si no cabe ni encima ni debajo del mando, va a un lado.
 - **La ventana suelta de las matrices ya no se frena con una fila o una columna encendidas** (paneles 5 y 6): al moverla casi se paraba, porque la forma de las luces obligaba al navegador a dibujar el panel entero de una manera mucho
   más lenta. Ahora se mueve casi como sin luces (`ui/nivelesCabeceras.js`).

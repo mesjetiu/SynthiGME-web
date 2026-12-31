@@ -143,6 +143,7 @@ import {
   setupPanelDoubleTapZoom,
   setupPanelShortcutBadges
 } from './navigation/viewportNavigation.js';
+import { vigilarPaginaAgrandada } from './navigation/paginaAgrandada.js';
 import { setupMobileQuickActionsBar } from './ui/quickbar.js';
 import { initSala } from './ui/salaControl.js';
 import { initSesiones } from './sesion/index.js';
@@ -1788,6 +1789,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     
     // Vista general del mueble (antes de la navegación, que encaja lo que mide)
     initMuebleView();
+
+    // Dos dedos no agrandan la página
+    vigilarPaginaAgrandada();
 
     // Inicializar navegación del viewport
     initViewportNavigation();

@@ -7,24 +7,33 @@ sesenta pines y las dos manos. Unos 84 segundos.
 |---|---|
 | `partitura.mjs` | **La pieza**: forma y armonía (arriba del todo), lo grabado en el secuenciador, lo que está puesto antes y cada suceso con su instante (`SUCESOS`) |
 | `guion.mjs` | Lo que se dice (`VOZ`), el cartel y la cámara plano a plano (`CAMARA`), sobre el mismo tiempo. `guion.md` sale de ahí |
+| `toma.sh` | **Filmarla entera**, con una orden: `filmar.mjs` la filma de la pantalla y `ajustar.py` casa la imagen con el sonido |
+| `camara.mjs` | La cámara, los rótulos y las luces, dentro de la página |
 | `tocar.mjs` | La toca en la aplicación, en tiempo real, y graba los ocho canales y la mezcla: `node design/felicitacion/tocar.mjs <carpeta> [negra final]` |
 | `medir.py` | Nivel de cada voz por tramos, anchura, brillo y qué queda en un móvil (mono, sin nada por debajo de 300 Hz); con un segundo argumento, el `.wav` |
 | `afinar.mjs` | Nota por nota contra lo escrito: afinación y entrada de cada voz |
 
-## Para filmarla
+## Filmar
 
-```js
-const { page } = await abrir({ almacen: AJUSTES });   // AJUSTES: los faders, como los del aparato. Sin esto se desborda todo
-await preparar(page);                                  // de tocar.mjs: deja puesto lo de antes y define window.tocar
-await page.evaluate(() => tocar(1e9, (suceso) => { /* se llama al empezar cada gesto: aquí, el destello o el cursor */ }));
+```sh
+design/felicitacion/toma.sh <carpeta>                                              # en este ordenador, si tiene pantalla de 1920×1080 a 60 Hz
+design/felicitacion/toma.sh <carpeta> --en <destino de ssh> --usuario <el suyo>    # en otro: sube, filma, trae y ajusta. Unos 5 minutos
 ```
+
+Deja `imagen.mp4`, `sonido.wav` y `toma.json`: lo que pide «Montar». El ordenador que filma ha de tener la sesión gráfica (X) abierta, y nadie
+debe tocarlo mientras. Lo demás que se elige:
+
+- `--rotulos dibujo` (de fábrica): al girar un mando sale su rótulo de la aplicación, con el dibujo. `--rotulos valor`: solo el nombre y la cifra.
+- `--hasta <negra>`: solo el principio, para probar.
+- **Antes de filmar**, sin pantalla: `filmar.mjs mirar <carpeta> 0,5,12`, los planos parados; `filmar.mjs ensayo <carpeta> 0 88 1`, la película
+  entera a pasos, una foto por segundo, y al final dice (`mal`) si dos rótulos se pisan o bajan a los subtítulos.
+- La cámara, en `CAMARA` (`guion.mjs`); los rótulos y las luces, en `camara.mjs`.
 
 - El tiempo va en **negras**; el 0 es la marcha del secuenciador. `segundos(b)` las pasa a segundos desde la primera campana, que suena unos
   0,3 s después de llamar a `tocar()`.
 - Hasta el 0 manda el reloj; después, el contador del secuenciador: si el ordenador va justo, las manos esperan a la máquina y no se separan.
 - Un suceso es `nota` (`lado`, `n`, `d`), `pin` (con `color` si no es el de siempre), `quita`, `mando` (`de`, `a`, `dura`) o `boton`.
 - En `CAMARA`, `b` es cuándo la cámara **ya ha llegado**. Los nombres son los de los mandos y los pines.
-- Los mandos se mueven sin avisar a la pantalla: comprobar que sale el rótulo con el valor.
 - El nivel está puesto para no recortar en la aplicación (pico por debajo de −1 dBFS); el volumen final se da al mezclar.
 
 ## La melodía

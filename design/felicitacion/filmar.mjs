@@ -1,7 +1,8 @@
 // Filma la felicitación, o deja mirar sus planos.
 //   node design/felicitacion/filmar.mjs mirar <carpeta> [planos: 0,5,12 o todos]     fotos de los planos parados
+//   node design/felicitacion/filmar.mjs ensayo <carpeta> <desde> <hasta> <fotos por segundo>   la película a pasos, sin sonido: por dónde va la cámara y si se pisan los rótulos
 //   node design/felicitacion/filmar.mjs toma <carpeta> [hasta qué negra]              la película: imagen (ffmpeg, de la pantalla) y sonido (por dentro)
-// La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
+// Con --rotulos dibujo (de fábrica) o --rotulos valor. La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,14 +10,17 @@ import { abrir } from '../tutoriales/servir.mjs';
 import * as P from './partitura.mjs';
 import { CAMARA } from './guion.mjs';
 import { preparar } from './tocar.mjs';
-import { ESTILO, PARCHES, ponerCamara } from './camara.mjs';
+import { ESTILO, PARCHES, ROTULOS, ponerCamara } from './camara.mjs';
 
-const [, , modo, carpeta, cuales] = process.argv;
+const args = process.argv.slice(2), donde = args.indexOf('--rotulos');
+const rotulos = donde < 0 ? 'dibujo' : args.splice(donde, 2)[1];
+if (!ROTULOS[rotulos]) throw new Error('--rotulos dibujo o --rotulos valor');
+const [modo, carpeta, cuales, hastaSeg, porSegundo] = args;
 await mkdir(carpeta, { recursive: true });
 const { PANTALLA = ':0.0+0,0', TARJETA = '/dev/dri/renderD128' } = process.env;
 const toma = modo === 'toma';
 const rincon = PANTALLA.split('+')[1];
-const { page, errores, cerrar } = await abrir({ ancho: 1920, alto: 1080, almacen: P.AJUSTES, parches: PARCHES,
+const { page, errores, cerrar } = await abrir({ ancho: 1920, alto: 1080, almacen: { ...P.AJUSTES, ...ROTULOS[rotulos] }, parches: PARCHES,
   ...toma && { ventana: true, args: ['--kiosk', `--window-position=${rincon}`, '--window-size=1920,1080', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-infobars', '--hide-scrollbars', '--disable-features=CalculateNativeWinOcclusion'] } });
 if (toma) {   // a pantalla completa de verdad, sin barras del escritorio
   const cdp = await page.context().newCDPSession(page), { windowId } = await cdp.send('Browser.getWindowForTarget');
@@ -28,9 +32,9 @@ if (toma) {   // a pantalla completa de verdad, sin barras del escritorio
 }
 await preparar(page);
 await page.addStyleTag({ content: ESTILO });
-await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })));
+await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })), { rotulos });
 console.log(JSON.stringify(await page.evaluate(() => C.medir())));
-await (toma ? filmar() : mirar());
+await ({ toma: filmar, mirar, ensayo }[modo])();
 console.log('errores', errores.length, errores.slice(0, 2).join(' | ').slice(0, 300));
 await cerrar();
 
@@ -43,6 +47,34 @@ async function mirar() {
     await page.screenshot({ path: path.join(carpeta, `p${String(k).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 80 });
     await page.evaluate(() => { for (let n = 36; n < 97; n++) { S.off('upper', n); S.off('lower', n); } });
   }
+}
+
+/** Pasa por la película a pasos de un treintavo, en cuanto da la máquina, y dice qué rótulos se pisan o bajan a los subtítulos. */
+async function ensayo() {
+  const [desde, hasta, cada] = [+cuales, +hastaSeg, 1 / porSegundo], paso = 1 / 30, malos = [];
+  await page.evaluate(({ sucesos }) => {
+    let i = 0, ahora = 0; const vivos = new Set(); C.ahora = () => ahora;
+    window.pasa = (t) => {
+      ahora = t * 1000 + 1e5;
+      for (; i < sucesos.length && sucesos[i].t <= t; i++) {
+        const s = sucesos[i];
+        if (s.que === 'mando') { if (s.dura) vivos.add(s); else S.m(s.mando, s.a); } else if (s.que === 'pin') S.pin(...s.pin);
+        if (s.que !== 'boton') C.gesto(s);
+      }
+      for (const s of vivos) { const x = Math.min(1, (t - s.t) / (s.fin - s.t)); S.m(s.mando, s.de + (s.a - s.de) * x); if (x === 1) vivos.delete(s); }
+      C.en(t); C.seguir();
+      const c = C.puestos.map(v => ({ n: v.nombre ?? 'pin', d: !!v.svg, ...v.caja })), mal = [];
+      c.forEach((a, k) => { if (a.y + a.h > 900 || a.y < 0) mal.push('fuera ' + a.n); for (const b of c.slice(k + 1)) if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) mal.push(a.n + ' x ' + b.n); });
+      return { mal, van: c.map(a => a.n + (a.d ? '*' : '')) };
+    };
+  }, { sucesos: P.SUCESOS.map(s => ({ ...s, t: P.segundos(s.b), fin: P.segundos(s.b + (s.dura ?? 0)) })) });
+  let foto = desde;
+  for (let t = Math.max(-0.3, desde - 4); t < hasta; t += paso) {
+    const { mal, van } = await page.evaluate((t) => pasa(t), t);
+    if (mal.length) malos.push(t.toFixed(2) + ' ' + mal.join(', '));
+    if (t >= foto - 1e-6) { await page.waitForTimeout(60); await page.screenshot({ path: path.join(carpeta, `e${t.toFixed(2).padStart(6, '0').replace('.', ',')}.jpg`), type: 'jpeg', quality: 80 }); foto += cada; if (process.env.DICE) console.log(t.toFixed(1), van.join(' ')); }
+  }
+  console.log('mal', malos.length, malos.slice(0, 12).join(' | '));
 }
 
 async function filmar() {

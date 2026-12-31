@@ -21,8 +21,12 @@ export const PARCHES = {
   'mandos.js': (s) => s.replace("    leer: () => knob.getValue(),", '    leer: () => knob.getValue(), knob,')
 };
 
-/** Pone `window.C`: medir, ir a un plano, filmar. */
-export const ponerCamara = (page, planos, { abajo = 0.86 } = {}) => page.evaluate(async ({ planos, abajo }) => {
+/** Lo que llevan los rótulos: `dibujo`, lo de la aplicación con los cuatro interruptores de Ajustes puestos; `valor`, el nombre y la cifra, en grande. */
+export const ROTULOS = Object.fromEntries(['dibujo', 'valor'].map(r => [r, Object.fromEntries(
+  Object.entries({ 'show-position': true, 'show-voltage': r === 'dibujo', 'show-audio-values': r === 'dibujo', drawings: r === 'dibujo' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
+
+/** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. */
+export const ponerCamara = (page, planos, { abajo = 0.86, tope = 896, rotulos = 'dibujo' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
   const { celdaDe } = await import('./assets/js/tutoriales/filas.js');
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   const { getSharedTooltip } = await import('./assets/js/ui/matrixTooltip.js');
@@ -62,7 +66,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86 } = {}) => page.evaluat
   };
   const curva = (t) => t * t * t * (t * (6 * t - 15) + 10);
   const DERIVA = { acerca: [0, 0, 0.022], aleja: [0, 0, -0.018], izquierda: [-0.016, 0, 0.006], derecha: [0.016, 0, 0.006], arriba: [0, -0.02, 0.006], abajo: [0, 0.02, 0.006], quieta: [0, 0, 0] };
-  const C = window.C = { sitio, mandos, planos: [] };
+  const C = window.C = { sitio, mandos, planos: [], ahora: () => performance.now() };
   /** Mide todos los planos (hasta 6 aumentos, lo que da la vista): los que van en perspectiva (`plano: 0`), en perspectiva; los demás, con el Synthi plano. */
   C.medir = async () => {
     const bases = [];
@@ -109,7 +113,16 @@ export const ponerCamara = (page, planos, { abajo = 0.86 } = {}) => page.evaluat
   const vivos = new Map();
   const num = (v, d = 1) => v.toFixed(d).replace('.', ',');
   const luz = (clase) => { const d = document.createElement('div'); d.className = 'luz ' + clase; capa.append(d); return d; };
-  const texto = (html) => { const d = document.createElement('div'); d.className = 'dicho'; d.innerHTML = html; capa.append(d); return d; };
+  const texto = (html) => { const d = document.createElement('div'); d.className = 'dicho'; d.innerHTML = `<div>${html}</div>`; capa.append(d); return d; };
+  const SVG = 'http://www.w3.org/2000/svg';
+  /** El dibujo de ahora, en el rótulo: las piezas son siempre las mismas, y solo se toca lo que cambia. */
+  const dibujar = (v) => {
+    const { clase, ancho, alto, piezas } = v.m.knob.getDibujo();
+    if (!v.svg) { v.svg = document.createElementNS(SVG, 'svg'); v.svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`); v.piezas = piezas.map(([e]) => v.svg.appendChild(document.createElementNS(SVG, e))); v.dicho.append(v.svg); v.mide = true; }
+    const pon = (el, a, x) => { if (el.getAttribute(a) !== String(x)) el.setAttribute(a, x); };
+    pon(v.svg, 'class', `rotulo-dibujo rotulo-dibujo--${clase}`);
+    piezas.forEach(([, suya, atributos, letra], i) => { const el = v.piezas[i]; pon(el, 'class', suya); for (const a in atributos) pon(el, a, atributos[a]); if (el.textContent !== (letra ?? '')) el.textContent = letra ?? ''; });
+  };
   const lineasDe = (nombre, m) => {
     const canal = /^salida\/(\d+)\/level/.exec(nombre);
     if (canal) return `<b>Canal ${canal[1]}</b><i>${num(m.leer())}</i>`;
@@ -122,7 +135,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86 } = {}) => page.evaluat
   C.rutaDe = rutaDe;
   /** Un gesto: se enciende lo que se toca y sale lo que marca. */
   C.gesto = (s) => {
-    const ahora = performance.now();
+    const ahora = C.ahora();
     if (s.que === 'nota') {
       const id = s.lado + s.n; vivos.get(id)?.fuera();
       const l = luz('tecla');
@@ -132,41 +145,93 @@ export const ponerCamara = (page, planos, { abajo = 0.86 } = {}) => page.evaluat
       vivos.get(id)?.fuera(); 
       for (const v of vivos.values()) if (v.pin) v.dicho?.remove();
       const l = luz(s.que), d = texto(`<b>${rutaDe(s.pin)}</b>`); d.classList.add('pin');
-      vivos.set(id, { que: dePin(s.pin), l, dicho: d, pin: true, hasta: ahora + 1100, fuera() { l.remove(); d.remove(); vivos.delete(id); } });
+      vivos.set(id, { que: dePin(s.pin), l, dicho: d, pin: true, desde: ahora, hasta: ahora + 1100, fuera() { l.remove(); d.remove(); vivos.delete(id); } });
     } else if (s.que === 'mando') {
       if (s.mando.endsWith('clockRate')) return;
       const m = mandos.get(s.mando), el = m.el() ?? null; if (!el) return;
       vivos.get(s.mando)?.fuera();
       const palanca = typeof s.a === 'boolean';
       const l = luz(palanca ? 'pin' : 'mando'), d = palanca ? null : texto(lineasDe(s.mando, m));
-      vivos.set(s.mando, { que: deElemento(el), l, dicho: d, m, nombre: s.mando, hasta: ahora + (s.dura ? s.dura * 60000 / 165 + 700 : 900), fuera() { l.remove(); d?.remove(); vivos.delete(s.mando); } });
+      vivos.set(s.mando, { que: deElemento(el), l, dicho: d, m, nombre: s.mando, desde: ahora, conDibujo: rotulos === 'dibujo' && !!m.knob?.getDibujo, hasta: ahora + (s.dura ? s.dura * 60000 / 165 + 700 : 900), fuera() { l.remove(); d?.remove(); vivos.delete(s.mando); } });
     }
   };
+  // Dónde cabe un rótulo: encima, a un lado o debajo de lo suyo, sin pisar a otro ni taparle a nadie lo que se está tocando
+  const LADOS = ['arriba', 'derecha', 'izquierda', 'abajo'];
+  const seTocan = (a, b, m = 8) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+  const alLado = (v, lado) => {
+    const { x, y, w, h } = v.aro, { w: an, h: al } = v.talla, mx = x + w / 2, my = y + h / 2, W = innerWidth;
+    const entre = (n, a, b) => Math.max(a, Math.min(b, n));
+    const c = { w: an, h: al, x: entre(mx - an / 2, 24, W - 24 - an), y: entre(my - al / 2, 24, tope - al) };
+    if (lado === 'arriba') c.y = Math.min(y - al - 14, tope - al); else if (lado === 'abajo') c.y = y + h + 14; else if (lado === 'derecha') c.x = x + w + 16; else c.x = x - an - 16;
+    return c.x >= 20 && c.x + an <= W - 20 && c.y >= 16 && c.y + al <= tope && !seTocan(c, v.aro, 2) ? c : null;
+  };
+  /** Los coloca del más viejo al más nuevo; cada uno, si puede, donde estaba. Devuelve null si alguno no cabe. */
+  const colocar = (lista, aros) => {
+    const puestos = new Map();
+    for (const v of lista) {
+      const sitio = [...new Set([v.lado, ...LADOS])].filter(Boolean).map(lado => ({ lado, c: alLado(v, lado) }))
+        .find(({ c }) => c && ![...puestos.values()].some(o => seTocan(c, o.c)) && !aros.some(a => a !== v.aro && seTocan(c, a, 0)));
+      if (!sitio) return null;
+      puestos.set(v, sitio);
+    }
+    return puestos;
+  };
+  const LEJOS = 34, MINIMO_MS = 900;
+  let deLejos = null;
   /** En cada fotograma: las luces y los rótulos, con lo suyo. Solo se ven si se ve lo que se toca. */
   C.seguir = () => {
-    const ahora = performance.now(), W = innerWidth, H = innerHeight * abajo, puestos = [];
+    const ahora = C.ahora(), W = innerWidth; let dichos = [];
     for (const v of [...vivos.values()]) {
-      if (ahora > v.hasta) { v.l.classList.add('fuera'); v.dicho?.classList.add('fuera'); if (ahora > v.hasta + 250) v.fuera(); }
+      if (ahora > v.hasta) { v.l.classList.add('fuera'); v.dicho?.classList.add('fuera'); if (ahora > v.hasta + 250) { v.fuera(); continue; } }
       const r = enPantalla(v.que), x = r.x + r.w / 2, y = r.y + r.h / 2;
-      const se = x > 0 && x < W && y > 0 && y < innerHeight && r.w > (v.pin ? 5 : v.tecla ? 3 : 14);
-      v.l.style.display = se ? '' : 'none'; if (v.dicho) v.dicho.style.display = se ? '' : 'none';
-      if (!se) continue;
+      v.seVe = x > 0 && x < W && y > 0 && y < innerHeight && r.w > (v.pin ? 5 : v.tecla ? 3 : 14);
+      v.l.style.display = v.seVe ? '' : 'none';
+      if (!v.seVe) continue;
       if (v.tecla) { v.l.style.cssText += `;width:${r.w}px;height:${r.h}px;transform:translate(${r.x}px,${r.y}px)`; continue; }
-      const R = Math.max(26, Math.max(r.w, v.nombre?.startsWith('salida') ? 0 : r.h) * (v.pin ? 2.2 : 1.25));
-      const alto = v.nombre?.startsWith('salida') ? Math.max(R, r.h * 1.1) : R;
-      v.l.style.cssText += `;width:${R}px;height:${alto}px;transform:translate(${x - R / 2}px,${y - alto / 2}px)`;
-      if (!v.dicho) continue;
-      if (v.m) { const h = lineasDe(v.nombre, v.m); if (h !== v.h) { v.dicho.innerHTML = v.h = h; } }
-      v.w ??= v.dicho.offsetWidth; v.a ??= v.dicho.offsetHeight;
-      const w = v.w = Math.max(v.w, v.dicho.offsetWidth), a = v.a;
-      let [dx, dy] = [Math.min(W - w - 24, Math.max(24, x - w / 2)), y - alto / 2 - a - 14];
-      if (dy < 20) { dy = Math.max(20, y - a / 2); dx = x + R / 2 + 14; if (dx + w > W - 24) dx = x - R / 2 - 14 - w; }   // si no cabe encima, al lado: debajo taparía el mando siguiente
-      for (const o of puestos) if (dx < o.x + o.w && dx + w > o.x && dy < o.y + o.a && dy + a > o.y) dy = o.y - a - 8 > 10 ? o.y - a - 8 : o.y + o.a + 8;
-      puestos.push({ x: dx, y: dy, w, a });
-      v.dicho.style.transform = `translate(${dx}px,${dy}px)`;
+      const canal = v.nombre?.startsWith('salida');
+      const R = Math.max(26, Math.max(r.w, canal ? 0 : r.h) * (v.pin ? 2.2 : 1.25)), alto = canal ? Math.max(R, r.h * 1.1) : R;
+      v.aro = { x: x - R / 2, y: y - alto / 2, w: R, h: alto };
+      v.l.style.cssText += `;width:${R}px;height:${alto}px;transform:translate(${v.aro.x}px,${v.aro.y}px)`;
+      v.lejos = !v.pin && !canal && r.w < LEJOS;
+      if (v.dicho?.isConnected && !v.callado) dichos.push(v);
     }
+    // De lejos, uno solo y sin dibujo: el último, y el que está se queda lo bastante para leerlo
+    const lejanos = dichos.filter(v => v.lejos), queda = (v) => v.hasta - ahora;
+    if (!lejanos.includes(deLejos) || ahora - deLejos.salio > MINIMO_MS) {
+      const nuevo = lejanos.filter(v => v === deLejos || queda(v) > MINIMO_MS * 0.6).at(-1) ?? null;
+      if (nuevo !== deLejos) { deLejos = nuevo; if (nuevo) nuevo.salio = ahora; }
+    }
+    dichos = dichos.filter(v => !v.lejos || v === deLejos);
+    // El dibujo es el del módulo: si se mueven dos mandos suyos, va en el último
+    const modulo = (v) => v.nombre.replace(/\/[^/]*$/, ''), ultimo = new Map();
+    for (const v of dichos) if (v.conDibujo) ultimo.set(modulo(v), v);
+    for (const v of dichos) {
+      const dibujado = !!v.conDibujo && !v.sin && !v.lejos && ultimo.get(modulo(v)) === v;
+      if (dibujado) dibujar(v); else if (v.svg) { v.svg.remove(); v.svg = null; v.mide = true; }
+      v.dicho.classList.toggle('dibujado', dibujado);
+      if (v.m) { const h = lineasDe(v.nombre, v.m); if (h !== v.h) { v.dicho.firstChild.innerHTML = v.h = h; v.mide = true; } }
+      v.dicho.style.display = '';
+      if (v.mide !== false) { const w = v.dicho.offsetWidth, h = v.dicho.offsetHeight; v.talla = { w: h === v.talla?.h ? Math.max(w, v.talla.w) : w, h }; v.mide = false; }
+    }
+    // Si no caben todos: primero se quita el dibujo del más viejo; sin dibujos ya, se calla el más viejo
+    const aros = dichos.map(v => v.aro);
+    let puestos;
+    while (!(puestos = colocar(dichos, aros)) && dichos.length) {
+      const con = dichos.find(v => v.svg);
+      if (con) { con.sin = true; con.svg.remove(); con.svg = null; con.dicho.classList.remove('dibujado'); con.talla = { w: con.dicho.offsetWidth, h: con.dicho.offsetHeight }; }
+      else dichos.shift().callado = true;
+    }
+    for (const v of vivos.values()) {
+      if (!v.dicho) continue;
+      const p = puestos?.get(v);
+      if (!p) { v.dicho.style.display = 'none'; continue; }
+      v.lado = p.lado;
+      v.caja = { ...p.c };
+      v.dicho.style.transform = `translate(${v.caja.x}px,${v.caja.y}px)`;
+    }
+    C.puestos = [...puestos?.keys() ?? []];
   };
-}, { planos, abajo });
+}, { planos, abajo, tope, rotulos });
 
 /** Lo que no ha de salir en la película, y cómo se ven los rótulos y las luces. */
 export const ESTILO = `   /* la capa se queda con el ratón: si no, al pasarle los módulos por debajo se iluminan solos */
@@ -174,11 +239,17 @@ export const ESTILO = `   /* la capa se queda con el ratón: si no, al pasarle l
   #capa-video { position: fixed; inset: 0; z-index: 99999; overflow: hidden; }
   #capa-video .luz { position: absolute; left: 0; top: 0; border-radius: 999px; box-sizing: border-box; border: 4px solid #ffc94d; box-shadow: 0 0 22px 5px #ffb52099, inset 0 0 14px 2px #ffb52066; transition: opacity .22s; }
   #capa-video .luz.quita { border-color: #ff7a5c; box-shadow: 0 0 22px 5px #ff5c3c88; }
-  #capa-video .luz.tecla { border: 0; border-radius: 0 0 5px 5px; background: linear-gradient(#ffb52000 25%, #ffb520a0); box-shadow: 0 6px 20px 2px #ffb52077; }
+  #capa-video .luz.tecla { border: 0; border-radius: 0 0 5px 5px; background: linear-gradient(#ffb52000 25%, #ffb520a0); box-shadow: 0 6px 20px 2px #ffb52077; transition: opacity .06s; }
   #capa-video .fuera { opacity: 0; }
-  #capa-video .dicho { position: absolute; left: 0; top: 0; padding: 10px 20px 11px; border-radius: 14px; background: #14110ee6; color: #fff; font: 600 30px/1.15 'Inter', 'Noto Sans', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 24px #0009; transition: opacity .22s; text-align: center; }
-  #capa-video .dicho i { font-style: normal; font-size: 42px; font-weight: 700; color: #ffc94d; margin-left: 16px; font-variant-numeric: tabular-nums; vertical-align: -3px; }
-  #capa-video .dicho u { display: block; text-decoration: none; font-size: 22px; font-weight: 500; color: #ddd3c4; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  #capa-video .dicho { position: absolute; left: 0; top: 0; padding: 10px 20px 11px; border-radius: 14px; background: #14110ee6; color: #fff; font: 600 33px/1.15 'Inter', 'Noto Sans', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 24px #0009; transition: opacity .22s; text-align: center; }
+  #capa-video .dicho i { font-style: normal; font-size: 48px; font-weight: 700; color: #ffc94d; margin-left: 16px; font-variant-numeric: tabular-nums; vertical-align: -3px; }
+  #capa-video .dicho u { display: block; text-decoration: none; font-size: 25px; font-weight: 500; color: #ddd3c4; font-variant-numeric: tabular-nums; margin-top: 2px; }
   #capa-video .dicho.pin { font-size: 28px; }
+  #capa-video .dicho.dibujado { padding: 14px 22px 16px; }
+  #capa-video .rotulo-dibujo { width: 500px; margin: 12px auto 0; }
+  #capa-video .rotulo-dibujo .cifra { font-size: 10px; fill: #fffc; }
+  #capa-video .rotulo-dibujo .cifra--marca, #capa-video .rotulo-dibujo .cifra--realce { font-size: 12.5px; }
+  #capa-video .rotulo-dibujo .cifra--marca { fill: #ffeb3b; }
+  #capa-video .rotulo-dibujo .cifra--realce { fill: #ff9d5c; }
   .matriz-cabeceras__boton, .minimapa, .mobile-quickbar, .knob-tooltip, .matrix-tooltip { display: none !important; }
 `;

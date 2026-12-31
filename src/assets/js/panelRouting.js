@@ -29,7 +29,7 @@ import {
 } from './configs/index.js';
 import panel5AudioBlueprint from './panelBlueprints/panel5.audio.blueprint.js';
 import panel6ControlBlueprint from './panelBlueprints/panel6.control.blueprint.js';
-import { STORAGE_KEYS } from './utils/constants.js';
+import { showAudioTooltip, showVoltageTooltip } from './utils/tooltipUtils.js';
 import { oscillatorOSCSync } from './osc/oscOscillatorSync.js';
 import { matrixOSCSync } from './osc/oscMatrixSync.js';
 
@@ -236,8 +236,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
   const knobOptions = [];
 
   // Helpers para verificar preferencias de tooltips (se leen en cada llamada)
-  const showVoltage = () => localStorage.getItem(STORAGE_KEYS.TOOLTIP_SHOW_VOLTAGE) !== 'false';
-  const showAudio = () => localStorage.getItem(STORAGE_KEYS.TOOLTIP_SHOW_AUDIO_VALUES) !== 'false';
+  const [showVoltage, showAudio] = [showVoltageTooltip, showAudioTooltip];
 
   // Helper para convertir ganancia a dB
   const gainToDb = (gain) => {

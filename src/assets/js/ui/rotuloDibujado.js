@@ -1,25 +1,33 @@
 /**
  * Pone en el rótulo de un mando el dibujo de lo que hace (ui/dibujosDeMandos.js) y lo mantiene al día mientras está a la vista. Se quita
- * en Ajustes. Solo hay uno a la vez, y sin rótulo no corre nada: ni reloj, ni fotogramas.
+ * en Ajustes; entonces lo que cuenta se queda para el lector de pantalla, sin nada en la página. Solo hay uno a la vez, y con el mando
+ * apagado no corre nada: ni reloj, ni fotogramas.
  *
  * @module ui/rotuloDibujado
  */
 
-import { STORAGE_KEYS } from '../utils/constants.js';
-import { leerSiNo } from '../utils/almacen.js';
+import { showDrawingTooltip } from '../utils/tooltipUtils.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ID = 'rotulo-dibujo';
 
-/** @type {{ svg: SVGElement, dar: () => Object, puesto: Object[], mando: HTMLElement, pedido: number }|null} */
+/** @type {{ svg: SVGElement|null, dar: () => Object, puesto: Object[], mando: HTMLElement, pedido: number }|null} */
 let aLaVista = null;
 
-export const quiereDibujos = () => leerSiNo(STORAGE_KEYS.TOOLTIP_DRAWINGS, true);
+/** Sin dibujo a la vista, lo que se espera a que el mando pare para volver a contarlo. */
+const CONTARLO_MS = 250;
 
 const poner = (el, atributo, valor, antes) => { if (valor !== antes) el.setAttribute(atributo, valor); };
 
+const contar = () => aLaVista.mando.setAttribute('aria-description', aLaVista.dar().texto);
+
 /** Solo toca lo que ha cambiado desde la vez anterior. */
 function pintar() {
+  if (!aLaVista.svg) {
+    clearTimeout(aLaVista.cuenta);
+    aLaVista.cuenta = setTimeout(contar, CONTARLO_MS);
+    return;
+  }
   const { svg, puesto } = aLaVista;
   const { clase, ancho, alto, texto, piezas } = aLaVista.dar();
   const antes = aLaVista.antes ?? {};
@@ -38,14 +46,19 @@ function pintar() {
 }
 
 /**
- * Añade el dibujo a un rótulo recién hecho, si se quieren.
- * @param {HTMLElement} rotulo
+ * Añade el dibujo a un rótulo recién hecho, si se quieren. Si no, solo lo cuenta.
+ * @param {HTMLElement|null} rotulo
  * @param {HTMLElement} mando para que el lector de pantalla lo lea con él
  * @param {(() => Object)|null} dar el dibujo de ahora
  */
 export function ponerDibujo(rotulo, mando, dar) {
-  if (!dar || !quiereDibujos()) return;
+  if (!dar) return;
   quitarDibujo();
+  if (!rotulo || !showDrawingTooltip()) {
+    aLaVista = { svg: null, dar, puesto: [], mando, pedido: 0 };
+    contar();
+    return;
+  }
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('role', 'img');
   svg.id = ID;
@@ -58,7 +71,7 @@ export function ponerDibujo(rotulo, mando, dar) {
 /** El mando ha girado: el dibujo, ya. `rotulo`, por si le han cambiado lo de dentro. */
 export function repintarDibujo(rotulo) {
   if (!aLaVista) return;
-  if (rotulo && aLaVista.svg.parentNode !== rotulo) rotulo.appendChild(aLaVista.svg);
+  if (rotulo && aLaVista.svg && aLaVista.svg.parentNode !== rotulo) rotulo.appendChild(aLaVista.svg);
   pintar();
 }
 
@@ -76,7 +89,8 @@ export function pedirDibujo() {
 export function quitarDibujo(mando = aLaVista?.mando) {
   if (!aLaVista || aLaVista.mando !== mando) return;
   if (aLaVista.pedido) cancelAnimationFrame(aLaVista.pedido);
-  aLaVista.mando.removeAttribute('aria-describedby');
-  aLaVista.svg.removeAttribute('id');
+  clearTimeout(aLaVista.cuenta);
+  aLaVista.mando.removeAttribute(aLaVista.svg ? 'aria-describedby' : 'aria-description');
+  aLaVista.svg?.removeAttribute('id');
   aLaVista = null;
 }

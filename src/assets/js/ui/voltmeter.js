@@ -21,7 +21,7 @@
 import { Toggle } from './toggle.js';
 import { flashGlow } from './glowManager.js';
 import { esperaDelCartel, hideOtherTooltips, registerTooltipHideCallback, tieneCartel } from './tooltipManager.js';
-import { showVoltageTooltip, showAudioTooltip } from '../utils/tooltipUtils.js';
+import { hayRotulos, htmlDelRotulo, lineasDelRotulo, showPositionTooltip, showVoltageTooltip, showAudioTooltip } from '../utils/tooltipUtils.js';
 import outputChannelConfig from '../configs/modules/outputChannel.config.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
 import panel4Blueprint from '../panelBlueprints/panel4.blueprint.js';
@@ -67,6 +67,7 @@ export class Voltmeter {
     this._toggle = null;
     this._scaleSignal = null;
     this._scaleControl = null;
+    this._encendido = false; // con o sin tooltip, según Ajustes
     this._tooltip = null;
     this._tooltipTimer = null;
   }
@@ -126,7 +127,7 @@ export class Voltmeter {
     const enLaEsfera = (ev) => !toggleEl.contains(ev.target);
     tieneCartel(root);
     this._quitarCartel = () => this._hideTooltip();
-    registerTooltipHideCallback(this._quitarCartel);
+    registerTooltipHideCallback(this._quitarCartel, () => this._updateTooltip());
     root.addEventListener('pointerover', (ev) => { if (enLaEsfera(ev)) this._showTooltip(); });
     root.addEventListener('pointerleave', (ev) => {
       // El dedo se va al levantarse: el cartel se queda lo que dure su espera
@@ -393,7 +394,7 @@ export class Voltmeter {
   _updateToggleTitle() {
     if (!this._toggle?._tooltip) return;
     const texto = this._mode === 'control' ? 'Mode: CV' : 'Mode: Signal';
-    this._toggle._tooltip.update(texto);
+    this._toggle._tooltip.update(texto, 'Mode');
     this._toggle.element.setAttribute('aria-label', `Voltmeter ${this.channelIndex + 1}: ${texto}`);
   }
 
@@ -521,36 +522,34 @@ export class Voltmeter {
    * @returns {string}
    */
   _generateTooltipContent() {
+    if (!hayRotulos()) return '';
     const { scaleValue, parts } = this.getReadingInfo();
     const vmNumber = (this.channelIndex ?? 0) + 1;
     const modeLabel = this._mode === 'signal' ? 'Signal' : 'CV';
 
-    // Línea principal: valor de escala con nombre del voltímetro
-    let mainText;
-    if (this._mode === 'signal') {
-      mainText = `Voltmeter ${vmNumber} (${modeLabel}): ${scaleValue.toFixed(1)} / 10`;
-    } else {
-      const sign = scaleValue >= 0 ? '+' : '';
-      mainText = `Voltmeter ${vmNumber} (${modeLabel}): ${sign}${scaleValue.toFixed(1)} / \u00b15`;
-    }
-
-    const extraInfo = parts.length > 0 ? parts.join(' · ') : null;
-    if (extraInfo) {
-      return `<div class="knob-tooltip__main">${mainText}</div>` +
-             `<div class="knob-tooltip__info">${extraInfo}</div>`;
-    }
-    return mainText;
+    // Línea principal: lo que marca la aguja, con el nombre del voltímetro y dónde está su interruptor
+    const marca = this._mode === 'signal'
+      ? `${scaleValue.toFixed(1)} / 10`
+      : `${scaleValue >= 0 ? '+' : ''}${scaleValue.toFixed(1)} / \u00b15`;
+    const nombre = `Voltmeter ${vmNumber}${showPositionTooltip() ? ` (${modeLabel})` : ''}`;
+    return htmlDelRotulo(lineasDelRotulo(nombre, marca, parts.join(' · ')));
   }
 
   /**
    * Muestra el tooltip sobre el voltímetro.
    */
   _showTooltip() {
-    if (this._tooltip) return;
+    if (this._encendido) return;
     hideOtherTooltips(this._quitarCartel);
+    this._encendido = true;
+    this._updateTooltip();
+  }
+
+  /** @private */
+  _crearTooltip(html) {
     this._tooltip = document.createElement('div');
     this._tooltip.className = 'knob-tooltip';
-    this._tooltip.innerHTML = this._generateTooltipContent();
+    this._tooltip.innerHTML = html;
     document.body.appendChild(this._tooltip);
     this._positionTooltip();
     this._tooltip.offsetHeight; // reflow
@@ -576,11 +575,18 @@ export class Voltmeter {
   }
 
   /**
-   * Actualiza el contenido del tooltip si está visible.
+   * Actualiza el contenido del tooltip si se está sobre el voltímetro; lo pone o lo quita si hace falta.
    */
   _updateTooltip() {
-    if (this._tooltip) {
-      this._tooltip.innerHTML = this._generateTooltipContent();
+    if (!this._encendido) return;
+    const html = this._generateTooltipContent();
+    if (!html) {
+      this._tooltip?.remove();
+      this._tooltip = null;
+    } else if (this._tooltip) {
+      this._tooltip.innerHTML = html;
+    } else {
+      this._crearTooltip(html);
     }
   }
 
@@ -592,8 +598,8 @@ export class Voltmeter {
       clearTimeout(this._tooltipTimer);
       this._tooltipTimer = null;
     }
-    if (!this._tooltip) return;
-    this._tooltip.remove();
+    this._encendido = false;
+    this._tooltip?.remove();
     this._tooltip = null;
   }
 

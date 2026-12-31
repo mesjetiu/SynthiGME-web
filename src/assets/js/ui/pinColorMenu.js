@@ -133,11 +133,13 @@ function formatGain(pinResistance, rf = STANDARD_FEEDBACK_RESISTANCE) {
  * @returns {string} Sublabel formateado (ej: "100kΩ · ×1")
  */
 function getPinSublabel(colorKey) {
+  return partesDelPin(colorKey).join(' · ');
+}
+
+/** Las dos por separado: la resistencia y la ganancia. @returns {string[]} */
+export function partesDelPin(colorKey) {
   const pinInfo = PIN_RESISTANCES[colorKey];
-  if (!pinInfo) return '';
-  const resistance = formatResistance(pinInfo.value);
-  const gain = formatGain(pinInfo.value);
-  return `${resistance} · ${gain}`;
+  return pinInfo ? [formatResistance(pinInfo.value), formatGain(pinInfo.value)] : [];
 }
 
 // =============================================================================

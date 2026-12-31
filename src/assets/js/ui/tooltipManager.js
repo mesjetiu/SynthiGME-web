@@ -12,6 +12,7 @@
  */
 
 import { esperaDeApagado } from '../utils/mandosAlTacto.js';
+import { hayRotulos, showPositionTooltip } from '../utils/tooltipUtils.js';
 
 /** Lo que se queda un cartel tras levantar el dedo: lo mismo que el de una perilla (ui/knob.js). */
 const AL_TACTO_MS = 3000;
@@ -29,6 +30,8 @@ export const esperaDelCartel = (element) => esperaDeApagado(element, AL_TACTO_MS
 
 // Conjunto de callbacks de ocultación de tooltips registrados
 const _hideCallbacks = new Set();
+// Quien vuelve a hacer el suyo cuando se cambia en Ajustes lo que dicen los rótulos
+const _rehacer = new Set();
 
 // Estado del gestor
 let _initialized = false;
@@ -36,14 +39,17 @@ let _initialized = false;
 /**
  * Registra un callback que se llamará cuando se deba ocultar el tooltip.
  * @param {Function} hideCallback - Función a llamar para ocultar el tooltip
+ * @param {Function} [rehacer] - Vuelve a hacer el rótulo de un mando encendido, o lo quita: ha cambiado lo que se quiere ver
  * @returns {Function} Función para desregistrar el callback
  */
-export function registerTooltipHideCallback(hideCallback) {
+export function registerTooltipHideCallback(hideCallback, rehacer) {
   _hideCallbacks.add(hideCallback);
+  if (rehacer) _rehacer.add(rehacer);
   _ensureInitialized();
   
   return () => {
     _hideCallbacks.delete(hideCallback);
+    _rehacer.delete(rehacer);
   };
 }
 
@@ -87,6 +93,10 @@ function _ensureInitialized() {
   // Permitir cierres globales explícitos desde otros subsistemas (viewport, PiP, etc.)
   document.addEventListener('synth:dismissTooltips', () => {
     hideAllTooltips();
+  });
+  
+  document.addEventListener('synth:settingChanged', (ev) => {
+    if (ev.detail?.key?.startsWith('tooltip')) _rehacer.forEach(rehacer => rehacer());
   });
   
   // Ocultar tooltips cuando se inicia un gesto de navegación (zoom/pan)
@@ -139,17 +149,23 @@ function _ensureInitialized() {
 // CONTROL TOOLTIP — tooltip estilizado para switches, toggles, botones
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Los que están encendidos, con su rótulo; o con null, si con lo puesto en Ajustes no dicen nada. */
 const _controlTooltipMap = new WeakMap();
 
 /**
  * Muestra un tooltip estilizado (knob-tooltip) sobre un elemento.
  * @param {HTMLElement} element - Elemento al que anclar el tooltip
- * @param {string} content - Texto del tooltip (se escapa como texto)
+ * @param {string|null} content - Texto del tooltip (se escapa como texto); sin él, el elemento queda encendido y sin rótulo
  */
 export function showControlTooltip(element, content) {
   hideOtherTooltips(_getControlHideCallback(element));
   // Ya puesto, solo cambia lo que dice: quitarlo y poner otro parpadea
   const puesto = _controlTooltipMap.get(element);
+  if (!content) {
+    puesto?.remove();
+    _controlTooltipMap.set(element, null);
+    return;
+  }
   if (puesto) {
     puesto.firstElementChild.textContent = content;
     _positionControlTooltip(element, puesto);
@@ -176,10 +192,10 @@ export function showControlTooltip(element, content) {
  */
 export function hideControlTooltip(element) {
   const tip = _controlTooltipMap.get(element);
+  _controlTooltipMap.delete(element);
   if (!tip) return;
   tip.classList.remove('is-visible');
   setTimeout(() => { tip.remove(); }, 150);
-  _controlTooltipMap.delete(element);
 }
 
 /** Lo que se separa un rótulo de su mando, y lo que deja hasta el borde de la pantalla. */
@@ -232,11 +248,14 @@ function _getControlHideCallback(element) {
  * que si no, no da tiempo a leerlo; lo quitan antes tocar otra cosa o mover la vista.
  * Devuelve una función update(content) para actualizar el texto.
  * @param {HTMLElement} element - Elemento al que conectar
- * @param {string} initialContent - Texto inicial del tooltip
- * @returns {{ update: (content: string) => void }}
+ * @param {string} initialContent - Texto inicial del tooltip: el nombre y la posición
+ * @param {string} [initialName] - Solo el nombre: lo que queda cuando en Ajustes se quita la posición
+ * @returns {{ update: (content: string, name?: string) => void }}
  */
-export function attachControlTooltip(element, initialContent) {
+export function attachControlTooltip(element, initialContent, initialName = '') {
   let content = initialContent;
+  let name = initialName;
+  const loQueDice = () => (showPositionTooltip() ? content : hayRotulos() ? name : null);
   let hovered = false;
   let quitarlo = null;
   tieneCartel(element);
@@ -253,7 +272,7 @@ export function attachControlTooltip(element, initialContent) {
     clearTimeout(quitarlo);
     quitarlo = null;
     hovered = true;
-    showControlTooltip(element, content);
+    showControlTooltip(element, loQueDice());
   });
   element.addEventListener('pointerleave', (ev) => {
     hovered = false;
@@ -262,13 +281,18 @@ export function attachControlTooltip(element, initialContent) {
     else hideControlTooltip(element);
   });
 
+  registerTooltipHideCallback(_getControlHideCallback(element), () => {
+    if (_controlTooltipMap.has(element)) showControlTooltip(element, loQueDice());
+  });
+
   return {
-    update(newContent) {
+    update(newContent, newName = name) {
       content = newContent;
+      name = newName;
       if (hovered) {
-        showControlTooltip(element, content);
+        showControlTooltip(element, loQueDice());
       } else if (quitarlo && _controlTooltipMap.has(element)) {
-        showControlTooltip(element, content);
+        showControlTooltip(element, loQueDice());
         quedarse();
       }
     }

@@ -39,7 +39,8 @@
  */
 
 import { t } from '../i18n/index.js';
-import { getPinSublabel } from './pinColorMenu.js';
+import { partesDelPin } from './pinColorMenu.js';
+import { hayRotulos, showAudioTooltip, showVoltageTooltip } from '../utils/tooltipUtils.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
 import { pinFromEvent } from './largeMatrix.js';
 import { iluminar } from './brilloMando.js';
@@ -363,7 +364,7 @@ export class MatrixTooltip {
     this._tooltipHideCallback = () => {
       this.hide();
     };
-    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback);
+    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback, () => this._rehacer());
   }
   
   /**
@@ -456,6 +457,38 @@ export class MatrixTooltip {
     this._currentPinBtn = pinBtn;
     iluminar(pinBtn, 'is-tooltip-target', true);
     
+    this._pintar(pinBtn, content);
+    // Con el pin elegido basta: el segundo toque lo pone también sin rótulo
+    this._isVisible = true;
+    
+    // Set up auto-hide timeout (only for mobile/touch interactions)
+    this._clearHideTimeout();
+    if (autoHide) {
+      this._hideTimeout = setTimeout(() => this.hide(), this.autoHideDelay);
+      // Listen for taps outside to hide
+      document.addEventListener('touchstart', this._onDocumentTap, { passive: true, once: true });
+    }
+  }
+  
+  /** Ha cambiado en Ajustes lo que dicen los rótulos. */
+  _rehacer() {
+    const btn = this._currentPinBtn;
+    const maps = btn && this._getMapsForTable(btn.closest('table'));
+    if (maps) this._pintar(btn, this._getTooltipText(parseInt(btn.dataset.row, 10), parseInt(btn.dataset.col, 10), maps, btn));
+    else if (!hayRotulos()) this._quitarElemento();
+  }
+  
+  _quitarElemento() {
+    this._element?.remove();
+    this._element = null;
+  }
+  
+  /** Pone el rótulo junto a su pin; o lo quita, si no se quieren rótulos. */
+  _pintar(pinBtn, content) {
+    if (!hayRotulos()) {
+      this._quitarElemento();
+      return;
+    }
     const tooltip = this.element;
     
     // Handle both new object format and legacy string format
@@ -512,22 +545,13 @@ export class MatrixTooltip {
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
     tooltip.classList.add('is-visible');
-    this._isVisible = true;
-    
-    // Set up auto-hide timeout (only for mobile/touch interactions)
-    this._clearHideTimeout();
-    if (autoHide) {
-      this._hideTimeout = setTimeout(() => this.hide(), this.autoHideDelay);
-      // Listen for taps outside to hide
-      document.addEventListener('touchstart', this._onDocumentTap, { passive: true, once: true });
-    }
   }
   
   /**
    * Hides the tooltip.
    */
   hide() {
-    if (!this._element) return;
+    if (!this._element && !this._isVisible) return;
     
     // Remove pulse effect from pin
     if (this._currentPinBtn) {
@@ -535,8 +559,8 @@ export class MatrixTooltip {
       this._currentPinBtn = null;
     }
     
-    this._element.classList.remove('is-visible');
-    this._element.setAttribute('aria-hidden', 'true');
+    this._element?.classList.remove('is-visible');
+    this._element?.setAttribute('aria-hidden', 'true');
     this._isVisible = false;
     this._clearHideTimeout();
   }
@@ -604,7 +628,8 @@ export class MatrixTooltip {
     if (pinBtn && pinBtn.classList.contains('active')) {
       const pinColor = this._getPinColorFromButton(pinBtn);
       if (pinColor) {
-        pinInfo = getPinSublabel(pinColor);
+        const [resistencia, ganancia] = partesDelPin(pinColor);
+        pinInfo = [showVoltageTooltip() && resistencia, showAudioTooltip() && ganancia].filter(Boolean).join(' · ') || null;
       }
     }
     

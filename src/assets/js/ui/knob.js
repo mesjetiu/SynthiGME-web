@@ -8,6 +8,7 @@ import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { conTeclas, valorTrasTecla } from './porTeclado.js';
 import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
 import { ponerRotulos, rotuloTocado } from './zonasDeRotulo.js';
+import { hayRotulos, htmlDelRotulo, lineasDelRotulo, showDrawingTooltip } from '../utils/tooltipUtils.js';
 
 // Detectar si el dispositivo tiene capacidad táctil (puede tener ambos: táctil y ratón)
 const hasTouchCapability = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -87,6 +88,8 @@ export class Knob {
     // A 200px de distancia horizontal se alcanza el factor máximo/mínimo
     this.maxPxForSpeedEffect = 200;
     
+    // Encendida: bajo el ratón, agarrada, o elegida con el dedo. Con su brillo y, si en Ajustes hay algo que enseñar, su rótulo
+    this.encendida = false;
     // Tooltip element
     this.tooltip = null;
     // Indicador visual de modificadores (Ctrl/Shift)
@@ -120,11 +123,11 @@ export class Knob {
         this._hideTooltip();
       }
     };
-    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback);
+    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback, () => this._rehacerRotulo());
     
     // Al tacto, en la vista general del modo zoom, el primer toque solo la enciende
     registrarMando(this.rootEl, {
-      encendido: () => !!this.tooltip,
+      encendido: () => this.encendida,
       encender: () => this._showTooltipWithAutoHide(),
       apagar: () => this._tooltipHideCallback()
     });
@@ -183,25 +186,20 @@ export class Knob {
   }
   
   /**
+   * Lo que dice el rótulo ahora, o null si no queda nada que decir
+   * @returns {{ principal: string, info: string }|null}
+   */
+  _lineas() {
+    if (!hayRotulos()) return null;
+    return lineasDelRotulo(this._getTooltipLabel(), this._formatScaleValue(), this.getTooltipInfo?.(this.value, this._getScaleValue()));
+  }
+
+  /**
    * Genera el contenido HTML del tooltip
    * @returns {string}
    */
   _generateTooltipContent() {
-    const scaleValue = this._getScaleValue();
-    const rawValue = this._formatScaleValue();
-    const label = this._getTooltipLabel();
-    const mainText = label ? `${label}: ${rawValue}` : rawValue;
-    
-    // Si hay función de info adicional, usarla
-    if (this.getTooltipInfo) {
-      const extraInfo = this.getTooltipInfo(this.value, scaleValue);
-      if (extraInfo) {
-        return `<div class="knob-tooltip__main">${mainText}</div>` +
-               `<div class="knob-tooltip__info">${extraInfo}</div>`;
-      }
-    }
-    
-    return mainText;
+    return htmlDelRotulo(this._lineas());
   }
 
   /**
@@ -219,17 +217,30 @@ export class Knob {
   }
   
   /**
-   * Crea y muestra el tooltip
+   * Enciende la perilla y, si hay algo que decir, muestra su tooltip
    */
   _showTooltip() {
-    if (this.tooltip) return;
+    if (this.encendida) return;
     
     // Ocultar otros tooltips (knobs, matrix, sliders) para evitar superposición
     hideOtherTooltips(this._tooltipHideCallback);
     
+    this.encendida = true;
+    this._crearRotulo();
+    
+    // Añadir clase de iluminación al knob
+    iluminar(this.rootEl, 'is-tooltip-active', true);
+  }
+  
+  _crearRotulo() {
+    const lineas = this._lineas();
+    if (!lineas && !(this.getDibujo && showDrawingTooltip())) {
+      ponerDibujo(null, this.rootEl, this.getDibujo);
+      return;
+    }
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'knob-tooltip';
-    this.tooltip.innerHTML = this._generateTooltipContent();
+    this.tooltip.innerHTML = htmlDelRotulo(lineas);
     ponerDibujo(this.tooltip, this.rootEl, this.getDibujo);
     document.body.appendChild(this.tooltip);
     this._positionTooltip();
@@ -237,9 +248,15 @@ export class Knob {
     // Forzar reflow para activar transición
     this.tooltip.offsetHeight;
     this.tooltip.classList.add('is-visible');
-    
-    // Añadir clase de iluminación al knob
-    iluminar(this.rootEl, 'is-tooltip-active', true);
+  }
+  
+  /** Ha cambiado en Ajustes lo que dicen los rótulos: con la perilla encendida, se hace otra vez. */
+  _rehacerRotulo() {
+    if (!this.encendida) return;
+    if (this.getDibujo) quitarDibujo(this.rootEl);
+    this.tooltip?.remove();
+    this.tooltip = null;
+    this._crearRotulo();
   }
   
   /**
@@ -262,42 +279,45 @@ export class Knob {
    * Actualiza el contenido del tooltip
    */
   _updateTooltip() {
-    if (!this.tooltip) return;
+    if (!this.encendida) return;
     
-    const scaleValue = this._getScaleValue();
-    const rawValue = this._formatScaleValue();
-    const label = this._getTooltipLabel();
-    const mainText = label ? `${label}: ${rawValue}` : rawValue;
+    const lineas = this._lineas();
+    // Lo que decir ha aparecido o se ha acabado al girar
+    if (!!this.tooltip !== !!(lineas || (this.getDibujo && showDrawingTooltip()))) {
+      this._rehacerRotulo();
+      return;
+    }
+    if (!this.tooltip) {
+      if (this.getDibujo) repintarDibujo();
+      return;
+    }
     
     // Ruta rápida: si el tooltip ya tiene la estructura de 2 divs,
     // actualizar textContent directamente (evita innerHTML + reflow)
     const mainEl = this.tooltip.querySelector('.knob-tooltip__main');
     const infoEl = this.tooltip.querySelector('.knob-tooltip__info');
     
-    if (mainEl && this.getTooltipInfo) {
-      const extraInfo = this.getTooltipInfo(this.value, scaleValue);
-      if (extraInfo) {
-        mainEl.textContent = mainText;
-        if (infoEl) infoEl.textContent = extraInfo;
-        if (this.getDibujo) repintarDibujo(this.tooltip);
-        return; // Sin reposicionar: el tamaño no cambia significativamente
-      }
+    if (infoEl && lineas?.info && !!mainEl === !!lineas.principal) {
+      if (mainEl) mainEl.textContent = lineas.principal;
+      infoEl.textContent = lineas.info;
+      if (this.getDibujo) repintarDibujo(this.tooltip);
+      return; // Sin reposicionar: el tamaño no cambia significativamente
     }
     
     // Ruta rápida para tooltips simples (sin sub-divs)
-    if (!mainEl && !this.getTooltipInfo) {
-      this.tooltip.textContent = mainText;
+    if (!mainEl && !this.getTooltipInfo && !this.getDibujo) {
+      this.tooltip.textContent = lineas?.principal ?? '';
       return;
     }
     
     // Fallback: reconstruir con innerHTML (solo si la estructura cambió)
-    this.tooltip.innerHTML = this._generateTooltipContent();
+    this.tooltip.innerHTML = htmlDelRotulo(lineas);
     if (this.getDibujo) repintarDibujo(this.tooltip);
     this._positionTooltip();
   }
   
   /**
-   * Oculta y elimina el tooltip
+   * Apaga la perilla y elimina su tooltip
    */
   _hideTooltip() {
     // Limpiar timer de tooltip retrasado (táctil)
@@ -308,7 +328,8 @@ export class Knob {
     // Solo la que se agarra o se enciende está ahí, y no más de lo que dura encendida
     deSuCapa(this.rootEl);
     
-    if (!this.tooltip) return;
+    if (!this.encendida) return;
+    this.encendida = false;
     
     // Limpiar timer de auto-ocultado
     if (this._tooltipAutoHideTimer) {
@@ -318,16 +339,14 @@ export class Knob {
     
     const tooltip = this.tooltip;
     if (this.getDibujo) quitarDibujo(this.rootEl);
-    tooltip.classList.remove('is-visible');
+    tooltip?.classList.remove('is-visible');
     
     // Quitar clase de iluminación del knob
     iluminar(this.rootEl, 'is-tooltip-active', false);
     
     // Eliminar después de la transición
     setTimeout(() => {
-      if (tooltip.parentNode) {
-        tooltip.parentNode.removeChild(tooltip);
-      }
+      tooltip?.remove();
     }, 150);
     
     this.tooltip = null;
@@ -873,7 +892,7 @@ export class Knob {
 
   /** Lo que dice el rótulo, si está a la vista, puesto al día en el próximo fotograma. */
   _pedirRotulo() {
-    if (!this.tooltip || this._rotuloPedido) return;
+    if (!this.encendida || this._rotuloPedido) return;
     this._rotuloPedido = requestAnimationFrame(() => {
       this._rotuloPedido = null;
       this._updateTooltip();

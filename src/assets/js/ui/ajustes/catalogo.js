@@ -37,6 +37,9 @@ import { PROPORCIONES_MUEBLE } from '../../utils/muebleProporciones.js';
 const K = STORAGE_KEYS;
 const avisar = (suceso, detail) => document.dispatchEvent(new CustomEvent(suceso, { detail }));
 
+/** Sin rótulos, los cuatro sueltos no se ven; lo que tuvieran puesto se queda guardado. */
+const conRotulos = () => leerSiNo(K.TOOLTIPS, true);
+
 /** Interruptor guardado en el navegador; al cambiar, lo guarda y avisa. */
 const siNo = (id, clave, deSerie, alCambiar, resto) => ({
   id,
@@ -301,16 +304,27 @@ const PANTALLA = [
           guardarAjuste(K.SIGNAL_FLOW_REQUIRE_MODIFIER, !sinTecla);
           avisar('synth:signalFlowModeChanged', { requireModifier: !sinTecla });
         }
-      },
+      }
+    ]
+  },
+  {
+    titulo: 'settings.group.labels',
+    filas: [
+      siNo('tooltipsCheckbox', K.TOOLTIPS, true,
+        (value) => avisar('synth:settingChanged', { key: 'tooltips', value }),
+        { nombre: 'settings.display.paramInfo.show', detalle: 'settings.display.paramInfo.description' }),
+      siNo('tooltipPositionCheckbox', K.TOOLTIP_SHOW_POSITION, true,
+        (value) => avisar('synth:settingChanged', { key: 'tooltipShowPosition', value }),
+        { nombre: 'settings.display.paramInfo.position', visible: conRotulos }),
       siNo('tooltipVoltageCheckbox', K.TOOLTIP_SHOW_VOLTAGE, true,
         (value) => avisar('synth:settingChanged', { key: 'tooltipShowVoltage', value }),
-        { nombre: 'settings.display.paramInfo.voltage', detalle: 'settings.display.paramInfo.description' }),
+        { nombre: 'settings.display.paramInfo.voltage', visible: conRotulos }),
       siNo('tooltipAudioCheckbox', K.TOOLTIP_SHOW_AUDIO_VALUES, true,
         (value) => avisar('synth:settingChanged', { key: 'tooltipShowAudioValues', value }),
-        { nombre: 'settings.display.paramInfo.audio' }),
+        { nombre: 'settings.display.paramInfo.audio', visible: conRotulos }),
       siNo('tooltipDrawingCheckbox', K.TOOLTIP_DRAWINGS, true,
         (value) => avisar('synth:settingChanged', { key: 'tooltipDrawings', value }),
-        { nombre: 'settings.display.paramInfo.drawing', detalle: 'settings.display.paramInfo.drawing.description' })
+        { nombre: 'settings.display.paramInfo.drawing', detalle: 'settings.display.paramInfo.drawing.description', visible: conRotulos })
     ]
   }
 ];

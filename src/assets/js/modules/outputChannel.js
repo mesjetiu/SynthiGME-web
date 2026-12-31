@@ -36,7 +36,7 @@ import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from '
 import { outputChannelConfig } from '../configs/index.js';
 import { faderToGain } from '../utils/voltageConstants.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from '../ui/tooltipManager.js';
-import { getFaderTooltipInfo } from '../utils/tooltipUtils.js';
+import { getFaderTooltipInfo, htmlDelRotulo, lineasDelRotulo } from '../utils/tooltipUtils.js';
 import { outputChannelOSCSync } from '../osc/oscOutputChannelSync.js';
 import { flashGlow } from '../ui/glowManager.js';
 import { createToggleSwitchGraphic } from '../ui/toggleSwitchGraphic.js';
@@ -91,6 +91,7 @@ export class OutputChannel extends Module {
     this.powerSwitch = null;
     
     // Tooltip del slider
+    this._sliderEncendido = false; // con o sin tooltip, según Ajustes
     this._sliderTooltip = null;
     this._sliderTooltipAutoHideTimer = null;
     this._sliderTooltipDelayTimer = null;
@@ -320,7 +321,7 @@ export class OutputChannel extends Module {
     switchEl.classList.toggle('is-on', this.values.power);
     switchEl.setAttribute('aria-pressed', String(this.values.power));
     switchEl.setAttribute('aria-label', `Channel ${this.channelIndex + 1} power`);
-    this._powerTooltip = attachControlTooltip(switchEl, this.values.power ? 'Power: ON' : 'Power: OFF');
+    this._powerTooltip = attachControlTooltip(switchEl, this.values.power ? 'Power: ON' : 'Power: OFF', 'Power');
     
     // Dibujo del interruptor: tuerca y palanca como imágenes (sin filtros vivos)
     const svgContainer = document.createElement('div');
@@ -428,7 +429,7 @@ export class OutputChannel extends Module {
     this._tooltipHideCallback = () => {
       this._hideSliderTooltip();
     };
-    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback);
+    this._unregisterTooltipHide = registerTooltipHideCallback(this._tooltipHideCallback, () => this._updateSliderTooltip(getTooltipInfo));
     
     const getTooltipInfo = getFaderTooltipInfo(faderToGain);
     
@@ -450,7 +451,7 @@ export class OutputChannel extends Module {
     // movería ni el deslizador ni la vista.
     // ─────────────────────────────────────────────────────────────────────
     registrarMando(slider, {
-      encendido: () => !!this._sliderTooltip,
+      encendido: () => this._sliderEncendido,
       encender: () => {
         this._showSliderTooltip(wrap, getTooltipInfo);
         this._scheduleTooltipAutoHide();
@@ -647,18 +648,11 @@ export class OutputChannel extends Module {
    */
   _generateSliderTooltipContent(getTooltipInfo, currentValue) {
     const dialValue = currentValue ?? this.values.level;
-    const mainText = `Level: ${dialValue.toFixed(2)}`;
-    const extraInfo = getTooltipInfo(dialValue);
-    
-    if (extraInfo) {
-      return `<div class="knob-tooltip__main">${mainText}</div>` +
-             `<div class="knob-tooltip__info">${extraInfo}</div>`;
-    }
-    return mainText;
+    return htmlDelRotulo(lineasDelRotulo('Level', dialValue.toFixed(2), getTooltipInfo(dialValue)));
   }
   
   /**
-   * Muestra el tooltip del slider.
+   * Enciende el slider y, si hay algo que decir, muestra su tooltip.
    * @param {HTMLElement} wrapEl - Elemento contenedor del slider
    * @param {function} getTooltipInfo - Función que genera la info técnica
    */
@@ -672,8 +666,8 @@ export class OutputChannel extends Module {
       this._sliderTooltipAutoHideTimer = null;
     }
     
-    if (this._sliderTooltip) {
-      // Ya existe, solo actualizar
+    if (this._sliderEncendido) {
+      // Ya lo está, solo actualizar
       this._updateSliderTooltip(getTooltipInfo);
       return;
     }
@@ -681,15 +675,8 @@ export class OutputChannel extends Module {
     // Guardar referencia para poder quitar la clase después
     this._sliderWrapEl = wrapEl;
     
-    this._sliderTooltip = document.createElement('div');
-    this._sliderTooltip.className = 'knob-tooltip';  // Reutilizar estilos de knob
-    this._sliderTooltip.innerHTML = this._generateSliderTooltipContent(getTooltipInfo);
-    document.body.appendChild(this._sliderTooltip);
-    this._positionSliderTooltip(wrapEl);
-    
-    // Forzar reflow para activar transición
-    this._sliderTooltip.offsetHeight;
-    this._sliderTooltip.classList.add('is-visible');
+    this._sliderEncendido = true;
+    this._updateSliderTooltip(getTooltipInfo);
     
     // Añadir clase de iluminación al slider wrap
     iluminar(wrapEl, 'is-tooltip-active', true);
@@ -724,18 +711,35 @@ export class OutputChannel extends Module {
   }
   
   /**
-   * Actualiza el contenido del tooltip.
+   * Actualiza el contenido del tooltip; lo pone o lo quita si hace falta.
    * @param {function} getTooltipInfo - Función que genera la info técnica
    * @param {number} [currentValue] - Valor actual del slider
    */
   _updateSliderTooltip(getTooltipInfo, currentValue) {
-    if (this._sliderTooltip) {
-      this._sliderTooltip.innerHTML = this._generateSliderTooltipContent(getTooltipInfo, currentValue);
+    if (!this._sliderEncendido) return;
+    const html = this._generateSliderTooltipContent(getTooltipInfo, currentValue);
+    if (!html) {
+      this._sliderTooltip?.remove();
+      this._sliderTooltip = null;
+      return;
     }
+    if (this._sliderTooltip) {
+      this._sliderTooltip.innerHTML = html;
+      return;
+    }
+    this._sliderTooltip = document.createElement('div');
+    this._sliderTooltip.className = 'knob-tooltip';  // Reutilizar estilos de knob
+    this._sliderTooltip.innerHTML = html;
+    document.body.appendChild(this._sliderTooltip);
+    this._positionSliderTooltip(this._sliderWrapEl);
+    
+    // Forzar reflow para activar transición
+    this._sliderTooltip.offsetHeight;
+    this._sliderTooltip.classList.add('is-visible');
   }
   
   /**
-   * Oculta y elimina el tooltip del slider.
+   * Apaga el slider y elimina su tooltip.
    */
   _hideSliderTooltip() {
     // Limpiar timer de tooltip retrasado (táctil)
@@ -750,9 +754,10 @@ export class OutputChannel extends Module {
     }
     
     deSuCapa(this.slider);
-    if (!this._sliderTooltip) return;
+    if (!this._sliderEncendido) return;
+    this._sliderEncendido = false;
     
-    this._sliderTooltip.classList.remove('is-visible');
+    this._sliderTooltip?.classList.remove('is-visible');
     const tooltip = this._sliderTooltip;
     this._sliderTooltip = null;
     
@@ -763,9 +768,7 @@ export class OutputChannel extends Module {
     
     // Eliminar después de la transición
     setTimeout(() => {
-      if (tooltip.parentNode) {
-        tooltip.parentNode.removeChild(tooltip);
-      }
+      tooltip?.remove();
     }, 150);
   }
   

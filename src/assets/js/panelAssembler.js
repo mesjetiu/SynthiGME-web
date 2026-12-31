@@ -1380,7 +1380,7 @@ export function setupOutputFaders(app) {
       const switchGraphic = createToggleSwitchGraphic(svgContainer, { up: leverUp() });
       const updateLever = () => switchGraphic.setLeverUp(leverUp());
       btn.title = '';
-      const switchTooltip = attachControlTooltip(btn, getSwitchTitle());
+      const switchTooltip = attachControlTooltip(btn, getSwitchTitle(), label);
       const rotularSwitch = () => {
         switchTooltip.update(getSwitchTitle());
         btn.setAttribute('aria-label', `Sequencer: ${getSwitchTitle()}`);
@@ -1433,7 +1433,7 @@ export function setupOutputFaders(app) {
       btn.type = 'button';
       btn.dataset.preventPan = 'true';
       placeInModule(btn, seqPlacement.keys[idx], sequencerBox);
-      attachControlTooltip(btn, label);
+      attachControlTooltip(btn, label, label);
       // Wire button click → sequencer module
       const buttonName = seqButtonNames[idx];
       const apretar = () => {
@@ -1704,15 +1704,21 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
     handle.className = 'joystick-handle';
     padEl.appendChild(handle);
 
+    let padEncendido = false; // con o sin rótulo, según Ajustes
     let tooltipEl = null;
     let padHideCallback = null; // Se asigna más abajo, tras definir las funciones que usa
     const showPadTooltip = () => {
-      if (tooltipEl) return;
+      if (padEncendido) return;
       // Ocultar otros tooltips (knobs, matrix, sliders) para evitar superposición
       hideOtherTooltips(padHideCallback);
+      padEncendido = true;
+      updatePadTooltip();
+    };
+
+    const crearPadTooltip = (html) => {
       tooltipEl = document.createElement('div');
       tooltipEl.className = 'knob-tooltip';
-      tooltipEl.innerHTML = app._getJoystickPadTooltipContent(module);
+      tooltipEl.innerHTML = html;
       document.body.appendChild(tooltipEl);
       positionPadTooltip();
       tooltipEl.offsetHeight;
@@ -1740,12 +1746,21 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
     };
 
     const updatePadTooltip = () => {
-      if (!tooltipEl) return;
-      tooltipEl.innerHTML = app._getJoystickPadTooltipContent(module);
-      positionPadTooltip();
+      if (!padEncendido) return;
+      const html = app._getJoystickPadTooltipContent(module);
+      if (!html) {
+        tooltipEl?.remove();
+        tooltipEl = null;
+      } else if (tooltipEl) {
+        tooltipEl.innerHTML = html;
+        positionPadTooltip();
+      } else {
+        crearPadTooltip(html);
+      }
     };
 
     const hidePadTooltip = () => {
+      padEncendido = false;
       if (!tooltipEl) return;
       const tooltip = tooltipEl;
       tooltip.classList.remove('is-visible');
@@ -1795,12 +1810,12 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       pointerActive = false;
       refreshPadGlow();
     };
-    registerTooltipHideCallback(padHideCallback);
+    registerTooltipHideCallback(padHideCallback, updatePadTooltip);
 
     // Al tacto, en la vista general del modo zoom, el primer toque solo lo
     // enciende (utils/mandosAlTacto.js). El brillo dura lo que el cartelito.
     registrarMando(padEl, {
-      encendido: () => !!tooltipEl,
+      encendido: () => padEncendido,
       encender: () => {
         showPadTooltip();
         scheduleTooltipAutoHide();

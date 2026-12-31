@@ -139,7 +139,7 @@ export class SGME_Oscillator {
     range.title = '';
     this._rangeEl = range;
     rangeWrap.dataset.switchName = 'range';
-    this._rangeTooltip = attachControlTooltip(range, 'Range: HI');
+    this._rangeTooltip = attachControlTooltip(range, 'Range: HI', 'Range');
     range.addEventListener('click', () => {
       this.rangeState = this.rangeState === 'hi' ? 'lo' : 'hi';
       this._renderRange(range);

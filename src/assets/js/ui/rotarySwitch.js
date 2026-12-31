@@ -147,9 +147,9 @@ export class RotarySwitch {
       : currentLabel;
     this.element.setAttribute('aria-label', this.modulo ? `${this.modulo}: ${tooltipText}` : tooltipText);
     if (this._tooltip) {
-      this._tooltip.update(tooltipText);
+      this._tooltip.update(tooltipText, this.name);
     } else {
-      this._tooltip = attachControlTooltip(this.element, tooltipText);
+      this._tooltip = attachControlTooltip(this.element, tooltipText, this.name);
     }
   }
 

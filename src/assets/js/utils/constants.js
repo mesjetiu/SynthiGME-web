@@ -186,6 +186,12 @@ export const STORAGE_KEYS = {
   // Tooltips de parámetros (knobs)
   // ─────────────────────────────────────────────────────────────────────────
   
+  /** Los rótulos de los mandos del instrumento, todos: apagado, se toca a ciegas. Los cuatro de abajo guardan lo suyo */
+  TOOLTIPS: `${STORAGE_PREFIX}tooltips`,
+
+  /** Lo que marca el mando: su cifra de 0 a 10, o su posición */
+  TOOLTIP_SHOW_POSITION: `${STORAGE_PREFIX}tooltip-show-position`,
+
   /** Mostrar valores de voltaje en tooltips de knobs */
   TOOLTIP_SHOW_VOLTAGE: `${STORAGE_PREFIX}tooltip-show-voltage`,
   

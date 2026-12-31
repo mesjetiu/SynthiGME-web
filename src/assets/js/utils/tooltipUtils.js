@@ -11,6 +11,7 @@
 
 import { hercios, tensionesDeKey } from './aleatorioD100.js';
 import { STORAGE_KEYS } from './constants.js';
+import { leerSiNo } from './almacen.js';
 import { clamp } from './math.js';
 import { t } from '../i18n/index.js';
 import pitchToVoltageConverterConfig from '../configs/modules/pitchToVoltageConverter.config.js';
@@ -27,13 +28,46 @@ import { haciaLaOscilacion, polo, voltiosDeFrecuencia } from './filtroD100.js';
 // HELPERS DE PREFERENCIAS
 // ─────────────────────────────────────────────────────────────────────────────
 
+const K = STORAGE_KEYS;
+const conRotulos = (clave) => leerSiNo(K.TOOLTIPS, true) && leerSiNo(clave, true);
+
+/** ¿Se enseña lo que marca el mando (la cifra de 0 a 10, o la posición)? */
+export const showPositionTooltip = () => conRotulos(K.TOOLTIP_SHOW_POSITION);
+
+/** ¿Se enseña el dibujo de lo que hace? */
+export const showDrawingTooltip = () => conRotulos(K.TOOLTIP_DRAWINGS);
+
+/** ¿Hay algo que enseñar? El nombre del mando va con cualquiera de los cuatro. */
+export const hayRotulos = () => showPositionTooltip() || showVoltageTooltip() || showAudioTooltip() || showDrawingTooltip();
+
+/**
+ * Lo que dice un rótulo con lo que hay puesto en Ajustes.
+ * @param {string|null} nombre del mando, si el rótulo lo lleva
+ * @param {string} marca su posición
+ * @param {string|null} [info] voltios, hercios…, ya elegidos por quien los da
+ * @returns {{ principal: string, info: string }|null} null si no queda nada que decir
+ */
+export function lineasDelRotulo(nombre, marca, info = null) {
+  if (!hayRotulos()) return null;
+  const principal = (showPositionTooltip() ? (nombre ? `${nombre}: ${marca}` : marca) : nombre) || '';
+  return principal || info ? { principal, info: info || '' } : null;
+}
+
+/** Esas líneas, para el `innerHTML` de un `.knob-tooltip`. */
+export function htmlDelRotulo(lineas) {
+  if (!lineas) return '';
+  const { principal, info } = lineas;
+  if (!info) return principal;
+  return (principal ? `<div class="knob-tooltip__main">${principal}</div>` : '') + `<div class="knob-tooltip__info">${info}</div>`;
+}
+
 /**
  * Verifica si se deben mostrar valores eléctricos (V, Vp-p, Ω) en tooltips.
  * Se lee en cada llamada para reflejar cambios en tiempo real.
  * @returns {boolean}
  */
 export function showVoltageTooltip() {
-  return localStorage.getItem(STORAGE_KEYS.TOOLTIP_SHOW_VOLTAGE) !== 'false';
+  return conRotulos(K.TOOLTIP_SHOW_VOLTAGE);
 }
 
 /**
@@ -42,7 +76,7 @@ export function showVoltageTooltip() {
  * @returns {boolean}
  */
 export function showAudioTooltip() {
-  return localStorage.getItem(STORAGE_KEYS.TOOLTIP_SHOW_AUDIO_VALUES) !== 'false';
+  return conRotulos(K.TOOLTIP_SHOW_AUDIO_VALUES);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

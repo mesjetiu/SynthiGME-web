@@ -12,8 +12,9 @@
  * - Encendido, el dedo que cae en él es suyo. Cualquier otro es de la vista.
  * - Se apaga al tocar otra cosa, al mover la vista o a los ENCENDIDO_MS.
  *
- * «Encendido» no es un estado aparte: es tener el cartelito puesto. Todo lo que
- * lo quita (mover la vista, otro cartelito, el tiempo) lo apaga.
+ * «Encendido» lo lleva cada mando, y no depende de su cartelito: en Ajustes se
+ * pueden quitar los rótulos, y se enciende igual. Lo que quita el cartelito
+ * (mover la vista, encender otro, el tiempo) lo apaga.
  *
  * Solo al tacto y solo en la vista general: el ratón, el lápiz, las ventanas
  * flotantes y el modo Ventanas no pasan por aquí. Con la vista bloqueada, los

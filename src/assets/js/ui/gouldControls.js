@@ -31,7 +31,7 @@ class GouldControl {
     this.element.type = 'button';
     this.element.dataset.switchName = key;
     this.rootEl = this.element; // para MIDI learn, como una perilla
-    this._tooltip = attachControlTooltip(this.element, '');
+    this._tooltip = attachControlTooltip(this.element, '', label);
   }
 
   get text() {

@@ -281,9 +281,10 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       raya,
       casilla('signalFlowEnabled', 'settings.signalFlow.enabled'),
       casilla('signalFlowNoModifier', 'settings.signalFlow.noModifier', { enabled: ajustes.signalFlowEnabled !== false }),
-      casilla('tooltipVoltageCheckbox', 'settings.display.paramInfo.voltage'),
-      casilla('tooltipAudioCheckbox', 'settings.display.paramInfo.audio'),
-      casilla('tooltipDrawingCheckbox', 'settings.display.paramInfo.drawing'),
+      raya,
+      casilla('tooltipsCheckbox', 'settings.display.paramInfo.show'),
+      ...[['tooltipPositionCheckbox', 'position'], ['tooltipVoltageCheckbox', 'voltage'], ['tooltipAudioCheckbox', 'audio'], ['tooltipDrawingCheckbox', 'drawing']]
+        .map(([id, texto]) => casilla(id, `settings.display.paramInfo.${texto}`, { enabled: ajustes.tooltipsCheckbox !== false })),
       raya,
       conPuntos(ajustesDe('abrirPantalla', 'menu.settings.openPage', 'interface'))
     ]

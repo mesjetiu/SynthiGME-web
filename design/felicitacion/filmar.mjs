@@ -19,8 +19,9 @@ console.log(JSON.stringify(await page.evaluate(() => C.medir())));
 const lista = cuales === 'todos' ? CAMARA.map((_, k) => k) : cuales.split(',').map(Number);
 for (const k of lista) {
   const [desde, hasta] = [CAMARA[k].b - 1, (CAMARA[k + 1]?.b ?? 189) - 1];
-  await page.evaluate(async ({ k, gestos }) => { await C.ir(k); gestos.forEach(C.gesto); C.seguir(); await S.espera(900); C.seguir(); }, { k, gestos: P.SUCESOS.filter(s => s.b >= desde && s.b < hasta && s.que !== 'nota' && s.que !== 'boton').slice(0, 3) });
+  await page.evaluate(async ({ k, gestos, teclas }) => { for (const s of teclas) S.on(s.lado, s.n); await C.ir(k); [...gestos, ...teclas].forEach(C.gesto); C.seguir(); await S.espera(900); C.seguir(); }, { k, teclas: P.SUCESOS.filter(s => s.que === 'nota' && s.b <= desde + 1 && s.b + s.d > desde + 1), gestos: P.SUCESOS.filter(s => s.b >= desde && s.b < hasta && s.que !== 'nota' && s.que !== 'boton').slice(0, 3) });
   await page.screenshot({ path: path.join(carpeta, `p${String(k).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 80 });
+  await page.evaluate(() => { for (let n = 36; n < 97; n++) { S.off('upper', n); S.off('lower', n); } });
 }
 console.log('errores', errores.length, errores.slice(0, 2).join(' | ').slice(0, 300));
 await cerrar();

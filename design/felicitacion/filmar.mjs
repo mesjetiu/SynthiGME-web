@@ -2,7 +2,7 @@
 //   node design/felicitacion/filmar.mjs mirar <carpeta> [planos: 0,5,12 o todos]     fotos de los planos parados
 //   node design/felicitacion/filmar.mjs ensayo <carpeta> <desde> <hasta> <fotos por segundo>   la película a pasos, sin sonido: por dónde va la cámara y si se pisan los rótulos
 //   node design/felicitacion/filmar.mjs toma <carpeta> [hasta qué negra]              la película: imagen (ffmpeg, de la pantalla) y sonido (por dentro)
-// Con --rotulos dibujo (de fábrica) o --rotulos valor. La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
+// Con --rotulos mezcla (de fábrica), dibujo o valor. La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,8 +13,8 @@ import { preparar } from './tocar.mjs';
 import { ESTILO, PARCHES, ROTULOS, ponerCamara } from './camara.mjs';
 
 const args = process.argv.slice(2), donde = args.indexOf('--rotulos');
-const rotulos = donde < 0 ? 'dibujo' : args.splice(donde, 2)[1];
-if (!ROTULOS[rotulos]) throw new Error('--rotulos dibujo o --rotulos valor');
+const rotulos = donde < 0 ? 'mezcla' : args.splice(donde, 2)[1];
+if (!ROTULOS[rotulos]) throw new Error('--rotulos mezcla, dibujo o valor');
 const [modo, carpeta, cuales, hastaSeg, porSegundo] = args;
 await mkdir(carpeta, { recursive: true });
 const { PANTALLA = ':0.0+0,0', TARJETA = '/dev/dri/renderD128' } = process.env;

@@ -23,7 +23,8 @@ design/felicitacion/toma.sh <carpeta> --en <destino de ssh> --usuario <el suyo> 
 Deja `imagen.mp4`, `sonido.wav` y `toma.json`: lo que pide «Montar». El ordenador que filma ha de tener la sesión gráfica (X) abierta, y nadie
 debe tocarlo mientras. Lo demás que se elige:
 
-- `--rotulos dibujo` (de fábrica): al girar un mando sale su rótulo de la aplicación, con el dibujo. `--rotulos valor`: solo el nombre y la cifra.
+- `--rotulos mezcla` (de fábrica): unos primeros planos con el dibujo de la aplicación y otros solo con el nombre y la cifra; lo dice cada plano, con
+  `dibujo` y el módulo que lo lleva, en `CAMARA`. `--rotulos dibujo`: todos con dibujo. `--rotulos valor`: ninguno.
 - `--hasta <negra>`: solo el principio, para probar.
 - **Antes de filmar**, sin pantalla: `filmar.mjs mirar <carpeta> 0,5,12`, los planos parados; `filmar.mjs ensayo <carpeta> 0 88 1`, la película
   entera a pasos, una foto por segundo, y al final dice (`mal`) si dos rótulos se pisan o bajan a los subtítulos.

@@ -21,12 +21,15 @@ export const PARCHES = {
   'mandos.js': (s) => s.replace("    leer: () => knob.getValue(),", '    leer: () => knob.getValue(), knob,')
 };
 
-/** Lo que llevan los rótulos: `dibujo`, lo de la aplicación con los cuatro interruptores de Ajustes puestos; `valor`, el nombre y la cifra, en grande. */
-export const ROTULOS = Object.fromEntries(['dibujo', 'valor'].map(r => [r, Object.fromEntries(
-  Object.entries({ 'show-position': true, 'show-voltage': r === 'dibujo', 'show-audio-values': r === 'dibujo', drawings: r === 'dibujo' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
+/**
+ * Lo que llevan los rótulos: `dibujo`, lo de la aplicación con los cuatro interruptores de Ajustes puestos; `valor`, el nombre y la cifra, en grande;
+ * `mezcla`, con dibujo solo el módulo que diga cada plano (`dibujo` en CAMARA), y los demás, el valor.
+ */
+export const ROTULOS = Object.fromEntries(['mezcla', 'dibujo', 'valor'].map(r => [r, Object.fromEntries(
+  Object.entries({ 'show-position': true, 'show-voltage': r !== 'valor', 'show-audio-values': r !== 'valor', drawings: r !== 'valor' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
 
 /** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. */
-export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'dibujo' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
+export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'mezcla' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
   const { celdaDe } = await import('./assets/js/tutoriales/filas.js');
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   const { getSharedTooltip } = await import('./assets/js/ui/matrixTooltip.js');
@@ -99,6 +102,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
   C.en = (t) => {
     let k = 0; while (k + 1 < C.planos.length && t >= C.planos[k + 1].t - C.planos[k + 1].viaje) k++;
     const p = C.planos[k], q = C.planos[k - 1];
+    C.plano = p;
     if (k !== va) { va = k; if (q) cam.aplanar(p.base.plano, p.viaje * 1000, curva); }
     const x = q && p.viaje ? Math.min(1, (t - (p.t - p.viaje)) / p.viaje) : 1;
     const b = vista(p, t - p.t);
@@ -106,7 +110,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     return k;
   };
   /** Para mirar: un plano parado. */
-  C.ir = async (k, seg = 0.5) => { const p = C.planos[k]; cam.plano(p.base.plano); cam.va = null; cam.poner(vista(p, seg), 1); await S.espera(50); cam.poner(vista(p, seg), 1); };
+  C.ir = async (k, seg = 0.5) => { const p = C.plano = C.planos[k]; cam.plano(p.base.plano); cam.va = null; cam.poner(vista(p, seg), 1); await S.espera(50); cam.poner(vista(p, seg), 1); };
 
   // ── Rótulos y luces ───────────────────────────────────────────────────────
   const capa = document.createElement('div'); capa.id = 'capa-video'; document.body.append(capa);
@@ -123,12 +127,12 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     pon(v.svg, 'class', `rotulo-dibujo rotulo-dibujo--${clase}`);
     piezas.forEach(([, suya, atributos, letra], i) => { const el = v.piezas[i]; pon(el, 'class', suya); for (const a in atributos) pon(el, a, atributos[a]); if (el.textContent !== (letra ?? '')) el.textContent = letra ?? ''; });
   };
-  const lineasDe = (nombre, m) => {
+  const lineasDe = (nombre, m, conInfo = true) => {
     const canal = /^salida\/(\d+)\/level/.exec(nombre);
     if (canal) return `<b>Canal ${canal[1]}</b><i>${num(m.leer())}</i>`;
     const l = m.knob?._lineas?.(); if (!l) return '';
     const [, quien, cuanto] = /^(.*?):?\s*(-?[\d.,]+)?$/.exec(String(l.principal ?? '')) ?? [];
-    return `<b>${quien ?? ''}</b>${cuanto ? `<i>${cuanto.replace('.', ',')}</i>` : ''}${l.info ? `<u>${l.info}</u>` : ''}`;
+    return `<b>${quien ?? ''}</b>${cuanto ? `<i>${cuanto.replace('.', ',')}</i>` : ''}${l.info && conInfo ? `<u>${l.info}</u>` : ''}`;
   };
   C.lineasDe = lineasDe;
   const rutaDe = (pin) => { const c = celdaDe(pin), tt = getSharedTooltip(); return tt._getTooltipText(c.r, c.c, tt._getMapsForTable(matriz(pin[0]).table))?.text ?? ''; };
@@ -151,8 +155,10 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
       const m = mandos.get(s.mando), el = m.el() ?? null; if (!el) return;
       vivos.get(s.mando)?.fuera();
       const palanca = typeof s.a === 'boolean';
-      const l = luz(palanca ? 'pin' : 'mando'), d = palanca ? null : texto(lineasDe(s.mando, m));
-      vivos.set(s.mando, { que: deElemento(el), l, dicho: d, m, nombre: s.mando, desde: ahora, conDibujo: rotulos === 'dibujo' && !!m.knob?.getDibujo, hasta: ahora + (s.dura ? s.dura * 60000 / 165 + 700 : 900), fuera() { l.remove(); d?.remove(); vivos.delete(s.mando); } });
+      // En la mezcla manda el plano en que nace el rótulo, y así se queda hasta que se va
+      const conDibujo = rotulos !== 'valor' && !!m.knob?.getDibujo && (rotulos === 'dibujo' || !!C.plano?.dibujo && s.mando.startsWith(C.plano.dibujo + '/')), conInfo = rotulos !== 'mezcla' || conDibujo;
+      const l = luz(palanca ? 'pin' : 'mando'), d = palanca ? null : texto(lineasDe(s.mando, m, conInfo));
+      vivos.set(s.mando, { que: deElemento(el), l, dicho: d, m, nombre: s.mando, desde: ahora, conDibujo, conInfo, hasta: ahora + (s.dura ? s.dura * 60000 / 165 + 700 : 900), fuera() { l.remove(); d?.remove(); vivos.delete(s.mando); } });
     }
   };
   // Dónde cabe un rótulo: encima, a un lado o debajo de lo suyo, sin pisar a otro ni taparle a nadie lo que se está tocando
@@ -192,10 +198,10 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
       const R = Math.max(26, Math.max(r.w, canal ? 0 : r.h) * (v.pin ? 2.2 : 1.25)), alto = canal ? Math.max(R, r.h * 1.1) : R;
       v.aro = { x: x - R / 2, y: y - alto / 2, w: R, h: alto };
       v.l.style.cssText += `;width:${R}px;height:${alto}px;transform:translate(${v.aro.x}px,${v.aro.y}px)`;
-      v.lejos = !v.pin && !canal && r.w < LEJOS;
+      v.lejos = !v.pin && (C.plano?.uno || !canal && r.w < LEJOS);
       if (v.dicho?.isConnected && !v.callado) dichos.push(v);
     }
-    // De lejos, uno solo y sin dibujo: el último, y el que está se queda lo bastante para leerlo
+    // De lejos, o si el plano lo pide (`uno`), uno solo y sin dibujo: el último, y el que está se queda lo bastante para leerlo
     const lejanos = dichos.filter(v => v.lejos), queda = (v) => v.hasta - ahora;
     if (!lejanos.includes(deLejos) || ahora - deLejos.salio > MINIMO_MS) {
       const nuevo = lejanos.filter(v => v === deLejos || queda(v) > MINIMO_MS * 0.6).at(-1) ?? null;
@@ -209,7 +215,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
       const dibujado = !!v.conDibujo && !v.sin && !v.lejos && ultimo.get(modulo(v)) === v;
       if (dibujado) dibujar(v); else if (v.svg) { v.svg.remove(); v.svg = null; v.mide = true; }
       v.dicho.classList.toggle('dibujado', dibujado);
-      if (v.m) { const h = lineasDe(v.nombre, v.m); if (h !== v.h) { v.dicho.firstChild.innerHTML = v.h = h; v.mide = true; } }
+      if (v.m) { const h = lineasDe(v.nombre, v.m, v.conInfo); if (h !== v.h) { v.dicho.firstChild.innerHTML = v.h = h; v.mide = true; } }
       v.dicho.style.display = '';
       if (v.mide !== false) { const w = v.dicho.offsetWidth, h = v.dicho.offsetHeight; v.talla = { w: h === v.talla?.h ? Math.max(w, v.talla.w) : w, h }; v.mide = false; }
     }

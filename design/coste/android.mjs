@@ -7,6 +7,7 @@
 //   node design/coste/android.mjs <serie> --tabla <salida.jsonl>
 //   PRUEBA=1 además, al final, la prueba de Ajustes y lo que propone     SONIDOS=ritmo,secuencia,viento     PUESTO=8 DEDO=6 segundos con cada uno
 //   ZOOM=40 segundos moviendo la vista con dos dedos     CALLA=pagina si el aparato no deja bajar el volumen     TRAZA=<principio de fichero> lo que hace cada núcleo (nucleos.py)
+//   NOTAS=1 las teclas de la grabación `organo` del motor en C++, en bucle, mientras dura cada sonido
 //   VOLUMEN=0 el de la multimedia mientras se mide                       WEB=<dirección>                    ADB=<ruta>
 // No escribe en los datos de la web: la página ve un localStorage de mentira, su base de datos es otra (se borra) y no toca el service worker.
 // Si se corta la conexión, el aparato se devuelve solo a los 90 s (un guardián en su /data/local/tmp) y la página se calla y se vacía antes, a los 60.
@@ -14,9 +15,10 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { VIGIA } from './calor.mjs';
+import { moverLaVista } from './vista.mjs';
 
 const { ADB = `${homedir()}/.local/share/platform-tools/adb`, WEB = 'https://mesjetiu.github.io/SynthiGME-web/', ALLI = '/data/local/tmp',
-  SONIDOS = 'ritmo,secuencia,viento', PUESTO = '8', DEDO = '6', VOLUMEN = '0', PRUEBA, ZOOM = '0', CALLA = 'aparato', HILOS, TRAZA } = process.env;
+  SONIDOS = 'ritmo,secuencia,viento', PUESTO = '8', DEDO = '6', VOLUMEN = '0', PRUEBA, ZOOM = '0', NOTAS, CALLA = 'aparato', HILOS, TRAZA } = process.env;
 const [SERIE, SALIDA, cuales = '100,70,55,44,minimo', vueltas = '1'] = process.argv.slice(2);
 if (!SERIE || !SALIDA) { console.error('Falta la serie de adb o la salida: las primeras líneas de este guion dicen cómo'); process.exit(2); }
 const MARCA = 'medida-android', LATIDO = `${ALLI}/${MARCA}.latido`, VUELVE = `${ALLI}/${MARCA}.sh`, GUARDIAN = `${ALLI}/${MARCA}-guardian.sh`;
@@ -208,31 +210,6 @@ async function calibrar(p) {
   return ([a, b]) => [Math.round(x + (a - t[0]) * dpr), Math.round(y + (b - t[1]) * dpr)];
 }
 
-/**
- * Pellizcos y arrastres seguidos durante esos segundos, con dos dedos puestos por el depurador (los de `synthesizePinchGesture` no siempre acercan).
- * `anchos`, lo que mide el panel 5 al acabar cada gesto: si no cambia, no se ha acercado nada.
- */
-async function moverLaVista(p, segundos) {
-  const [w, h] = await p.evaluar(() => [innerWidth, innerHeight]), x = Math.round(w / 2), y = Math.round(h / 2), fin = Date.now() + 1000 * segundos;
-  const toque = (type, ...puntos) => p.pag('Input.dispatchTouchEvent', { type, touchPoints: puntos.map(([a, b], id) => ({ x: a, y: b, id, radiusX: 8, radiusY: 8, force: 1 })) });
-  // Sin esperar a que conteste cada uno: que la conexión no marque el compás
-  const gesto = async (puntos, ms = 500) => {
-    const van = [toque('touchStart', ...puntos(0))], n = Math.round(ms / 16);
-    for (let i = 1; i <= n; i++) { await espera(16); van.push(toque('touchMove', ...puntos(i / n))); }
-    van.push(toque('touchEnd')); await Promise.all(van);
-  };
-  const pellizco = (de, a) => gesto((k) => { const d = de * (a / de) ** k; return [[x - d * 0.6, y - d * 0.8], [x + d * 0.6, y + d * 0.8]]; });
-  const arrastre = (d) => gesto((k) => [[x + d * k, y + d * k / 2]], 350);
-  await p.evaluar(() => {
-    window.__cuando = []; const s = window._synthApp.engine.audioCtx.playbackStats, t0 = performance.now(); let h = s.underrunEvents, d = s.underrunDuration;
-    clearInterval(window.__mirando); window.__mirando = setInterval(() => { if (s.underrunEvents !== h) window.__cuando.push([Math.round(performance.now() - t0), Math.round(1000 * (s.underrunDuration - d)), window.__gesto]); h = s.underrunEvents; d = s.underrunDuration; }, 50);
-  });
-  let gestos = 0; const escalas = [];
-  const mira = async () => escalas.push(await p.evaluar(() => +document.getElementById('panel-5').getBoundingClientRect().width.toFixed(0)));
-  const VUELTA = { 'acercar ×3': () => pellizco(40, 120), 'arrastre a': () => arrastre(-110), 'acercar ×2': () => pellizco(50, 100), 'arrastre b': () => arrastre(110), 'alejar ×3': () => pellizco(120, 40), 'arrastre c': () => arrastre(-110), 'alejar ×2': () => pellizco(100, 50), 'arrastre d': () => arrastre(110) };
-  while (Date.now() < fin) for (const [cual, g] of Object.entries(VUELTA)) { if (Date.now() > fin) break; await p.evaluar((q) => { window.__gesto = q; }, [cual]); await g(); await espera(150); gestos++; await mira(); }
-  return { gestos, cuando: await p.evaluar(() => { clearInterval(window.__mirando); return window.__cuando; }), anchos: [Math.min(...escalas), Math.max(...escalas)] };
-}
 /** Con TRAZA=<principio de fichero>, lo que hace cada hilo en cada núcleo (atrace, comprimido): lo lee nucleos.py. */
 function planificador(nombre, segundos) {
   if (!TRAZA) return null;
@@ -261,6 +238,13 @@ const BAJITO = () => {
   };
 };
 
+/** Las teclas de `organo` en motor/apunta/grabar.mjs, cada 16 s: lo mismo que toca el motor en C++ en motor/android */
+const TOCA = () => {
+  const tecla = (note, velocity) => document.dispatchEvent(new CustomEvent('synth:keyboardMIDI', { detail: { keyboardId: 'keyboard-upper', type: velocity ? 'noteon' : 'noteoff', note, velocity } }));
+  const vuelta = () => { for (const [t, n, dura] of [[1500, 48, 900], [2000, 60, 900], [3100, 72, 5200], [8900, 55, 1500], [11000, 52, 1200], [12600, 64, 800]]) { setTimeout(tecla, t, n, 100); setTimeout(tecla, t + dura, n, 0); } };
+  clearInterval(window.__toca); vuelta(); window.__toca = setInterval(vuelta, 16000);
+};
+
 async function unColchon(cdp, colchon) {
   const p = await abrirSynthi(cdp, colchon);
   try {
@@ -271,6 +255,7 @@ async function unColchon(cdp, colchon) {
     for (const id of SONIDOS.split(',')) {
       let traza = planificador(`${colchon}-abrir`, 7); if (traza) await espera(1200);
       const s = r.sonidos[id] = { abrir: await p.evaluar(MIDE, [6, id]) }; await traza;
+      if (NOTAS) await p.evaluar(TOCA);
       Object.assign(s, { puesto: await p.evaluar(MIDE, [+PUESTO], { tope: 1000 * PUESTO + 30000 }) });
       if (+ZOOM) {
         await p.evaluar(async () => { window.__synthAnimateToPanel('panel-5'); await new Promise(r => setTimeout(r, 2500)); });

@@ -20,6 +20,9 @@ const { leerCopia, progresoDe } = await import('../../src/assets/js/tutoriales/m
 const { tutorialDe } = await import('../../src/assets/js/tutoriales/catalogo.js');
 const { Metas, metasDe } = await import('../../src/assets/js/tutoriales/metas.js');
 const { default: es } = await import('../../src/assets/js/tutoriales/textos/es.js');
+const { showPositionTooltip, showVoltageTooltip, showAudioTooltip, showDrawingTooltip } = await import('../../src/assets/js/utils/tooltipUtils.js');
+const { STORAGE_KEYS: K } = await import('../../src/assets/js/utils/constants.js');
+const { rotulosQuePide } = await import('../../src/assets/js/tutoriales/rotulos.js');
 const { undoRedoManager } = await import('../../src/assets/js/state/undoRedoManager.js');
 
 await (await import('../../src/assets/js/i18n/index.js')).setLocale('es', false);
@@ -110,5 +113,103 @@ describe('Un tutorial en marcha, y lo que se le cruza', () => {
     await pulsar(ui.empezar);
     assert.equal(parado, 1);
     await pulsar(ui.salir);
+  });
+
+  describe('los rótulos de los mandos, quitados en Ajustes', () => {
+    const CLAVES = [K.TOOLTIPS, K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS];
+    const guardado = () => CLAVES.map(k => localStorage.getItem(k));
+    const seVen = () => [showPositionTooltip(), showVoltageTooltip(), showAudioTooltip(), showDrawingTooltip()];
+    /** Como quien toca el interruptor en Ajustes. */
+    const tocar = (clave, key, value) => {
+      localStorage.setItem(clave, String(value));
+      document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key, value } }));
+    };
+    const NADA = [false, false, false, false];
+    const LOS_SUYOS = [true, false, true, false];
+    const empezar = async () => {
+      abrir(app, ID);
+      assert.deepEqual(seVen(), NADA, 'la portada no enciende nada');
+      await pulsar(ui.empezar);
+      assert.deepEqual(seVen(), LOS_SUYOS, 'la posición y los hercios, que los pide; los demás, no');
+    };
+    let antes;
+    beforeEach(() => { localStorage.setItem(K.TOOLTIPS, 'false'); antes = guardado(); });
+
+    const SALIDAS = {
+      'dejándolo a medias': () => pulsar(ui.salir),
+      'abriendo un sonido': async () => {
+        const se = app.patchBrowser.antesDeCargar('Grillos');
+        await respiro();
+        document.querySelector('.confirm-dialog__btn--confirm').click();
+        await se;
+      },
+      'pasando a otro': async () => {
+        abrirMenu(app);
+        [...document.querySelectorAll('button')].find(b => b.textContent.includes(es.tutoriales['el-ruido'].titulo)).click();
+        await respiro();
+        assert.deepEqual(seVen(), NADA);
+        await pulsar(ui.ahoraNo);
+      },
+      'si falla al devolver lo que había': async () => {
+        app._applyPatch = async () => { throw new Error('de prueba'); };
+        await pulsar(ui.salir);
+      }
+    };
+    for (const [como, salir] of Object.entries(SALIDAS)) {
+      it(`se encienden los que pide y, ${como}, quedan como estaban, sin escribir en lo guardado`, async () => {
+        await empezar();
+        assert.deepEqual(guardado(), antes);
+        await salir();
+        assert.deepEqual(seVen(), NADA);
+        assert.deepEqual(guardado(), antes);
+      });
+    }
+
+    for (const [que, texto] of [['volviendo a lo de antes', ui.recuperar], ['quedándose con lo hecho', ui.quedarme]]) {
+      it(`acabado, ${que}, igual`, async () => {
+        await acabar();
+        assert.deepEqual(seVen(), LOS_SUYOS);
+        await pulsar(texto);
+        assert.deepEqual([seVen(), guardado()], [NADA, antes]);
+      });
+    }
+
+    it('si se toca el interruptor general, manda, y así se queda', async () => {
+      await empezar();
+      tocar(K.TOOLTIPS, 'tooltips', true);
+      assert.deepEqual(seVen(), [true, true, true, true]);
+      tocar(K.TOOLTIPS, 'tooltips', false);
+      assert.deepEqual(seVen(), NADA);
+      await pulsar(ui.salir);
+      assert.deepEqual(seVen(), NADA);
+    });
+
+    it('si se toca uno suelto, manda en el suyo', async () => {
+      localStorage.setItem(K.TOOLTIPS, 'true');
+      for (const k of CLAVES.slice(1)) localStorage.setItem(k, 'false');
+      await empezar();
+      tocar(K.TOOLTIP_SHOW_POSITION, 'tooltipShowPosition', false);
+      assert.deepEqual(seVen(), [false, false, true, false]);
+      tocar(K.TOOLTIP_SHOW_VOLTAGE, 'tooltipShowVoltage', true);
+      await pulsar(ui.salir);
+      assert.deepEqual(seVen(), [false, true, false, false], 'lo tocado se queda');
+    });
+
+    it('con todo encendido no cambia nada', async () => {
+      localStorage.setItem(K.TOOLTIPS, 'true');
+      abrir(app, ID);
+      await pulsar(ui.empezar);
+      assert.deepEqual(seVen(), [true, true, true, true]);
+      await pulsar(ui.salir);
+      assert.deepEqual(seVen(), [true, true, true, true]);
+    });
+
+    it('qué pide cada uno sale de lo que dicen sus pasos', () => {
+      const de = (id) => rotulosQuePide(tutorialDe(id), es.tutoriales[id]);
+      assert.deepEqual(de('una-vuelta'), [], 'solo se mira');
+      assert.deepEqual(de('el-ruido'), [K.TOOLTIP_SHOW_POSITION]);
+      assert.deepEqual(de('hasta-donde-oyes'), [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_AUDIO_VALUES]);
+      assert.deepEqual(de('octava-afinada'), [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE]);
+    });
   });
 });

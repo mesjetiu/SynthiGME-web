@@ -127,6 +127,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **Los tutoriales encienden los rótulos que necesitan**: con ellos quitados en Ajustes, «súbelo hasta 7,5» no se podía leer. Mientras dura el tutorial se ve la posición del mando y, si sus pasos hablan de hercios o de voltios, también
+  esas cifras. Al salir, como estaban: lo guardado en Ajustes no se toca, y si se cambia allí a mitad, manda eso (`tutoriales/rotulos.js`).
 - **El búfer de audio se llama así y se elige en milisegundos** (☰ → Ajustes → Audio; en el escritorio, también en el menú Audio): el mínimo del aparato, 20, 30, 40, 60, 80, 100, 150 o 200 ms. Antes eran cinco nombres y solo dos decían su cifra.
   Lo que se tuviera elegido sigue valiendo, y lo de fábrica no cambia. El navegador redondea lo que se le pide y no pasa de 8192 muestras (171 ms a 48 kHz): el valor real está en «Latencia de salida». Al cambiarlo, dice que se aplica al recargar
   la página o al volver a abrir la aplicación (`ui/audioSettingsModal.js`).

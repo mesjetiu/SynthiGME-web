@@ -12,6 +12,7 @@ import { desde as viniendoDe, TUTORIAL } from '../core/origen.js';
 import { isEncendido } from '../utils/corriente.js';
 import { createLogger } from '../utils/logger.js';
 import { noHayPorDonde } from '../utils/audio.js';
+import { prestarRotulos } from '../utils/tooltipUtils.js';
 import { sessionManager } from '../state/sessionManager.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { completarConFabrica } from '../stateSerializer.js';
@@ -34,6 +35,7 @@ import { botonDe, darOrden, oirOrdenes, ordenDe } from './ordenes.js';
 import { celdaDe } from './filas.js';
 import { moduloDe } from './modulos.js';
 import { Guia } from './guia.js';
+import { rotulosQuePide } from './rotulos.js';
 import { Aro } from './aro.js';
 import { apartarCabeceras } from '../ui/cabecerasMatriz.js';
 import { LADO as LADO_PANEL, ladoDeCerca, seVeDeCerca } from './sitio.js';
@@ -289,6 +291,8 @@ class Sesion {
     // El color elegido para los pines es de quien aprende, no de sus tutoriales
     const colores = getPinColorMenu().cambiarElegidos();
     this._soltar.push(() => getPinColorMenu().cambiarElegidos(colores));
+    // Con los rótulos quitados en Ajustes no se sabría dónde está el 7,5
+    this._soltar.push(prestarRotulos(rotulosQuePide(this.tutorial, this.textos)));
     this._soltar.push(oirOrdenes((clave) => { this.metas.apuntar(clave); this._mirar(); }));
     this.tarjeta ??= new Tarjeta(ui);
     this.aro = new Aro();

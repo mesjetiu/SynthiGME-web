@@ -29,7 +29,38 @@ import { haciaLaOscilacion, polo, voltiosDeFrecuencia } from './filtroD100.js';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const K = STORAGE_KEYS;
-const conRotulos = (clave) => leerSiNo(K.TOOLTIPS, true) && leerSiNo(clave, true);
+/** Los que hacen falta ahora mismo aunque estén quitados. Solo aquí: lo guardado en Ajustes no se toca. */
+const prestados = new Set();
+const conRotulos = (clave) => prestados.has(clave) || (leerSiNo(K.TOOLTIPS, true) && leerSiNo(clave, true));
+
+/** Lo que se dice en `synth:settingChanged` al tocar cada interruptor de Ajustes, y qué préstamos acaba: el general, todos. */
+const AL_TOCAR = {
+  tooltips: [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS],
+  tooltipShowPosition: [K.TOOLTIP_SHOW_POSITION],
+  tooltipShowVoltage: [K.TOOLTIP_SHOW_VOLTAGE],
+  tooltipShowAudioValues: [K.TOOLTIP_SHOW_AUDIO_VALUES],
+  tooltipDrawings: [K.TOOLTIP_DRAWINGS]
+};
+const alTocarAjustes = (e) => AL_TOCAR[e.detail?.key]?.forEach(clave => prestados.delete(clave));
+const rehacerRotulos = () => document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key: 'tooltipsPrestados' } }));
+
+/**
+ * Enciende unos rótulos mientras hacen falta (un tutorial), por encima de lo que haya en Ajustes. Si entretanto se toca allí
+ * su interruptor, manda lo que se toque.
+ * @param {string[]} claves de STORAGE_KEYS
+ * @returns {() => void} para dejarlos como estén en Ajustes
+ */
+export function prestarRotulos(claves) {
+  claves.forEach(clave => prestados.add(clave));
+  // En captura: antes que quien rehace los rótulos que están a la vista
+  window.addEventListener('synth:settingChanged', alTocarAjustes, true);
+  rehacerRotulos();
+  return () => {
+    window.removeEventListener('synth:settingChanged', alTocarAjustes, true);
+    prestados.clear();
+    rehacerRotulos();
+  };
+}
 
 /** ¿Se enseña lo que marca el mando (la cifra de 0 a 10, o la posición)? */
 export const showPositionTooltip = () => conRotulos(K.TOOLTIP_SHOW_POSITION);

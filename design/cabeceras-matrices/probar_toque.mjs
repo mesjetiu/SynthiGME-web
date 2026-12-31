@@ -136,7 +136,8 @@ try {
   await js(`document.querySelectorAll('.toast, .orientation-hint').forEach((e) => e.remove())`);
   if (FIJAS !== '1') await js(`document.querySelector('#panel-5 .matriz-cabeceras__boton').click()`);
   for (const panel of PANELES.split(',').map(Number)) {
-    if (VISTA === 'pip') await js(`window.__synthPipDebug.open('panel-${panel}', { x: 40, y: 20, width: ${ANCHO - 120}, height: ${ALTO - 60}, scale: ${ALTO < 500 ? 1.4 : 1.5} })`);
+    // La PiP, del tamaño de su panel: por dentro no se desplaza (pipManager.js), se mueve la ventana entera
+    if (VISTA === 'pip') await js(`(() => { const p = document.getElementById('panel-${panel}'), k = ${ALTO < 500 ? 1.4 : 1.5}; window.__synthPipDebug.open('panel-${panel}', { x: 40, y: 20, width: p.offsetWidth * k, height: p.offsetHeight * k, scale: k }); })()`);
     else {
       await js(`window.__synthAnimateToPanel('panel-${panel}', 0)`);
       await espera(1500);

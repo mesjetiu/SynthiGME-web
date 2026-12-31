@@ -9,7 +9,7 @@
 //   FRENO=1  veces más lento el hilo de la página, y NITIDEZ=1  puntos por px: sin las luces ha de pasar
 //     bien de los 17 ms de una pantalla de 60 Hz, o lo que quepa en ellos no se ve
 //   (la mediana entre fotogramas se queda en 17 ms si caben: lo que sobra lo dice el trabajo por fotograma)
-//   VISTA=pip, por ahora, solo vale en reposo: la vista de la PiP no se deja mover desde aquí, y lo dice (MAL)
+//   VISTA=pip  la ventana se mueve entera, con un dedo en la chapa: por dentro no se desplaza, es así a propósito
 //   SIN_MEZCLA=1  como antes de que la luz multiplicara los pines con las cabeceras fijas
 //   SABOTAJE=1  hace latir la luz: la cuenta de fotogramas en reposo tiene que avisar
 //   SIN_ARREGLO=1  como antes de que instantaneasPaneles.js pasara por alto las luces nuevas
@@ -64,9 +64,29 @@ const quieta = () => page.waitForFunction(() => {
 const dedos = (tipo, pts) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map((p, id) => ({ ...p, id })) });
 const escala = () => page.evaluate((id) => document.getElementById(id).getBoundingClientRect().width / 760, ID);
 
+/** Un sitio de la chapa de la PiP por donde cogerla: donde hay un pin o un mando, manda él; y junto al borde, se estira. */
+const agarre = () => page.evaluate((id) => {
+  const panel = document.getElementById(id), v = panel.closest('.pip-content').getBoundingClientRect();
+  let mejor = null;
+  for (let y = 40; y < innerHeight - 40; y += 6) for (let x = 40; x < innerWidth - 40; x += 6) {
+    if (x < v.x + 40 || x > v.right - 40 || y < v.y + 40 || y > v.bottom - 40) continue;
+    const el = document.elementFromPoint(x, y);
+    if (!el || !panel.contains(el) || el.closest('.pin-btn, button, .knob, input, .panel-note, .voltmeter, [data-prevent-pan="true"]')) continue;
+    const lejos = Math.hypot(x - innerWidth / 2, y - innerHeight / 2);
+    if (!mejor || lejos < mejor.lejos) mejor = { x, y, lejos };
+  }
+  if (!mejor) throw new Error('no hay chapa por donde coger la PiP');
+  return mejor;
+}, ID);
+/** La PiP como la deja quien la agranda: del tamaño de su panel, y se mueve entera; por dentro no se desplaza (pipManager.js). */
+const abrirPip = () => page.evaluate(({ id, s }) => {
+  const p = document.getElementById(id), [w, h] = [p.offsetWidth * s, p.offsetHeight * s];
+  window.__synthPipDebug.open(id, { x: innerWidth / 2 - w / 2, y: innerHeight / 2 - h / 2, width: w, height: h, scale: s });
+}, { id: ID, s: Number(VECES) });
+
 await quieta();
 if (VISTA === 'pip') {
-  await page.evaluate(({ id, w, h, s }) => window.__synthPipDebug.open(id, { x: 30, y: 10, width: w - 60, height: h - 20, scale: s }), { id: ID, w: ANCHO, h: ALTO, s: Number(VECES) });
+  await abrirPip();
   await espera(2500);
 } else {
   // Recién abierta puede estar moviéndose sola: hasta que el panel esté centrado y quieto
@@ -114,23 +134,21 @@ async function traza(ms) {
 }
 async function arrastre() {
   await page.evaluate((id) => {
-    window.__f = []; window.__vivo = 0; window.__ido = 0; const el = document.getElementById(id); let p = null; const v0 = el.closest('.pip-viewport'); // la PiP, por su desplazamiento: es lo que cambian sus gestos
-   
-    const f = (t) => { if (!window.__f) return; window.__f.push(performance.now()); const r = el.getBoundingClientRect(); if (v0) { const a = t / 2500 * Math.PI * 4; v0.scrollLeft = 120 + 110 * Math.sin(a); v0.scrollTop = 250 + 110 * Math.sin(a * 2); } if (p) window.__ido += Math.hypot(r.x - p.x, r.y - p.y); p = r; const v = window.__synthVistaHibrida; if ((v.vivosEnMarcha?.() || v.estado().vivos || []).length) window.__vivo++; requestAnimationFrame(f); };
+    window.__f = []; window.__vivo = 0; window.__ido = 0; const el = document.getElementById(id); let p = null;
+    const f = (t) => { if (!window.__f) return; window.__f.push(performance.now()); const r = el.getBoundingClientRect(); if (p) window.__ido += Math.hypot(r.x - p.x, r.y - p.y); p = r; const v = window.__synthVistaHibrida; if ((v.vivosEnMarcha?.() || v.estado().vivos || []).length) window.__vivo++; requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }, ID);
-  const [x, y] = [ANCHO / 2 + 40, ALTO / 2 + 30];
-  const pip = VISTA === 'pip';
-  if (!pip) await dedos('touchStart', [{ x, y }]);
+  const { x, y } = VISTA === 'pip' ? await agarre() : { x: ANCHO / 2 + 40, y: ALTO / 2 + 30 };
+  await dedos('touchStart', [{ x, y }]);
   const antes = await trabajado();
   const t0 = performance.now();
   while (performance.now() - t0 < 2500) {
     const a = (performance.now() - t0) / 2500 * Math.PI * 4;
-    if (!pip) await dedos('touchMove', [{ x: x - 110 * Math.sin(a), y: y - 50 * Math.sin(a * 2) }]);
+    await dedos('touchMove', [{ x: x - 110 * Math.sin(a), y: y - 50 * Math.sin(a * 2) }]);
     await espera(6);
   }
   const trabajo = await trabajado() - antes;
-  if (!pip) await dedos('touchEnd', []);
+  await dedos('touchEnd', []);
   const r = await page.evaluate(() => { const f = window.__f; window.__f = null; return { d: f.slice(1).map((t, i) => t - f[i]), vivo: window.__vivo, ido: window.__ido }; });
   return { ...r, trabajo: trabajo / r.d.length, mediana: mediana(r.d), media: r.d.reduce((t, x) => t + x, 0) / r.d.length };
 }

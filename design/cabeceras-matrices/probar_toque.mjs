@@ -7,6 +7,7 @@
 // Uso:  node design/cabeceras-matrices/probar_toque.mjs carpetaDeCapturas
 //   NAVEGADOR=chromium|firefox|webkit  [WEBKIT=ejecutable]   WEB=… una web ya servida, en vez de src/
 //   CON=dedo|raton   VISTA=zoom|pip   MEDIDA=1400x900|764x324   PANELES=5,6   FIJAS=0   NITIDEZ=2
+//   TRAZA=1  apunta lo que le llega a la página de cada toque y, si no vale, por qué
 //   SOLO=mirar  las dos luces y la captura, sin los gestos
 import * as motores from 'playwright';
 import { createServer } from 'node:http';
@@ -57,7 +58,15 @@ async function abrir() {
   await ctx.addInitScript(() => {
     for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);
   });
+  if (process.env.TRAZA) await ctx.addInitScript(() => {
+    const t0 = {}, casilla = (e) => { const q = document.elementFromPoint(e.clientX, e.clientY); return `${q?.tagName}.${q?.className?.baseVal ?? q?.className}`.slice(0, 60); };
+    for (const tipo of ['pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'dblclick', 'wheel']) window.addEventListener(tipo, (e) => {
+      if (tipo === 'pointerdown') t0[e.pointerId] = e.timeStamp;
+      console.log(`TRAZA ${tipo} id=${e.pointerId} ${e.isPrimary ? '' : 'NO PRIMARIO '}(${e.clientX?.toFixed(0)},${e.clientY?.toFixed(0)}) t=${e.timeStamp.toFixed(0)} dura=${(e.timeStamp - t0[e.pointerId]).toFixed(0)} tarda=${(performance.now() - e.timeStamp).toFixed(0)} en=${casilla(e)}`);
+    }, { capture: true, passive: true });
+  });
   const p = await ctx.newPage();
+  if (process.env.TRAZA) p.on('console', (m) => { if (m.text().startsWith('TRAZA')) console.log(`      ${m.text()}`); });
   p.on('pageerror', (e) => fallos.push(`error en la página: ${e.message}`));
   await p.goto(process.env.WEB);
   const cdp = DEDO ? await ctx.newCDPSession(p) : null;
@@ -102,10 +111,24 @@ const luces = async (panel) => {
 const pines = (panel) => js(`document.querySelectorAll('#panel-${panel} .pin-btn.active').length`);
 const son = async (panel, que, cuales) => { const hay = await luces(panel); bien(`P${panel}: ${que}`, hay === cuales, `hay «${hay}» y se esperaba «${cuales}»`); };
 
-async function tocar([x, y], ms = 60) {
-  if (DEDO) { await dedo('touchStart', x, y); await espera(ms); await dedo('touchEnd'); }
-  else { await raton.move(x, y); await raton.down(); await espera(ms); await raton.up(); }
+// El dedo no espera a que la página conteste: con ella ocupada, el toque duraría de más y sería un dedo apoyado
+async function tocar([x, y], ms = 60, clickCount = 1) {
+  if (DEDO) { const baja = dedo('touchStart', x, y); await espera(ms); await Promise.all([baja, dedo('touchEnd')]); }
+  else { await raton.move(x, y); await raton.down({ clickCount }); await espera(ms); await raton.up({ clickCount }); }
 }
+async function tocarDosVeces(p) {
+  if (!DEDO) { // con el segundo clic contado como tal, o no hay dblclick; y sin esperar a la página
+    await raton.move(...p);
+    const van = [];
+    for (const clickCount of [1, 2]) { van.push(raton.down({ clickCount })); await espera(40); van.push(raton.up({ clickCount })); await espera(90); }
+    return Promise.all(van);
+  }
+  const uno = tocar(p, 40);
+  await espera(130);
+  return Promise.all([uno, tocar(p, 40)]);
+}
+/** La página ocupada `ms` desde ya, como cuando el Synthi va cargado. */
+const atascar = (ms) => js(`void setTimeout(() => { const t = performance.now(); while (performance.now() - t < ${ms}); }, 30)`);
 async function arrastrar([x, y], [dx, dy]) {
   if (DEDO) await dedo('touchStart', x, y); else { await raton.move(x, y); await raton.down(); }
   for (let i = 1; i <= 12; i++) { const p = [x + dx * i / 12, y + dy * i / 12]; await (DEDO ? dedo('touchMove', ...p) : raton.move(...p)); await espera(20); }
@@ -143,12 +166,14 @@ try {
       await espera(1500);
       await quieta();
       if ((await sitio(panel)).k < 1.4 && DEDO) await pellizcar([ANCHO / 2 - 60, ALTO / 2], 40 * 1.6 / (await sitio(panel)).k);
+      // Sueltas, no siguen a la vista: hay que ir a buscarlas
+      if (FIJAS !== '1' && DEDO) { await quieta(); const q = await sitio(panel); await arrastrar([ANCHO / 2, ALTO / 2], [Math.max(0, 20 - q.x), Math.max(0, 20 - q.y)]); }
     }
     await quieta();
     const s = await sitio(panel);
     console.log(`   P${panel}: escala ${s.k.toFixed(2)}, en ${s.x.toFixed(0)},${s.y.toFixed(0)}, franjas corridas ${s.tx.toFixed(0)},${s.ty.toFixed(0)}`);
     // Las que caen a la vista: la 27 y la 88, o las más cercanas
-    const cabe = async (cual, n) => { const [x, y] = await dondeCabecera(panel, cual, n); return x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}')`); };
+    const cabe = async (cual, n) => { const [x, y] = await dondeCabecera(panel, cual, n); return x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}${FIJAS !== '1' ? '' : cual === 'filas' ? ' .matriz-cabecera--izquierda' : ' .matriz-cabecera--arriba'}')`); };
     const elegir = async (cual, desde, minimo, maximo) => { for (let d = 0; d < 40; d++) for (const n of [desde + d, desde - d]) if (n >= minimo && n <= maximo && await cabe(cual, n)) return n; throw new Error(`ninguna de ${cual} a la vista`); };
     const C = await elegir('columnas', 27, 1, 32), F = await elegir('filas', 88, 68, 95);
     const C2 = await elegir('columnas', C + 5, 1, 66), F2 = await elegir('filas', F + 4, 68, 126);
@@ -175,6 +200,12 @@ try {
       const las = `${C}·${F} cruce`;
       await son(panel, 'otra vez las dos', las);
 
+      if (DEDO) {
+        // Con la página atascada más que un dedo apoyado (TOQUE_MS), un toque corto sigue siendo un toque
+        const alli = await col(C2); await atascar(900); await espera(60); await tocar(alli); await espera(APARTE);
+        await son(panel, 'un toque corto con la página atascada vale', `${C2}·${F} cruce`);
+        await tocar(await col(C)); await espera(APARTE);
+      }
       const largo = nivel(panel, 'columnas', C, 0);
       if (caminoDeCabecera(NIVELES[panel].columnas, fisica('columnas', C)).niveles.length > 1 && largo) {
         await tocar(await dondeCabecera(panel, 'columnas', C2, 0)); await espera(APARTE);
@@ -213,9 +244,18 @@ try {
       };
       await mueve('arrastrar desde una columna', async () => arrastrar(await col(C2), [-70, 30]), DEDO);
       await mueve('arrastrar desde una fila', async () => arrastrar(await fil(F2), [50, -40]), DEDO);
-      if (DEDO) await mueve('pellizcar desde una columna', async () => pellizcar(await col(await elegir('columnas', C, 1, 66)), 52));
+      if (DEDO) {
+        // Mientras el panel se vuelve a descubrir, los pines que tapa la franja no pueden quedar encima de ella
+        const vigila = FIJAS === '1' && VISTA !== 'pip';
+        if (vigila) await js(`(() => { const f = document.querySelector('#panel-${panel} .matriz-cabecera--arriba'); window.__debajo = 0; window.__vigila = true;
+          (function mira() { if (!window.__vigila) return; const r = f.getBoundingClientRect(), y = (Math.max(r.top, 0) + r.bottom) / 2;
+            const hay = document.elementsFromPoint(${ANCHO / 2}, y), m = hay.findIndex((e) => e.closest('.matrix-container')), c = hay.findIndex((e) => e === f);
+            if (m >= 0 && c >= 0 && m < c) window.__debajo++; requestAnimationFrame(mira); })(); })()`);
+        await mueve('pellizcar desde una columna', async () => pellizcar(await col(await elegir('columnas', C, 1, 66)), 52));
+        if (vigila) { const n = await js(`(window.__vigila = false, window.__debajo)`); bien(`P${panel}: la franja nunca queda debajo de los pines`, n === 0, `${n} fotogramas`); }
+      }
       const c3 = await elegir('columnas', C2, 1, 66);
-      await mueve(`${DEDO ? 'el doble toque' : 'el doble clic'} en una columna`, async () => { const p = await col(c3); await tocar(p, 40); await espera(90); await tocar(p, 40); await espera(1500); }, false);
+      await mueve(`${DEDO ? 'el doble toque' : 'el doble clic'} en una columna`, async () => { await tocarDosVeces(await col(c3)); await espera(1500); }, false);
       const e2 = await sitio(panel);
       console.log(`   tras el doble: escala ${e2.k.toFixed(2)}`);
       await foto(path.join(SALIDA, `${nombre}-P${panel}-doble.png`));

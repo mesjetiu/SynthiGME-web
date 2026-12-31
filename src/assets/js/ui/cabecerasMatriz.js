@@ -534,16 +534,16 @@ export class CabecerasMatriz {
   }
 
   /**
-   * La casilla de cabecera que hay en un punto de la pantalla, donde estén ahora las franjas. Ninguna
-   * bajo la esquina, ni si se ve tan pequeña que no se lee.
+   * La casilla de cabecera que hay en un punto de la pantalla, donde estén ahora las franjas, por pequeña
+   * que se vea: desde donde responden los pines. Ninguna bajo la esquina.
    * @returns {{cual:'columnas'|'filas', indice:number|number[]}|null} un grupo, [primera, última]
    */
   casillaEn(clientX, clientY) {
-    // En perspectiva la caja del panel no sirve para medir
+    // En perspectiva el panel solo se mira, los pines también (muebleView.js), y su caja no sirve para medir
     if (!this.panel.closest('.pip-viewport') && document.body.classList.contains('mueble-en-perspectiva')) return null;
     const caja = this.panel.getBoundingClientRect();
     const escala = caja.width / PANEL_PX;
-    if (!(escala >= ESCALA_LEGIBLE)) return null;
+    if (!(escala > 0)) return null;
     // En px del panel, contando desde donde está la esquina
     const x = (clientX - caja.left) / escala - this.tx;
     const y = (clientY - caja.top) / escala - this.ty;

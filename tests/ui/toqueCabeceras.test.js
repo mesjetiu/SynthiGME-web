@@ -132,11 +132,19 @@ describe('Tocar una cabecera: qué casilla es', () => {
     assert.equal(c.casillaEn(q.x, q.y + 600), null, 'tapada por la esquina');
   });
 
-  it('desde que se lee, y nunca con el mueble en perspectiva', () => {
-    for (const [ancho, si] of [[569, false], [571, true]]) {
+  it('por pequeño que se vea el panel, la que está debajo; y nunca con el mueble en perspectiva, como los pines', () => {
+    for (const ancho of [90, 150, 300, 569, 1200]) {
       caja = { left: 0, top: 0, width: ancho, height: ancho };
-      const p = columna(27);
-      assert.equal(!!c.casillaEn(p.x, p.y), si, `${ancho} px`);
+      for (const n of [1, 27, 60]) {
+        const p = columna(n);
+        const casilla = c.casillaEn(p.x, p.y);
+        assert.equal(casilla?.cual, 'columnas', `${ancho} px`);
+        assert.equal(casilla.indice, c.casillaEn(p.x + 0.1, p.y).indice);
+        caja = { left: 0, top: 0, width: 760, height: 760 };
+        const grande = columna(n);
+        assert.equal(casilla.indice, c.casillaEn(grande.x, grande.y).indice, `columna ${n} a ${ancho} px`);
+        caja = { left: 0, top: 0, width: ancho, height: ancho };
+      }
     }
     document.body.className = 'mueble-en-perspectiva';
     const p = columna(27);

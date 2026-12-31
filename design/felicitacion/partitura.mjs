@@ -163,6 +163,8 @@ export const MANDOS = {
   ...de('osc/5', { frequency: hz(0.88 * DO), sineLevel: 1 }), ...de('osc/6', { frequency: hz(1.88 * DO), sineLevel: 1 }), ...de('anillo/1', { level: 8 }),
   ...de('env/2', { mode: 2, delay: 0, attack: 0, decay: 7.6, sustain: 0, release: 7.6, signalLevel: 8 }), ...de('reverb', { mix: 4, level: 8 }),
   ...de('salida/6', { power: true, level: 9.3, pan: 0.45 }),
+  // la pantalla, más sensible: es solo para verla
+  'osciloscopio/voltsCh1': 3, 'osciloscopio/voltsCh2': 3,
   // lo demás, afinado y callado
   ...de('osc/1', { frequency: hz(DO) }), ...de('osc/2', { frequency: hz(DO * 1.003) }), ...de('osc/3', { frequency: hz(DO / 2), pulseWidth: 0.3 }), ...de('osc/11', { range: 'lo', frequency: lento(5.6) }),
   ...de('osc/7', { frequency: hz(DO) }), ...de('osc/10', { frequency: hz(DO * 1.5) }), ...de('osc/9', { frequency: hz(DO * 0.996) }), ...de('osc/4', { frequency: hz(48) }), ...de('osc/8', { frequency: hz(DO) }), ...de('osc/12', { range: 'lo', frequency: lento(0.6) }),
@@ -174,6 +176,8 @@ export const MANDOS = {
 export const PINES = [
   ['control', 'teclado/lower/pitch', 'osc/5/frequency'], ['control', 'teclado/lower/pitch', 'osc/6/frequency'], ['control', 'teclado/lower/gate', 'env/2/key'],
   ['audio', 'osc/5/sineSaw', 'anillo/1/a'], ['audio', 'osc/6/sineSaw', 'anillo/1/b'], ['audio', 'anillo/1', 'env/2'], ['audio', 'env/2', 'reverb'], ['audio', 'reverb', 'salida/6'],
+  // para la vista: las dos trazas del osciloscopio, la voz y las campanas con los acordes. Solo escucha; a la mezcla no va
+  ['audio', 'salida/1', 'osciloscopio/Y'], ['audio', 'salida/6', 'osciloscopio/X'], ['audio', 'salida/3', 'osciloscopio/X'],
   // y el reloj, consigo mismo: lo que hace andar al secuenciador
   ['audio', 'secuenciador/clock', 'secuenciador/clock']
 ];

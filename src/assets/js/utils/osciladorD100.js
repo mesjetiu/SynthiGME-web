@@ -83,3 +83,26 @@ export const VPP_SENO = 2 * 4.056 * Math.tanh(1.4);  // OTA: 86 µA × R51 (47K)
 export const VPP_SIERRA = 8;                         // 2/3 de Vcc
 export const VPP_TRIANGULO = 4 * (1 + 10 / 10 + 10 / 24);  // Vcc/3 por IC 4
 export const VPP_PULSO = 8.18;                       // R35, R11, R12 y el propio mando
+
+/** El seno: tope del OTA (V), cuánto lo sobreexcita y lo que desplaza Sine Shape (worklets/synthOscillator.worklet.js). */
+const SENO = { tope: 4.056, k: 1.4, desplaza: 5 };
+
+/**
+ * Los voltios de cada onda en cada punto de su vuelta (`fase`, de 0 a 1), con el nivel a tope: las cuentas del worklet, sin lo
+ * que redondea las esquinas para no pasarse de la frecuencia de muestreo. Para dibujarlas; las compara tests/ui/dibujosDeMandos.test.js.
+ * @param {'seno'|'sierra'|'pulso'|'triangulo'} forma
+ * @param {{ simetria?: number, ciclo?: number }} [mandos] Sine Shape, de 0 a 1, y la parte de la vuelta que el pulso está arriba
+ * @returns {(fase: number) => number}
+ */
+export function ondaDelOscilador(forma, { simetria = 0.5, ciclo = 0.5 } = {}) {
+  const triangulo = (fase) => (fase < 0.5 ? 1 - 4 * fase : 4 * fase - 3);
+  switch (forma) {
+    case 'seno': return (fase) => SENO.tope * Math.tanh(-SENO.k * triangulo(fase) - (simetria - 0.5) * 2 * SENO.desplaza);
+    case 'sierra': return (fase) => VPP_SIERRA / 2 * (2 * fase - 1);
+    case 'triangulo': return (fase) => VPP_TRIANGULO / 2 * triangulo(fase);
+    default: {
+      const w = Math.max(0, Math.min(1, ciclo));
+      return (fase) => VPP_PULSO / 2 * ((fase + 0.5 + w / 2) % 1 < w ? 1 : -1);
+    }
+  }
+}

@@ -42,3 +42,52 @@ export function opcionesDelWorklet(banco) {
   const { mode, resistenciaDeResponse, entradaDeEtapa, oscila, realimentacionCritica } = banco;
   return { circuito: c, mode, resistenciaDeResponse, entradaDeEtapa, oscila, realimentacionCritica, reposo: reposoDeControl(banco) };
 }
+
+/**
+ * Lo que deja pasar un paso bajo con sus mandos así: la cuenta del worklet para una señal pequeña, con la frecuencia de muestreo a la
+ * que trabaja (al doble). Todo respecto a lo que pasa por debajo del corte sin Response, así que Level no cuenta.
+ *
+ * Oscilando, la onda crece hasta que el chip topa y al lazo le queda la ganancia justa: la de `q` = 1.
+ *
+ * @param {Object} banco filterConfig.lowPass
+ * @param {number} frecuencia mando, de 0 a 10
+ * @param {number} response mando, de 0 a 10
+ * @param {number} [fs] frecuencia de muestreo
+ * @returns {{ corte: number, q: number, oscila: boolean, fondo: number, pico: number, realce: number, enDb: (hz: number) => number }}
+ *   `corte`, los polos (Hz); `fondo`, lo que queda por debajo del corte (dB); `pico`, dónde se levanta el borde (Hz) y `realce`,
+ *   cuánto sobre el fondo (dB; infinito si oscila)
+ */
+export function pasoBajo(banco, frecuencia, response, fs = 48000) {
+  const corte = polo(banco, frecuencia);
+  const suena = Math.min(corte * banco.oscila, 20000);
+  const g = Math.tan(Math.PI * suena / (2 * fs)) * corte / suena;
+  const q = haciaLaOscilacion(banco, response);
+  const oscila = q >= 1;
+  const k = Math.min(1, q) * banco.realimentacionCritica * banco.entradaDeEtapa ** 3;
+  const [wChip, wNivel] = [c.salida.tauChip, c.salida.tauNivel].map(tau => 2 * Math.PI * tau);
+
+  const enDb = (hz) => {
+    const x = Math.tan(Math.PI * hz / (2 * fs)) / g;
+    const u = x * x;
+    const [a2, b2] = [(wChip * hz) ** 2, (wNivel * hz) ** 2];
+    // (1 + jx)⁴ + k · (lo que deja pasar C11)
+    const re = 1 - 6 * u + u * u + k * a2 / (1 + a2);
+    const im = 4 * x * (1 - u) + k * wChip * hz / (1 + a2);
+    return 10 * Math.log10(a2 / (1 + a2) * b2 / (1 + b2) / (re * re + im * im));
+  };
+
+  // Donde menos frena: el mínimo de |(1 + jx)⁴ + k|², que solo tiene uno entre 0 y el corte
+  const frena = (u) => (1 + k - 6 * u + u * u) ** 2 + 16 * u * (1 - u) ** 2;
+  let [de, a] = [0, 1];
+  for (let i = 0; i < 40; i++) {
+    const tercio = (a - de) / 3;
+    if (frena(de + tercio) < frena(a - tercio)) a -= tercio; else de += tercio;
+  }
+  const u = oscila ? 1 : (de + a) / 2;
+  return {
+    corte, q, oscila, enDb,
+    fondo: -20 * Math.log10(1 + k),
+    pico: 2 * fs / Math.PI * Math.atan(Math.sqrt(u) * g),
+    realce: oscila ? Infinity : Math.max(0, 10 * Math.log10((1 + k) ** 2 / frena(u)))
+  };
+}

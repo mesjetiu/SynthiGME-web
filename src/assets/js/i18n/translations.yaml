@@ -523,6 +523,115 @@ settings.display.paramInfo.audio:
   pt: "Frequências e ganhos"
   cs: "Frekvence a zesílení"
 
+settings.display.paramInfo.drawing:
+  en: "Drawing of what the control does"
+  es: "Dibujo de lo que hace el mando"
+  fr: "Dessin de ce que fait la commande"
+  de: "Zeichnung der Wirkung des Reglers"
+  it: "Disegno di ciò che fa il comando"
+  pt: "Desenho do que o controlo faz"
+  cs: "Obrázek toho, co ovladač dělá"
+
+settings.display.paramInfo.drawing.description:
+  en: "The wave of an oscillator, or what a low pass filter lets through"
+  es: "La onda de un oscilador, o lo que deja pasar un filtro paso bajo"
+  fr: "L'onde d'un oscillateur, ou ce que laisse passer un filtre passe-bas"
+  de: "Die Welle eines Oszillators oder was ein Tiefpassfilter durchlässt"
+  it: "L'onda di un oscillatore, o ciò che lascia passare un filtro passa-basso"
+  pt: "A onda de um oscilador, ou o que um filtro passa-baixo deixa passar"
+  cs: "Vlna oscilátoru, nebo co propouští dolní propust"
+
+# Sección: Los dibujos del rótulo de un mando
+dibujo.onda:
+  en: "Drawing: {onda} wave, at {nivel}% of its full level"
+  es: "Dibujo: onda {onda}, al {nivel} % de su nivel máximo"
+  fr: "Dessin : onde {onda}, à {nivel} % de son niveau maximal"
+  de: "Zeichnung: {onda}, bei {nivel} % des vollen Pegels"
+  it: "Disegno: onda {onda}, al {nivel}% del livello massimo"
+  pt: "Desenho: onda {onda}, a {nivel}% do nível máximo"
+  cs: "Obrázek: {onda}, na {nivel} % plné úrovně"
+
+dibujo.onda.plana:
+  en: "Drawing: a flat line. With this width there is no pulse, and it makes no sound"
+  es: "Dibujo: una línea recta. Con este ancho no hay pulso, y no suena"
+  fr: "Dessin : une ligne droite. Avec cette largeur il n'y a pas d'impulsion, et aucun son"
+  de: "Zeichnung: eine gerade Linie. Bei dieser Breite gibt es keinen Puls und keinen Klang"
+  it: "Disegno: una linea retta. Con questa larghezza non c'è impulso, e non suona"
+  pt: "Desenho: uma linha reta. Com esta largura não há pulso, e não soa"
+  cs: "Obrázek: rovná čára. Při této šířce není žádný puls a nic nezní"
+
+dibujo.onda.seno:
+  en: "sine"
+  es: "de seno"
+  fr: "sinusoïdale"
+  de: "Sinuswelle"
+  it: "sinusoidale"
+  pt: "sinusoidal"
+  cs: "sinusová vlna"
+
+dibujo.onda.sierra:
+  en: "sawtooth"
+  es: "de sierra"
+  fr: "en dents de scie"
+  de: "Sägezahnwelle"
+  it: "a dente di sega"
+  pt: "dente de serra"
+  cs: "pilová vlna"
+
+dibujo.onda.pulso:
+  en: "pulse"
+  es: "de pulso"
+  fr: "à impulsions"
+  de: "Pulswelle"
+  it: "a impulsi"
+  pt: "de pulso"
+  cs: "pulsní vlna"
+
+dibujo.onda.triangulo:
+  en: "triangle"
+  es: "triangular"
+  fr: "triangulaire"
+  de: "Dreieckswelle"
+  it: "triangolare"
+  pt: "triangular"
+  cs: "trojúhelníková vlna"
+
+dibujo.oscila:
+  en: "oscillates"
+  es: "oscila"
+  fr: "oscille"
+  de: "schwingt"
+  it: "oscilla"
+  pt: "oscila"
+  cs: "kmitá"
+
+dibujo.pasoBajo:
+  en: "Drawing: lets the low part through and cuts from {corte}"
+  es: "Dibujo: deja pasar lo grave y corta desde {corte}"
+  fr: "Dessin : laisse passer le grave et coupe à partir de {corte}"
+  de: "Zeichnung: lässt die Tiefen durch und schneidet ab {corte}"
+  it: "Disegno: lascia passare i gravi e taglia da {corte}"
+  pt: "Desenho: deixa passar os graves e corta a partir de {corte}"
+  cs: "Obrázek: propouští hloubky a řeže od {corte}"
+
+dibujo.pasoBajo.realza:
+  en: "Drawing: lets the low part through, cuts from {corte} and lifts the edge {realce}"
+  es: "Dibujo: deja pasar lo grave, corta desde {corte} y realza el borde {realce}"
+  fr: "Dessin : laisse passer le grave, coupe à partir de {corte} et rehausse le bord de {realce}"
+  de: "Zeichnung: lässt die Tiefen durch, schneidet ab {corte} und hebt die Kante um {realce} an"
+  it: "Disegno: lascia passare i gravi, taglia da {corte} e rialza il bordo di {realce}"
+  pt: "Desenho: deixa passar os graves, corta a partir de {corte} e realça a borda {realce}"
+  cs: "Obrázek: propouští hloubky, řeže od {corte} a zdvihá okraj o {realce}"
+
+dibujo.pasoBajo.oscila:
+  en: "Drawing: cuts from {corte} and oscillates by itself at that frequency"
+  es: "Dibujo: corta desde {corte} y oscila solo a esa frecuencia"
+  fr: "Dessin : coupe à partir de {corte} et oscille tout seul à cette fréquence"
+  de: "Zeichnung: schneidet ab {corte} und schwingt auf dieser Frequenz von selbst"
+  it: "Disegno: taglia da {corte} e oscilla da solo a quella frequenza"
+  pt: "Desenho: corta a partir de {corte} e oscila sozinho nessa frequência"
+  cs: "Obrázek: řeže od {corte} a na této frekvenci sám kmitá"
+
 # Sección: Respuesta de faders
 settings.display.faderResponse.description:
   en: "On the real Synthi almost all the change is at the end of the travel"

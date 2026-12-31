@@ -1,6 +1,7 @@
 // Componente Knob reutilizable para parámetros continuos en la interfaz
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
-import { registerTooltipHideCallback, hideOtherTooltips } from './tooltipManager.js';
+import { registerTooltipHideCallback, hideOtherTooltips, sitioDelRotulo } from './tooltipManager.js';
+import { ponerDibujo, repintarDibujo, pedirDibujo, quitarDibujo } from './rotuloDibujado.js';
 import { flashGlow } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
@@ -31,6 +32,8 @@ export class Knob {
       // Función opcional para generar info adicional del tooltip
       // Recibe (value, scaleValue) y retorna string o null
       getTooltipInfo = null,
+      // El dibujo de lo que hace, para el rótulo (ui/dibujosDeMandos.js)
+      getDibujo = null,
       // Tiempo de auto-ocultado del tooltip en móvil (ms)
       tooltipAutoHideDelay = 3000,
       // Offset angular para SVGs con rotación interna (ej: knob-0-center.svg = -150)
@@ -63,6 +66,7 @@ export class Knob {
     
     // Función para info adicional en tooltip
     this.getTooltipInfo = getTooltipInfo;
+    this.getDibujo = getDibujo;
 
     // Label para mostrar en tooltip (ej: "LEVEL: 4.09")
     // Si no se proporciona, se intenta leer del DOM automáticamente.
@@ -226,6 +230,7 @@ export class Knob {
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'knob-tooltip';
     this.tooltip.innerHTML = this._generateTooltipContent();
+    ponerDibujo(this.tooltip, this.rootEl, this.getDibujo);
     document.body.appendChild(this.tooltip);
     this._positionTooltip();
     
@@ -247,17 +252,7 @@ export class Knob {
     const rect = this._cachedRect || this.rootEl.getBoundingClientRect();
     const tooltipRect = this.tooltip.getBoundingClientRect();
     
-    let left = rect.left + rect.width / 2 - tooltipRect.width / 2;
-    let top = rect.top - tooltipRect.height - 8;
-    
-    // Ajustar si sale de la pantalla
-    if (left < 4) left = 4;
-    if (left + tooltipRect.width > window.innerWidth - 4) {
-      left = window.innerWidth - tooltipRect.width - 4;
-    }
-    if (top < 4) {
-      top = rect.bottom + 8;
-    }
+    const { left, top } = sitioDelRotulo(rect, tooltipRect);
     
     this.tooltip.style.left = `${left}px`;
     this.tooltip.style.top = `${top}px`;
@@ -284,6 +279,7 @@ export class Knob {
       if (extraInfo) {
         mainEl.textContent = mainText;
         if (infoEl) infoEl.textContent = extraInfo;
+        if (this.getDibujo) repintarDibujo(this.tooltip);
         return; // Sin reposicionar: el tamaño no cambia significativamente
       }
     }
@@ -296,6 +292,7 @@ export class Knob {
     
     // Fallback: reconstruir con innerHTML (solo si la estructura cambió)
     this.tooltip.innerHTML = this._generateTooltipContent();
+    if (this.getDibujo) repintarDibujo(this.tooltip);
     this._positionTooltip();
   }
   
@@ -320,6 +317,7 @@ export class Knob {
     }
     
     const tooltip = this.tooltip;
+    if (this.getDibujo) quitarDibujo(this.rootEl);
     tooltip.classList.remove('is-visible');
     
     // Quitar clase de iluminación del knob
@@ -873,6 +871,15 @@ export class Knob {
     this._updateVisualFast();
   }
 
+  /** Lo que dice el rótulo, si está a la vista, puesto al día en el próximo fotograma. */
+  _pedirRotulo() {
+    if (!this.tooltip || this._rotuloPedido) return;
+    this._rotuloPedido = requestAnimationFrame(() => {
+      this._rotuloPedido = null;
+      this._updateTooltip();
+    });
+  }
+
   /**
    * @param {number} value
    * @param {{ avisar?: boolean }} [opciones] - avisar: false si el cambio no es
@@ -890,10 +897,13 @@ export class Knob {
     this._updateVisual();
     this._anunciar();
     if (this.onChange) this.onChange(this.value);
+    pedirDibujo();
     if (!avisar) {
       this._updateTooltip();
       return;
     }
+    // Con el rótulo a la vista, lo que diga ha de ser verdad también si lo gira MIDI u otro aparato
+    this._pedirRotulo();
     // Flash de glow para cambios programáticos (patch, OSC, reset)
     if (!this.dragging) {
       flashGlow(this.rootEl);

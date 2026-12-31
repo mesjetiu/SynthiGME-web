@@ -283,6 +283,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       casilla('signalFlowNoModifier', 'settings.signalFlow.noModifier', { enabled: ajustes.signalFlowEnabled !== false }),
       casilla('tooltipVoltageCheckbox', 'settings.display.paramInfo.voltage'),
       casilla('tooltipAudioCheckbox', 'settings.display.paramInfo.audio'),
+      casilla('tooltipDrawingCheckbox', 'settings.display.paramInfo.drawing'),
       raya,
       conPuntos(ajustesDe('abrirPantalla', 'menu.settings.openPage', 'interface'))
     ]

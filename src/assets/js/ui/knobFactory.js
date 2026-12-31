@@ -148,6 +148,7 @@ export function createKnob(options = {}) {
     onChange,
     format,
     getTooltipInfo,
+    getDibujo,
     tooltipLabel,
     // Selector: ángulos y cuantización
     minAngle,
@@ -175,6 +176,7 @@ export function createKnob(options = {}) {
   if (onChange) knobOptions.onChange = onChange;
   if (format) knobOptions.format = format;
   if (getTooltipInfo) knobOptions.getTooltipInfo = getTooltipInfo;
+  if (getDibujo) knobOptions.getDibujo = getDibujo;
   if (elements.valueEl) knobOptions.valueElement = elements.valueEl;
   if (minAngle != null) knobOptions.minAngle = minAngle;
   if (maxAngle != null) knobOptions.maxAngle = maxAngle;

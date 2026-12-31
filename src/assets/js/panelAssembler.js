@@ -33,6 +33,7 @@ import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.
 import { FrequencyMeterModule }         from './modules/frequencyMeter.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
+import { dibujoDePasoBajo } from './ui/dibujosDeMandos.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
@@ -257,6 +258,13 @@ export function buildPanel1(app) {
         // cuando el usuario conecta un pin (después del user gesture que activa AudioContext)
         app._panel1FilterModules[filterId] = filterModule;
 
+        // Solo el paso bajo: el paso alto, cuando se dé por bueno este
+        const getDibujo = bank.mode === 'lowpass' ? () => dibujoDePasoBajo(bank, {
+          frecuencia: ui.knobs.frequency.getValue(),
+          response: ui.knobs.response.getValue(),
+          fs: app.engine?.audioCtx?.sampleRate
+        }) : null;
+
         const ui = new Panel1FilterUI({
           id: `${filterId}-module`,
           knobSize: filterModuleUI.knobSize ?? filtersLayout.knobSize,
@@ -271,7 +279,8 @@ export function buildPanel1(app) {
                 filterModule.setFrequency(value);
                 filterOSCSync.sendChange('frequency', value, numeroOSC);
               },
-              getTooltipInfo: getFilterFrequencyTooltipInfo(bank)
+              getTooltipInfo: getFilterFrequencyTooltipInfo(bank),
+              getDibujo
             },
             response: {
               ...filterConfig.knobs.response,
@@ -279,7 +288,8 @@ export function buildPanel1(app) {
                 filterModule.setResponse(value);
                 filterOSCSync.sendChange('response', value, numeroOSC);
               },
-              getTooltipInfo: getFilterResponseTooltipInfo(bank)
+              getTooltipInfo: getFilterResponseTooltipInfo(bank),
+              getDibujo
             },
             level: {
               ...filterConfig.knobs.level,

@@ -307,7 +307,10 @@ const PANTALLA = [
         { nombre: 'settings.display.paramInfo.voltage', detalle: 'settings.display.paramInfo.description' }),
       siNo('tooltipAudioCheckbox', K.TOOLTIP_SHOW_AUDIO_VALUES, true,
         (value) => avisar('synth:settingChanged', { key: 'tooltipShowAudioValues', value }),
-        { nombre: 'settings.display.paramInfo.audio' })
+        { nombre: 'settings.display.paramInfo.audio' }),
+      siNo('tooltipDrawingCheckbox', K.TOOLTIP_DRAWINGS, true,
+        (value) => avisar('synth:settingChanged', { key: 'tooltipDrawings', value }),
+        { nombre: 'settings.display.paramInfo.drawing', detalle: 'settings.display.paramInfo.drawing.description' })
     ]
   }
 ];

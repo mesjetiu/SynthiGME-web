@@ -2251,6 +2251,25 @@ body.render-performance .flujo-halo {
   color: rgba(255, 255, 255, 0.7);
 }
 
+/* El dibujo de lo que hace el mando (ui/rotuloDibujado.js). Los colores, los del osciloscopio y los del rótulo */
+.rotulo-dibujo { display: block; width: 204px; margin: 6px auto 1px; overflow: visible; }
+.rotulo-dibujo .eje { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; }
+.rotulo-dibujo .eje--hz { stroke: rgba(255, 255, 255, 0.12); }
+.rotulo-dibujo .trazo { fill: none; stroke: #4dff6a; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rotulo-dibujo .trazo--tope { stroke: rgba(77, 255, 106, 0.32); stroke-width: 1.2; }
+.rotulo-dibujo .relleno { fill: rgba(77, 255, 106, 0.16); }
+.rotulo-dibujo .marca { fill: none; stroke: #ffeb3b; stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+.rotulo-dibujo .realce { fill: none; stroke: #ff8a3c; stroke-width: 3; stroke-linecap: round; }
+.rotulo-dibujo .cifra { fill: rgba(255, 255, 255, 0.72); font-size: 9.5px; font-weight: 500; text-anchor: middle; }
+.rotulo-dibujo .cifra--db, .rotulo-dibujo .cifra--derecha { text-anchor: end; }
+.rotulo-dibujo .cifra--izquierda { text-anchor: start; }
+.rotulo-dibujo .cifra--marca { fill: #ffeb3b; font-size: 11px; font-weight: 700; }
+.rotulo-dibujo .cifra--realce { fill: #ff9d5c; font-size: 11px; font-weight: 700; }
+.rotulo-dibujo--oscila .marca { stroke: #ff5a4d; stroke-width: 2.5; stroke-dasharray: none; }
+.rotulo-dibujo--oscila .cifra--marca { fill: #ff8076; }
+/* En el móvil, también tumbado, más pequeño */
+@media (max-width: 600px), (max-height: 500px) { .rotulo-dibujo { width: 180px; margin-top: 4px; } }
+
 /* ─────────────────────────────────────────────────────────────────────────────
  * KNOB MODIFIER BADGE (10x / 1x / 0.1x)
  * ─────────────────────────────────────────────────────────────────────────────

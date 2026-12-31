@@ -67,6 +67,7 @@ export class Panel1FilterUI {
         scaleDecimals: this.knobOptions[key]?.scaleDecimals ?? 1,
         onChange: this.knobOptions[key]?.onChange,
         getTooltipInfo: this.knobOptions[key]?.getTooltipInfo,
+        getDibujo: this.knobOptions[key]?.getDibujo,
         tooltipLabel: KNOB_LABELS[key] || key
       });
 

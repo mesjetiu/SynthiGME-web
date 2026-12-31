@@ -40,6 +40,7 @@ const LLEGA = {
   signalFlowNoModifier: ['signal-flow-require-modifier', 'synth:signalFlowModeChanged'],
   tooltipVoltageCheckbox: ['tooltip-show-voltage', 'synth:settingChanged'],
   tooltipAudioCheckbox: ['tooltip-show-audio-values', 'synth:settingChanged'],
+  tooltipDrawingCheckbox: ['tooltip-drawings', 'synth:settingChanged'],
   singleFingerPanCheckbox: ['single-finger-pan', 'synth:singleFingerPanChange'],
   multitouchControlsCheckbox: ['multitouch-controls', 'synth:multitouchControlsChange'],
   singleTapPinsCheckbox: ['single-tap-pins', null],              // al tocar un pin

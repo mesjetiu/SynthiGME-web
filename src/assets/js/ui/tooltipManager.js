@@ -182,14 +182,34 @@ export function hideControlTooltip(element) {
   _controlTooltipMap.delete(element);
 }
 
+/** Lo que se separa un rótulo de su mando, y lo que deja hasta el borde de la pantalla. */
+const [AIRE, BORDE] = [8, 4];
+
+/**
+ * Dónde va un rótulo: encima del mando; si no cabe, debajo; y si tampoco (un rótulo con dibujo y el móvil tumbado), a un lado, para
+ * no tapar el mando.
+ * @param {DOMRect} mando
+ * @param {{ width: number, height: number }} rotulo
+ * @param {{ width: number, height: number }} [pantalla]
+ * @returns {{ left: number, top: number }}
+ */
+export function sitioDelRotulo(mando, rotulo, pantalla = { width: window.innerWidth, height: window.innerHeight }) {
+  const dentro = (v, mide, cabe) => Math.max(BORDE, Math.min(v, cabe - mide - BORDE));
+  const left = dentro(mando.left + mando.width / 2 - rotulo.width / 2, rotulo.width, pantalla.width);
+  const encima = mando.top - rotulo.height - AIRE;
+  if (encima >= BORDE) return { left, top: encima };
+  const debajo = mando.bottom + AIRE;
+  if (debajo + rotulo.height + BORDE <= pantalla.height) return { left, top: debajo };
+  const top = dentro(mando.top + mando.height / 2 - rotulo.height / 2, rotulo.height, pantalla.height);
+  const izquierda = mando.left - rotulo.width - AIRE;
+  if (izquierda >= BORDE) return { left: izquierda, top };
+  const derecha = mando.right + AIRE;
+  if (derecha + rotulo.width + BORDE <= pantalla.width) return { left: derecha, top };
+  return { left, top: debajo };
+}
+
 function _positionControlTooltip(element, tip) {
-  const rect = element.getBoundingClientRect();
-  const tipRect = tip.getBoundingClientRect();
-  let left = rect.left + rect.width / 2 - tipRect.width / 2;
-  let top = rect.top - tipRect.height - 8;
-  if (left < 4) left = 4;
-  if (left + tipRect.width > window.innerWidth - 4) left = window.innerWidth - tipRect.width - 4;
-  if (top < 4) top = rect.bottom + 8;
+  const { left, top } = sitioDelRotulo(element.getBoundingClientRect(), tip.getBoundingClientRect());
   tip.style.left = `${left}px`;
   tip.style.top = `${top}px`;
 }

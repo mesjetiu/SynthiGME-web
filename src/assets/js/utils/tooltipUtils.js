@@ -90,7 +90,7 @@ export function formatVoltage(voltage, decimals = 1) {
   return `${voltage.toFixed(decimals)} V`;
 }
 
-function formatFrequencyHz(hz) {
+export function formatFrequencyHz(hz) {
   if (hz >= 1000) {
     const scaled = hz >= 10000 ? (hz / 1000).toFixed(1) : (hz / 1000).toFixed(2);
     return `${Number(scaled)} kHz`;

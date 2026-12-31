@@ -15,6 +15,7 @@ import { latenciaElegida, safeDisconnect } from './utils/audio.js';
 import { callaLosLazos, cierraLazo } from './core/lazos.js';
 import { createLogger } from './utils/logger.js';
 import { t } from './i18n/index.js';
+import { dibujoDeOnda } from './ui/dibujosDeMandos.js';
 import { VOLTAGE_DEFAULTS, calculateMatrixPinGain, semillaDePin, STANDARD_FEEDBACK_RESISTANCE, DIGITAL_TO_VOLTAGE } from './utils/voltageConstants.js';
 import { dialToFrequency } from './state/conversions.js';
 import {
@@ -259,6 +260,11 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     return parts.length > 0 ? parts.join(' · ') : null;
   };
 
+  // El dibujo de la onda de un mando: como la dejan ahora su nivel y su forma, se gire el que se gire
+  const mando = (i) => app._oscillatorUIs[`panel${panelIndex}-osc-${oscIndex + 1}`].knobs[i].getValue();
+  const dibujoDelPulso = () => dibujoDeOnda({ forma: 'pulso', ciclo: cicloDelPulso(mando(1) * 10), nivel: nivelDeMando(mando(0)) });
+  const dibujoDelSeno = () => dibujoDeOnda({ forma: 'seno', simetria: mando(3), nivel: nivelDeMando(mando(2)) });
+
   const pulseLevelCfg = knobsConfig.pulseLevel || {};
   knobOptions[0] = {
     min: pulseLevelCfg.min ?? 0,
@@ -271,7 +277,8 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 0, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(VPP_PULSO)
+    getTooltipInfo: getLevelTooltipInfo(VPP_PULSO),
+    getDibujo: dibujoDelPulso
   };
 
   const pulseWidthCfg = knobsConfig.pulseWidth || {};
@@ -281,6 +288,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     initial: pulseWidthCfg.initial ?? 0.55,
     pixelsForFullRange: pulseWidthCfg.pixelsForFullRange ?? 900,
     angleOffset: -150,
+    getDibujo: dibujoDelPulso,
     onChange: value => {
       app._updatePanelPulseWidth(panelIndex, oscIndex, value);
       if (panelIndex === 3 && !oscillatorOSCSync.shouldIgnoreOSC()) {
@@ -317,7 +325,8 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 2, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(VPP_SENO)
+    getTooltipInfo: getLevelTooltipInfo(VPP_SENO),
+    getDibujo: dibujoDelSeno
   };
 
   const sineSymmetryCfg = knobsConfig.sineSymmetry || {};
@@ -327,6 +336,7 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
     initial: sineSymmetryCfg.initial ?? 0.5,
     pixelsForFullRange: sineSymmetryCfg.pixelsForFullRange ?? 900,
     angleOffset: -150,
+    getDibujo: dibujoDelSeno,
     onChange: value => {
       app._updatePanelSineSymmetry(panelIndex, oscIndex, value);
       if (panelIndex === 3 && !oscillatorOSCSync.shouldIgnoreOSC()) {
@@ -352,7 +362,8 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 4, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(VPP_TRIANGULO)
+    getTooltipInfo: getLevelTooltipInfo(VPP_TRIANGULO),
+    getDibujo: () => dibujoDeOnda({ forma: 'triangulo', nivel: nivelDeMando(mando(4)) })
   };
 
   const sawtoothLevelCfg = knobsConfig.sawtoothLevel || {};
@@ -367,7 +378,8 @@ export function getPanelKnobOptions(panelIndex, oscIndex, app) {
         oscillatorOSCSync.sendKnobChange(oscIndex, 5, value);
       }
     },
-    getTooltipInfo: getLevelTooltipInfo(VPP_SIERRA)
+    getTooltipInfo: getLevelTooltipInfo(VPP_SIERRA),
+    getDibujo: () => dibujoDeOnda({ forma: 'sierra', nivel: nivelDeMando(mando(5)) })
   };
 
   const frequencyCfg = knobsConfig.frequency || {};

@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Positionen ohne Ziel sind sonst abgedunkelt und nicht bedienbar",
   "settings.display.inactivePins.show": "Stifte ohne Verbindung hervorheben",
   "settings.display.matrixHeaders": "Matrix-Beschriftungen sichtbar",
-  "settings.display.matrixHeaders.description": "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen. Tippe auf die einer Zeile oder Spalte, damit sie leuchtet; noch einmal, um sie auszuschalten",
+  "settings.display.matrixHeaders.description": "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen. Tippe auf die einer Zeile, Spalte oder Gruppe, damit sie leuchtet; noch einmal, um sie auszuschalten",
   "settings.display.minimapa": "Übersichtskarte",
   "settings.display.minimapa.description": "Beim Hineinzoomen der ganze Synthi in einer Ecke, mit einem Rahmen um den sichtbaren Teil: drücken oder ziehen, um die Ansicht zu bewegen",
   "settings.display.minimapa.siempre": "Immer",

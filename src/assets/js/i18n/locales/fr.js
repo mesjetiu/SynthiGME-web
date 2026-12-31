@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Celles qui ne mènent nulle part sont grisées et inactives",
   "settings.display.inactivePins.show": "Allumer les broches sans connexion",
   "settings.display.matrixHeaders": "Étiquettes des matrices visibles",
-  "settings.display.matrixHeaders.description": "Elles restent au bord quand on zoome sur une matrice. Touchez celui d’une rangée ou d’une colonne pour la laisser allumée, et encore une fois pour l’éteindre",
+  "settings.display.matrixHeaders.description": "Elles restent au bord quand on zoome sur une matrice. Touchez celle d’une rangée, d’une colonne ou d’un groupe pour la laisser allumée, et encore une fois pour l’éteindre",
   "settings.display.minimapa": "Mini-carte",
   "settings.display.minimapa.description": "En vue rapprochée, le Synthi entier dans un coin, avec un cadre là où vous êtes : appuyez ou faites glisser pour déplacer la vue",
   "settings.display.minimapa.siempre": "Toujours",

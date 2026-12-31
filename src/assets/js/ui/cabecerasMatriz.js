@@ -22,8 +22,8 @@
  * casilla, desde su número hasta el módulo (ui/nivelesCabeceras.js).
  *
  * Y tocar la casilla de una fila o de una columna la deja encendida entera, de punta a punta de la
- * matriz, hasta tocarla otra vez (ui/toqueCabeceras.js): una de cada como mucho, y con las dos, su
- * cruce señalado. No pone ningún pin ni se guarda en los patches. Aparte de la luz de paso, que
+ * matriz, hasta tocarla otra vez (ui/toqueCabeceras.js); la de un rótulo de grupo, todas las suyas.
+ * Una casilla de cada eje como mucho, y con las dos, su cruce señalado. No pone ningún pin ni se guarda en los patches. Aparte de la luz de paso, que
  * sigue yendo por donde va el puntero.
  *
  * @module ui/cabecerasMatriz
@@ -32,7 +32,7 @@
 import { guardarAjuste } from '../utils/almacen.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { onLocaleChange } from '../i18n/index.js';
-import { NIVELES, TONOS, caminoDeCabecera, casillaDeCabecera, siluetaDeCabecera, tinteDeLuz } from './nivelesCabeceras.js';
+import { NIVELES, TONOS, caminoDeCasilla, casillaDeCabecera, mismaCasilla, siluetaDeCabecera, tinteDeLuz, trozosDeCasilla } from './nivelesCabeceras.js';
 import { escucharToqueEnCabeceras } from './toqueCabeceras.js';
 
 /** Lado del panel en px (--panel-width) y del viewBox de su fondo, en mm. */
@@ -229,6 +229,15 @@ const TINTE_CRUCE = [0.8, 0.16, 0.02];
 /** El recuadro: su grueso y lo que se separa de la casilla (px del panel). */
 const CRUCE_PX = 1.5;
 
+/** Deja sin luz el hueco de la matriz que cruza un grupo. Lo normal es que no haya ninguno. */
+function recorteDeTrozos({ ini, trozos }, esFila) {
+  if (trozos.length < 2) return '';
+  const puntos = trozos.flatMap((t) => [[t.ini, '0px'], [t.fin, '0px'], [t.fin, '100%'], [t.ini, '100%'], [t.ini, '0px']]);
+  // De un trozo al siguiente se va y se vuelve por el mismo canto, que no pinta nada
+  puntos.push([trozos[0].ini, '0px']);
+  return `polygon(${puntos.map(([a, l]) => (esFila ? `${l} ${a - ini}px` : `${a - ini}px ${l}`)).join(', ')})`;
+}
+
 /** Lado del botón del modo en px del panel, para que mida unos 28 px en pantalla. */
 export function tamBoton(escala) {
   if (!(escala > 0)) return 14;
@@ -260,7 +269,7 @@ export class CabecerasMatriz {
     this._textos = textos;
     this._luces = { columnas: new Map(), filas: new Map() };
     this._iluminadas = { columnas: null, filas: null };
-    /** La columna y la fila que se han dejado encendidas (de 0 en adelante), o null. */
+    /** La columna y la fila que se han dejado encendidas (de 0 en adelante; un grupo, [primera, última]), o null. */
     this.fijadas = { columnas: null, filas: null };
     this._montar();
   }
@@ -444,7 +453,7 @@ export class CabecerasMatriz {
   }
 
   /**
-   * La luz de una fila o columna: su silueta, ya puesta y apagada en su franja
+   * La luz de una fila, de una columna o de un grupo de ellas: su silueta, ya puesta y apagada en su franja
    * (la de la columna, en la de arriba; la de la fila, en la izquierda), y su
    * casilla en la rejilla, en px del panel. Se hace la primera vez que hace
    * falta y se queda: pasar de un pin a otro es apagar una y encender otra.
@@ -453,25 +462,27 @@ export class CabecerasMatriz {
    */
   _luz(cual, indice) {
     const hechas = this._luces[cual];
-    let luz = hechas.get(indice);
+    const clave = Array.isArray(indice) ? indice.join('-') : indice;
+    let luz = hechas.get(clave);
     if (luz === undefined) {
       const k = PANEL_PX / FONDO_MM;
       const eje = this.niveles[cual];
-      const camino = caminoDeCabecera(eje, indice);
+      const camino = caminoDeCasilla(eje, indice);
       const esFila = cual === 'filas';
       const franja = esFila ? 'izquierda' : 'arriba';
       luz = camino && {
         el: document.createElement('div'),
         niveles: camino.niveles,
         ini: camino.niveles.at(-1).ini * k,
-        fin: camino.niveles.at(-1).fin * k
+        fin: camino.niveles.at(-1).fin * k,
+        trozos: trozosDeCasilla(eje, camino.niveles.at(-1)).map((t) => ({ ini: t.ini * k, fin: t.fin * k }))
       };
       if (luz) {
         luz.el.className = `matriz-cabecera__luz matriz-cabecera__luz--${esFila ? 'fila' : 'columna'}`;
         Object.assign(luz.el.style, siluetaDeCabecera(camino, k, this.geo[franja], esFila));
         this.franjas[franja].franja.appendChild(luz.el);
       }
-      hechas.set(indice, luz);
+      hechas.set(clave, luz);
     }
     return luz;
   }
@@ -517,8 +528,8 @@ export class CabecerasMatriz {
 
   /**
    * La casilla de cabecera que hay en un punto de la pantalla, donde estén ahora las franjas. Ninguna
-   * bajo la esquina, en los rótulos de grupo, ni si se ve tan pequeña que no se lee.
-   * @returns {{cual:'columnas'|'filas', indice:number}|null}
+   * bajo la esquina, ni si se ve tan pequeña que no se lee.
+   * @returns {{cual:'columnas'|'filas', indice:number|number[]}|null} un grupo, [primera, última]
    */
   casillaEn(clientX, clientY) {
     // En perspectiva la caja del panel no sirve para medir
@@ -538,8 +549,9 @@ export class CabecerasMatriz {
   }
 
   /**
-   * Deja encendidas una columna y una fila, enteras; null apaga, y lo que no se diga se queda.
-   * @param {{columnas?:number|null, filas?:number|null}} que
+   * Deja encendidas una columna y una fila, enteras, o un grupo de ellas ([primera, última]); null
+   * apaga, y lo que no se diga se queda.
+   * @param {{columnas?:number|number[]|null, filas?:number|number[]|null}} que
    */
   fijar(que) {
     const { arriba, izquierda } = this.geo;
@@ -548,7 +560,7 @@ export class CabecerasMatriz {
       const antes = this.fijadas[cual];
       const luz = que[cual] === undefined ? undefined : que[cual] === null ? null : this._luz(cual, que[cual]);
       const nueva = luz ? que[cual] : null;
-      if (luz === undefined || nueva === antes) continue;
+      if (luz === undefined || mismaCasilla(nueva, antes)) continue;
       cambia = true;
       if (antes !== null) this._luz(cual, antes).el.classList.remove('is-fija');
       this.fijadas[cual] = nueva;
@@ -557,7 +569,7 @@ export class CabecerasMatriz {
       luz.el.classList.add('is-fija');
       const [x, y, w, h] = cual === 'columnas'
         ? [luz.ini, izquierda.y, luz.fin - luz.ini, izquierda.h] : [arriba.x, luz.ini, arriba.w, luz.fin - luz.ini];
-      Object.assign(this.lineas[cual].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+      Object.assign(this.lineas[cual].style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, clipPath: recorteDeTrozos(luz, cual === 'filas') });
     }
     if (!cambia) return;
     const { columna, fila } = this._fijas();
@@ -597,8 +609,8 @@ export class CabecerasMatriz {
       return { x, y, w, h, tinte: tinteDeLuz(TONOS[Math.min(todos.length - 1 - i, TONOS.length - 1)]) };
     }) : []);
     const rejilla = [];
-    if (columna) rejilla.push({ x: columna.ini, y: izquierda.y, w: columna.fin - columna.ini, h: izquierda.h, tinte: TINTE_LINEA });
-    if (fila) rejilla.push({ x: arriba.x, y: fila.ini, w: arriba.w, h: fila.fin - fila.ini, tinte: TINTE_LINEA });
+    for (const t of columna?.trozos ?? []) rejilla.push({ x: t.ini, y: izquierda.y, w: t.fin - t.ini, h: izquierda.h, tinte: TINTE_LINEA });
+    for (const t of fila?.trozos ?? []) rejilla.push({ x: arriba.x, y: t.ini, w: arriba.w, h: t.fin - t.ini, tinte: TINTE_LINEA });
     if (columna && fila) {
       const m = CRUCE_PX;
       const [x, y, w, h] = [columna.ini - m, fila.ini - m, columna.fin - columna.ini + 2 * m, fila.fin - fila.ini + 2 * m];

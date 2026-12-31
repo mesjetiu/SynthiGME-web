@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Encender un grupo entero de la matriz** (paneles 5 y 6): tocar el rótulo que abarca varias columnas o filas («FILTERS», «(LOW PASS)», «OSCILLATOR 1») las deja encendidas todas, en una banda, y tocarlo otra vez las apaga.
+  Con algo encendido en el otro eje, un solo recuadro señala el cruce entero. Antes ese rótulo no hacía nada (`ui/nivelesCabeceras.js`).
 - **Dejar encendida una fila y una columna** en las matrices de los paneles 5 y 6: se toca su número o su rótulo en la cabecera y se queda iluminada hasta tocarla otra vez; con las dos, el cruce queda señalado, que es donde va el pin.
   Con el panel ampliado y en su ventana suelta. Se apaga al cargar otro patch, al reiniciar y al empezar un tutorial (`ui/toqueCabeceras.js`).
 - **El teclado superior, por un programa de sonido aparte** (en pruebas; solo la aplicación de escritorio en Linux, en Ajustes → Audio y en el menú Audio): busca que la nota salga antes al tocar. Apagado de fábrica. Suena con una voz fija, que no

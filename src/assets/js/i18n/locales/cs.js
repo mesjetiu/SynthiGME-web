@@ -50,7 +50,7 @@ export default {
   "settings.display.inactivePins.description": "Pozice, které nikam nevedou, jsou jinak ztlumené a nejde na ně kliknout",
   "settings.display.inactivePins.show": "Zvýraznit kolíky bez spojení",
   "settings.display.matrixHeaders": "Popisky matic stále na očích",
-  "settings.display.matrixHeaders.description": "Při přiblížení matice zůstávají na okraji. Klepnutím na záhlaví řádku nebo sloupce se rozsvítí, dalším klepnutím zhasne",
+  "settings.display.matrixHeaders.description": "Při přiblížení matice zůstávají na okraji. Klepnutím na záhlaví řádku, sloupce nebo skupiny se rozsvítí, dalším klepnutím zhasne",
   "settings.display.minimapa": "Minimapa",
   "settings.display.minimapa.description": "Při přiblížení celý Synthi v rohu, s rámečkem tam, kde jste: stisknutím nebo tažením posunete pohled",
   "settings.display.minimapa.siempre": "Vždy",

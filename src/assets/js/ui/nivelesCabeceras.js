@@ -224,21 +224,62 @@ export function caminoDeCabecera(eje, fisica) {
 }
 
 /**
- * La fila o la columna de una casilla de las cabeceras: la de su número y su rótulo. En los de
- * grupo («FILTERS», «OSCILLATOR 1»), que abarcan varias, ninguna.
+ * Lo que nombra una casilla de las cabeceras: una fila o una columna, en la de su número y su
+ * rótulo, o todas las que abarca, en las de grupo («FILTERS», «OSCILLATOR 1»).
  * @param {object} eje NIVELES[panel].columnas o .filas
  * @param {number} ancho dónde, a lo ancho de las casillas (mm del fondo)
  * @param {number} largo dónde, hacia los pines (mm del fondo)
- * @returns {number|null} de 0 en adelante, en la matriz
+ * @returns {number|number[]|null} de 0 en adelante, en la matriz; un grupo, [primera, última]
  */
 export function casillaDeCabecera(eje, ancho, largo) {
+  // La última que empieza antes: en el hueco entre dos tramos, un rótulo de grupo puede cruzarlo
+  let cual = null;
   for (const { fisica, bordes } of eje.tramos) {
-    const i = bordes.findIndex((b, n) => n < bordes.length - 1 && ancho >= b && ancho < bordes[n + 1]);
-    if (i < 0) continue;
-    const { desde, hasta } = caminoDeCabecera(eje, fisica + i).niveles.at(-1);
-    return largo >= desde && largo < hasta ? fisica + i : null;
+    for (let i = 0; i < bordes.length - 1 && bordes[i] <= ancho; i++) cual = fisica + i;
   }
-  return null;
+  if (cual === null) return null;
+  const { niveles } = caminoDeCabecera(eje, cual);
+  const nivel = niveles.find((n) => largo >= n.desde && largo < n.hasta && ancho >= n.ini && ancho < n.fin);
+  if (!nivel) return null;
+  if (nivel === niveles.at(-1)) return cual;
+  const [de, a] = extremos(eje, nivel);
+  return de === a ? de : [de, a];
+}
+
+/** La primera y la última fila o columna de la matriz que abarca un nivel. */
+function extremos(eje, { ini, fin }) {
+  const donde = (borde, corrido) => {
+    for (const { fisica, bordes } of eje.tramos) {
+      const i = bordes.indexOf(borde);
+      if (i >= 0) return fisica + i - corrido;
+    }
+    return null;
+  };
+  return [donde(ini, 0), donde(fin, 1)];
+}
+
+/** Si dos de casillaDeCabecera son lo mismo. */
+export const mismaCasilla = (a, b) => String(a) === String(b);
+
+/**
+ * El camino de lo que devuelve casillaDeCabecera. El de un grupo acaba en su casilla, que baja
+ * hasta los pines a todo lo ancho.
+ * @param {object} eje
+ * @param {number|number[]} que
+ */
+export function caminoDeCasilla(eje, que) {
+  if (!Array.isArray(que)) return caminoDeCabecera(eje, que);
+  const camino = caminoDeCabecera(eje, que[0]);
+  const i = camino?.niveles.findIndex((n) => mismaCasilla(extremos(eje, n), que)) ?? -1;
+  if (i < 0) return null;
+  return { numero: camino.numero, niveles: [...camino.niveles.slice(0, i), { ...camino.niveles[i], hasta: eje.fin }] };
+}
+
+/** Los pines seguidos que hay de `ini` a `fin`, sin los huecos entre tramos. */
+export function trozosDeCasilla(eje, { ini, fin }) {
+  return eje.tramos
+    .map(({ bordes }) => ({ ini: Math.max(ini, bordes[0]), fin: Math.min(fin, bordes.at(-1)) }))
+    .filter((t) => t.fin > t.ini);
 }
 
 /** La opacidad de cada nivel, del concreto al general: se ve de quién es el pin y luego de qué grupo. */

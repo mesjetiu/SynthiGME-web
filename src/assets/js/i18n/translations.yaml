@@ -395,13 +395,13 @@ settings.display.matrixHeaders:
   cs: "Popisky matic stále na očích"
 
 settings.display.matrixHeaders.description:
-  en: "They stay at the edge when you zoom into a matrix. Tap a row’s or a column’s to keep it lit; tap again to turn it off"
-  es: "Se quedan en el borde al acercarse a una matriz. Toca la de una fila o una columna para dejarla encendida, y otra vez para apagarla"
-  fr: "Elles restent au bord quand on zoome sur une matrice. Touchez celui d’une rangée ou d’une colonne pour la laisser allumée, et encore une fois pour l’éteindre"
-  de: "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen. Tippe auf die einer Zeile oder Spalte, damit sie leuchtet; noch einmal, um sie auszuschalten"
-  it: "Restano sul bordo quando ci si avvicina a una matrice. Tocca quella di una riga o di una colonna per lasciarla accesa, e di nuovo per spegnerla"
-  pt: "Ficam na margem ao aproximar uma matriz. Toque no de uma linha ou coluna para a deixar acesa, e de novo para a apagar"
-  cs: "Při přiblížení matice zůstávají na okraji. Klepnutím na záhlaví řádku nebo sloupce se rozsvítí, dalším klepnutím zhasne"
+  en: "They stay at the edge when you zoom into a matrix. Tap a row’s, a column’s or a group’s to keep it lit; tap again to turn it off"
+  es: "Se quedan en el borde al acercarse a una matriz. Toca el de una fila, una columna o un grupo para dejarlo encendido, y otra vez para apagarlo"
+  fr: "Elles restent au bord quand on zoome sur une matrice. Touchez celle d’une rangée, d’une colonne ou d’un groupe pour la laisser allumée, et encore une fois pour l’éteindre"
+  de: "Bleiben beim Hineinzoomen in eine Matrix am Rand stehen. Tippe auf die einer Zeile, Spalte oder Gruppe, damit sie leuchtet; noch einmal, um sie auszuschalten"
+  it: "Restano sul bordo quando ci si avvicina a una matrice. Tocca quella di una riga, di una colonna o di un gruppo per lasciarla accesa, e di nuovo per spegnerla"
+  pt: "Ficam na margem ao aproximar uma matriz. Toque no de uma linha, coluna ou grupo para o deixar aceso, e de novo para o apagar"
+  cs: "Při přiblížení matice zůstávají na okraji. Klepnutím na záhlaví řádku, sloupce nebo skupiny se rozsvítí, dalším klepnutím zhasne"
 
 settings.display.minimapa:
   en: "Overview map"

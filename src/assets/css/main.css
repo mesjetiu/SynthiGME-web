@@ -3561,8 +3561,8 @@ body.render-performance .panel-inline-bg {
   mix-blend-mode: multiply;
 }
 
-/* La fila y la columna que se dejan encendidas tocando su cabecera, y su cruce,
-   donde se va a pulsar. ui/cabecerasMatriz.js las pinta igual en el lienzo */
+/* La fila y la columna que se dejan encendidas tocando su cabecera (o las de un grupo,
+   en una banda), y su cruce, donde se va a pulsar. ui/cabecerasMatriz.js las pinta igual en el lienzo */
 .matriz-cabeceras__linea,
 .matriz-cabeceras__cruce {
   position: absolute;

@@ -1,6 +1,6 @@
 /**
- * El toque en una cabecera de las matrices 5 y 6: deja encendida su fila o su columna
- * (ui/cabecerasMatriz.js) hasta que se toca otra vez (Carlos, 30-dic-2026).
+ * El toque en una cabecera de las matrices 5 y 6: deja encendida su fila o su columna, o todas las
+ * del grupo si es su rótulo (ui/cabecerasMatriz.js), hasta que se toca otra vez (Carlos, 30 y 31-dic-2026).
  *
  * Se escucha en captura de window y sin parar nada: mover la vista, el zoom, el doble toque y el
  * menú del panel siguen igual. Solo cuenta un toque limpio: un dedo (o el botón izquierdo), que ni
@@ -12,6 +12,7 @@
 
 import { DOUBLE_TAP_DELAY } from '../utils/constants.js';
 import { TOQUE_MS, TOQUE_PX, loTocado } from '../utils/mandosAlTacto.js';
+import { mismaCasilla } from './nivelesCabeceras.js';
 
 /** Lo que puede moverse el ratón sin que sea un arrastre (px). */
 const RATON_PX = 4;
@@ -66,7 +67,7 @@ export function escucharToqueEnCabeceras(matrices, ventana = window) {
     const { matriz, cual, indice } = t;
     // Con la vista moviéndose sola por debajo, no se sabe qué se ha tocado
     const ahora = matriz.casillaEn(ev.clientX, ev.clientY);
-    if (ahora?.cual !== cual || ahora.indice !== indice) return;
+    if (ahora?.cual !== cual || !mismaCasilla(ahora.indice, indice)) return;
     const doble = ultimo?.matriz === matriz && ultimo.raton === raton
       && ev.timeStamp - ultimo.t < (raton ? DOBLE_CLIC_MS : DOUBLE_TAP_DELAY)
       && Math.hypot(ev.clientX - ultimo.x, ev.clientY - ultimo.y) < (raton ? RATON_PX : DOBLE_PX);
@@ -76,7 +77,7 @@ export function escucharToqueEnCabeceras(matrices, ventana = window) {
       return;
     }
     ultimo = { matriz, raton, t: ev.timeStamp, x: ev.clientX, y: ev.clientY, antes: doble ? ultimo.antes : { ...matriz.fijadas } };
-    matriz.fijar({ [cual]: matriz.fijadas[cual] === indice ? null : indice });
+    matriz.fijar({ [cual]: mismaCasilla(matriz.fijadas[cual], indice) ? null : indice });
   }
 
   function dobleClic() {

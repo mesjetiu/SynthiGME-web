@@ -19,7 +19,7 @@ global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
 const { apartarCabeceras, cabecerasEnSuSitio, cabecerasEnTextura, iniciarCabecerasMatrices, _reiniciarCabecerasParaTests,
   setCabecerasFijas } = await import('../../src/assets/js/ui/cabecerasMatriz.js');
-const { NIVELES, casillaDeCabecera } = await import('../../src/assets/js/ui/nivelesCabeceras.js');
+const { NIVELES, caminoDeCabecera, caminoDeCasilla, casillaDeCabecera, mismaCasilla } = await import('../../src/assets/js/ui/nivelesCabeceras.js');
 const { esDeLaVista } = await import('../../src/assets/js/ui/instantaneasPaneles.js');
 
 const K = 760 / 210;
@@ -33,6 +33,11 @@ const medio = (eje, n) => {
 };
 const columna = (n) => punto(medio(NIVELES[5].columnas, n), 22);
 const fila = (n) => punto(22, medio(NIVELES[5].filas, n));
+/** En el rótulo de grupo que hay sobre un número, a `largo` mm del canto: FILTERS a 4, (LOW PASS) a 12. */
+const grupoCol = (n, largo) => punto(medio(NIVELES[5].columnas, n), largo);
+const grupoFila = (n, largo = 5) => punto(largo, medio(NIVELES[5].filas, n));
+/** De la columna 15 a la 22, FILTERS, y de la 15 a la 18, (LOW PASS); las filas 91 y 92, OSCILLATOR 1. */
+const [FILTERS, LOW_PASS, OSC_1] = [[14, 21], [14, 17], [24, 25]];
 
 let panel, matriz, c, hora;
 function suceso(tipo, { x, y }, { en = panel, raton = false, id = 1, primario = true, boton = 0 } = {}) {
@@ -65,17 +70,48 @@ beforeEach(() => {
 });
 
 describe('Tocar una cabecera: qué casilla es', () => {
-  it('la del número y su rótulo, sí; el rótulo de grupo, no', () => {
+  it('la del número y su rótulo, una; el rótulo de grupo, las suyas', () => {
     const { columnas, filas } = NIVELES[5];
     const x = medio(columnas, 17);
     assert.equal(casillaDeCabecera(columnas, x, 22), 16, 'el número');
     assert.equal(casillaDeCabecera(columnas, x, 17), 16, 'su «3»');
-    assert.equal(casillaDeCabecera(columnas, x, 12), null, '«(LOW PASS)»');
-    assert.equal(casillaDeCabecera(columnas, x, 4), null, '«FILTERS»');
+    assert.deepEqual(casillaDeCabecera(columnas, x, 12), LOW_PASS, '«(LOW PASS)»');
+    assert.deepEqual(casillaDeCabecera(columnas, x, 4), FILTERS, '«FILTERS»');
     const y = medio(filas, 91);
     assert.equal(casillaDeCabecera(filas, y, 14), F91, '«Sine/Saw»');
-    assert.equal(casillaDeCabecera(filas, y, 5), null, '«OSCILLATOR 1»');
+    assert.deepEqual(casillaDeCabecera(filas, y, 5), OSC_1, '«OSCILLATOR 1»');
     assert.equal(casillaDeCabecera(filas, 108, 22), null, 'el hueco de en medio');
+    assert.equal(casillaDeCabecera(columnas, medio(columnas, 1), 4), 0, '«REVERB» solo abarca una: es esa');
+  });
+
+  it('el rótulo de grupo que cruza el hueco de la matriz vale también encima de él; el hueco, no', () => {
+    const { columnas } = NIVELES[5];
+    const hueco = (columnas.tramos[0].bordes.at(-1) + columnas.tramos[1].bordes[0]) / 2;
+    assert.deepEqual(casillaDeCabecera(columnas, hueco, 8), [23, 35], 'OSCILLATORS, de la 24 a la 35');
+    assert.equal(casillaDeCabecera(columnas, hueco, 22), null);
+    for (const ancho of [5, 200]) for (const largo of [4, 22]) assert.equal(casillaDeCabecera(columnas, ancho, largo), null);
+  });
+
+  it('cada rótulo de grupo de los dos paneles da sus filas o columnas y solo esas, y su luz acaba en él', () => {
+    let grupos = 0;
+    for (const p of [5, 6]) for (const cual of ['columnas', 'filas']) {
+      const eje = NIVELES[p][cual];
+      const todas = eje.tramos.flatMap(({ fisica, bordes }) => bordes.slice(1).map((_, i) => fisica + i));
+      for (const n of todas) {
+        const { niveles } = caminoDeCabecera(eje, n);
+        const ancho = (niveles.at(-1).ini + niveles.at(-1).fin) / 2;
+        for (const nivel of niveles.slice(0, -1)) {
+          const que = casillaDeCabecera(eje, ancho, (nivel.desde + nivel.hasta) / 2);
+          const suyas = todas.filter((m) => caminoDeCabecera(eje, m).niveles.some((l) => l.rotulo === nivel.rotulo && l.ini === nivel.ini));
+          assert.deepEqual(que, [suyas[0], suyas.at(-1)], `panel ${p}, ${cual}, ${nivel.rotulo}`);
+          const ultimo = caminoDeCasilla(eje, que).niveles.at(-1);
+          assert.deepEqual(ultimo, { ...nivel, hasta: eje.fin });
+          grupos++;
+        }
+      }
+    }
+    assert.ok(grupos > 100);
+    assert.ok(mismaCasilla([1, 2], [1, 2]) && !mismaCasilla([1, 2], 1) && !mismaCasilla(null, 0));
   });
 
   it('cada fila y cada columna de los dos paneles se puede tocar en su número', () => {
@@ -127,6 +163,48 @@ describe('Tocar una cabecera: se queda encendida', () => {
       assert.ok(!c.host.matches('.con-columna, .con-fila'));
     });
   }
+
+  for (const raton of [false, true]) {
+    it(`un rótulo de grupo, con ${raton ? 'el ratón' : 'el dedo'}: todas las suyas; el piso, otro grupo, una de dentro y apagar`, () => {
+      const tras = (p, columnas, filas, que) => { tocar(p, { raton }); assert.deepEqual(encendidas(), { columnas, filas }, que); };
+      tras(grupoCol(17, 4), FILTERS, null, 'FILTERS');
+      tras(grupoCol(21, 4), null, null, 'el mismo rótulo, por otra parte, lo apaga');
+      tras(grupoCol(17, 4), FILTERS, null, 'y otra vez');
+      tras(grupoCol(17, 12), LOW_PASS, null, 'el piso de dentro, solo las suyas');
+      tras(grupoFila(91), LOW_PASS, OSC_1, 'las filas, aparte');
+      tras(columna(16), 15, OSC_1, 'una de dentro, solo esa');
+      tras(grupoCol(17, 4), FILTERS, OSC_1, 'y del grupo entero');
+      tras(fila(88), FILTERS, F88, 'una fila sustituye al grupo de filas');
+      assert.equal(c.host.querySelectorAll('.is-fija').length, 2, 'una luz por eje');
+      tras(fila(88), FILTERS, null);
+      tras(grupoCol(17, 4), null, null);
+      assert.equal(c.host.querySelectorAll('.is-fija').length, 0);
+      assert.ok(!c.host.matches('.con-columna, .con-fila'));
+    });
+  }
+
+  it('un grupo se enciende en una banda, y el cruce es un solo recuadro alrededor de todo', () => {
+    const px = (el, q) => parseFloat(el.style[q]);
+    c.fijar({ columnas: FILTERS, filas: OSC_1 });
+    const { columnas, filas, cruce } = c.lineas;
+    const [b, f] = [NIVELES[5].columnas.tramos[0].bordes, NIVELES[5].filas.tramos[0].bordes];
+    assert.ok(Math.abs(px(columnas, 'left') - b[14] * K) < 0.01 && Math.abs(px(columnas, 'width') - (b[22] - b[14]) * K) < 0.01);
+    assert.ok(Math.abs(px(filas, 'top') - f[24] * K) < 0.01 && Math.abs(px(filas, 'height') - (f[26] - f[24]) * K) < 0.01);
+    assert.ok(Math.abs(px(cruce, 'width') - px(columnas, 'width') - 3) < 0.01 && Math.abs(px(cruce, 'height') - px(filas, 'height') - 3) < 0.01);
+    assert.equal(c.host.querySelectorAll('.matriz-cabeceras__cruce').length, 1);
+  });
+
+  it('el hueco de la matriz que cruza un grupo se queda sin luz, y al pasar a otra no deja el recorte', () => {
+    c.fijar({ columnas: [23, 35] });
+    assert.match(c.lineas.columnas.style.clipPath, /^polygon/);
+    const { rejilla } = c.luzFija();
+    const { tramos } = NIVELES[5].columnas;
+    assert.equal(rejilla.length, 2);
+    assert.ok(Math.abs(rejilla[0].x + rejilla[0].w - tramos[0].bordes.at(-1) * K) < 0.01);
+    assert.ok(Math.abs(rejilla[1].x - tramos[1].bordes[0] * K) < 0.01);
+    c.fijar({ columnas: C27 });
+    assert.equal(c.lineas.columnas.style.clipPath, '');
+  });
 
   it('la línea va de punta a punta y el cruce rodea su casilla', () => {
     c.fijar({ columnas: C27, filas: F88 });
@@ -180,6 +258,10 @@ describe('Tocar una cabecera: se queda encendida', () => {
     tocar(columna(27), { raton: true, luego: 10 });
     suceso('dblclick', columna(27), { raton: true });
     assert.deepEqual(encendidas(), antes, 'y con el ratón');
+    tocar(grupoCol(17, 4));
+    tocar(grupoCol(17, 4), { luego: 100 });
+    tocar(grupoCol(17, 4));
+    assert.deepEqual(encendidas(), { columnas: FILTERS, filas: null }, 'y con un grupo');
   });
 
   it('la luz de paso va encima, y al irse la fija sigue', () => {
@@ -257,6 +339,11 @@ describe('Tocar una cabecera: con la vista en movimiento', () => {
     c.fijar({ filas: null });
     document.removeEventListener('synth:luzDeMatriz', oir);
     assert.equal(avisos, 1);
+    c.fijar({ columnas: [14, 21] });
+    document.addEventListener('synth:luzDeMatriz', oir);
+    c.fijar({ columnas: [14, 21] });
+    document.removeEventListener('synth:luzDeMatriz', oir);
+    assert.equal(avisos, 1, 'el mismo grupo tampoco');
   });
 });
 

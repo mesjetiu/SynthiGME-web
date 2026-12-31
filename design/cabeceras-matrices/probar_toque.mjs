@@ -196,14 +196,17 @@ async function zooms(panel) {
   for (const k of [0, 0.3, 0.4, 0.5, 0.65, 0.8, 1.2]) {
     const s = await acercar(panel, k);
     const plano = !await js(`document.body.classList.contains('mueble-en-perspectiva')`);
-    const libre = async ([x, y]) => x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}')`);
-    const busca = async (cual, desde, a, b, piso) => { for (let d = 0; d < 60; d++) for (const n of [desde + d, desde - d]) if (n >= a && n <= b && (piso === undefined || caminoDeCabecera(NIVELES[panel][cual], fisica(cual, n)).niveles.length > 1) && await libre(await dondeCabecera(panel, cual, n, piso))) return n; return null; };
+    // En su franja, que las franjas fijas tapan pines y otras cabeceras. En perspectiva solo se mira, y vale el panel
+    const libre = async ([x, y], de) => x > 5 && y > 5 && x < ANCHO - 60 && y < ALTO - 45 && await js(`!!document.elementFromPoint(${x}, ${y})?.closest('#panel-${panel}${plano ? ` ${de}` : ''}')`);
+    const franja = { columnas: '.matriz-cabecera--arriba', filas: '.matriz-cabecera--izquierda' };
+    const busca = async (cual, desde, a, b, piso) => { for (let d = 0; d < 60; d++) for (const n of [desde + d, desde - d]) if (n >= a && n <= b && (piso === undefined || caminoDeCabecera(NIVELES[panel][cual], fisica(cual, n)).niveles.length > 1) && await libre(await dondeCabecera(panel, cual, n, piso), franja[cual])) return n; throw new Error(`P${panel} a ${s.k.toFixed(2)}: ninguna de ${cual} a la vista`); };
     const C = await busca('columnas', 27, 1, 66), F = await busca('filas', 88, 67, 126), G = await busca('columnas', 27, 1, 66, 0);
     const pin = await js(`(() => { const c = window._synthApp.${panel === 5 ? 'largeMatrixAudio' : 'largeMatrixControl'}.celdaEnPanel(${fisica('filas', F)}, ${fisica('columnas', C)}); return [${s.x} + (c.x + c.w / 2) * ${s.k}, ${s.y} + (c.y + c.h / 2) * ${s.k}]; })()`);
-    const ilumina = () => js(`document.querySelector('#panel-${panel} .matriz-cabeceras').classList.contains('is-iluminada')`);
-    const antes = await ilumina();
-    await tocar(pin); await espera(APARTE);
-    const elPin = !antes && await ilumina();
+    if (plano && !await libre(pin, '.matrix-pines')) console.log(`   ojo: en el pin (${pin.map(Math.round)}) hay ${await js(`document.elementFromPoint(${pin})?.className`)}`);
+    const habia = await pines(panel);
+    // Con el dedo, el primer toque lo elige y el segundo lo pone; en WebKit no sale el `click` de los dedos del protocolo
+    for (let i = 0; i < (DEDO ? 2 : 1); i++) { await (DEDO && NAVEGADOR === 'webkit' ? toque(...pin) : tocar(pin)); await espera(APARTE); }
+    const elPin = await pines(panel) !== habia;
     await tocar(await dondeCabecera(panel, 'columnas', C)); await espera(APARTE);
     const una = await luces(panel);
     await tocar(await dondeCabecera(panel, 'filas', F)); await espera(APARTE);
@@ -211,7 +214,7 @@ async function zooms(panel) {
     await foto(path.join(SALIDA, `${nombre}-P${panel}-a${s.k.toFixed(2)}.png`));
     await tocar(await dondeCabecera(panel, 'columnas', G, 0)); await espera(APARTE);
     const grupo = await luces(panel);
-    console.log(`   P${panel} escala ${s.k.toFixed(3)} ${plano ? 'plano' : 'EN PERSPECTIVA'} (${s.x.toFixed(0)},${s.y.toFixed(0)}): pin ${elPin ? 'SÍ' : 'no'}${antes ? ' (ya había luz de paso)' : ''} · columna ${C} → ${una} · fila ${F} → ${dos} · rótulo → ${grupo}`);
+    console.log(`   P${panel} escala ${s.k.toFixed(3)} ${plano ? 'plano' : 'EN PERSPECTIVA'} (${s.x.toFixed(0)},${s.y.toFixed(0)}): pin ${elPin ? 'SÍ' : 'no'} · columna ${C} → ${una} · fila ${F} → ${dos} · rótulo → ${grupo}`);
     if (DEDO) bien(`P${panel} a ${s.k.toFixed(2)}: la cabecera responde si responde el pin`, elPin === (una !== 'null·null'), `pin ${elPin}, cabecera ${una}`);
     if (plano) {
       bien(`P${panel} a ${s.k.toFixed(2)}: la que está bajo el dedo`, una === `${C}·null` && dos === `${C}·${F} cruce`, `${una} | ${dos}`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tocar una cabecera de las matrices deja encendida su fila o su columna (ESTUDIO.md de esta carpeta,
+// Tocar una cabecera de las matrices deja encendida su fila o su columna, o las de su grupo (ESTUDIO.md de esta carpeta,
 // «Tocar una cabecera»): con el dedo y con el ratón de verdad del navegador, en el panel ampliado y en
 // su PiP. Lo que la batería no puede ver: que el toque acierte, que un arrastre, un pellizco, un doble
 // toque o el dedo apoyado no enciendan nada y sigan haciendo lo suyo, y cómo se ve.
@@ -111,18 +111,25 @@ const nivel = (panel, cual, n, cuanto = -1) => caminoDeCabecera(NIVELES[panel][c
 const sitio = (panel) => js(`(() => { const p = document.getElementById('panel-${panel}'), r = p.getBoundingClientRect();
   const m = (q) => new DOMMatrix(getComputedStyle(p.querySelector('.matriz-cabecera--' + q)).transform);
   return { x: r.x, y: r.y, k: r.width / 760, tx: m('izquierda').e, ty: m('arriba').f }; })()`);
+// En los rótulos de grupo, encima de esa fila o columna: su medio puede no estar a la vista
 async function dondeCabecera(panel, cual, n, cuanto) {
   const s = await sitio(panel);
-  const { ini, fin, desde, hasta: tope } = nivel(panel, cual, n, cuanto);
+  const { ini, fin } = nivel(panel, cual, n);
+  const { desde, hasta: tope } = nivel(panel, cual, n, cuanto);
   const [ancho, largo] = [(ini + fin) / 2 * MM, (desde + tope) / 2 * MM];
   const [x, y] = cual === 'columnas' ? [ancho, largo + s.ty] : [largo + s.tx, ancho];
   return [s.x + x * s.k, s.y + y * s.k];
 }
-/** Lo encendido, por las líneas que se ven: el número de la serigrafía. */
+/** Lo encendido, por las líneas que se ven: el número de la serigrafía o, si es un grupo, del primero al último. */
 const luces = async (panel) => {
   const de = await js(`Object.fromEntries(['columna', 'fila', 'cruce'].map((q) => { const e = document.querySelector('#panel-${panel} .matriz-cabeceras__' + (q === 'cruce' ? q : 'linea--' + q));
-    return [q, getComputedStyle(e).display === 'none' ? null : parseFloat(q === 'fila' ? e.style.top : e.style.left)]; }))`);
-  const cual = (q, desde, hastaN, px) => { if (px === null) return null; for (let n = desde; n <= hastaN; n++) if (Math.abs(nivel(panel, q, n).ini * MM - px) < 0.5) return n; return '?'; };
+    const [a, l] = q === 'fila' ? ['top', 'height'] : ['left', 'width'];
+    return [q, getComputedStyle(e).display === 'none' ? null : [parseFloat(e.style[a]), parseFloat(e.style[a]) + parseFloat(e.style[l])]]; }))`);
+  const cual = (q, desde, hastaN, px) => {
+    if (px === null) return null;
+    const [a, b] = ['ini', 'fin'].map((canto, i) => { for (let n = desde; n <= hastaN; n++) if (Math.abs(nivel(panel, q, n)[canto] * MM - px[i]) < 0.5) return n; return '?'; });
+    return a === b ? a : `${a}-${b}`;
+  };
   return `${cual('columnas', 1, 66, de.columna)}·${cual('filas', 67, 126, de.fila)}${de.cruce === null ? '' : ' cruce'}`;
 };
 const pines = (panel) => js(`document.querySelectorAll('#panel-${panel} .pin-btn.active').length`);
@@ -223,11 +230,30 @@ try {
         await son(panel, 'un toque corto con la página atascada vale', `${C2}·${F} cruce`);
         await tocar(await col(C)); await espera(APARTE);
       }
-      const largo = nivel(panel, 'columnas', C, 0);
-      if (caminoDeCabecera(NIVELES[panel].columnas, fisica('columnas', C)).niveles.length > 1 && largo) {
-        await tocar(await dondeCabecera(panel, 'columnas', C2, 0)); await espera(APARTE);
-        await son(panel, 'un rótulo de grupo no hace nada', las);
-      }
+      // Los rótulos de grupo: cada piso, lo suyo
+      const pisos = (cual, n) => caminoDeCabecera(NIVELES[panel][cual], fisica(cual, n)).niveles.length;
+      const abarca = (cual, n, piso) => { const { ini, fin } = nivel(panel, cual, n, piso); const suyos = []; for (let m = cual === 'filas' ? 67 : 1; m <= (cual === 'filas' ? 126 : 66); m++) { const q = nivel(panel, cual, m); if (q.ini >= ini && q.fin <= fin) suyos.push(m); } return `${suyos[0]}-${suyos.at(-1)}`; };
+      const conPisos = async (cual, desde, minimo, maximo, cuantos) => { for (let d = 0; d < 60; d++) for (const n of [desde + d, desde - d]) if (n >= minimo && n <= maximo && pisos(cual, n) >= cuantos && await cabe(cual, n)) return n; return null; };
+      const gc = await conPisos('columnas', C, 1, 66, 3) ?? await conPisos('columnas', C, 1, 66, 2), gf = await conPisos('filas', F, 67, 126, 2);
+      const [deC, deF] = [abarca('columnas', gc, 0), abarca('filas', gf, 0)];
+      const rotulo = (cual, n, piso = 0) => dondeCabecera(panel, cual, n, piso);
+      await tocar(await rotulo('columnas', gc)); await espera(APARTE);
+      await son(panel, `el rótulo «${nivel(panel, 'columnas', gc, 0).rotulo}» enciende las suyas`, `${deC}·${F} cruce`);
+      await tocar(await rotulo('filas', gf)); await espera(APARTE);
+      await son(panel, `el de filas «${nivel(panel, 'filas', gf, 0).rotulo}», igual`, `${deC}·${deF} cruce`);
+      if (!DEDO) await raton.move(s.x + 30 * s.k, Math.max(s.y, 0) + 20);
+      await espera(500);
+      await foto(path.join(SALIDA, `${nombre}-P${panel}-grupos.png`));
+      if (pisos('columnas', gc) > 2) {
+        await tocar(await rotulo('columnas', gc, 1)); await espera(APARTE);
+        await son(panel, `el piso de dentro, «${nivel(panel, 'columnas', gc, 1).rotulo}», solo las suyas`, `${abarca('columnas', gc, 1)}·${deF} cruce`);
+        await tocar(await rotulo('columnas', gc)); await espera(APARTE);
+      } else console.log('   ninguna columna de tres pisos a la vista');
+      await tocar(await rotulo('filas', gf)); await espera(APARTE);
+      await son(panel, 'el mismo rótulo lo apaga', `${deC}·null`);
+      await tocar(await fil(F)); await espera(APARTE);
+      await tocar(await col(C)); await espera(APARTE);
+      await son(panel, 'y una columna sola deja solo esa', las);
       // Sin soltar: el menú del panel, si lo hay, y nada encendido
       await tocar(await col(C2), 900); await espera(700);
       if (DEDO) await son(panel, 'el dedo apoyado no enciende nada', las);
@@ -263,6 +289,8 @@ try {
       };
       await mueve('arrastrar desde una columna', async () => arrastrar(await col(C2), [-70, 30]), DEDO);
       await mueve('arrastrar desde una fila', async () => arrastrar(await fil(F2), [50, -40]), DEDO);
+      const otroGrupo = await conPisos('columnas', C, 1, 66, 2);
+      if (otroGrupo) await mueve('arrastrar desde un rótulo de grupo', async () => arrastrar(await rotulo('columnas', otroGrupo), [-60, 30]), DEDO);
       if (DEDO) {
         // Mientras el panel se vuelve a descubrir, los pines que tapa la franja no pueden quedar encima de ella
         const vigila = FIJAS === '1' && VISTA !== 'pip';
@@ -278,6 +306,9 @@ try {
       const e2 = await sitio(panel);
       console.log(`   tras el doble: escala ${e2.k.toFixed(2)}`);
       await foto(path.join(SALIDA, `${nombre}-P${panel}-doble.png`));
+      const g3 = await conPisos('columnas', C2, 1, 66, 2);
+      if (g3) await mueve(`${DEDO ? 'el doble toque' : 'el doble clic'} en un rótulo de grupo`, async () => { await tocarDosVeces(await rotulo('columnas', g3)); await espera(1500); }, false);
+      else console.log('   tras el doble, ningún rótulo de grupo a la vista');
       if (VISTA === 'pip') {
         await js(`window.__synthPipDebug.close('panel-${panel}')`); await espera(1500);
         await son(panel, 'al cerrar la PiP, siguen', las);

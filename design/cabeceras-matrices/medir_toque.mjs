@@ -10,6 +10,7 @@
 //     bien de los 17 ms de una pantalla de 60 Hz, o lo que quepa en ellos no se ve
 //   (la mediana entre fotogramas se queda en 17 ms si caben: lo que sobra lo dice el trabajo por fotograma)
 //   VISTA=pip  la ventana se mueve entera, con un dedo en la chapa: por dentro no se desplaza, es así a propósito
+//   GRUPOS=1  dos grupos grandes: OSCILLATORS, de la columna 24 a la 35, y OUTPUT CHANNELS, de la fila 75 a la 82
 //   SIN_MEZCLA=1  como antes de que la luz multiplicara los pines con las cabeceras fijas
 //   SABOTAJE=1  hace latir la luz: la cuenta de fotogramas en reposo tiene que avisar
 //   SIN_ARREGLO=1  como antes de que instantaneasPaneles.js pasara por alto las luces nuevas
@@ -108,15 +109,15 @@ if (VISTA === 'pip') {
   await dedos('touchEnd', []);
 }
 await quieta();
-console.log(`${VISTA}, panel ${PANEL}, ${MEDIDA}, a ×${(await escala()).toFixed(2)}, ${CON_PANTALLA ? 'a 60 Hz' : 'sin esperar a la pantalla'}, a ×${NITIDEZ} puntos y con freno ${FRENO}${process.env.SIN_MEZCLA ? ', SIN la mezcla' : ''}${SIN_ARREGLO ? (quitado ? ', SIN el arreglo de la foto' : ', ¡el arreglo no se ha encontrado!') : ''}`);
+console.log(`${VISTA}, panel ${PANEL}, ${MEDIDA}, a ×${(await escala()).toFixed(2)}, ${CON_PANTALLA ? 'a 60 Hz' : 'sin esperar a la pantalla'}, a ×${NITIDEZ} puntos y con freno ${FRENO}${process.env.GRUPOS ? ', con dos grupos' : ''}${process.env.SIN_MEZCLA ? ', SIN la mezcla' : ''}${SIN_ARREGLO ? (quitado ? ', SIN el arreglo de la foto' : ', ¡el arreglo no se ha encontrado!') : ''}`);
 
 /** Enciende o apaga las dos, como lo hace el toque, y espera a que todo pare. */
 const poner = async (si) => {
   await page.evaluate(async ({ id, si }) => {
     const m = await import('/assets/js/ui/cabecerasMatriz.js');
     window.__cab ??= (() => { let c; const f = m.CabecerasMatriz.prototype.fijar; m.CabecerasMatriz.prototype.fijar = function (q) { if (this.panel.id === id) c = this; }; m.apagarFilasYColumnas(); m.CabecerasMatriz.prototype.fijar = f; return c; })();
-    window.__cab.fijar(si ? { columnas: 26, filas: 21 } : { columnas: null, filas: null });
-  }, { id: ID, si });
+    window.__cab.fijar(si ?? { columnas: null, filas: null });
+  }, { id: ID, si: si && (process.env.GRUPOS ? { columnas: [23, 35], filas: [8, 15] } : { columnas: 26, filas: 21 }) || null });
   await quieta();
 };
 async function traza(ms) {

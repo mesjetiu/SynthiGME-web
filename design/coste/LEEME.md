@@ -106,6 +106,26 @@ Un móvil con dos núcleos grandes y seis pequeños, Chrome 159, de pie, por el 
     TRAZA=<principio de fichero> CALLA=pagina SONIDOS=secuencia PUESTO=5 DEDO=0 ZOOM=40 node design/coste/android.mjs <serie> <salida.jsonl> 100,200
     python3 design/coste/nucleos.py <principio>-100-abrir.atrace 101      # si corre, en qué núcleo, o quién le quita el sitio
 
+### `secuencia` en la web instalada, con los ajustes de quien la usa (AUD2b, 31-dic-2026)
+
+El mismo móvil, pero abierta desde el icono, con sus datos (búfer de 200 ms y lo demás casi como viene) y contestando «Restaurar» al abrir; versión 0.10.0-20261231.150620, batería del 89 al 100 %, de 31 a 35 °C y sin aviso de calor. Lo mide `instalada.mjs`, que deja lo guardado por la web como estaba.
+
+| Huecos | Al abrir, 10 s | Quieta, 5 min | Zoom desde el panel 5, 90 s | Zoom desde el Synthi entero, 90 s |
+|---|---|---|---|---|
+| De pie, cargando | 0 | 0 | 0 | 0 |
+| Tumbada, a pantalla completa | 1 | 0 | 0 | 0 |
+| De pie, ya sin cargar | 1 | **8** (desde el segundo 261) | **4** (del 58 al 63) | **1** |
+
+- **Se corta también a los minutos, y no hace falta mover la vista**: los ocho primeros salieron con la pantalla quieta. Van a rachas, de un búfer cada uno (171 ms).
+- **La causa de esas rachas no se sabe**: no se cogió traza. Quitar el cargador no basta para explicarlas: la tanda tumbada también acabó sin él (al menos desde el final de los cinco minutos) y no tuvo ninguna. Ni «la pantalla» ni «falta de fuerza» están probadas.
+- **Aparte, un caso que sí se repite: el pellizco con una ventana delante.** Con «¿Restaurar última sesión?» abierta, el gesto no llega al Synthi: el navegador agranda la página entera. Dos veces de dos, 8 huecos en 10 s y 21 en 26 s. La traza dice que es la pantalla: el hilo de la gráfica (82 % de un núcleo) y el de su controlador (52 %) le quitan el sitio al del sonido, que en las peores tandas también tarda más en calcular. No se sabe si es lo que nota quien se queja.
+- **Con los dedos sobre la tarjeta que explica el sonido** también se agranda la página, hasta cinco veces, y así se queda; ahí, sin huecos (0 en 40 s y 0 en 90 s).
+- **Sin arreglar**: impedir ese pellizco en ventanas y tarjetas quita también poder agrandar su letra, y eso lo decide quien lo usa.
+- **Sin comprobar**: la misma en una pestaña y limpia, alternada; tumbada sin pantalla completa (Chrome no deja tumbarla desde la página); la segunda tanda tumbada. En la última fila, el zoom desde el Synthi entero acercó poco (el panel 5, de 198 a 294 px), y es posible que alguien cogiera el móvil entre medias: se desenchufó y apareció puesto el giro automático, que el guion no toca.
+- **Lo siguiente**: la fila de abajo otra vez, sin cargador, con trazas de 20 s seguidas durante los cinco minutos, y quedarse con las que tengan un hueco.
+
+    APK=<paquete de la web instalada> FOTOS=<principio> node design/coste/instalada.mjs <serie> <salida.jsonl> 300 90      # TUMBADO=1, DESDE=panel-5,todo,tarjeta
+
 ## En qué se va, quitando partes (27-dic-2026)
 
 `quitando.mjs`, en el PC de casa: `ritmo` sonando, 143 nodos, **13,4 %** de un núcleo. Lo que baja al quitar cada cosa, dejando pasar por derecho lo que le llega (una sola vuelta de tres segundos; suman algo más que el total):

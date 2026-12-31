@@ -2339,103 +2339,76 @@ audio.latency.title:
   cs: Latence
 
 audio.latency.description:
-  en: "Lower answers sooner; higher crackles less"
-  es: "Más baja responde antes; más alta da menos chasquidos"
-  fr: "Plus basse, elle répond plus vite ; plus haute, moins de craquements"
-  de: "Niedriger reagiert schneller, höher knackst weniger"
-  it: "Più bassa risponde prima; più alta fa meno scricchiolii"
-  pt: "Mais baixa responde antes; mais alta dá menos estalidos"
-  cs: "Nižší reaguje rychleji, vyšší méně praská"
+  en: "Smaller: less latency. Larger: more margin against dropouts"
+  es: "Más pequeño: menos latencia. Más grande: más margen contra los cortes"
+  fr: "Plus petit : moins de latence. Plus grand : plus de marge contre les coupures"
+  de: "Kleiner: weniger Latenz. Größer: mehr Reserve gegen Aussetzer"
+  it: "Più piccolo: meno latenza. Più grande: più margine contro le interruzioni"
+  pt: "Mais pequeno: menos latência. Maior: mais margem contra os cortes"
+  cs: "Menší: nižší latence. Větší: větší rezerva proti výpadkům"
 
 audio.latency.webAudio:
-  en: "Sound buffer"
-  es: "Colchón de sonido"
+  en: "Audio buffer"
+  es: "Búfer de audio"
   fr: "Tampon audio"
-  de: "Klangpuffer"
+  de: "Audiopuffer"
   it: "Buffer audio"
-  pt: "Buffer de som"
+  pt: "Buffer de áudio"
   cs: "Zvukový buffer"
 
 audio.latency.interactive:
-  en: "Immediate"
-  es: "Inmediata"
-  fr: "Immédiate"
-  de: "Sofort"
-  it: "Immediata"
-  pt: "Imediata"
-  cs: "Okamžitá"
+  en: "Device minimum"
+  es: "Mínimo del aparato"
+  fr: "Minimum de l'appareil"
+  de: "Minimum des Geräts"
+  it: "Minimo del dispositivo"
+  pt: "Mínimo do aparelho"
+  cs: "Minimum zařízení"
 
 audio.latency.balanced:
-  en: "Balanced"
-  es: "Equilibrada"
-  fr: "Équilibrée"
-  de: "Ausgewogen"
-  it: "Equilibrata"
-  pt: "Equilibrada"
-  cs: "Vyvážená"
+  en: "Medium, set by the browser"
+  es: "Medio, a criterio del navegador"
+  fr: "Moyen, au choix du navigateur"
+  de: "Mittel, vom Browser bestimmt"
+  it: "Medio, a scelta del browser"
+  pt: "Médio, ao critério do navegador"
+  cs: "Střední, podle prohlížeče"
 
 audio.latency.playback:
-  en: "Comfortable"
-  es: "Holgada"
-  fr: "Confortable"
-  de: "Bequem"
-  it: "Comoda"
-  pt: "Folgada"
-  cs: "Pohodlná"
-
-audio.latency.safe:
-  en: "Safe (100 ms)"
-  es: "Segura (100 ms)"
-  fr: "Sûre (100 ms)"
-  de: "Sicher (100 ms)"
-  it: "Sicura (100 ms)"
-  pt: "Segura (100 ms)"
-  cs: "Bezpečná (100 ms)"
-
-audio.latency.maximum:
-  en: "Maximum (200 ms)"
-  es: "Máxima (200 ms)"
-  fr: "Maximale (200 ms)"
-  de: "Maximal (200 ms)"
-  it: "Massima (200 ms)"
-  pt: "Máxima (200 ms)"
-  cs: "Maximální (200 ms)"
-
-audio.latency.fromTest:
-  en: "From the test ({ms} ms)"
-  es: "La de la prueba ({ms} ms)"
-  fr: "Celle du test ({ms} ms)"
-  de: "Aus dem Test ({ms} ms)"
-  it: "Quella della prova ({ms} ms)"
-  pt: "A do teste ({ms} ms)"
-  cs: "Z testu ({ms} ms)"
+  en: "Large, set by the browser"
+  es: "Grande, a criterio del navegador"
+  fr: "Grand, au choix du navigateur"
+  de: "Groß, vom Browser bestimmt"
+  it: "Grande, a scelta del browser"
+  pt: "Grande, ao critério do navegador"
+  cs: "Velký, podle prohlížeče"
 
 audio.latency.now:
-  en: "Delay right now"
-  es: "Lo que tarda ahora en sonar"
-  fr: "Retard actuel du son"
-  de: "Verzögerung im Moment"
-  it: "Ritardo attuale del suono"
-  pt: "Atraso atual do som"
-  cs: "Současné zpoždění zvuku"
+  en: "Output latency"
+  es: "Latencia de salida"
+  fr: "Latence de sortie"
+  de: "Ausgangslatenz"
+  it: "Latenza di uscita"
+  pt: "Latência de saída"
+  cs: "Výstupní latence"
 
 audio.latency.now.buffer:
-  en: "Until you hear it, with a buffer of {ms} ms"
-  es: "Hasta que se oye, con un colchón de {ms} ms"
-  fr: "Jusqu'à ce qu'on l'entende, avec un tampon de {ms} ms"
-  de: "Bis man es hört, mit einem Puffer von {ms} ms"
-  it: "Finché non si sente, con un buffer di {ms} ms"
-  pt: "Até se ouvir, com um buffer de {ms} ms"
-  cs: "Než je zvuk slyšet, s bufferem {ms} ms"
+  en: "Actual buffer: {ms} ms ({n} samples at {khz} kHz)"
+  es: "Búfer real: {ms} ms ({n} muestras a {khz} kHz)"
+  fr: "Tampon réel : {ms} ms ({n} échantillons à {khz} kHz)"
+  de: "Tatsächlicher Puffer: {ms} ms ({n} Samples bei {khz} kHz)"
+  it: "Buffer reale: {ms} ms ({n} campioni a {khz} kHz)"
+  pt: "Buffer real: {ms} ms ({n} amostras a {khz} kHz)"
+  cs: "Skutečný buffer: {ms} ms ({n} vzorků při {khz} kHz)"
 
 audio.latency.now.onlyBuffer:
-  en: "Only the buffer: this browser does not say what the device adds"
-  es: "Solo el colchón: este navegador no dice lo que añade el aparato"
-  fr: "Seulement le tampon : ce navigateur ne dit pas ce qu'ajoute l'appareil"
-  de: "Nur der Puffer: Dieser Browser verrät nicht, was das Gerät hinzufügt"
-  it: "Solo il buffer: questo browser non dice quanto aggiunge il dispositivo"
-  pt: "Só o buffer: este navegador não diz o que o aparelho acrescenta"
-  cs: "Jen buffer: tento prohlížeč neříká, kolik přidává zařízení"
+  en: "Actual buffer: {ms} ms ({n} samples at {khz} kHz). This browser does not say what the device adds"
+  es: "Búfer real: {ms} ms ({n} muestras a {khz} kHz). Este navegador no dice lo que añade el aparato"
+  fr: "Tampon réel : {ms} ms ({n} échantillons à {khz} kHz). Ce navigateur ne dit pas ce qu'ajoute l'appareil"
+  de: "Tatsächlicher Puffer: {ms} ms ({n} Samples bei {khz} kHz). Dieser Browser verrät nicht, was das Gerät hinzufügt"
+  it: "Buffer reale: {ms} ms ({n} campioni a {khz} kHz). Questo browser non dice quanto aggiunge il dispositivo"
+  pt: "Buffer real: {ms} ms ({n} amostras a {khz} kHz). Este navegador não diz o que o aparelho acrescenta"
+  cs: "Skutečný buffer: {ms} ms ({n} vzorků při {khz} kHz). Tento prohlížeč neříká, kolik přidává zařízení"
 
 audio.latency.test:
   en: "Find the best one for this device"
@@ -2511,7 +2484,7 @@ audio.latency.test.trying2:
 
 audio.latency.test.found:
   en: "The shortest buffer that holds without dropouts here: {ms} ms"
-  es: "Lo más corto que aguanta aquí sin cortes: un colchón de {ms} ms"
+  es: "El búfer más corto que aguanta aquí sin cortes: {ms} ms"
   fr: "Le tampon le plus court qui tient ici sans coupures : {ms} ms"
   de: "Der kürzeste Puffer, der hier ohne Aussetzer hält: {ms} ms"
   it: "Il buffer più corto che regge qui senza interruzioni: {ms} ms"
@@ -2520,7 +2493,7 @@ audio.latency.test.found:
 
 audio.latency.test.already:
   en: "You already have the best one for this device: a buffer of {ms} ms"
-  es: "Ya tienes la mejor para este aparato: un colchón de {ms} ms"
+  es: "Ya tienes la mejor para este aparato: un búfer de {ms} ms"
   fr: "Vous avez déjà la meilleure pour cet appareil : un tampon de {ms} ms"
   de: "Du hast schon die beste für dieses Gerät: einen Puffer von {ms} ms"
   it: "Hai già la migliore per questo dispositivo: un buffer di {ms} ms"
@@ -2528,13 +2501,13 @@ audio.latency.test.already:
   cs: "Už máte nejlepší pro toto zařízení: buffer {ms} ms"
 
 audio.latency.test.ninguno:
-  en: "Even the longest buffer has dropouts. Close other programs and tabs, plug the device in, turn off power saving and try again. Meanwhile, choose the maximum"
-  es: "Ni con el colchón más largo deja de haber cortes. Cierra otros programas y pestañas, enchufa el aparato, quítale el ahorro de energía y vuelve a probar. Mientras tanto, elige la máxima"
-  fr: "Même le tampon le plus long a des coupures. Fermez les autres programmes et onglets, branchez l'appareil, désactivez l'économie d'énergie et réessayez. En attendant, choisissez la maximale"
-  de: "Selbst der längste Puffer hat Aussetzer. Schließe andere Programme und Tabs, stecke das Gerät ans Netz, schalte den Energiesparmodus aus und versuche es noch einmal. Wähle bis dahin die maximale"
-  it: "Anche con il buffer più lungo ci sono interruzioni. Chiudi altri programmi e schede, collega il dispositivo alla corrente, togli il risparmio energetico e riprova. Intanto, scegli la massima"
-  pt: "Nem com o buffer mais longo deixa de haver cortes. Feche outros programas e separadores, ligue o aparelho à corrente, desligue a poupança de energia e volte a tentar. Entretanto, escolha a máxima"
-  cs: "Ani s nejdelším bufferem výpadky nezmizí. Zavřete ostatní programy a karty, připojte zařízení k napájení, vypněte úsporu energie a zkuste to znovu. Zatím zvolte maximální"
+  en: "Even the longest buffer has dropouts. Close other programs and tabs, plug the device in, turn off power saving and try again. Meanwhile, choose 200 ms"
+  es: "Ni con el búfer más largo deja de haber cortes. Cierra otros programas y pestañas, enchufa el aparato, quítale el ahorro de energía y vuelve a probar. Mientras tanto, elige 200 ms"
+  fr: "Même le tampon le plus long a des coupures. Fermez les autres programmes et onglets, branchez l'appareil, désactivez l'économie d'énergie et réessayez. En attendant, choisissez 200 ms"
+  de: "Selbst der längste Puffer hat Aussetzer. Schließe andere Programme und Tabs, stecke das Gerät ans Netz, schalte den Energiesparmodus aus und versuche es noch einmal. Wähle bis dahin 200 ms"
+  it: "Anche con il buffer più lungo ci sono interruzioni. Chiudi altri programmi e schede, collega il dispositivo alla corrente, togli il risparmio energetico e riprova. Intanto, scegli 200 ms"
+  pt: "Nem com o buffer mais longo deixa de haver cortes. Feche outros programas e separadores, ligue o aparelho à corrente, desligue a poupança de energia e volte a tentar. Entretanto, escolha 200 ms"
+  cs: "Ani s nejdelším bufferem výpadky nezmizí. Zavřete ostatní programy a karty, připojte zařízení k napájení, vypněte úsporu energie a zkuste to znovu. Zatím zvolte 200 ms"
 
 audio.latency.test.noSeElige:
   en: "This browser sets its own latency and does not let you choose it. In Chrome, Edge or the desktop application you can"
@@ -2565,7 +2538,7 @@ audio.latency.test.noArranca:
 
 audio.latency.test.seCae:
   en: "The sound stopped halfway, even with the longest buffer, and there is no result. Check the audio output and its cable, and try again"
-  es: "El sonido se ha parado a media prueba, también con el colchón más largo, y no hay resultado. Mira la salida de audio y su cable, y vuelve a probar"
+  es: "El sonido se ha parado a media prueba, también con el búfer más largo, y no hay resultado. Mira la salida de audio y su cable, y vuelve a probar"
   fr: "Le son s'est arrêté en cours de test, même avec le tampon le plus long, et il n'y a pas de résultat. Vérifiez la sortie audio et son câble, puis réessayez"
   de: "Der Ton ist während des Tests ausgefallen, auch mit dem längsten Puffer, und es gibt kein Ergebnis. Prüfe den Audioausgang und sein Kabel und versuche es erneut"
   it: "Il suono si è fermato a metà prova, anche con il buffer più lungo, e non c'è risultato. Controlla l'uscita audio e il suo cavo, e riprova"
@@ -2598,6 +2571,15 @@ audio.latency.total:
   it: "Totale stimato"
   pt: "Total estimado"
   cs: "Odhadem celkem"
+
+audio.latency.reloadRequired:
+  en: "Takes effect when you reload the page, or fully close the application and open it again"
+  es: "Se aplica al recargar la página, o al cerrar del todo la aplicación y volver a abrirla"
+  fr: "S'applique en rechargeant la page, ou en fermant complètement l'application puis en la rouvrant"
+  de: "Gilt nach dem Neuladen der Seite oder wenn die Anwendung ganz geschlossen und neu geöffnet wird"
+  it: "Si applica ricaricando la pagina, o chiudendo del tutto l'applicazione e riaprendola"
+  pt: "Aplica-se ao recarregar a página, ou ao fechar totalmente a aplicação e voltar a abri-la"
+  cs: "Projeví se po obnovení stránky, nebo po úplném zavření a novém otevření aplikace"
 
 audio.latency.restartRequired:
   en: "Changes when the application is opened again"

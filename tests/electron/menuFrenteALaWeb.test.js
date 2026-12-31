@@ -10,6 +10,7 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { montar, opcion, opcionesDelMenu, esperar } from './menuDePrueba.js';
 
 /** Botón de la barra rápida → opción del menú */
@@ -203,6 +204,19 @@ describe('El menú de escritorio frente a la web', () => {
       }
     }
     assert.ok(vistos >= 11, `solo ${vistos}`);
+  });
+
+  it('el búfer: los mismos que en Ajustes, y el guardado de otra versión sale marcado', async () => {
+    const { COLCHONES } = await import('../../src/assets/js/utils/pruebaLatencia.js');
+    assert.deepEqual(opcion('webAudioLatencySelect').submenu.filter(i => i.type === 'radio').map(i => i.id.split(':')[1]), COLCHONES);
+    const { plantillaMenu, ESTADO_INICIAL } = createRequire(import.meta.url)('../../electron/menuTemplate.cjs');
+    for (const [valor, rotulo] of [['balanced', 'Medio, a criterio del navegador'], ['playback', 'Grande, a criterio del navegador'], ['0.05', '50 ms'], ['0.2', '200 ms']]) {
+      const estado = { ...ESTADO_INICIAL, ajustes: { webAudioLatencySelect: valor } };
+      const radios = opcionesDelMenu(plantillaMenu({ t: i18n.t, estado, idiomas: { todos: [] }, enviar() {}, sistema: {} }))
+        .map(o => o.item).filter(i => i.id?.startsWith('webAudioLatencySelect:'));
+      assert.deepEqual(radios.filter(i => i.checked).map(i => i.label), [rotulo]);
+      assert.equal(radios.length, COLCHONES.length + !COLCHONES.includes(valor));
+    }
   });
 
   it('nada del menú mueve un ajuste que ya no existe', () => {

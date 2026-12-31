@@ -17,12 +17,12 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Responder antes al tocar** (solo la aplicación de escritorio en Linux, en Ajustes → Audio y en el menú Audio): abre la aplicación con bloques de sonido más cortos. Apagado de fábrica, porque con sonidos pesados puede haber algún corte.
   Vale al volver a abrir. Si se da `--audio-buffer-size` por la línea de órdenes, manda esa.
 - **El aviso de que la aplicación de escritorio ya está abierta** (o de que otro programa usa su puerto) sale en el idioma puesto, y si no se sabe, en español. Antes, siempre en inglés.
-- **La mejor latencia para cada aparato** (☰ → Ajustes → Audio → «Buscar la mejor para este aparato»; en el escritorio, también en el menú Audio): una prueba en silencio que busca el colchón de sonido más corto
+- **La mejor latencia para cada aparato** (☰ → Ajustes → Audio → «Buscar la mejor para este aparato»; en el escritorio, también en el menú Audio): una prueba en silencio que busca el búfer de audio más corto
   que aguanta sin cortes, con módulos del Synthi trabajando. Enseña por dónde va, se puede cancelar, y al acabar propone: solo cambia si se acepta. En los navegadores que no dejan elegir la latencia o no dicen sus cortes, lo explica
   (`utils/pruebaLatencia.js`).
-- **Esa prueba ya no da por bueno un sonido que se ha parado**: si la salida de audio se cae mientras mide, descarta ese colchón, y si se cae en todos lo dice, sin proponer nada. Antes lo proponía, porque un sonido parado no tiene cortes.
-- **Esa prueba dice «ninguno» muchas menos veces**: si con toda su carga no vale ningún colchón, pasa otra vez con menos, que se parece más a lo que gastan los sonidos, y propone un escalón más que el que aguanta.
-- **Lo que tarda de verdad en sonar**, en Ajustes → Audio: lo dice el sonido en marcha, no lo elegido.
+- **Esa prueba ya no da por bueno un sonido que se ha parado**: si la salida de audio se cae mientras mide, descarta ese búfer, y si se cae en todos lo dice, sin proponer nada. Antes lo proponía, porque un sonido parado no tiene cortes.
+- **Esa prueba dice «ninguno» muchas menos veces**: si con toda su carga no vale ningún búfer, pasa otra vez con menos, que se parece más a lo que gastan los sonidos, y propone un escalón más que el que aguanta.
+- **Latencia de salida**, en Ajustes → Audio: la que da el sonido en marcha, no la elegida, con el búfer real en ms y en muestras y la frecuencia de muestreo.
 - **Obras** (☰ → Aprender, al final): patches con interés musical, montados paso a paso desde el Synthi vacío. La primera, **«Viento y mar»**: una orilla hecha solo de ruido, con olas desiguales a un lado y, al otro, un viento que
   silba a rachas; se mueve sola, y al acabar dice qué tocar para hacerla propia. La segunda, **«Campana y gong»**: una campana que toca sola, sin compás y cada vez con otro metal, en una sala que le contesta, y de vez en cuando un gong.
   La tercera, **«Un bajo que se contesta»**: un bajo dice tres notas a un lado y otro le contesta enfrente, una octava más arriba, sin nada grabado.
@@ -121,6 +121,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un paquete `.deb` para Ubuntu y Debian**, además del AppImage: se instala con `apt`, sale en el menú de aplicaciones y trae el permiso que piden los Ubuntu nuevos (AppArmor).
 
 ### Cambiado
+- **El búfer de audio se llama así y se elige en milisegundos** (☰ → Ajustes → Audio; en el escritorio, también en el menú Audio): el mínimo del aparato, 20, 30, 40, 60, 80, 100, 150 o 200 ms. Antes eran cinco nombres y solo dos decían su cifra.
+  Lo que se tuviera elegido sigue valiendo, y lo de fábrica no cambia. El navegador redondea lo que se le pide y no pasa de 8192 muestras (171 ms a 48 kHz): el valor real está en «Latencia de salida». Al cambiarlo, dice que se aplica al recargar
+  la página o al volver a abrir la aplicación (`ui/audioSettingsModal.js`).
 - **La luz de las cabeceras de las matrices, por niveles**: al pasar por un pin, en los rótulos se encienden su número, su entrada y el módulo entero al que pertenece («FILTERS», «OSCILLATOR 1»), cada uno en su casilla. Antes era una tira recta
   que cruzaba el nombre del módulo. En los dos paneles, con las cabeceras fijas y sin fijar (`ui/nivelesCabeceras.js`).
 - **La vista ya no pinta un lienzo negro de más** en las pantallas táctiles y en el modo rendimiento: se llenaba en cada fotograma sin ningún fondo que poner. En rendimiento, la sala y los altavoces quedan un punto más nítidos; lo demás se ve igual.
@@ -322,7 +325,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **El primer sonido después de girar la llave ya no se atasca como antes**: la primera vez que suena cada módulo, el navegador tarda en calcularlo hasta el doble. Ahora, al encender, copias calladas de los módulos se usan unos dos segundos
   para que ese código esté ya a punto, y se cortan en el acto si alguien toca un mando o una tecla, abre algo o quita la llave. Es margen para el sonido, no un cambio que se oiga (`utils/calentar.js`).
 - **Con los 16 canales, Pan y envíos podían quedarse callados** hasta cerrar la aplicación (escritorio, latencia «equilibrada»): las dos tarjetas no llegaban a ponerse de acuerdo. Ahora suenan siempre.
-- **Con los 16 canales, las dos tarjetas suenan a la vez con todas las latencias**: con «segura» y «máxima», Out 1-8 iba 21 o 43 ms por delante de Pan y envíos. El colchón va en bloques enteros del sistema: «equilibrada» pasa allí de 10 a 21 ms; la más corta, igual. Y Ajustes, con los 16, enseña solo el colchón, porque lo demás no se puede saber desde dentro.
+- **Con los 16 canales, las dos tarjetas suenan a la vez con todas las latencias**: con «segura» y «máxima», Out 1-8 iba 21 o 43 ms por delante de Pan y envíos. El búfer va en bloques enteros del sistema: «equilibrada» pasa allí de 10 a 21 ms; la más corta, igual. Y Ajustes, con los 16, enseña solo el búfer, porque lo demás no se puede saber desde dentro.
 - **Los 16 canales del escritorio no se abrían con la latencia en «segura» o «máxima»**: el segundo contexto recibía los segundos como texto, y eso es un error.
 - **Los nombres de las latencias decían milisegundos que no eran**: «equilibrada» ponía 25 y daba 10. Las tres que dependen del aparato van ahora sin cifra.
 - **Mantener el dedo en una tecla ya no abre el menú del teclado**, tampoco en su ventana: la nota sigue el tiempo que sea. El menú sale en la madera y el cuero, con la pulsación larga (ahora también en el iPhone) o el botón derecho,

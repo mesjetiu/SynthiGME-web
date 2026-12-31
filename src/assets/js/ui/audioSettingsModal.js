@@ -17,10 +17,10 @@
  * El nombre viene de cuando era una ventana aparte. Lo que se ve lo coloca SettingsModal.
  */
 
-import { t, onLocaleChange, rotular } from '../i18n/index.js';
+import { t, getLocale, onLocaleChange, rotular } from '../i18n/index.js';
 import { createLogger } from '../utils/logger.js';
 import { latenciaElegida } from '../utils/audio.js';
-import { buscarLatencia } from '../utils/pruebaLatencia.js';
+import { COLCHONES, buscarLatencia } from '../utils/pruebaLatencia.js';
 import { TOMAS, esTarjetaNuestra, hayMulticanal } from '../multicanal.js';
 import { STORAGE_KEYS, OUTPUT_CHANNELS, INPUT_CHANNELS, DEFAULT_PHYSICAL_CHANNELS } from '../utils/constants.js';
 import { el, grupo, fila, interruptor, desplegable, filaBoton, filaSigue, subpagina, boton, parrafo, detalleDe, escribir } from './ajustes/piezas.js';
@@ -36,12 +36,19 @@ const ENVIOS = 4;
 const MICROS = 2;
 const numeradas = (nombre, n) => Array.from({ length: n }, (_, i) => `${nombre} ${i + 1}`);
 
-/** Las latencias que se ofrecen siempre. Las tres primeras, sin cifra: los milisegundos los pone cada aparato. */
-const LATENCIAS = { interactive: 'interactive', balanced: 'balanced', playback: 'playback', '0.1': 'safe', '0.2': 'maximum' };
+/** El rótulo de un búfer: sus ms, o su nombre si los pone el navegador (`interactive`; y `balanced` y `playback`, de cuando se ofrecían). */
+const rotuloDeLatencia = (valor) => Number(valor) ? `${Math.round(1000 * valor)} ms` : t(`audio.latency.${valor}`);
 /** Dos colchones que se llevan menos que esto son el mismo, para quien toca */
 const CASI_IGUAL_MS = 3;
 
 const nunca = () => false;
+
+/** Una opción del desplegable del búfer. Los rótulos los pone `_refrescar`, que cambian con el idioma. */
+function opcionDeLatencia(valor) {
+  const o = el('option');
+  o.value = valor;
+  return o;
+}
 
 export class AudioSettingsModal {
   /**
@@ -609,9 +616,9 @@ export class AudioSettingsModal {
     const latencia = desplegable({
       id: 'webAudioLatencySelect',
       nombre: 'audio.latency.webAudio',
-      detalle: 'audio.latency.description',
-      opciones: Object.entries(LATENCIAS).map(([v, clave]) => [v, `audio.latency.${clave}`])
+      detalle: 'audio.latency.description'
     });
+    latencia.control.append(...COLCHONES.map(opcionDeLatencia));
     this._ensenarLatencia(latencia.control, latenciaElegida());
     latencia.control.addEventListener('change', () => {
       localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, latencia.control.value);
@@ -661,7 +668,7 @@ export class AudioSettingsModal {
 
     this._vista = {
       modo, salida, nativo, entrada, permiso, latencia, total, ahora, prueba, barra, usar, resultado,
-      ahoraFila: fila({ nombre: 'audio.latency.now', detalle: 'audio.latency.now.onlyBuffer', control: [ahora] }),
+      ahoraFila: fila({ nombre: 'audio.latency.now', control: [ahora] }),
       totalFila: fila({ nombre: 'audio.latency.total', control: [total] }),
       irSalida, irEntrada, tarjetaSalida, tarjetaEntrada, micros
     };
@@ -709,9 +716,11 @@ export class AudioSettingsModal {
 
     const ms = this._pintarLoQueTarda();
     this._pintarPrueba();
+    for (const o of v.latencia.control.options) o.textContent = rotuloDeLatencia(o.value);
     // El contexto de audio ya nació con la otra
     const pendiente = v.latencia.control.value !== this._latenciaAlArrancar;
-    escribir(detalleDe(v.latencia.fila), t(pendiente ? 'audio.latency.restartRequired' : 'audio.latency.description'));
+    escribir(detalleDe(v.latencia.fila), t(!pendiente ? 'audio.latency.description'
+      : window.electronAPI ? 'audio.latency.restartRequired' : 'audio.latency.reloadRequired'));
     detalleDe(v.latencia.fila).classList.toggle('settings-row__detail--warning', pendiente);
     v.totalFila.hidden = !multi || !ms;
     // Lo que se tarda en pasar de una tarjeta a la otra
@@ -729,16 +738,9 @@ export class AudioSettingsModal {
 
   // ─── La latencia ───
 
-  /** Pone el desplegable en ese valor. El que no es de los de siempre, el de la prueba, se añade: solo ese. */
+  /** Pone el desplegable en ese valor. El que no es de los que se ofrecen, guardado de otra versión, se añade: sigue valiendo. */
   _ensenarLatencia(control, valor) {
-    let suya = control.querySelector('[data-de-la-prueba]');
-    if (!Object.hasOwn(LATENCIAS, valor) && suya?.value !== valor) {
-      suya?.remove();
-      suya = el('option');
-      suya.dataset.deLaPrueba = '';
-      suya.value = valor;
-      control.append(suya);
-    }
+    if (![...control.options].some(o => o.value === valor)) control.append(opcionDeLatencia(valor));
     control.value = valor;
   }
 
@@ -747,14 +749,14 @@ export class AudioSettingsModal {
     const v = this._vista, ctx = this._contexto();
     // Con los 16 canales hay tarjetas virtuales y otra detrás, que el contexto no cuenta: decía 39 ms y eran 77
     const colchon = 1000 * (ctx?.baseLatency || 0), hastaSonar = this.outputMode === 'multichannel' ? 0 : 1000 * (ctx?.outputLatency || 0);
-    const suya = v.latencia.control.querySelector('[data-de-la-prueba]');
-    if (suya) suya.textContent = t('audio.latency.fromTest', { ms: Math.round(1000 * suya.value) });
     v.ahoraFila.hidden = !colchon && !hastaSonar;
     // Hay navegadores que no cuentan lo que pone el aparato, y dicen menos que el colchón
     const entero = hastaSonar > colchon;
     v.ahora.textContent = `~${Math.round(entero ? hastaSonar : colchon)} ms`;
-    escribir(detalleDe(v.ahoraFila), !entero ? t('audio.latency.now.onlyBuffer')
-      : colchon ? t('audio.latency.now.buffer', { ms: Math.round(colchon) }) : '');
+    // El navegador redondea lo que se le pide: aquí, lo que ha dado
+    const khz = ((ctx?.sampleRate || 0) / 1000).toLocaleString(getLocale());
+    escribir(detalleDe(v.ahoraFila), !colchon ? `${khz} kHz`
+      : t(`audio.latency.now.${entero ? 'buffer' : 'onlyBuffer'}`, { ms: Math.round(colchon), n: Math.round(ctx.baseLatency * ctx.sampleRate), khz }));
     return colchon;
   }
 

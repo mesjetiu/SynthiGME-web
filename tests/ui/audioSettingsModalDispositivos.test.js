@@ -17,6 +17,8 @@ global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 const { AudioSettingsModal, MEZCLAS } = await import('../../src/assets/js/ui/audioSettingsModal.js');
 const { TOMAS } = await import('../../src/assets/js/multicanal.js');
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
+const { COLCHONES } = await import('../../src/assets/js/utils/pruebaLatencia.js');
+const { t, setLocale } = await import('../../src/assets/js/i18n/index.js');
 
 const fila = (n, ...puestos) => Array.from({ length: n }, (_, i) => puestos.includes(i));
 const leer = clave => JSON.parse(localStorage.getItem(clave));
@@ -46,6 +48,53 @@ describe('modo de salida guardado', () => {
 describe('selector de latencia', () => {
   it('sin nada elegido enseña la que de verdad se usa', () => {
     assert.equal(abrir().createEmbeddableContent().querySelector('#webAudioLatencySelect').value, 'interactive');
+  });
+  const ver = (contexto) => {
+    const c = new AudioSettingsModal(contexto ? { contexto: () => contexto } : {}).createEmbeddableContent();
+    const lista = c.querySelector('#webAudioLatencySelect'), filas = [...c.querySelectorAll('.settings-row')];
+    return { c, lista, rotulos: [...lista.options].map(o => o.textContent),
+      detalle: lista.closest('.settings-row').querySelector('.settings-row__detail'),
+      ahora: filas.find(f => f.querySelector('.settings-row__label').textContent === t('audio.latency.now')) };
+  };
+  it('ofrece el mínimo del aparato y ocho búferes en ms, los mismos que mide la prueba', async () => {
+    await setLocale('es');
+    const v = ver();
+    assert.deepEqual(v.rotulos, ['Mínimo del aparato', '20 ms', '30 ms', '40 ms', '60 ms', '80 ms', '100 ms', '150 ms', '200 ms']);
+    assert.deepEqual([...v.lista.options].map(o => o.value), COLCHONES);
+  });
+  it('lo guardado en otra versión sigue valiendo, y sale con su nombre', async () => {
+    await setLocale('es');
+    for (const [valor, rotulo, cuantas] of [['interactive', 'Mínimo del aparato', 9], ['0.1', '100 ms', 9], ['0.2', '200 ms', 9], ['0.06', '60 ms', 9],
+      ['balanced', 'Medio, a criterio del navegador', 10], ['playback', 'Grande, a criterio del navegador', 10], ['0.05', '50 ms', 10]]) {
+      localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, valor);
+      const { lista } = ver();
+      assert.deepEqual([lista.value, lista.selectedOptions[0].textContent, lista.options.length], [valor, rotulo, cuantas]);
+      assert.equal(localStorage.getItem(STORAGE_KEYS.LATENCY_MODE), valor, 'abrir Ajustes no lo cambia');
+    }
+  });
+  it('la latencia de salida es la que da el navegador, no la pedida: ms, muestras y frecuencia', async () => {
+    await setLocale('es');
+    localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, '0.2');
+    const { ahora } = ver({ baseLatency: 8192 / 48000, outputLatency: 0.36, sampleRate: 48000 });
+    assert.equal(ahora.querySelector('.settings-row__value').textContent, '~360 ms');
+    assert.equal(ahora.querySelector('.settings-row__detail').textContent, 'Búfer real: 171 ms (8192 muestras a 48 kHz)');
+    const sin = ver({ baseLatency: 441 / 44100, sampleRate: 44100 }).ahora;
+    assert.match(sin.querySelector('.settings-row__detail').textContent, /^Búfer real: 10 ms \(441 muestras a 44,1 kHz\)\. Este navegador no dice/);
+  });
+  it('al cambiarlo dice cuándo se aplica, y al volver al que suena deja de decirlo', async () => {
+    await setLocale('es');
+    const poner = (v, valor) => { v.lista.value = valor; v.lista.dispatchEvent(new dom.window.Event('change')); return v.detalle.textContent; };
+    const v = ver();
+    assert.equal(poner(v, '0.08'), t('audio.latency.reloadRequired'));
+    assert.match(v.detalle.textContent, /recargar la página/);
+    assert.ok(v.detalle.classList.contains('settings-row__detail--warning'));
+    assert.equal(poner(v, 'interactive'), t('audio.latency.description'));
+    window.electronAPI = {};
+    try { assert.equal(poner(v, '0.08'), t('audio.latency.restartRequired')); } finally { delete window.electronAPI; }
+  });
+  it('ningún texto visible habla del colchón', async () => {
+    const { default: es } = await import('../../src/assets/js/i18n/locales/es.js');
+    assert.deepEqual(Object.entries(es).filter(([, x]) => /colch/i.test(JSON.stringify(x))), []);
   });
 });
 
@@ -88,12 +137,6 @@ describe('la prueba de la latencia', () => {
     v.usar.click();
     assert.deepEqual([guardada(), v.lista.value, avisos, v.fila.hidden], ['0.04', '0.04', 1, true]);
     assert.ok(v.lista.closest('.settings-row').querySelector('.settings-row__detail--warning'), 'hay que reiniciar');
-  });
-  it('en la lista, los cinco de siempre y como mucho el suyo, que sobrevive a volver a abrir', () => {
-    assert.equal(montar().lista.options.length, 5);
-    localStorage.setItem(STORAGE_KEYS.LATENCY_MODE, '0.06');
-    const { lista } = montar();
-    assert.deepEqual([lista.options.length, lista.value], [6, '0.06']);
   });
   it('si ya la tiene, lo dice y no propone nada', async () => {
     for (const [antes, valor, ms] of [['0.04', '0.04', 41], ['balanced', 'interactive', 13]]) {

@@ -328,13 +328,13 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
 
   // ─── Las otras tres secciones de Ajustes son menús por sí mismas: se usan tocando ───
 
-  const latencias = [
-    ['interactive', 'interactive'], ['balanced', 'balanced'], ['playback', 'playback'], ['0.1', 'safe'], ['0.2', 'maximum']
-  ].map(([v, clave]) => [v, t(`audio.latency.${clave}`)]);
-  // La de la prueba no es de las de siempre: sale si es la elegida
+  // Las mismas que en Ajustes (COLCHONES, utils/pruebaLatencia.js)
+  const latencias = ['interactive', '0.02', '0.03', '0.04', '0.06', '0.08', '0.1', '0.15', '0.2'];
+  // Una guardada de otra versión no es de éstas: sale si es la elegida
   const elegida = ajustes.webAudioLatencySelect;
-  if (Number(elegida) && !latencias.some(([v]) => v === elegida)) latencias.push([elegida, t('audio.latency.fromTest', { ms: Math.round(1000 * elegida) })]);
-  const latencia = opciones('webAudioLatencySelect', 'audio.latency.webAudio', latencias);
+  if (elegida && !latencias.includes(elegida)) latencias.push(elegida);
+  const latencia = opciones('webAudioLatencySelect', 'audio.latency.webAudio',
+    latencias.map(v => [v, Number(v) ? `${Math.round(1000 * v)} ms` : t(`audio.latency.${v}`)]));
   latencia.submenu.push(raya, conPuntos(orden('latenciaProbar', t('audio.latency.test'), 'openSettings', { tab: 'audio', control: 'latencyTestButton' })), { id: 'latenciaAviso', label: t('audio.latency.restartRequired'), enabled: false });
 
   const audio = {

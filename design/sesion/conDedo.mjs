@@ -33,6 +33,8 @@ async function conPlaywright(cual, ancho, alto, fallos) {
   const puestos = new Map();
   return {
     js: (texto) => p.evaluate(texto),
+    // El toque suelto de Playwright: en WebKit, el único que acaba en un `click`
+    toque: (x, y) => p.touchscreen.tap(x, y),
     dedo: (type, x, y, id = 0) => {
       const este = type === 'touchEnd' ? puestos.get(id) : { x: Math.round(x), y: Math.round(y), id };
       if (type === 'touchEnd') puestos.delete(id); else puestos.set(id, este);

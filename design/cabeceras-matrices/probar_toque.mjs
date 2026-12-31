@@ -6,12 +6,15 @@
 //
 // Uso:  node design/cabeceras-matrices/probar_toque.mjs carpetaDeCapturas
 //   NAVEGADOR=chromium|firefox|webkit  [WEBKIT=ejecutable]   WEB=… una web ya servida, en vez de src/
+//   NAVEGADOR=escritorio CON=raton  la aplicación de escritorio, sin empaquetar: antes,
+//     node scripts/build.mjs --outdir=dist-app, y con xvfb-run -a -s '-screen 0 1600x1000x24'
 //   CON=dedo|raton   VISTA=zoom|pip   MEDIDA=1400x900|764x324   PANELES=5,6   FIJAS=0   NITIDEZ=2
 //   TRAZA=1  apunta lo que le llega a la página de cada toque y, si no vale, por qué
 //   SOLO=mirar  las dos luces y la captura, sin los gestos
 import * as motores from 'playwright';
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrirConDedo } from '../sesion/conDedo.mjs';
@@ -46,8 +49,22 @@ if (!process.env.WEB) {
   process.env.WEB = `http://127.0.0.1:${srv.address().port}/`;
 }
 
+async function abrirEscritorio() {
+  const datos = await mkdtemp(path.join(tmpdir(), 'synthi-cabeceras-'));
+  const app = await motores._electron.launch({ cwd: path.join(AQUI, '../..'), args: ['.', `--user-data-dir=${datos}`, '--enable-unsafe-swiftshader', '--mute-audio', '--no-sandbox'] });
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+  const p = await app.firstWindow();
+  p.on('pageerror', (e) => fallos.push(`error en la página: ${e.message}`));
+  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [ANCHO, ALTO]);
+  await p.evaluate(() => { for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es' })) localStorage.setItem(`synthigme-${k}`, v); });
+  await p.reload();
+  return { js: (t) => p.evaluate(t), raton: p.mouse, foto: (ruta) => p.screenshot({ path: ruta }),
+    cerrar: async () => { await app.close(); await rm(datos, { recursive: true, force: true }); } };
+}
+
 /** El Synthi abierto: js(texto), dedo(tipo, x, y, id), raton, foto(ruta), cerrar(). */
 async function abrir() {
+  if (NAVEGADOR === 'escritorio') return abrirEscritorio();
   if (DEDO && NAVEGADOR !== 'chromium') return abrirConDedo(NAVEGADOR, ANCHO, ALTO, fallos);
   const opciones = NAVEGADOR === 'chromium'
     ? { args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }
@@ -84,7 +101,7 @@ async function abrir() {
   };
 }
 
-const { js, dedo, raton, foto, cerrar } = await abrir();
+const { js, dedo, raton, foto, cerrar, toque } = await abrir();
 const hasta = async (que, texto, s = 90) => { for (let i = 0; i < s * 4; i++) { if (await js(texto)) return; await espera(250); } throw new Error(`no llega: ${que}`); };
 
 /** Por dónde va la casilla de una fila o de una columna, con el número de la serigrafía (px del panel). */
@@ -215,13 +232,15 @@ try {
       await tocar(await col(C2), 900); await espera(700);
       if (DEDO) await son(panel, 'el dedo apoyado no enciende nada', las);
       else { await tocar(await col(C)); await espera(APARTE); }
-      await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.querySelectorAll('.pip-context-menu, .context-menu').forEach((e) => e.remove())`);
+      await js(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), document.querySelectorAll('.pip-context-menu, .context-menu').forEach((e) => e.remove()))`);
       await espera(500);
 
       // El cruce: el pin lo pone quien lo toca. Con el dedo, el primer toque lo elige
       const cruce = async () => { const q = await sitio(panel); const c = await js(`window._synthApp.${panel === 5 ? 'largeMatrixAudio' : 'largeMatrixControl'}.celdaEnPanel(${fisica('filas', F)}, ${fisica('columnas', C)})`); return [q.x + (c.x + c.w / 2) * q.k, q.y + (c.y + c.h / 2) * q.k]; };
-      await tocar(await cruce()); await espera(700);
-      if (DEDO) { await tocar(await cruce()); await espera(700); }
+      // Los pines van con el `click`, que en WebKit no sale de los dedos del protocolo
+      const alPin = async () => (DEDO && NAVEGADOR === 'webkit' ? toque(...await cruce()) : tocar(await cruce()));
+      await alPin(); await espera(700);
+      if (DEDO) { await alPin(); await espera(700); }
       bien(`P${panel}: el pin del cruce se pone al tocarlo`, await pines(panel) === antes + 1, `${antes} → ${await pines(panel)}`);
       await son(panel, 'y las luces siguen', las);
       const depaso = await js(`document.querySelectorAll('#panel-${panel} .matriz-cabecera__luz.is-encendida').length`);

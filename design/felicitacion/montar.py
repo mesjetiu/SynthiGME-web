@@ -7,6 +7,8 @@
 `--toma`: carpeta con imagen.mp4, sonido.wav y toma.json, que dice en `cero` el segundo en que suena la primera campana. Si imagen y sonido
 no empiezan a la vez, `ceroImagen` y `ceroSonido` por separado. `--voz`: carpeta con 01.wav, 02.wav…, en el orden de VOZ (guion.mjs): cambiar
 de voz es dar otra. Salen el vídeo a 1080p60, otro al lado acabado en -whatsapp.mp4 (menos de 16 MB) y la mezcla en .wav.
+`--textos`: un JSON con las palabras en otro idioma; sin él, las de guion.mjs. Los subtítulos ocupan lo de más abajo de la imagen, desde el
+píxel 900 de 1080: si en una frase hay ahí un rótulo, su número en `arriba` de toma.json ([5, 12]) sube el subtítulo.
 `--rapido`: para mirar, no para entregar. `--solo-sonido`: la mezcla y sus medidas.
 """
 import argparse, json, math, os, re, subprocess, sys, tempfile
@@ -24,8 +26,7 @@ COLA = 87.2             # segundo en que acaba: la música se ha ido y el cartel
 LUFS, PICO = -15, -1.8  # el pico, con holgura: al comprimir a AAC sube
 SOBRE = 9               # dB que la voz saca a la música en lo que da un móvil: mono y de 300 a 5000 Hz
 BAJA = (4, 10)          # lo que baja la música bajo la voz, de menos a más, según lo que haga falta
-PARTE = [' con Fuzzy Gab', ' y la Universidad']   # por aquí se parten las frases largas, además de por los puntos
-ARRIBA = set()          # frases (1, 2…) cuyo subtítulo va arriba, si abajo tapa lo que se toca
+LARGA = 38              # letras a partir de las que un subtítulo se parte por los puntos y, si no basta, por las comas
 db = lambda x: 10 * math.log10(float(np.mean(np.square(x))) + 1e-12)
 gana = lambda d: 10 ** (d / 20)
 
@@ -36,10 +37,16 @@ def corre(*a, **k):
     return r
 
 
-def guion():
+def guion(textos=None):
     js = (f"import {{VOZ,CARTEL}} from 'file://{AQUI}/guion.mjs'; import {{segundos}} from 'file://{AQUI}/partitura.mjs';"
           "console.log(JSON.stringify({voz:VOZ.map(([b,texto,cabe])=>({t:segundos(b),texto,cabe})),cartel:{...CARTEL,t:segundos(CARTEL.b)}}))")
-    return json.loads(corre('node', '--input-type=module', '-e', js).stdout)
+    d = json.loads(corre('node', '--input-type=module', '-e', js).stdout)
+    if textos:                            # otro idioma: los mismos momentos con otras palabras
+        o = json.load(open(textos))
+        if len(o['voz']) != len(d['voz']): sys.exit(f"{textos}: hacen falta {len(d['voz'])} frases y hay {len(o['voz'])}")
+        for f, x in zip(d['voz'], o['voz']): f['texto'] = x
+        d['cartel'].update(o['cartel'])
+    return d
 
 
 # ── El sonido ───────────────────────────────────────────────────────────────
@@ -154,8 +161,7 @@ def pastilla(w, h, r):
 
 def trozos(texto):
     p = [texto]
-    if len(texto) > 38: p = re.split(r'(?<=\.) ', texto)
-    for corte in PARTE: p = [y for x in p for y in re.split(f'(?={corte})', x)]
+    for corte in (r'(?<=\.) ', r'(?<=,) '): p = [y for x in p for y in (re.split(corte, x) if len(x) > LARGA else [x])]
     return [x.strip(' ,') for x in p]
 
 
@@ -189,7 +195,7 @@ def letras(d, W, H, salida):
         ls = partida(L, re.sub(r'(?<!\.)\.$', '', x), .9 * W)
         alto = L.px * 1.22
         w, h = max(map(L.ancho, ls)) + 68 * e, alto * len(ls) + 34 * e
-        y = 56 * e if i in ARRIBA else H - 52 * e - h
+        y = 56 * e if i in d['arriba'] else H - 52 * e - h
         pega = '\\fad(90,140)' if sig - b > .1 else '\\fad(60,0)'
         pon(0, a, b, f'{{\\an7\\pos({(W - w) / 2:.0f},{y:.0f})\\p1\\bord0\\shad0\\1c&H14100C&\\1a&H38&{pega}}}{pastilla(w, h, 20 * e)}')
         for k, l in enumerate(ls):
@@ -265,7 +271,7 @@ def video(a, d, wav, tmp):
 
 def main():
     p = argparse.ArgumentParser()
-    for x in ('toma', 'imagen', 'sonido', 'voz', 'salida'): p.add_argument('--' + x)
+    for x in ('toma', 'imagen', 'sonido', 'voz', 'salida', 'textos'): p.add_argument('--' + x)
     p.add_argument('--cero', type=float); p.add_argument('--hilos', type=int, default=4)
     p.add_argument('--rapido', action='store_true'); p.add_argument('--solo-sonido', action='store_true')
     a = p.parse_args()
@@ -276,7 +282,8 @@ def main():
     cero = a.cero if a.cero is not None else j.get('cero')
     a.ceroImagen, a.ceroSonido = j.get('ceroImagen', cero), j.get('ceroSonido', cero)
     if None in (a.ceroImagen, a.ceroSonido): sys.exit('falta el segundo de la primera campana: `cero` en toma.json, o --cero')
-    d = guion()
+    d = guion(a.textos)
+    d['arriba'] = set(j.get('arriba', []))
     wav = re.sub(r'\.mp4$', '', a.salida) + '-mezcla.wav'
     mal = mezcla(a.sonido, a.ceroSonido, d['voz'], a.voz, wav)
     if not a.solo_sonido:

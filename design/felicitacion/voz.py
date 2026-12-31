@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """La voz provisional, hecha en casa con Piper: un audio por frase de VOZ (guion.mjs) en una carpeta. Mide lo que dura cada una contra lo que cabe.
 
-  <entorno con piper-tts>/bin/python voz.py <modelo.onnx> <carpeta>
+  <entorno con piper-tts>/bin/python voz.py <modelo.onnx> <carpeta> [textos.json]
 
 Deja 01.wav, 02.wav… en el orden de VOZ, recortados al ras. montar.py solo mira esos nombres: cambiar de voz es darle otra carpeta. Si una frase
 no cabe, se dice algo más deprisa, hasta un tope; si ni así, sale con error: hay que acortarla en guion.mjs.
@@ -36,6 +36,9 @@ def main():
     os.makedirs(carpeta, exist_ok=True)
     voz = PiperVoice.load(modelo)
     frases, lectura = guion()
+    if len(sys.argv) > 3:                 # otro idioma: {"voz": [...], "lectura": {...}, "cartel": {...}}
+        o = json.load(open(sys.argv[3])); lectura = o.get('lectura', {})
+        frases = [(b, x, cabe) for (b, _, cabe), x in zip(frases, o['voz'], strict=True)]
     mal = 0
     for i, (_, texto, cabe) in enumerate(frases, 1):
         dicho = texto
@@ -55,7 +58,6 @@ def main():
         no = dura > cabe
         mal += no
         print(f"{i:02} {dura:5.2f} de {cabe:4} s  ×{r:<4} {'NO CABE' if no else '       '} {dicho}")
-        if '-f' in sys.argv: print('   ', ' '.join(''.join(p) for t in voz.phonemize(dicho) for p in [t]))
     if mal: sys.exit(f'{mal} frase(s) no caben')
 
 

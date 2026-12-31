@@ -43,3 +43,23 @@ son de esta versión.
 - **La campana.** Dos senos a 0,88 y 1,88 veces la nota, en anillo: la diferencia da la nota y la suma, su parcial 2,76, el de una barra de metal.
 - **El giro.** Un oscilador lento al nivel de un canal y, por el inversor, al del otro. En mono no se hunde.
 - **El corte.** La nota que queda sola es quinta de do y tercera de mi bemol: por ahí se cambia de tono.
+
+## Montar
+
+Hace falta `node`, `ffmpeg` (con libass) y un entorno de Python, solo la primera vez:
+
+```sh
+python3 -m venv $E && $E/bin/pip install piper-tts scipy pillow fonttools
+# la voz provisional, de huggingface.co/rhasspy/piper-voices (es/es_ES/sharvard/medium): el .onnx y el .onnx.json
+$E/bin/python design/felicitacion/voz.py es_ES-sharvard-medium.onnx <voces>        # un audio por frase; falla si alguna no cabe
+$E/bin/python design/felicitacion/montar.py --toma <toma> --voz <voces> --salida felicitacion.mp4
+```
+
+La última orden lo hace todo: mezcla, subtítulos, cartel, 1080p60 y la versión de WhatsApp. Con `--rapido`, para mirar.
+
+- **Otra voz**: otra carpeta con `01.wav`, `02.wav`…, en el orden de `VOZ`.
+- **Las palabras** (voz, subtítulos y cartel) están en `guion.mjs`, y solo ahí. **Otro idioma**: un JSON,
+  `{"voz": [las 22 frases], "lectura": {"cómo se escribe": "cómo se dice"}, "cartel": {"texto": "…", "pie": ["…", "…"]}}`, que se da a `voz.py`
+  de tercer argumento y a `montar.py` con `--textos`.
+- **La toma**: `imagen.mp4`, `sonido.wav` y `toma.json`, con `cero` (segundo de la primera campana) y, si hace falta, `arriba` (números de las
+  frases cuyo subtítulo va arriba). Los subtítulos ocupan desde el píxel 900 de 1080: ahí no debe caer ningún rótulo.

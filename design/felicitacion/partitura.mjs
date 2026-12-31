@@ -115,7 +115,7 @@ const CAMPANAS = [
 
 // El ruido (voltios, uno por semicorchea) y el bombo, por compases
 const E_ = {
-  v2: '6...4...5.4.', v3: '5.3.6.3.6.35', v4: '5.436.336.45', v5: '735473547465', v6: '735353753535', nada: '............', viento: '4.......3...'
+  v2: '7...5...6.5.', v3: '6.4.7.4.7.46', v4: '6.547.447.56', v5: '735473547465', v6: '735353753535', nada: '............', viento: '4.......3...'
 };
 const GOLPES = { v3: 'x...........', v4: 'x.....x.....', v5: 'x.....x...x.', v6: 'x.......x...', nada: '............', v6b: '....x.......' };
 
@@ -154,20 +154,22 @@ export const lento = (f) => 6 + Math.log2(f / 0.678) / 1.6;
 const DO = 65.4064;
 const de = (m, x) => Object.fromEntries(Object.entries(x).map(([k, y]) => [`${m}/${k}`, y]));
 const PISTA = 9.107, TECLADO = 9;
+/** Los ajustes de la aplicación que hacen falta: los faders como los del aparato, 10,8 dB por unidad (con la respuesta lineal, las tensiones los desbordan). */
+export const AJUSTES = { 'synthigme-fader-linear-response': 'false' };
 export const MANDOS = {
   ...de('teclado/upper', { pitchSpread: TECLADO, gateLevel: 5, retrigger: 1 }), ...de('teclado/lower', { pitchSpread: TECLADO, gateLevel: 5, retrigger: 1 }),
   ...de('secuenciador', { voltageA: PISTA, voltageB: PISTA, voltageC: PISTA, voltageD: 9, voltageE: 9, voltageF: PISTA, key1: 5, key2: 5, key3: 5, key4: 5, clockRate: reloj(152) }),
   // campana: la diferencia de los dos senos da la nota; la suma, el parcial de 2,76, el de una barra de metal
   ...de('osc/5', { frequency: hz(0.88 * DO), sineLevel: 7 }), ...de('osc/6', { frequency: hz(1.88 * DO), sineLevel: 7 }), ...de('anillo/1', { level: 8 }),
   ...de('env/2', { mode: 2, delay: 0, attack: 0, decay: 7.6, sustain: 0, release: 7.6, signalLevel: 8 }), ...de('reverb', { mix: 4, level: 8 }),
-  ...de('salida/6', { power: true, level: 7.7, pan: 0.45 }),
+  ...de('salida/6', { power: true, level: 9.05, pan: 0.45 }),
   // lo demás, afinado y callado
   ...de('osc/1', { frequency: hz(DO) }), ...de('osc/2', { frequency: hz(DO * 1.003) }), ...de('osc/3', { frequency: hz(DO / 2) }), ...de('osc/11', { range: 'lo', frequency: lento(5.6) }),
   ...de('osc/7', { frequency: hz(DO) }), ...de('osc/10', { frequency: hz(DO * 1.5) }), ...de('osc/9', { frequency: hz(DO) }), ...de('osc/4', { frequency: hz(48) }), ...de('osc/8', { frequency: hz(DO) }), ...de('osc/12', { range: 'lo', frequency: lento(0.6) }),
   ...de('env/1', { mode: 2, delay: 0, attack: 1, decay: 7, sustain: 7, release: 5, signalLevel: 8 }), ...de('env/3', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 0, release: 5.6, envelopeLevel: 1, signalLevel: 9 }),
   ...de('lp/1', { frequency: 6, response: 3, level: 8 }), ...de('lp/2', { frequency: 3.5, response: 4, level: 8 }), ...de('lp/3', { frequency: 5, response: 3, level: 8 }), ...de('lp/4', { frequency: 3, response: 7.5, level: 0 }),
-  ...de('hp/1', { frequency: 7, response: 2, level: 8 }), ...de('ruido/1', { colour: 8, level: 8 }), ...de('ruido/2', { colour: 5, level: 8 }), ...de('eco', { delay: 3, mix: 10, feedback: 4, level: 7 }), ...de('invertor', { gain: -5 }),
-  ...de('salida/1', { level: 6.45 }), ...de('salida/2', { level: 3.45 }), ...de('salida/7', { level: 2.6, pan: 0.6 }), ...de('salida/5', { level: 2.15, pan: -0.8 }), ...de('salida/3', { level: 5.1, pan: -1 }), ...de('salida/4', { level: 5.1, pan: 1 }), ...de('salida/8', { level: 3.3, pan: 0 })
+  ...de('hp/1', { frequency: 7, response: 2, level: 8 }), ...de('ruido/1', { colour: 8, level: 8 }), ...de('ruido/2', { colour: 5, level: 8 }), ...de('eco', { delay: 3, mix: 10, feedback: 4, level: 8.5 }), ...de('invertor', { gain: -5 }),
+  ...de('salida/1', { level: 8.75 }), ...de('salida/2', { level: 5.2 }), ...de('salida/7', { level: 4.5, pan: 0.6 }), ...de('salida/5', { level: 3.8, pan: -0.8 }), ...de('salida/3', { level: 7, pan: -1 }), ...de('salida/4', { level: 7.15, pan: 1 }), ...de('salida/8', { level: 4.3, pan: 0 })
 };
 export const PINES = [
   ['control', 'teclado/lower/pitch', 'osc/5/frequency'], ['control', 'teclado/lower/pitch', 'osc/6/frequency'], ['control', 'teclado/lower/gate', 'env/2/key'],
@@ -221,7 +223,7 @@ mueve(46, 'osc/7/sawtoothLevel', 0, 5, 3); mueve(48.5, 'osc/10/triangleLevel', 0
 const raices = ARMONIA.filter(a => a.b >= 48).map(a => ({ b: a.b, d: a.d, n: a.bajo + (a.bajo < midi('mi2') ? 24 : 12) }));
 nota('lower', raices, 0.08);
 // Que giren
-pin(53, 'c', 'osc/12/sineSaw', 'salida/3/level'); pin(54, 'c', 'osc/12/sineSaw', 'invertor'); pin(55, 'c', 'invertor', 'salida/4/level'); mueve(56, 'osc/12/sineLevel', 0, 4, 3);
+pin(53, 'c', 'osc/12/sineSaw', 'salida/3/level'); pin(54, 'c', 'osc/12/sineSaw', 'invertor'); pin(55, 'c', 'invertor', 'salida/4/level'); mueve(56, 'osc/12/sineLevel', 0, 0.9, 3);
 mueve(60, 'osc/12/frequency', lento(0.6), lento(2.4), 8);
 mueve(62, 'lp/3/frequency', 5, 6.6, 7);
 mueve(68, 'eco/feedback', 4, 6.5, 3);
@@ -237,7 +239,7 @@ mueve(88, 'lp/1/frequency', 6, 8.2, 8); mueve(91, 'lp/4/frequency', 4.5, 8.2, 7.
 pon(99, 'lp/4/level', 0); mueve(99, 'lp/3/frequency', 6.6, 8.2, 1); mueve(99, 'lp/1/response', 6.5, 3, 1); mueve(99, 'lp/2/frequency', 4.6, 6, 1); mueve(100, 'osc/12/frequency', lento(6), lento(1.5), 3); mueve(101, 'osc/1/sawtoothLevel', 5, 8, 1);
 pin(102, 'a', 'osc/3/sineSaw', 'lp/2'); mueve(102.5, 'osc/3/sawtoothLevel', 0, 6, 1); mueve(104, 'osc/9/pulseLevel', 0, 6, 2);
 mueve(105, 'hp/1/frequency', 7, 6, 1); mueve(106, 'osc/8/pulseLevel', 3, 7, 2); mueve(107, 'osc/10/pulseLevel', 0, 4, 1); mueve(109, 'eco/delay', 3, 4.5, 2);
-pin(110, 'a', 'anillo/1', 'eco', 'GREEN'); mueve(111, 'env/2/decay', 7.6, 6.6, 1); mueve(112, 'osc/12/sineLevel', 4, 6, 2);
+pin(110, 'a', 'anillo/1', 'eco', 'GREEN'); mueve(111, 'env/2/decay', 7.6, 6.6, 1); mueve(112, 'osc/12/sineLevel', 0.9, 1.3, 2);
 pin(113, 'a', 'osc/7/sineSaw', 'anillo/2/a'); pin(113.4, 'a', 'osc/8/triPulse', 'anillo/2/b'); pin(113.8, 'a', 'anillo/2', 'salida/4'); mueve(114, 'anillo/2/level', 0, 6, 3);
 mueve(117, 'lp/3/frequency', 8.2, 5.5, 3); mueve(120, 'lp/3/frequency', 5.5, 9, 3); mueve(121, 'osc/12/frequency', lento(1.5), lento(5), 4);
 // El discanto, a mano: baja en notas largas mientras la melodía corre
@@ -246,7 +248,7 @@ nota('upper', frase(123, 'mi-6 2,re6 2,do6 2, do6 1.5,si-5 1.5,la5 3, si-5 2,do6
 mueve(129, 'lp/1/frequency', 8.2, 9, 4); mueve(133, 'eco/feedback', 6.5, 5, 2); mueve(135, 'lp/3/frequency', 9, 6, 3); mueve(138, 'lp/3/frequency', 6, 9.4, 6); mueve(141, 'osc/2/pulseLevel', 5, 8, 2); mueve(144, 'osc/12/frequency', lento(5), lento(0.5), 9);
 // Final: se cierra todo menos las campanas, que repiten el lema a mano
 for (const [i, m] of ['pitch', 'pitch', 'gate'].entries()) { quita(158.2 + i * 0.3, 'c', i < 2 ? 'secuenciador/voltageF' : 'secuenciador/key4', ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); pin(159.2 + i * 0.3, 'c', `teclado/lower/${m}`, ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); }
-mueve(158, 'salida/3/level', 5.1, 0, 8); mueve(158.2, 'salida/4/level', 5.1, 0, 8); mueve(160, 'env/2/decay', 6.6, 8.2, 1); mueve(160.5, 'env/2/release', 7.6, 8.2, 1);
+mueve(158, 'salida/3/level', 7, 2, 8); mueve(158.2, 'salida/4/level', 7.15, 2, 8); mueve(160, 'env/2/decay', 6.6, 8.2, 1); mueve(160.5, 'env/2/release', 7.6, 8.2, 1);
 nota('lower', frase(163, 'si-5 .5,si-5 .5, do6 1,fa6 1,re6 1.25, mi-6 5'));
 boton(172, 'stop');
 // El reloj, a mano: el tempo sube de vuelta en vuelta

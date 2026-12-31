@@ -6,7 +6,7 @@ import { abrir } from '../tutoriales/servir.mjs';
 import { ponerOido } from '../tutoriales/oido.mjs';
 import * as P from './partitura.mjs';
 
-/** Deja el Synthi listo y pone `window.tocar(hasta)`. Lo que hace falta para filmar: `await preparar(page)`, y luego `tocar()`. */
+/** Deja el Synthi listo (abierto con `almacen: AJUSTES`) y pone `window.tocar(hasta)`. Lo que hace falta para filmar: `await preparar(page)`, y luego `tocar()`. */
 export async function preparar(page) {
   await ponerOido(page);
   const datos = { MANDOS: P.MANDOS, PINES: P.PINES, SUCESOS: P.SUCESOS, GRABADO: P.GRABADO, PPM: P.TEMPO[0][1] };
@@ -52,7 +52,7 @@ export async function preparar(page) {
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [, , carpeta, hasta] = process.argv;
   await mkdir(carpeta, { recursive: true });
-  const { page, errores, cerrar } = await abrir({ ancho: 480, alto: 270 })  // chica: aquí no se mira, y así las manos no llegan tarde;
+  const { page, errores, cerrar } = await abrir({ ancho: 480, alto: 270, almacen: P.AJUSTES })  // chica: aquí no se mira, y así las manos no llegan tarde;
   await preparar(page);
   const trozos = [];
   await page.exposeFunction('guarda', (b) => { trozos.push(Buffer.from(b, 'base64')); });

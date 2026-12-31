@@ -133,7 +133,7 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 | **N19** | El motor en WebAssembly, en un solo worklet, detrás de una dirección de prueba que nadie ve por casualidad; el arranque en los tres navegadores | |
 | **N20** | Los tests de audio y el mono, en los tres navegadores; el gasto y los huecos, frente a lo publicado | |
 | **N21** | Que un navegador sin lo necesario siga con el motor de hoy, y se diga; pasarlo a fábrica, con el sí de Carlos | |
-| **N22** | Android: antes, la prueba en una tableta | |
+| **N22** | Android: antes, la prueba en una tableta | **Prueba adelantada** (N22a, 31-dic-2026; Carlos: «hazlo»), **a medias**: `organo` en directo por AAudio, una, dos o tres copias, con sus cuentas en logcat (`motor/android/`). En el PC, al paso, idéntico al lector muestra a muestra (saboteado, +4,5 dB), y tres copias en bucle sin pedir memoria al sonar. Compilado con el NDK para arm64 y x86_64. **Falta**: el APK (`apk.sh` se para en `preparar_android.mjs`), compararlo a fichero en el emulador y en el móvil, y las medidas con la regla (ni un hueco en 5 min con zoom; de la orden a la salida, menos de 40 ms) |
 | **N23** | Quitar el motor viejo, cuando nada lo use. Los worklets de hoy se quedan como referencia de los tests | |
 
 ## Mientras tanto

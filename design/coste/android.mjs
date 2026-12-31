@@ -15,12 +15,12 @@ import { homedir, tmpdir } from 'node:os';
 import { VIGIA } from './calor.mjs';
 
 const { ADB = `${homedir()}/.local/share/platform-tools/adb`, WEB = 'https://mesjetiu.github.io/SynthiGME-web/', ALLI = '/data/local/tmp',
-  SONIDOS = 'ritmo,secuencia,viento', PUESTO = '8', DEDO = '6', VOLUMEN = '0', PRUEBA } = process.env;
+  SONIDOS = 'ritmo,secuencia,viento', PUESTO = '8', DEDO = '6', VOLUMEN = '0', PRUEBA, ZOOM = '0', CALLA = 'aparato', HILOS } = process.env;
 const [SERIE, SALIDA, cuales = '100,70,55,44,minimo', vueltas = '1'] = process.argv.slice(2);
 if (!SERIE || !SALIDA) { console.error('Falta la serie de adb o la salida: las primeras líneas de este guion dicen cómo'); process.exit(2); }
 const MARCA = 'medida-android', LATIDO = `${ALLI}/${MARCA}.latido`, VUELVE = `${ALLI}/${MARCA}.sh`, GUARDIAN = `${ALLI}/${MARCA}-guardian.sh`;
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
-const adb = (...a) => execFileSync(ADB, ['-s', SERIE, ...a], { encoding: 'utf8', timeout: 25000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const adb = (...a) => execFileSync(ADB, ['-s', SERIE, ...a], { encoding: 'utf8', timeout: 25000, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 /** De un fallo, la línea que lo dice: en los de adb, lo que contesta él. */
 const corto = (e) => (e.stderr?.trim().split('\n').at(-1) || e.message.split('\n')[0]);
 const alli = (orden) => adb('shell', orden);
@@ -139,7 +139,7 @@ async function abrirSynthi(cdp, colchon) {
   await p.pag('Page.enable'); await p.pag('Network.enable');
   await p.pag('Network.setBypassServiceWorker', { bypass: true });
   const mio = { ...LO_NUESTRO, 'synthigme-latency-mode': colchon === 'minimo' ? 'interactive' : String(colchon / 1000) };
-  await p.pag('Page.addScriptToEvaluateOnNewDocument', { source: `(${APARTE})(${JSON.stringify(mio)}, '${MARCA}'); ${VIGIA}` });
+  await p.pag('Page.addScriptToEvaluateOnNewDocument', { source: `(${APARTE})(${JSON.stringify(mio)}, '${MARCA}'); ${CALLA === 'pagina' ? `(${BAJITO})();` : ''} ${VIGIA}` });
   await p.pag('Page.navigate', { url: `${WEB}?${MARCA}` });
   const lista = () => window._synthApp?.audioSettingsModal && !document.querySelector('.splash, #splash') && (!window.__synthVistaHibrida?.estado().activa || !!window.synthEscenaLista);
   for (const fin = Date.now() + 120000; !await p.evaluar(lista).catch(e => { if (/cortado/.test(e.message)) throw e; });) {
@@ -202,14 +202,57 @@ async function calibrar(p) {
   return ([a, b]) => [Math.round(x + (a - t[0]) * dpr), Math.round(y + (b - t[1]) * dpr)];
 }
 
+/** Pellizcos y arrastres seguidos durante esos segundos: los hace el propio Chrome del aparato, no la conexión. */
+async function moverLaVista(p, segundos) {
+  const [w, h] = await p.evaluar(() => [innerWidth, innerHeight]), x = Math.round(w / 2), y = Math.round(h / 2), fin = Date.now() + 1000 * segundos;
+  const pellizco = (scaleFactor) => p.pag('Input.synthesizePinchGesture', { x, y, scaleFactor, relativeSpeed: 600, gestureSourceType: 'touch' });
+  const arrastre = (d) => p.pag('Input.synthesizeScrollGesture', { x, y, xDistance: d, yDistance: d / 2, speed: 700, preventFling: false, gestureSourceType: 'touch' });
+  await p.evaluar(() => {
+    window.__cuando = []; const s = window._synthApp.engine.audioCtx.playbackStats, t0 = performance.now(); let h = s.underrunEvents, d = s.underrunDuration;
+    clearInterval(window.__mirando); window.__mirando = setInterval(() => { if (s.underrunEvents !== h) window.__cuando.push([Math.round(performance.now() - t0), Math.round(1000 * (s.underrunDuration - d)), window.__gesto]); h = s.underrunEvents; d = s.underrunDuration; }, 50);
+  });
+  let gestos = 0; const escalas = [];
+  const mira = async () => escalas.push(await p.evaluar(() => +document.getElementById('panel-5').getBoundingClientRect().width.toFixed(0)));
+  while (Date.now() < fin) for (const g of [() => pellizco(0.4), () => arrastre(-120), () => pellizco(2.5), () => arrastre(120), () => pellizco(2), () => arrastre(-120), () => pellizco(0.5), () => arrastre(120)]) { if (Date.now() > fin) break; await p.evaluar((q) => { window.__gesto = q; }, [`${g}`.slice(6)]); await g(); gestos++; await mira(); }
+  return { gestos, cuando: await p.evaluar(() => { clearInterval(window.__mirando); return window.__cuando; }), anchos: [Math.min(...escalas), Math.max(...escalas)] };
+}
+/** Los hilos que más gastan, cada segundo, y en qué núcleo va cada uno (los últimos números, los grandes). */
+function hilos(segundos) {
+  const t = spawn(ADB, ['-s', SERIE, 'shell', `top -H -b -q -d 1 -n ${segundos} -m 16 -s 3 -o TID,PSR,%CPU,CMD`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  let texto = ''; t.stdout.on('data', (d) => { texto += d; });
+  return new Promise(ok => t.on('exit', () => {
+    const v = {};
+    for (const l of texto.split('\n')) { const m = /^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(.+?)\s*$/.exec(l); if (m) { const q = v[`${m[4]} ${m[1]}`] ??= { cpu: 0, veces: 0, nucleos: {} }; q.cpu += +m[3]; q.veces++; q.nucleos[m[2]] = (q.nucleos[m[2]] ?? 0) + 1; } }
+    ok(Object.entries(v).map(([hilo, q]) => ({ hilo, media: +(q.cpu / segundos).toFixed(1), nucleos: q.nucleos })).sort((a, b) => b.media - a.media).slice(0, 9));
+  }));
+}
+
+/** Para los aparatos que no dejan bajar el volumen por adb: lo que va a la salida, 80 dB más bajo. Mudo del todo no, que Chrome apaga la salida. */
+const BAJITO = () => {
+  const conecta = AudioNode.prototype.connect, puertas = new WeakMap();
+  AudioNode.prototype.connect = function (a, ...mas) {
+    if (!(a instanceof AudioDestinationNode)) return conecta.call(this, a, ...mas);
+    let g = puertas.get(a);
+    if (!g) { g = new GainNode(a.context, { gain: 1e-4, channelCount: a.channelCount, channelCountMode: 'explicit', channelInterpretation: a.channelInterpretation }); conecta.call(g, a); puertas.set(a, g); window.__bajito = (window.__bajito ?? 0) + 1; }
+    conecta.call(this, g, ...mas.slice(0, 1)); return a;
+  };
+};
+
 async function unColchon(cdp, colchon) {
   const p = await abrirSynthi(cdp, colchon);
   try {
     const llave = await p.evaluar(LLAVE, [], { gesto: true });
     if (!llave.cuenta) throw Object.assign(new Error('este Chrome no cuenta los huecos: hace falta el 148 o uno más nuevo'), { fin: true });
+    if (CALLA === 'pagina' && !await p.evaluar(() => window.__bajito)) throw new Error('no se ha podido bajar el sonido en la página: no se mide');
     const r = { colchon, ...llave, sonidos: {} }; let aPantalla;
     for (const id of SONIDOS.split(',')) {
       const s = r.sonidos[id] = { abrir: await p.evaluar(MIDE, [6, id]), puesto: await p.evaluar(MIDE, [+PUESTO], { tope: 1000 * PUESTO + 30000 }) };
+      if (+ZOOM) {
+        await p.evaluar(async () => { window.__synthAnimateToPanel('panel-5'); await new Promise(r => setTimeout(r, 2500)); });
+        let h = HILOS && hilos(6); s.quieto = await p.evaluar(MIDE, [7]); s.quieto.hilos = await h;
+        const midiendo = p.evaluar(MIDE, [+ZOOM], { tope: 1000 * ZOOM + 30000 }); h = HILOS && hilos(+ZOOM - 2);
+        const vista = await moverLaVista(p, +ZOOM); s.zoom = { ...await midiendo, ...vista, hilos: await h };
+      }
       if (!+DEDO) continue;
       aPantalla ??= await calibrar(p);
       const donde = (await p.evaluar(TECLAS)).map(aPantalla);
@@ -292,6 +335,7 @@ try {
   latido = setInterval(() => execFile(ADB, ['-s', SERIE, 'shell', `[ -f ${LATIDO} ] && touch ${LATIDO}`], { timeout: 15000 }, () => {}), 20000);
   const callar = () => {
     if (!pendiente()) guardar(antes);
+    if (CALLA === 'pagina') return;
     alli(`cmd media_session volume --stream 3 --set ${VOLUMEN}`);
     if (volumen() !== +VOLUMEN) throw new Error('el volumen no baja');
   };

@@ -87,15 +87,18 @@ describe('el dibujo del rótulo', () => {
     assert.equal(cola.length, 0);
   });
 
-  it('quitado en Ajustes, el rótulo es el de siempre y no se calcula nada', () => {
+  it('quitado en Ajustes, el rótulo es el de siempre, girar no calcula nada, y el lector de pantalla lo sigue contando', () => {
     localStorage.setItem(STORAGE_KEYS.TOOLTIP_DRAWINGS, 'false');
     const [a] = modulo();
     a._showTooltip();
     a.setValue(7);
     fotograma();
     assert.equal(elDibujo(), null);
-    assert.equal(pintados, 0);
+    assert.equal(pintados, 1, 'una vez, al encenderse');
     assert.equal(a.rootEl.hasAttribute('aria-describedby'), false);
+    assert.match(a.rootEl.getAttribute('aria-description'), /^va a /);
+    a._hideTooltip();
+    assert.equal(a.rootEl.hasAttribute('aria-description'), false);
   });
 
   it('sigue ahí si el rótulo cambia de forma', () => {

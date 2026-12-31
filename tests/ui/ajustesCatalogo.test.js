@@ -38,6 +38,8 @@ const LLEGA = {
   seqDisplayFormat: ['sequencer-display-format', 'synth:seqDisplayFormatChange'],
   signalFlowEnabled: ['signal-flow-enabled', 'synth:signalFlowEnabledChanged'],
   signalFlowNoModifier: ['signal-flow-require-modifier', 'synth:signalFlowModeChanged'],
+  tooltipsCheckbox: ['tooltips', 'synth:settingChanged'],
+  tooltipPositionCheckbox: ['tooltip-show-position', 'synth:settingChanged'],
   tooltipVoltageCheckbox: ['tooltip-show-voltage', 'synth:settingChanged'],
   tooltipAudioCheckbox: ['tooltip-show-audio-values', 'synth:settingChanged'],
   tooltipDrawingCheckbox: ['tooltip-drawings', 'synth:settingChanged'],

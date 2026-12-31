@@ -8,7 +8,6 @@ no cabe, se dice algo más deprisa, hasta un tope; si ni así, sale con error: h
 """
 import json, os, re, subprocess, sys, wave
 import numpy as np
-from piper_tts import PiperVoice, SynthesisConfig
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HABLANTE = 1                       # la de mujer, en es_ES-sharvard-medium
@@ -32,6 +31,7 @@ def al_ras(x, fs):
 
 
 def main():
+    from piper_tts import PiperVoice, SynthesisConfig
     modelo, carpeta = sys.argv[1:3]
     os.makedirs(carpeta, exist_ok=True)
     voz = PiperVoice.load(modelo)
@@ -61,4 +61,4 @@ def main():
     if mal: sys.exit(f'{mal} frase(s) no caben')
 
 
-main()
+if __name__ == '__main__': main()

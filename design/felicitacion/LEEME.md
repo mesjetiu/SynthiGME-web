@@ -66,6 +66,9 @@ $E/bin/python design/felicitacion/montar.py --toma <toma> --voz <voces> --salida
 
 La última orden lo hace todo: mezcla, subtítulos, cartel, 1080p60 y la versión de WhatsApp. Con `--rapido`, para mirar.
 
+- **La voz buena** es Kore (Gemini TTS): `GEMINI_API_KEY=… python voz_kore.py gemini-3.8-flash-tts <voces>`, en un entorno con `numpy` y
+  `faster-whisper`. Una petición por lectura entera, con caché; `--otra=9,18` repite esas frases y `<voces>/elegidas.json` elige toma a mano.
+  Lo que Whisper oye sale al lado de cada frase: se lee entero. En otro idioma, el JSON lleva además `"idioma": "en"` y `"estilo": "…"`.
 - **Otra voz**: otra carpeta con `01.wav`, `02.wav`…, en el orden de `VOZ`.
 - **Las palabras** (voz, subtítulos y cartel) están en `guion.mjs`, y solo ahí. **Otro idioma**: un JSON,
   `{"voz": [las 22 frases], "lectura": {"cómo se escribe": "cómo se dice"}, "cartel": {"texto": "…", "pie": ["…", "…"]}}`, que se da a `voz.py`

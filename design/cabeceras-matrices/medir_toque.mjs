@@ -13,6 +13,8 @@
 //   GRUPOS=1  dos grupos grandes: OSCILLATORS, de la columna 24 a la 35, y OUTPUT CHANNELS, de la fila 75 a la 82
 //   SIN_MEZCLA=1  como antes de que la luz multiplicara los pines con las cabeceras fijas
 //   SABOTAJE=1  hace latir la luz: la cuenta de fotogramas en reposo tiene que avisar
+//   CSS='…'  BANDERAS='--…'  una regla o una bandera de Chromium de más, para descartar causas
+//   PERFIL=1|2  una o dos parejas; en vez de medir: en qué se va el tiempo de un arrastre sin luces y de otro con ellas, hilo por hilo, y las capas que hay
 //   SIN_ARREGLO=1  como antes de que instantaneasPaneles.js pasara por alto las luces nuevas
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -45,7 +47,7 @@ const srv = createServer(async (req, res) => {
 await new Promise((r) => srv.listen(Number(process.env.PUERTO || 9772), '127.0.0.1', r));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const nav = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader', '--mute-audio', ...(CON_PANTALLA ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] });
+  '--enable-unsafe-swiftshader', '--mute-audio', ...(process.env.BANDERAS || '').split(' ').filter(Boolean), ...(CON_PANTALLA ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] });
 const sistema = await nav.newBrowserCDPSession();
 /** Lo que llevan trabajado todos los procesos del navegador, con los hilos que dibujan (ms de procesador). */
 const trabajado = async () => (await sistema.send('SystemInfo.getProcessInfo')).processInfo.reduce((t, p) => t + p.cpuTime * 1000, 0);
@@ -133,6 +135,40 @@ async function traza(ms) {
   const cuantos = (n) => eventos.filter((e) => e.name === n).length;
   return { fotogramas: cuantos('DrawFrame'), entregas: cuantos('Commit'), pintadas: cuantos('Paint') };
 }
+/** En qué se va el tiempo mientras corre algo: por hilo, lo propio de cada suceso (sin lo de dentro), y las capas del compositor. */
+async function perfil(hacer) {
+  const eventos = [], capas = [];
+  const oir = (e) => eventos.push(...e.value), oirCapas = (e) => { if (e.layers) capas.push(e.layers); };
+  cdp.on('Tracing.dataCollected', oir); cdp.on('LayerTree.layerTreeDidChange', oirCapas);
+  await cdp.send('LayerTree.enable');
+  await cdp.send('Tracing.start', { transferMode: 'ReportEvents', categories: '__metadata,devtools.timeline,blink,cc,viz,gpu,skia,v8,disabled-by-default-devtools.timeline' });
+  const a = await hacer();
+  const fin = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end'); await fin;
+  await cdp.send('LayerTree.disable');
+  cdp.off('Tracing.dataCollected', oir); cdp.off('LayerTree.layerTreeDidChange', oirCapas);
+  const hilos = {}, nombres = {};
+  for (const e of eventos) {
+    const h = `${e.pid}/${e.tid}`;
+    if (e.name === 'thread_name') nombres[h] = e.args.name;
+    if (e.ph === 'X' && e.dur) (hilos[h] ??= []).push(e);
+  }
+  const filas = Object.entries(hilos).map(([h, l]) => {
+    const propio = {}, pila = []; let total = 0;
+    for (const e of l.sort((p, q) => p.ts - q.ts || q.dur - p.dur)) {
+      while (pila.length && pila.at(-1).ts + pila.at(-1).dur <= e.ts) pila.pop();
+      const de = e.args?.data?.functionName ? `${e.name}:${e.args.data.functionName}` : e.name;
+      if (pila.length) propio[pila.at(-1).de][0] -= e.dur; else total += e.dur;
+      (propio[de] ??= [0, 0])[0] += e.dur; propio[de][1]++;
+      pila.push({ ts: e.ts, dur: e.dur, de });
+    }
+    return { h: nombres[h] || h, total, propio };
+  }).sort((p, q) => q.total - p.total).slice(0, 6);
+  for (const f of filas) console.log(`   ${f.h}: ${(f.total / 1000).toFixed(0)} ms ocupado · ${Object.entries(f.propio).sort((p, q) => q[1][0] - p[1][0]).slice(0, 9).map(([n, [t, c]]) => `${n} ${(t / 1000).toFixed(0)} (${c})`).join(' · ')}`);
+  const u = (capas.at(-1) || []).filter((c) => c.drawsContent);
+  console.log(`   capas que dibujan: ${u.length}, ${(u.reduce((t, c) => t + c.width * c.height, 0) / 1e6).toFixed(1)} Mpx; las mayores: ${u.sort((p, q) => q.width * q.height - p.width * p.height).slice(0, 6).map((c) => `${Math.round(c.width)}x${Math.round(c.height)} (${c.paintCount})`).join(' ')}; cambios de capas: ${capas.length}`);
+  return a;
+}
 async function arrastre() {
   await page.evaluate((id) => {
     window.__f = []; window.__vivo = 0; window.__ido = 0; const el = document.getElementById(id); let p = null;
@@ -167,7 +203,16 @@ const primera = async () => {
 await primera();
 if (SABOTAJE) await page.addStyleTag({ content: '@keyframes sabotaje { to { opacity: 0.5; } } .matriz-cabeceras__linea { animation: sabotaje 1s infinite alternate; }' });
 if (FRENO !== '1') await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(FRENO) });
-if (!process.env.SOLO_PRIMERA) {
+if (process.env.CSS) await page.addStyleTag({ content: process.env.CSS });
+if (process.env.PERFIL) {
+  for (const cual of ['sin', 'con', 'sin', 'con'].slice(0, 2 * Number(process.env.PERFIL))) {
+    await poner(cual === 'con'); await espera(500);
+    console.log(`PERFIL, ${cual}:`);
+    const a = await perfil(arrastre);
+    console.log(`   ${a.d.length} fotogramas, media ${a.media.toFixed(1)} ms, ${a.trabajo.toFixed(0)} ms de trabajo cada uno, ${a.ido.toFixed(0)} px`);
+    await quieta();
+  }
+} else if (!process.env.SOLO_PRIMERA) {
   const quietas = { sin: [], con: [] }, medianas = { sin: [], con: [] }, medias = { sin: [], con: [] }, trabajos = { sin: [], con: [] }, todos = { sin: [], con: [] };
   await poner(false); await arrastre(); await quieta(); // la primera no cuenta
   for (let n = 0; n < PASADAS; n++) {

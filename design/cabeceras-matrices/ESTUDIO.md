@@ -176,13 +176,16 @@ guiones pedían la PiP corrida y `openPip` la devolvía a la ventana: ahora la c
 
 ## Tocar una cabecera: su fila o su columna se queda encendida (30-dic-2026)
 
-**Hecho y con tests; sin probar aún en ningún navegador, sin medir y sin publicar.** Pedido por Carlos: con
+**Hecho, con tests y publicado (31-dic-2026).** Probado con `probar_toque.mjs`: en Chromium, con dedo y ratón,
+ampliado y en la PiP; en Firefox, con dedo, y en WebKit, con dedo y con ratón, solo ampliado; y en la aplicación de
+escritorio (Linux), encender las dos. En un aparato de verdad, sin probar. Pedido por Carlos: con
 la columna 27 y la fila 88 encendidas se ve dónde se cruzan, que es donde hay que pulsar.
 
 - **Qué enciende**: la casilla del número y su rótulo («3», «Sine/Saw»). Las de grupo, nada. Una fila y una
   columna por matriz como mucho; tocar otra cambia, tocar la misma apaga. El pin no se pone solo.
 - **Desde qué tamaño**: con el panel a 0,75 o más (570 px de lado), donde se leen los números (la misma cota
-  que usan los tutoriales), y nunca con el mueble en perspectiva.
+  que usan los tutoriales), y nunca con el mueble en perspectiva. De más lejos no se enciende nada, y lo
+  ya encendido lo pinta el lienzo: **sin WebGL, de lejos, la luz no se ve**.
 - **El gesto** (`ui/toqueCabeceras.js`) solo escucha: no para ningún suceso. No cuenta si se mueve (10 px
   el dedo, 4 el ratón), si hay dos dedos, si dura 500 ms (es el menú) o si gira la rueda. Un toque solo no
   hacía nada en una cabecera; el doble amplía el panel, y sigue: las luces quedan como antes de él.
@@ -234,4 +237,7 @@ El coste (`medir_toque.mjs`, 1000x700 a ×2 puntos, diez parejas, dibujando sin 
 - Moviendo la vista ampliada: 17,3 ms de mediana entre fotogramas sin luces y con ellas, que es el tope
   de 60 Hz. De trabajo de procesador, sumados todos los hilos, 2,3 ms más por fotograma sobre unos 63;
   antes de este arreglo, 3,2. Es menos de lo que baila de una pareja a otra.
-- Moviendo la PiP, **sin medir**: el guion no consigue moverla.
+- Moviendo la PiP, **sin medir**: la vista apenas se movía con el guion y la máquina iba cargada. No cuenta
+  como cumplido.
+- Recortar las cabeceras pieza a pieza al descubrir el panel (`recortarPanel`, `medir_recorte.mjs`, 20 parejas
+  alternas), por banda y con el estilo ya calculado: panel 5, de 0,16 a 0,34 ms; panel 6, de 0,22 a 0,45.

@@ -8,6 +8,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Dejar encendida una fila y una columna** en las matrices de los paneles 5 y 6: se toca su número o su rótulo en la cabecera y se queda iluminada hasta tocarla otra vez; con las dos, el cruce queda señalado, que es donde va el pin.
+  Con el panel ampliado y en su ventana suelta. Se apaga al cargar otro patch, al reiniciar y al empezar un tutorial (`ui/toqueCabeceras.js`).
 - **El teclado superior, por un programa de sonido aparte** (en pruebas; solo la aplicación de escritorio en Linux, en Ajustes → Audio y en el menú Audio): busca que la nota salga antes al tocar. Apagado de fábrica. Suena con una voz fija, que no
   obedece a los mandos ni entra en la grabación. Si el programa se para, la opción se apaga, lo dice y el teclado vuelve al Synthi. El programa viene dentro del AppImage y del `.deb`, y pide un Linux con glibc 2.35 o posterior (Ubuntu 22.04, Debian 12); sin él la opción no aparece.
 - **Responder antes al tocar** (solo la aplicación de escritorio en Linux, en Ajustes → Audio y en el menú Audio): abre la aplicación con bloques de sonido más cortos. Apagado de fábrica, porque con sonidos pesados puede haber algún corte.
@@ -275,6 +277,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Los pines ya no cambian de color bajo la luz de su fila o su columna** con los rótulos de la matriz fijos: el negro sigue negro. Y al acercarse, esos rótulos no quedan ni un momento debajo de los pines.
 - **Al tocar un mando nada más acercarse a un panel, el resto del panel ya no se pone negro**: pasaba si el toque caía justo antes de acabar de dibujarse, y duraba hasta tocar fuera. El mueble quedaba por encima (`ui/vistaHibrida.js`).
 - **Al poner un pin, el módulo suena ya, sin esperar a la pantalla**: el que estaba sin usar no despertaba hasta el fotograma siguiente, y con la pantalla cargada se quedaba mudo decenas de milisegundos (`core/dormancyManager.js`).
 - **En Firefox, un mando movido con su módulo sin pines ya no se oye llegar al poner el pin**: entraba de 13 a 25 dB fuera de su sitio. Los osciladores tampoco suben ya desde el silencio al ponerles el primero.

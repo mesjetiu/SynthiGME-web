@@ -115,7 +115,13 @@ export const CAMARA_2 = [
 ];
 /** Dónde va el plano pequeño del instrumento, en puntos de 1920×1080: siempre en el mismo sitio. */
 export const ENTERO = { x: 24, y: 24, w: 384, h: 216 };
-export const CAMARAS = { 1: CAMARA, 2: CAMARA_2 };
+/**
+ * La versión 3: los planos de la 2, quietos por dentro, y de uno a otro la cámara se desplaza, sin un corte. `viaje`: lo que tarda, y llega en `b`.
+ * Los dos planos de cerca se ven algo menos cerca que en la 2, para que el cambio de tamaño del viaje no sea brusco.
+ */
+const VIAJES = [0, 2, 2.1, 1.9, 1.9, 1.7, 1.8, 2, 1.8, 2.2, 1.2, 1.9, 1.9, 1.8, 2.2], AIRE_3 = { 2: 1.95, 8: 2 };
+export const CAMARA_3 = CAMARA_2.map((p, k) => ({ ...p, viaje: VIAJES[k], aire: AIRE_3[k] ?? p.aire }));
+export const CAMARAS = { 1: CAMARA, 2: CAMARA_2, 3: CAMARA_3 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = (b) => segundos(b).toFixed(1).replace('.', ',');

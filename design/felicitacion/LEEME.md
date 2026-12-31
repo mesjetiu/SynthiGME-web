@@ -23,8 +23,9 @@ design/felicitacion/toma.sh <carpeta> --en <destino de ssh> --usuario <el suyo> 
 Deja `imagen.mp4`, `sonido.wav` y `toma.json`: lo que pide «Montar». El ordenador que filma ha de tener la sesión gráfica (X) abierta, y nadie
 debe tocarlo mientras. Lo demás que se elige:
 
-- `--version 2` (de fábrica): la cámara quieta, `CAMARA_2`; 15 planos por corte y solo dos viajes, lentos, hacia el instrumento entero. `--version 1`:
-  la primera, `CAMARA`, de 50 planos y siempre en marcha, que mareaba. La música, la voz y lo que se toca son lo mismo en las dos.
+- `--version 3` (de fábrica): `CAMARA_3`, los 15 planos quietos de la 2, y de uno a otro la cámara se desplaza en unos 2 s, en línea recta y sin un corte.
+  `--version 2`: la cámara quieta, `CAMARA_2`; 15 planos por corte y solo dos viajes, lentos, hacia el instrumento entero. `--version 1`:
+  la primera, `CAMARA`, de 50 planos y siempre en marcha, que mareaba. La música, la voz y lo que se toca son lo mismo en las tres.
 - `--rotulos mezcla` (de fábrica): unos primeros planos con el dibujo de la aplicación y otros solo con el nombre y la cifra; lo dice cada plano, con
   `dibujo` y el módulo que lo lleva, en `CAMARA`. `--rotulos dibujo`: todos con dibujo. `--rotulos valor`: ninguno.
 - `--hasta <negra>`: solo el principio, para probar.
@@ -74,7 +75,8 @@ La última orden lo hace todo: mezcla, subtítulos, cartel, 1080p60 y la versió
   la voz le saque 15 dB en un móvil en mono y 18 entre 1 y 4 kHz (la primera sacaba de mediana 7 y 5, y en algún trozo quedaba por debajo).
   `--solo-sonido` saca solo la mezcla y su tabla; con `--pistas`, además la voz y la música por separado.
 - **Los cortes y el plano pequeño**: si la toma es de la versión 2, cada corte se funde 0,25 s con el último fotograma del plano anterior, y en la
-  esquina va el instrumento entero, en pequeño, con lo que se ve marcado (`ENTERO`, en `guion.mjs`, dice dónde; los rótulos lo esquivan).
+  esquina va el instrumento entero, en pequeño, con lo que se ve marcado (`ENTERO`, en `guion.mjs`, dice dónde; los rótulos lo esquivan). Si es de la 3, no hay
+  fundidos: el marco se mueve con la cámara (la misma cuenta que `recto`, en `camara.mjs`; si se cambia una, la otra), y al ir al entero se apaga.
 - **Cambiar solo el sonido** de un vídeo ya montado, y de su versión de WhatsApp, sin recomprimir la imagen: la misma orden con `--cambia-sonido`
   (y `--mezcla media`, por ejemplo). Si el vídeo y la mezcla no duran lo mismo, lo dice y no toca ninguno.
 - **El final**: el cartel entra por partes, «Feliz 2027», quién lo hace y la aplicación, y se queda hasta el segundo 90 (`COLA`). La música de la

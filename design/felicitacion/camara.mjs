@@ -28,8 +28,8 @@ export const PARCHES = {
 export const ROTULOS = Object.fromEntries(['mezcla', 'dibujo', 'valor'].map(r => [r, Object.fromEntries(
   Object.entries({ 'show-position': true, 'show-voltage': r !== 'valor', 'show-audio-values': r !== 'valor', drawings: r !== 'valor' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
 
-/** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. `reserva`: el rincón del plano pequeño, donde tampoco van rótulos si no se ve el entero. */
-export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'mezcla', reserva = null } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos, reserva }) => {
+/** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. `reserva`: el rincón del plano pequeño, donde tampoco van rótulos si no se ve el entero. `directo`: los viajes, sin alejarse por el camino. */
+export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'mezcla', reserva = null, directo = false } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos, reserva, directo }) => {
   const { celdaDe } = await import('./assets/js/tutoriales/filas.js');
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   const { getSharedTooltip } = await import('./assets/js/ui/matrixTooltip.js');
@@ -119,6 +119,11 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     await C.ir(0, 0);   // si no, la película empezaría con el Synthi plano, como en el último que se ha mirado
     return zonas;
   };
+  /** De una vista a otra en línea recta: el tamaño cambia en proporción, siempre igual de deprisa, y el sitio con él, como si se ampliara desde un punto fijo. */
+  const recto = (a, b, x) => {
+    const e = curva(x), s = a.scale * (b.scale / a.scale) ** e, u = Math.abs(b.scale / a.scale - 1) < 1e-3 ? e : (s - a.scale) / (b.scale - a.scale);
+    return { scale: s, offsetX: a.offsetX + (b.offsetX - a.offsetX) * u, offsetY: a.offsetY + (b.offsetY - a.offsetY) * u };
+  };
   let va = -1;
   /** Pone la cámara donde toca en el segundo `t`. `C.t0` da el segundo de cada plano. */
   C.en = (t) => {
@@ -128,7 +133,8 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     if (k !== va) { va = k; if (q) cam.aplanar(p.base.plano, p.viaje * 1000, curva); }
     const x = q && p.viaje ? Math.min(1, (t - (p.t - p.viaje)) / p.viaje) : 1;
     const b = vista(p, t - p.t);
-    cam.poner(x < 1 ? cam.en(vista(q, t - q.t), b, x) : b, x);
+    C.esquina = p.mira[0] !== 'todo' || x < 1 && q.mira[0] !== 'todo';
+    cam.poner(x < 1 ? (directo ? recto : cam.en)(vista(q, t - q.t), b, x) : b, x);
     return k;
   };
   /** Para mirar: un plano parado. */
@@ -198,7 +204,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     const puestos = new Map();
     for (const v of lista) {
       const sitio = [...new Set([v.lado, ...LADOS])].filter(Boolean).map(lado => ({ lado, c: alLado(v, lado) }))
-        .find(({ c }) => c && ![...puestos.values()].some(o => seTocan(c, o.c)) && !aros.some(a => a !== v.aro && seTocan(c, a, 0)) && !(reserva && C.plano?.mira[0] !== 'todo' && seTocan(c, reserva)));
+        .find(({ c }) => c && ![...puestos.values()].some(o => seTocan(c, o.c)) && !aros.some(a => a !== v.aro && seTocan(c, a, 0)) && !(reserva && (C.esquina ?? C.plano?.mira[0] !== 'todo') && seTocan(c, reserva)));
       if (!sitio) return null;
       puestos.set(v, sitio);
     }
@@ -260,7 +266,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     }
     C.puestos = [...puestos?.keys() ?? []];
   };
-}, { planos, abajo, tope, rotulos, reserva });
+}, { planos, abajo, tope, rotulos, reserva, directo });
 
 /** Lo que no ha de salir en la película, y cómo se ven los rótulos y las luces. */
 export const ESTILO = `   /* la capa se queda con el ratón: si no, al pasarle los módulos por debajo se iluminan solos */

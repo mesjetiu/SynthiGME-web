@@ -14,9 +14,9 @@ import { ESTILO, PARCHES, ROTULOS, ponerCamara } from './camara.mjs';
 
 const args = process.argv.slice(2);
 const opcion = (n, si) => { const k = args.indexOf('--' + n); return k < 0 ? si : args.splice(k, 2)[1]; };
-const rotulos = opcion('rotulos', 'mezcla'), version = opcion('version', '2'), CAMARA = CAMARAS[version];
+const rotulos = opcion('rotulos', 'mezcla'), version = opcion('version', '3'), CAMARA = CAMARAS[version];
 if (!ROTULOS[rotulos]) throw new Error('--rotulos mezcla, dibujo o valor');
-if (!CAMARA) throw new Error('--version 1 o 2');
+if (!CAMARA) throw new Error('--version 1, 2 o 3');
 const [modo, carpeta, cuales, hastaSeg, porSegundo] = args;
 await mkdir(carpeta, { recursive: true });
 const { PANTALLA = ':0.0+0,0', TARJETA = '/dev/dri/renderD128' } = process.env;
@@ -34,7 +34,7 @@ if (toma) {   // a pantalla completa de verdad, sin barras del escritorio
 }
 await preparar(page);
 await page.addStyleTag({ content: ESTILO });
-await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })), { rotulos, reserva: version === '1' ? null : ENTERO });
+await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })), { rotulos, reserva: version === '1' ? null : ENTERO, directo: version === '3' });
 console.log(JSON.stringify(await page.evaluate(() => C.medir())));
 const zonas = version === '1' ? null : await page.evaluate(() => C.zonas());
 console.log('zonas', JSON.stringify(zonas));

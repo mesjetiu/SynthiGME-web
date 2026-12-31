@@ -434,9 +434,37 @@ def plano_pequeno(entero, zona, sitio, ruta):
     im.putalpha(alfa); im.resize((w, h), Image.LANCZOS).save(ruta)
 
 
+def acompana(a, d, ini, W, H, tmp, primera):
+    """Sin cortes: el plano pequeño, en una sola película, con el marco moviéndose a la vez que la cámara. Si se va al entero o se viene de él, se apaga o se enciende por el camino."""
+    from PIL import Image
+    s, planos, png = d['entero'], a.planos, f'{tmp}/esquina.png'
+    entero, TODO, hechos = fotogramas(a.imagen, round(ini * 60), 1, 1920, 1080)[0], [0, 0, 1, 1], {}
+    sale = subprocess.Popen([str(x) for x in ('ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f"{s['w']}x{s['h']}", '-r', 60, '-i', '-', '-c:v', 'qtrle', f'{tmp}/esquina.mov')], stdin=subprocess.PIPE)
+    for n in range(round((COLA + ANTES) * 60)):
+        t = n / 60 + ini
+        k = max(i for i, p in enumerate(planos) if i == 0 or t >= p['t'])
+        p, q = planos[k], planos[max(0, k - 1)]
+        x = min(1, (t - p['t']) / p['viaje']) if k else 1
+        de, a_ = q['zona'] or TODO, p['zona'] or TODO
+        e, r = x ** 3 * (x * (6 * x - 15) + 10), a_[2] / de[2]             # la misma cuenta que `recto`, en camara.mjs
+        u = e if abs(r - 1) < 1e-3 else (r ** e - 1) / (r - 1)
+        # Se enciende al salir del entero y se apaga al llegar a él, en medio segundo
+        ve = 1 if q['zona'] and p['zona'] else min(1, x * p['viaje'] / .5) if p['zona'] else min(1, (1 - x) * p['viaje'] / .5) if q['zona'] and k else 0
+        zona = tuple(round(m + (o - m) * u, 4) for m, o in zip(de, a_))
+        if not ve: sale.stdin.write(bytes(s['w'] * s['h'] * 4)); continue
+        if zona not in hechos:
+            hechos.clear(); plano_pequeno(entero, zona, s, png); hechos[zona] = np.array(Image.open(png))
+        im = hechos[zona].copy(); im[..., 3] = im[..., 3] * ve
+        sale.stdin.write(im.tobytes())
+    sale.stdin.close()
+    if sale.wait(): sys.exit('no sale el plano pequeño')
+    return ['-i', f'{tmp}/esquina.mov'], f"[{primera}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p,setpts=PTS-STARTPTS[pq];[v0][pq]overlay={s['x']}:{s['y']}:eof_action=pass[v1];"
+
+
 def orienta(a, d, ini, W, H, tmp, primera):
     """Los fundidos de un plano a otro y el plano pequeño de la esquina: las entradas de ffmpeg y el trozo de filtro, de [v0] a [v1]."""
     from PIL import Image
+    if all(p['viaje'] for p in a.planos[1:]): return acompana(a, d, ini, W, H, tmp, primera)
     planos, entra, filtro, n, va = a.planos, [], '', primera, 'v0'
     entero = fotogramas(a.imagen, round(ini * 60), 1, 1920, 1080)[0]
     def pon(png, t, dura, funde, x, y):

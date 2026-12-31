@@ -165,7 +165,7 @@ export const MANDOS = {
   ...de('salida/6', { power: true, level: 9.3, pan: 0.45 }),
   // lo demás, afinado y callado
   ...de('osc/1', { frequency: hz(DO) }), ...de('osc/2', { frequency: hz(DO * 1.003) }), ...de('osc/3', { frequency: hz(DO / 2), pulseWidth: 0.3 }), ...de('osc/11', { range: 'lo', frequency: lento(5.6) }),
-  ...de('osc/7', { frequency: hz(DO) }), ...de('osc/10', { frequency: hz(DO * 1.5) }), ...de('osc/9', { frequency: hz(DO) }), ...de('osc/4', { frequency: hz(48) }), ...de('osc/8', { frequency: hz(DO) }), ...de('osc/12', { range: 'lo', frequency: lento(0.6) }),
+  ...de('osc/7', { frequency: hz(DO) }), ...de('osc/10', { frequency: hz(DO * 1.5) }), ...de('osc/9', { frequency: hz(DO * 0.996) }), ...de('osc/4', { frequency: hz(48) }), ...de('osc/8', { frequency: hz(DO) }), ...de('osc/12', { range: 'lo', frequency: lento(0.6) }),
   ...de('env/1', { mode: 2, delay: 0, attack: 1, decay: 7, sustain: 7, release: 5, signalLevel: 8 }), ...de('env/3', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 0, release: 5.6, envelopeLevel: 1, signalLevel: 9 }),
   ...de('lp/1', { frequency: 6, response: 3, level: 8 }), ...de('lp/2', { frequency: 3.5, response: 4, level: 8 }), ...de('lp/3', { frequency: 5, response: 3, level: 8 }), ...de('lp/4', { frequency: 3, response: 7.5, level: 0 }),
   ...de('hp/1', { frequency: 7, response: 2, level: 8 }), ...de('ruido/1', { colour: 8, level: 8 }), ...de('ruido/2', { colour: 5, level: 8 }), ...de('eco', { delay: 3, mix: 10, feedback: 4, level: 8.5 }), ...de('invertor', { gain: -5 }),
@@ -239,10 +239,10 @@ mueve(88, 'lp/1/frequency', 6, 8.2, 8); mueve(91, 'lp/4/frequency', 4.5, 8.2, 7.
 // En el corte, el segundo oscilador sube una octava: de ahí al final canta arriba
 mueve(96.4, 'osc/2/frequency', hz(DO * 1.003), hz(DO * 2.006), 2.2);
 // Estalla
-mueve(97.5, 'salida/1/level', 8.85, 8.98, 1.2); mueve(98, 'salida/6/level', 8.6, 8.8, 1);
+mueve(97.5, 'salida/1/level', 8.85, 8.93, 1.2); mueve(98, 'salida/6/level', 8.6, 8.8, 1);
 pon(99, 'lp/4/level', 0); mueve(99, 'lp/3/frequency', 6.6, 8.2, 1); mueve(99, 'lp/1/response', 6.5, 3, 1); mueve(99, 'lp/2/frequency', 4.6, 6, 1); mueve(100, 'osc/12/frequency', lento(6), lento(1.5), 3); mueve(101, 'osc/1/sawtoothLevel', 0.71, 1, 1);
 pin(102, 'a', 'osc/3/sineSaw', 'lp/2'); mueve(102.5, 'osc/3/sawtoothLevel', 0, 0.86, 1); mueve(104, 'osc/9/pulseLevel', 0, 0.86, 2);
-mueve(105, 'hp/1/frequency', 7, 6, 1); mueve(106, 'osc/8/pulseLevel', 0.43, 1, 2); mueve(107, 'osc/10/pulseLevel', 0, 0.21, 1); mueve(109, 'eco/delay', 3, 4.5, 2);
+mueve(98.6, 'hp/1/frequency', 7, 6, 0.5); mueve(100, 'osc/8/pulseLevel', 0.43, 1, 2); mueve(107, 'osc/10/pulseLevel', 0, 0.21, 1); mueve(109, 'eco/delay', 3, 4.5, 2);
 pin(110, 'a', 'anillo/1', 'eco', 'GREEN'); mueve(111, 'env/2/decay', 7.6, 6.6, 1); mueve(112, 'osc/12/sineLevel', 0.9, 1, 2);
 pin(113, 'a', 'osc/7/sineSaw', 'anillo/2/a'); pin(113.4, 'a', 'osc/8/triPulse', 'anillo/2/b'); pin(113.8, 'a', 'anillo/2', 'salida/4'); mueve(114, 'anillo/2/level', 0, 3.5, 3);
 mueve(117, 'lp/3/frequency', 8.2, 5.5, 3); mueve(120, 'lp/3/frequency', 5.5, 9, 3); mueve(121, 'osc/12/frequency', lento(1.5), lento(5), 4);
@@ -254,7 +254,7 @@ mueve(129, 'lp/1/frequency', 8.2, 9, 4); mueve(133, 'eco/feedback', 6.5, 5, 2); 
 for (const [i, m] of ['pitch', 'pitch', 'gate'].entries()) { quita(158.2 + i * 0.3, 'c', i < 2 ? 'secuenciador/voltageF' : 'secuenciador/key4', ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); pin(159.2 + i * 0.3, 'c', `teclado/lower/${m}`, ['osc/5/frequency', 'osc/6/frequency', 'env/2/key'][i]); }
 mueve(158, 'salida/3/level', 8.6, 2, 8); mueve(158.2, 'salida/4/level', 8.15, 2, 8); mueve(160, 'env/2/decay', 6.6, 8.2, 1); mueve(160.5, 'env/2/release', 7.6, 8.2, 1);
 nota('lower', [...frase(161, 'sol6 1.5,mi-6 1.5,si-5 2, do6 1.5,sol5 1.5,mi-5 2, sol5 1.5,si-5 2'), ...frase(175, 'si-5 .5,si-5 .5, do6 1,fa6 1,re6 1.25, mi-6 6')]);
-mueve(158.8, 'salida/6/level', 8.8, 9.6, 3);
+mueve(158.8, 'salida/6/level', 8.8, 9.15, 3);
 boton(185, 'stop');
 // El reloj, a mano: el tempo sube de vuelta en vuelta
 for (let k = 1; k < TEMPO.length; k++) if (TEMPO[k - 1][0] >= 0 && TEMPO[k][1] !== TEMPO[k - 1][1]) mueve(TEMPO[k - 1][0], 'secuenciador/clockRate', TEMPO[k - 1][1], TEMPO[k][1], TEMPO[k][0] - TEMPO[k - 1][0]);

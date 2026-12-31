@@ -67,6 +67,10 @@ $E/bin/python design/felicitacion/montar.py --toma <toma> --voz <voces> --salida
 
 La última orden lo hace todo: mezcla, subtítulos, cartel, 1080p60 y la versión de WhatsApp. Con `--rapido`, para mirar.
 
+- **La mezcla**: `--mezcla esteroides` (la de siempre si no se dice nada) o `media`, a medio camino de la primera que se hizo. La voz va comprimida
+  en serie y centrada; la música baja lo justo en cada banda, y sobre todo entre 850 y 4600 Hz y en el centro, para que en el peor trozo de 0,4 s
+  la voz le saque 15 dB en un móvil en mono y 18 entre 1 y 4 kHz (la primera sacaba de mediana 7 y 5, y en algún trozo quedaba por debajo).
+  `--solo-sonido` saca solo la mezcla y su tabla; con `--pistas`, además la voz y la música por separado.
 - **La voz buena** es Kore (Gemini TTS): `GEMINI_API_KEY=… python voz_kore.py gemini-3.8-flash-tts <voces>`, en un entorno con `numpy` y
   `faster-whisper`. Una petición por lectura entera, con caché; `--otra=9,18` repite esas frases y `<voces>/elegidas.json` elige toma a mano.
   Lo que Whisper oye sale al lado de cada frase: se lee entero. En otro idioma, el JSON lleva además `"idioma": "en"` y `"estilo": "…"`.

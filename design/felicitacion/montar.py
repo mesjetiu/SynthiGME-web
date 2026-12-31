@@ -112,15 +112,18 @@ def viste(x, k):
     x = x + (gana(2.5 * k) - 1) * (x - bajos(x, 7000, 1))
     s = x - bajos(x, 5200)                                                 # las eses: solo su banda, y solo cuando manda sobre lo demás
     x = x - s + aplica(s, ataque(np.minimum(0, nivel(x - s, .12) - 5 - nivel(s, .008)) * .75, .001, .04))
+    n, g = nivel(x, .06), nivel(bajos(x, 900), .06)                        # la respiración de antes de hablar no es voz: se baja, y nada de lo que sigue la sube
+    sorda = np.clip((g.max() - 20 - g) / 6, 0, 1)
+    x = aplica(x, -20 * np.convolve(sorda * np.clip((n.max() - 14 - n) / 6, 0, 1), np.ones(30) / 30, 'same'))
     x = comprime(iguala(x), -20, 2 + 2 * k, .002, .07)                     # la primera coge los golpes
     n = nivel(x, .18)                                                      # a mano, sílaba a sílaba: las flojas suben, el silencio no
-    n = np.where(n > n.max() - 22, np.clip(np.median(n[n > n.max() - 22]) - n, -6, 7) * (.35 + .4 * k), 0)
+    n = np.where(n > n.max() - 22, np.clip(np.median(n[n > n.max() - 22]) - n, -6, 7) * (.35 + .4 * k) * (1 - sorda), 0)
     v = np.hanning(122)[1:-1]
     x = aplica(x, np.convolve(np.pad(n, 120, mode='edge'), v / v.sum(), 'same')[120:-120])
     x = comprime(iguala(x), -21, 2 + k, .012, .16)                         # la segunda, lenta, la deja quieta
     w = bajos(x, 4600) - bajos(x, 950)                                     # y la zona de la palabra, por su cuenta: en una «u» o una «n» también se la oye
     q = nivel(w, .12) - nivel(x, .12)
-    x = x + aplica(w, np.where(nivel(x, .12) > -42, np.clip(-6 - q, 0, 9) * k, 0)) - w
+    x = x + aplica(w, np.where(nivel(x, .12) > -42, np.clip(-6 - q, 0, 9) * k * (1 - sorda), 0)) - w
     x = iguala(x)
     if k:                                                                  # un punto de saturación, a cuatro veces la frecuencia para que no pliegue
         y = resample_poly(x, 4, 1) * 2.6
@@ -145,7 +148,7 @@ def engorda(m, k):
     l = mas(l, 6) + eco * np.interp(np.arange(len(l)), np.arange(len(crece)) * BLOQUE, .6 * k * crece)
     y = np.stack([c + l, c - l], 1)
     # Pegada: se comprime lo que sobresale de su propia media de 3 segundos, así que la pieza sigue creciendo igual. Por bandas, para que el bombo no arrastre lo demás.
-    y = aplica(y, k * np.interp(lento, [-24, -20, -16], [3.6, 3, .9]))   # lo de antes de la subida, algo más cerca; de ahí al final sigue habiendo un salto
+    y = aplica(y, k * np.interp(lento, [-24, -20, -16], [3.6, 3, 1.8]))   # lo de antes de la subida, algo más cerca; de ahí al final sigue habiendo un salto
     g, a = bajos(y, 160), y - bajos(y, 3500)
     return sum(aplica(x, ataque(np.minimum(0, nivel(x, 3) + 1 - nivel(x, .01)) * .5 * k, s, .12)) for x, s in ((g, .02), (y - g - a, .012), (a, .006)))
 

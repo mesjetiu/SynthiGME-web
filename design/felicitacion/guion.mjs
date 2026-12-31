@@ -1,0 +1,99 @@
+// Lo que se dice y lo que se mira, sobre el tiempo de la partitura. `node design/felicitacion/guion.mjs > design/felicitacion/guion.md`
+import { fileURLToPath } from 'node:url';
+import { segundos } from './partitura.mjs';
+
+// ── La voz ──────────────────────────────────────────────────────────────────
+// [negra en que empieza, lo que se dice, segundos que hay para decirlo]. Hacia 2,6 palabras por segundo; quien narra no es de aquí ni de
+// allí: cuenta lo que hacen las manos. Si no cabe, se acorta la frase; la música no se corre. Los huecos sin voz, a propósito.
+export const VOZ = [
+  [-38.6, 'Synthi 100. Gabinete de Música Electroacústica de Cuenca. Aquí, en el navegador.', 5],
+  [-24, 'Un oscilador, y una mano.', 2],
+  [-17.6, 'Le doy brillo.', 1.1],
+  [-12.6, 'Otro, casi igual.', 1.4],
+  [-5.6, 'Que tiemble…', 1],
+  [-1.4, '…y el bajo. Eso lo traigo grabado.', 2.8],
+  [11.6, 'Escobillas.', 0.9],
+  [19.4, 'La melodía sigue sola: manos libres.', 2.5],
+  [30.2, 'Arpegio, con eco.', 1.4],
+  [35.2, 'Abro el filtro.', 1.1],
+  [47.8, 'A menor. Campanas.', 1.7],
+  [55.4, 'Y que gire.', 0.9],
+  [61.4, 'Más.', 0.5],
+  [72.4, 'Lo vacío.', 0.8],
+  [77, 'Viento.', 0.6],
+  [82, 'Y el filtro canta.', 1.2],
+  [91.4, 'Todo dentro…', 1],
+  [97.2, '¡Ya!', 0.4],
+  [107.6, 'Doce osciladores.', 1.3],
+  [123.4, 'Y una mano encima.', 1.3],
+  [157.2, 'El Synthi 100 sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha.', 6.6],
+  [177.2, 'Feliz 2027.', 2]
+];
+/** Cómo se leen, si la voz no lo sabe. */
+export const LECTURA = { 'Synthi 100': 'Sinti cien', ITCT: 'i-te-ce-te', 'Fuzzy Gab': 'Fasi Gab', 2027: 'dos mil veintisiete' };
+export const CARTEL = { b: 176.6, texto: 'Feliz 2027', pie: ['Gabinete de Música Electroacústica de Cuenca', 'ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab'] };
+
+// ── La cámara ───────────────────────────────────────────────────────────────
+// Plano a plano, a mano. En `b` la cámara YA ha llegado; el viaje empieza `viaje` segundos antes, sale y llega suave, y un poco antes que las
+// manos: el ojo llega primero. `mira`: lo que ha de caber, por sus nombres (los de los mandos y los pines de la partitura; 'panel-3' es el
+// panel entero y 'todo' el instrumento). `aire`: cuánto margen, 1 = justo. `deriva`: hacia dónde sigue moviéndose, muy despacio, para que
+// nunca esté quieta del todo: 'acerca', 'aleja', 'izquierda', 'derecha'. Al principio, planos largos; luego, cortos; en el estallido, abiertos.
+export const CAMARA = [
+  { b: -39, viaje: 0, mira: ['teclado/lower'], aire: 1.25, deriva: 'aleja', nota: 'Empieza cerca de las teclas que ya suenan: nada de rótulo ni de instrumento entero.' },
+  { b: -36.4, viaje: 1.3, mira: ['panel-5', 'panel-6'], aire: 1.05, deriva: 'acerca', nota: 'Las dos matrices, y los primeros pines entrando.' },
+  { b: -28.8, viaje: 1.2, mira: ['pin:audio:osc/1/sineSaw:lp/1'], aire: 7, deriva: 'acerca', nota: 'El pin que da la voz.' },
+  { b: -27.4, viaje: 0.5, mira: ['osc/1'], aire: 1.6, deriva: 'acerca' },
+  { b: -23.5, viaje: 1.2, mira: ['teclado/upper'], aire: 1.15, deriva: 'derecha', nota: 'La mano sola. Que se reconozca el villancico.' },
+  { b: -18.2, viaje: 0.9, mira: ['osc/1'], aire: 1.4, deriva: 'acerca', nota: 'La sierra, con su rótulo subiendo.' },
+  { b: -12, viaje: 1.0, mira: ['osc/1', 'osc/2'], aire: 1.2, deriva: 'derecha' },
+  { b: -6.8, viaje: 0.9, mira: ['pin:control:osc/11/sineSaw:osc/1/frequency', 'pin:control:osc/11/sineSaw:osc/2/frequency'], aire: 8, deriva: 'acerca' },
+  { b: -3.8, viaje: 0.8, mira: ['panel-6'], aire: 0.8, deriva: 'derecha', nota: 'Los pines del bajo, uno detrás de otro.' },
+  { b: -0.6, viaje: 0.7, mira: ['secuenciador'], aire: 1.3, deriva: 'acerca', nota: 'El botón de marcha, justo en el tiempo fuerte; se ven correr los pasos.' },
+  { b: 4, viaje: 1.0, mira: ['lp/2'], aire: 2.2, deriva: 'acerca' },
+  { b: 9, viaje: 0.9, mira: ['panel-6', 'panel-5'], aire: 0.95, deriva: 'izquierda' },
+  { b: 12.5, viaje: 0.8, mira: ['teclado/upper'], aire: 1.3, deriva: 'izquierda' },
+  { b: 17.8, viaje: 0.8, mira: ['panel-6'], aire: 0.75, deriva: 'acerca', nota: 'Entra el secuenciador en los mismos osciladores y sale el teclado.' },
+  { b: 23.4, viaje: 0.7, mira: ['osc/8'], aire: 1.6, deriva: 'acerca' },
+  { b: 26.6, viaje: 0.9, mira: ['panel-3'], aire: 1, deriva: 'aleja' },
+  { b: 30, viaje: 0.7, mira: ['panel-5'], aire: 0.8, deriva: 'derecha' },
+  { b: 35, viaje: 0.7, mira: ['lp/1', 'lp/2', 'lp/3', 'lp/4'], aire: 1.25, deriva: 'acerca', nota: 'El filtro que se abre: el mando y lo que se oye, a la vez.' },
+  { b: 40, viaje: 0.8, mira: ['panel-6'], aire: 0.7, deriva: 'izquierda', nota: 'Diez pines en seis negras.' },
+  { b: 46, viaje: 0.7, mira: ['osc/7', 'osc/10'], aire: 1.3, deriva: 'derecha' },
+  { b: 48.2, viaje: 0.6, mira: ['anillo/1', 'env/2'], aire: 1.7, deriva: 'acerca' },
+  { b: 52.8, viaje: 0.6, mira: ['pin:control:osc/12/sineSaw:salida/3/level', 'pin:control:invertor:salida/4/level'], aire: 4, deriva: 'acerca' },
+  { b: 56, viaje: 0.7, mira: ['salida/3', 'salida/4'], aire: 2.4, deriva: 'aleja', nota: 'Las agujas de los dos canales, una arriba y otra abajo: eso es girar.' },
+  { b: 60, viaje: 0.7, mira: ['osc/12'], aire: 1.7, deriva: 'acerca' },
+  { b: 63.5, viaje: 0.9, mira: ['todo'], aire: 1, deriva: 'acerca', nota: 'Primera vez que se ve entero.' },
+  { b: 68.5, viaje: 0.7, mira: ['eco'], aire: 1.8, deriva: 'acerca' },
+  { b: 72.6, viaje: 1.2, mira: ['lp/1', 'lp/4'], aire: 1.3, deriva: 'acerca', nota: 'Respira: el plano más largo desde el principio.' },
+  { b: 80.5, viaje: 1.0, mira: ['osc/2'], aire: 1.6, deriva: 'derecha' },
+  { b: 84.5, viaje: 0.8, mira: ['teclado/lower'], aire: 1.2, deriva: 'izquierda' },
+  { b: 86.6, viaje: 0.6, mira: ['panel-5', 'panel-6'], aire: 0.9, deriva: 'acerca' },
+  { b: 91, viaje: 0.8, mira: ['lp/4', 'lp/1'], aire: 1.2, deriva: 'acerca', nota: 'Cada vez más cerca, hasta el corte.' },
+  { b: 96, viaje: 0.6, mira: ['lp/4'], aire: 1.1, deriva: 'acerca' },
+  { b: 99, viaje: 0.35, mira: ['todo'], aire: 1, deriva: 'acerca', nota: 'Estalla: de lo más cerca a lo más lejos, de golpe, en el tiempo fuerte.' },
+  { b: 102.5, viaje: 0.6, mira: ['panel-3'], aire: 0.95, deriva: 'derecha', nota: 'Los doce osciladores.' },
+  { b: 106.5, viaje: 0.5, mira: ['osc/8', 'osc/10'], aire: 1.2, deriva: 'acerca' },
+  { b: 110.2, viaje: 0.5, mira: ['panel-5'], aire: 0.7, deriva: 'izquierda' },
+  { b: 114, viaje: 0.5, mira: ['teclado/upper'], aire: 1.1, deriva: 'derecha' },
+  { b: 117.2, viaje: 0.5, mira: ['lp/3', 'lp/1'], aire: 1.4, deriva: 'acerca' },
+  { b: 121, viaje: 0.5, mira: ['osc/12'], aire: 1.5, deriva: 'aleja' },
+  { b: 123.6, viaje: 0.6, mira: ['teclado/upper', 'teclado/lower'], aire: 1.1, deriva: 'izquierda', nota: 'Las dos manos.' },
+  { b: 129, viaje: 0.5, mira: ['lp/1'], aire: 1.8, deriva: 'acerca' },
+  { b: 132, viaje: 0.5, mira: ['salida/1', 'salida/8'], aire: 1.15, deriva: 'derecha', nota: 'Los ocho canales bailando.' },
+  { b: 135, viaje: 0.5, mira: ['secuenciador'], aire: 1.2, deriva: 'acerca' },
+  { b: 138, viaje: 0.5, mira: ['lp/3'], aire: 1.6, deriva: 'acerca' },
+  { b: 141, viaje: 0.5, mira: ['osc/2'], aire: 1.4, deriva: 'aleja' },
+  { b: 146, viaje: 1.2, mira: ['todo'], aire: 1.02, deriva: 'aleja', nota: 'El lema, tres veces, con todo a la vista.' },
+  { b: 157.5, viaje: 1.6, mira: ['salida/1', 'salida/8'], aire: 1.3, deriva: 'acerca', nota: 'Las capas que se apagan.' },
+  { b: 163, viaje: 1.6, mira: ['panel-5', 'panel-6'], aire: 1.05, deriva: 'aleja', nota: 'Todos los pines que se han puesto.' },
+  { b: 171.6, viaje: 1.6, mira: ['teclado/lower'], aire: 1.25, deriva: 'acerca', nota: 'El plano del principio, con el mismo lema.' },
+  { b: 177, viaje: 1.8, mira: ['todo'], aire: 1.15, deriva: 'aleja', nota: 'Y el cartel.' }
+];
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const s = (b) => segundos(b).toFixed(1).replace('.', ',');
+  console.log('# El guion hablado\n\nSale de `guion.mjs`, que es el que manda. Voz de quien va contando lo que hacen las manos. Los segundos, desde la primera campana.\n\n| Segundo | Se dice | Cabe en |\n|---|---|---|');
+  for (const [b, t, d] of VOZ) console.log(`| ${s(b)} | ${t} | ${String(d).replace('.', ',')} s |`);
+  console.log(`\nCartel, en el segundo ${s(CARTEL.b)}: **${CARTEL.texto}** / ${CARTEL.pie.join(' / ')}`);
+}

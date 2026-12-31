@@ -82,6 +82,30 @@ Los huecos con cada colchón en un Android de verdad, por adb y el depurador de 
 
 > Desbloquea la tableta, entra en Ajustes → Opciones de desarrollador → Depuración inalámbrica, enciéndela y dime los cinco números que salen detrás de los dos puntos en «Dirección IP y puerto»; luego déjala encendida, sin tocarla, unos quince minutos.
 
+### `secuencia` en el móvil: los huecos son de abrir, no de mover la vista (AUD2, 31-dic-2026)
+
+Un móvil con dos núcleos grandes y seis pequeños, Chrome 159, de pie, por el altavoz y sin cargar, con la web publicada (0.10.0-20261231.150620; las siete aperturas de antes, con la de ese mediodía). `secuencia`, siempre el primer sonido tras girar la llave, con el calentamiento acabado.
+
+| | Con 100 ms | Con 200 ms |
+|---|---|---|
+| Al abrir, siete aperturas de una tanda anterior | 3 a 5 huecos, 0,3-0,5 s de silencio | 3 a 7, 0,5-1,2 s |
+| Al abrir, cuatro aperturas más | 2 y 4 (203 y 405 ms) | 4 y 3 (683 y 512 ms) |
+| Ya puesto y quieto, 7 s | 0 y 0 | 1 y 0 |
+| **Moviendo la vista con dos dedos, dos tandas de 40 s** | **0 y 0** | **0 y 0** |
+
+- **Cada hueco se lleva un búfer entero** (101 o 171 ms): con 200 no hay menos cortes y son más largos.
+- **El gesto acerca de verdad** (el panel 5 va de unos 950 a 5340 px, 45-49 gestos por tanda). Los de `Input.synthesizePinchGesture`, que se usaron antes, no siempre: mirar `anchos`.
+- **La causa, vista en el planificador de Android** (`TRAZA`, una apertura con cada búfer): se juntan dos cosas durante unos tres segundos.
+  1. **Calcular cuesta hasta cuatro veces más**: tandas de 140 a 190 ms corriendo, a 2,0-2,3 GHz, donde ya puesto bastan 44 a 1,2 GHz. No es que el núcleo vaya despacio. Encaja con el código sin optimizar (F1e3c), pero en el móvil no se le ha preguntado al motor: calentar dos segundos no basta allí, y no se sabe por qué.
+  2. **El hilo del sonido espera núcleo**, hasta 126 ms de una tanda con 100 y 252 con 200. Lo tienen el proceso de la gráfica, el hilo de su controlador y el de la página: la vista se redibuja justo al abrir (la página, 60 % de un núcleo).
+  Con 100 ms, 9 de 67 tandas pasaron del búfer. Con la vista moviéndose, ninguna de 219: la peor, 62 ms.
+- **La espera con el volumen bajado (`ponerseAlDia.js`) acaba antes de tiempo**: en tres de cuatro aperturas el volumen vuelve entre 0,75 y 1,25 s, justo cuando el atraso empieza a crecer (de 0,8-2 búferes a 2,8-4,5 en el segundo siguiente), así que esos huecos caen con el volumen puesto. En la otra esperó los 2,5 s de tope y el atraso seguía.
+- **Sin hacer**: el arreglo. Por orden: que al abrir la vista no se redibuje a la vez que arranca el sonido, o lo haga por trozos; que la espera no se fíe hasta que haya pasado el atasco; y mirar con el perfil de V8 por qué el código sigue lento tras calentar. **La regla**: a 100 ms, un hueco como mucho en cinco aperturas.
+- **Sin comprobar**: si los cortes que se notan «al hacer zoom» son los de abrir, por acercar la vista en los primeros segundos (es lo que encaja, no está probado); la vista tumbada, la web instalada y otros sonidos. La traza se cogió en una de las dos vueltas, y puede pesar algo.
+
+    TRAZA=<principio de fichero> CALLA=pagina SONIDOS=secuencia PUESTO=5 DEDO=0 ZOOM=40 node design/coste/android.mjs <serie> <salida.jsonl> 100,200
+    python3 design/coste/nucleos.py <principio>-100-abrir.atrace 101      # si corre, en qué núcleo, o quién le quita el sitio
+
 ## En qué se va, quitando partes (27-dic-2026)
 
 `quitando.mjs`, en el PC de casa: `ritmo` sonando, 143 nodos, **13,4 %** de un núcleo. Lo que baja al quitar cada cosa, dejando pasar por derecho lo que le llega (una sola vuelta de tres segundos; suman algo más que el total):

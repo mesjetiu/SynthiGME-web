@@ -34,5 +34,7 @@ h = np.diff(r['cuadros']); iguales = int((np.abs(np.diff(g, axis=0)).sum(axis=1)
 s = {'cero': round((cero - desde) * ritmo, 4), 'dura': round(dura, 3), 'marcas': [[x[0], round((x[1] / 1000 - desde) * ritmo, 3)] for x in r['hechos']],
      'medido': {'fotogramas': len(r['cuadros']), 'perdidos': int(sum(max(0, round(x / 16.667) - 1) for x in h)), 'sonido_contra_la_pagina_ms': {'medio': round((med - ini) * 1000, 1), 'final': round((fin - ini) * 1000, 1)}, 'estirado': round(estira, 6),
                 'video_contra_la_pagina_ms': round((ritmo - 1) * dura * 1000, 1), 'capturas_iguales_a_la_anterior': iguales}}
+if r.get('zonas'):     # la cámara quieta: cuándo entra cada plano (o empieza su viaje) y qué parte del instrumento se ve; con esto funde y orienta montar.py
+    s['planos'] = [{'t': round((t / 1000 - desde) * ritmo, 3), 'viaje': r['viajes'][k], 'zona': r['zonas'][k]} for k, t in r['cambios']]
 (d / 'toma.json').write_text(json.dumps(s))
-print(json.dumps({k: v for k, v in s.items() if k != 'marcas'}))
+print(json.dumps({k: v for k, v in s.items() if k not in ('marcas', 'planos')}))

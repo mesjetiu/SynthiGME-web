@@ -34,6 +34,7 @@ ANTES_SOBRE = (4, 5)    # y los que sacaba la primera mezcla, medidos igual: la 
 VOZ_A = -15.9           # nivel de la voz en la banda del móvil
 TOPE = 24               # lo más que baja la música en una banda
 SEGUIDAS = 1.05         # segundos entre dos frases para que la música no vuelva a subir entre ellas
+FUNDE = .25             # segundos de fundido en los cortes de la cámara 2
 LARGA = 38              # letras a partir de las que un subtítulo se parte por los puntos y, si no basta, por las comas
 db = lambda x: 10 * math.log10(float(np.mean(np.square(x))) + 1e-12)
 gana = lambda d: 10 ** (d / 20)
@@ -46,8 +47,8 @@ def corre(*a, **k):
 
 
 def guion(textos=None):
-    js = (f"import {{VOZ,CARTEL}} from 'file://{AQUI}/guion.mjs'; import {{segundos}} from 'file://{AQUI}/partitura.mjs';"
-          "console.log(JSON.stringify({voz:VOZ.map(([b,texto,cabe])=>({t:segundos(b),texto,cabe})),cartel:{...CARTEL,t:segundos(CARTEL.b)}}))")
+    js = (f"import {{VOZ,CARTEL,ENTERO}} from 'file://{AQUI}/guion.mjs'; import {{segundos}} from 'file://{AQUI}/partitura.mjs';"
+          "console.log(JSON.stringify({voz:VOZ.map(([b,texto,cabe])=>({t:segundos(b),texto,cabe})),cartel:{...CARTEL,t:segundos(CARTEL.b)},entero:ENTERO}))")
     d = json.loads(corre('node', '--input-type=module', '-e', js).stdout)
     if textos:                            # otro idioma: los mismos momentos con otras palabras
         o = json.load(open(textos))
@@ -402,6 +403,60 @@ def cambia_sonido(salida, wav):
         for x, _ in hechos: os.path.exists(x) and os.remove(x)
 
 
+def fotogramas(f, desde, n, w, h):
+    """n fotogramas de f desde el número `desde`, en RGB."""
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, desde / 60 - .004):.4f}', '-i', f, '-frames:v', str(n), '-vf', f'scale={w}:{h}:in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-'], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.uint8).reshape(-1, h, w, 3)
+
+
+def corte(f, t):
+    """El fotograma en que la imagen salta, cerca del segundo t."""
+    k = max(1, round(t * 60) - 8)
+    x = fotogramas(f, k, 20, 96, 54).astype(int)
+    salto = np.abs(np.diff(x, axis=0)).mean((1, 2, 3))
+    n = int(np.flatnonzero(salto > .3 * salto.max())[0])
+    if salto[n] < 3: sys.exit(f'cerca del segundo {t:.2f} de la imagen tenía que haber un corte y no lo hay')
+    return k + n + 1
+
+
+def plano_pequeno(entero, zona, sitio, ruta):
+    """El instrumento entero, en pequeño, con lo que se ve marcado y lo demás en penumbra."""
+    from PIL import Image, ImageDraw
+    w, h, B = sitio['w'], sitio['h'], 3                      # B: se dibuja al triple y se reduce, para que las líneas salgan limpias
+    im = Image.fromarray(entero).resize((w * B, h * B), Image.LANCZOS)
+    x, y, zw, zh = (v * m * B for v, m in zip(zona, (w, h, w, h)))
+    marco = [max(4, x), max(4, y), min(w * B - 5, x + zw), min(h * B - 5, y + zh)]
+    luz = Image.new('L', im.size, 95); ImageDraw.Draw(luz).rounded_rectangle(marco, 9, fill=255)
+    im = Image.composite(im, Image.new('RGB', im.size, (12, 10, 8)), luz)
+    ImageDraw.Draw(im).rounded_rectangle(marco, 9, outline=(255, 181, 32), width=9)
+    alfa = Image.new('L', im.size, 0); ImageDraw.Draw(alfa).rounded_rectangle([0, 0, w * B - 1, h * B - 1], 30, fill=245)
+    ImageDraw.Draw(im).rounded_rectangle([0, 0, w * B - 1, h * B - 1], 30, outline=(235, 225, 210), width=5)
+    im.putalpha(alfa); im.resize((w, h), Image.LANCZOS).save(ruta)
+
+
+def orienta(a, d, ini, W, H, tmp, primera):
+    """Los fundidos de un plano a otro y el plano pequeño de la esquina: las entradas de ffmpeg y el trozo de filtro, de [v0] a [v1]."""
+    from PIL import Image
+    planos, entra, filtro, n, va = a.planos, [], '', primera, 'v0'
+    entero = fotogramas(a.imagen, round(ini * 60), 1, 1920, 1080)[0]
+    def pon(png, t, dura, funde, x, y):
+        nonlocal filtro, n, va
+        entra.extend(['-loop', 1, '-framerate', 60, '-t', f'{dura:.4f}', '-i', png])
+        filtro += f'[{n}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p,{funde},setpts=PTS+{t:.5f}/TB[p{n}];[{va}][p{n}]overlay={x}:{y}:eof_action=pass[w{n}];'
+        va, n = f'w{n}', n + 1
+    cuando = [0 if k == 0 else p['t'] if p['viaje'] else corte(a.imagen, p['t']) / 60 for k, p in enumerate(planos)]
+    for k, p in enumerate(planos):                           # el último fotograma de lo de antes, que se va
+        if k and not p['viaje']:
+            f = f'{tmp}/antes{k}.png'; Image.fromarray(fotogramas(a.imagen, round(cuando[k] * 60) - 1, 1, 1920, 1080)[0]).resize((W, H)).save(f)
+            pon(f, cuando[k] - ini, FUNDE, f'fade=out:d={FUNDE}:alpha=1', 0, 0)
+    for k, p in enumerate(planos):
+        if not p['zona']: continue
+        f, s = f'{tmp}/entero{k}.png', d['entero']; plano_pequeno(entero, p['zona'], s, f)
+        dura = (cuando[k + 1] if k + 1 < len(planos) else COLA + ini) - cuando[k] + FUNDE
+        pon(f, cuando[k] - ini, dura, f'fade=in:d={FUNDE}:alpha=1,fade=out:st={dura - FUNDE:.4f}:d={FUNDE}:alpha=1', s['x'], s['y'])
+    return entra, filtro + f'[{va}]null[v1];'
+
+
 def video(a, d, wav, tmp):
     fija = a.imagen.lower().endswith(('.png', '.jpg'))
     s = json.loads(corre('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', a.imagen).stdout)['streams'][0]
@@ -417,7 +472,8 @@ def video(a, d, wav, tmp):
         if dura < total: print(f'la toma acaba {total - dura:.1f} s antes que el cartel: se congela el último fotograma')
     if ini < 0 and not fija: sys.exit('la imagen empieza demasiado tarde: hace falta un poco antes de la primera campana')
     entra = ['-loop', 1, '-framerate', 60, '-i', a.imagen] if fija else ['-ss', f'{ini:.4f}', '-i', a.imagen]
-    filtro = (f"[0:v]setpts=PTS-STARTPTS,fps=60,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1,"
+    mas, orden = orienta(a, d, ini, W, H, tmp, 2) if a.planos and not fija and W > H else ([], '[v0]null[v1];')
+    filtro = (f"[0:v]setpts=PTS-STARTPTS,fps=60,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1[v0];{orden}[v1]"
               f"tpad=stop_mode=clone:stop_duration=20,trim=0:{total:.3f},split[v][q];"
               # En dos tramos y pegados: con un solo overlay, ffmpeg guardaría en memoria todo lo de antes del cartel.
               f"[v]trim=0:{c:.3f},setpts=PTS-STARTPTS[a];[q]trim={c:.3f},setpts=PTS-STARTPTS,split[n][m];"
@@ -426,7 +482,7 @@ def video(a, d, wav, tmp):
     color = ['-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart']
     hilos = ['-threads', a.hilos]
     base = ['nice', '-n', 15, 'ffmpeg', '-y', '-hide_banner', '-v', 'error', '-filter_complex_threads', 2]
-    corre(*base, *entra, '-i', wav, '-filter_complex', filtro, '-map', '[s]', '-map', '1:a', '-t', f'{total:.3f}', *hilos,
+    corre(*base, *entra, '-i', wav, *mas, '-filter_complex', filtro, '-map', '[s]', '-map', '1:a', '-t', f'{total:.3f}', *hilos,
           '-c:v', 'libx264', '-preset', 'veryfast' if a.rapido else 'slow', '-crf', 21 if a.rapido else 16, '-g', 120, *color, '-c:a', 'aac', '-b:a', '256k', a.salida)
     wa = de_whatsapp(a.salida)
     kb = int(15.0e6 * 8 / total / 1000 - 160 - 12)
@@ -454,6 +510,7 @@ def main():
     a.ceroImagen, a.ceroSonido = j.get('ceroImagen', cero), j.get('ceroSonido', cero)
     if None in (a.ceroImagen, a.ceroSonido): sys.exit('falta el segundo de la primera campana: `cero` en toma.json, o --cero')
     d = guion(a.textos)
+    a.planos = j.get('planos')
     d['arriba'] = set(j.get('arriba', []))
     wav = re.sub(r'\.mp4$', '', a.salida) + '-mezcla.wav'
     mal = mezcla(a.sonido, a.ceroSonido, d['voz'], a.voz, wav, a.mezcla, a.pistas)

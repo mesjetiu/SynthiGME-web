@@ -92,6 +92,31 @@ export const CAMARA = [
   { b: 180, viaje: 1.8, mira: ['todo'], aire: 1.15, deriva: 'aleja', nota: 'Y el cartel.' }
 ];
 
+// ── La cámara de la versión 2 ───────────────────────────────────────────────
+// La 1 mareaba: cincuenta planos y nunca quieta. Aquí, quieta: `viaje: 0` es un corte, y cae en el pulso; el montaje lo funde un instante. La casa
+// es el instrumento entero: se empieza en él, se vuelve a él y se acaba en él. Solo dos viajes, lentos, y los dos hacia el entero. Lo que pasa
+// fuera del plano, pasa fuera. En los demás planos, el montaje pone en la esquina un plano pequeño del instrumento, con lo que se ve marcado.
+export const CAMARA_2 = [
+  { b: -39, viaje: 0, mira: ['todo'], aire: 0.8, nota: 'Lo primero, dónde estamos.' },
+  { b: -29, viaje: 0, mira: ['teclas:upper:36-96', 'teclas:lower:36-96'], plano: 0, aire: 1.2, dy: 0.02, nota: 'El teclado: la mano sola.' },
+  { b: -18.5, viaje: 0, mira: ['osc/1', 'osc/2'], aire: 1.3, dx: 0.09, dibujo: 'osc/1', nota: 'De cerca: la sierra que sube, y el segundo oscilador al lado.' },
+  { b: -1, viaje: 0, mira: ['panel-4'], aire: 1, nota: 'La marcha del secuenciador, y los pasos corriendo.' },
+  { b: 12, viaje: 0, mira: ['panel-5', 'panel-6'], plano: 0, aire: 1.05, nota: 'Las dos matrices: entran pines y se quitan los de la mano.' },
+  { b: 30, viaje: 0, mira: ['todo'], aire: 0.8 },
+  { b: 48, viaje: 0, mira: ['teclas:upper:36-96', 'teclas:lower:36-96'], plano: 0, aire: 1.2, dy: 0.02, nota: 'Las campanas, con la mano de abajo.' },
+  { b: 60, viaje: 0, mira: ['panel-3', 'panel-4'], aire: 1.03, nota: 'El oscilador que hace girar, a la izquierda, y las agujas de los dos canales, a la derecha.' },
+  { b: 72, viaje: 0, mira: ['lp/1', 'lp/4'], aire: 1.6, dx: -0.05, dy: 0.1, dibujo: 'lp/1', nota: 'De cerca: el filtro que canta, y el viento.' },
+  { b: 99, viaje: 2.9, mira: ['todo'], aire: 0.8, nota: 'Todo dentro: la cámara se aleja despacio y llega en el estallido.' },
+  { b: 108, viaje: 0, mira: ['panel-3'], aire: 1, uno: true, nota: 'Los doce osciladores.' },
+  { b: 123, viaje: 0, mira: ['teclas:upper:36-96', 'teclas:lower:36-96'], plano: 0, aire: 1.2, dy: 0.02, nota: 'Las dos manos.' },
+  { b: 141, viaje: 0, mira: ['todo'], aire: 0.8, nota: 'El lema, tres veces, con todo a la vista.' },
+  { b: 162, viaje: 0, mira: ['teclas:upper:36-96', 'teclas:lower:36-96'], plano: 0, aire: 1.2, dy: 0.02, nota: 'El lema del principio.' },
+  { b: 180, viaje: 2.8, mira: ['todo'], aire: 0.8, nota: 'Y el cartel.' }
+];
+/** Dónde va el plano pequeño del instrumento, en puntos de 1920×1080: siempre en el mismo sitio. */
+export const ENTERO = { x: 24, y: 24, w: 384, h: 216 };
+export const CAMARAS = { 1: CAMARA, 2: CAMARA_2 };
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = (b) => segundos(b).toFixed(1).replace('.', ',');
   console.log('# El guion hablado\n\nSale de `guion.mjs`, que es el que manda. Voz de quien va contando lo que hacen las manos. Los segundos, desde la primera campana.\n\n| Segundo | Se dice | Cabe en |\n|---|---|---|');

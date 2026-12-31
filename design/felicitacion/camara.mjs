@@ -28,8 +28,8 @@ export const PARCHES = {
 export const ROTULOS = Object.fromEntries(['mezcla', 'dibujo', 'valor'].map(r => [r, Object.fromEntries(
   Object.entries({ 'show-position': true, 'show-voltage': r !== 'valor', 'show-audio-values': r !== 'valor', drawings: r !== 'valor' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
 
-/** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. */
-export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'mezcla' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
+/** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. `reserva`: el rincón del plano pequeño, donde tampoco van rótulos si no se ve el entero. */
+export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'mezcla', reserva = null } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos, reserva }) => {
   const { celdaDe } = await import('./assets/js/tutoriales/filas.js');
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   const { getSharedTooltip } = await import('./assets/js/ui/matrixTooltip.js');
@@ -96,6 +96,28 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     const { base: v } = p, [dx, dy, z] = DERIVA[p.deriva ?? 'quieta'], ritmo = p.ritmo ?? 1;
     const s = v.s * Math.exp(z * ritmo * seg), w = innerWidth;
     return { scale: s, offsetX: v.cx - (v.x + dx * ritmo * seg * w / v.s) * s, offsetY: v.cy - (v.y + dy * ritmo * seg * w / v.s) * s };
+  };
+  /** Qué parte del instrumento entero se ve en cada plano: [x, y, ancho, alto], de 0 a 1 en la imagen del entero; null, si es el entero. */
+  C.zonas = async () => {
+    const todo = C.planos.findIndex(p => p.mira[0] === 'todo'), W = innerWidth, H = innerHeight, casa = C.planos[todo].base;
+    const puntos = []; for (const n of [1, 2, 3, 4, 5, 6, 'output']) for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) puntos.push({ panel: 'panel-' + n, caja: { x: i * 19 - 1, y: j * 19 - 1, w: 2, h: 2 } });
+    const donde = () => puntos.map(p => { const c = enPantalla(p); return [c.x + c.w / 2, c.y + c.h / 2]; });
+    await C.ir(todo, 0); await S.espera(300); const lejos = donde(), zonas = [];
+    for (const [k, p] of C.planos.entries()) {
+      if (p.mira[0] === 'todo') { zonas.push(null); continue; }
+      let x0, y0, x1, y1;
+      if (p.base.plano === 0) {   // en perspectiva, como el entero: es la misma imagen, más grande
+        const v = p.base, f = (x, y) => [casa.cx + ((x - v.cx) / v.s + v.x - casa.x) * casa.s, casa.cy + ((y - v.cy) / v.s + v.y - casa.y) * casa.s];
+        [[x0, y0], [x1, y1]] = [f(0, 0), f(W, H)];
+      } else {
+        await C.ir(k, 0); await S.espera(300);
+        const cerca = donde(), ve = lejos.filter((_, i) => { const [x, y] = cerca[i]; return x >= 0 && x <= W && y >= 0 && y <= H; });
+        [x0, y0, x1, y1] = [Math.min(...ve.map(q => q[0])), Math.min(...ve.map(q => q[1])), Math.max(...ve.map(q => q[0])), Math.max(...ve.map(q => q[1]))];
+      }
+      zonas.push([x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H].map(x => +x.toFixed(4)));
+    }
+    await C.ir(0, 0);   // si no, la película empezaría con el Synthi plano, como en el último que se ha mirado
+    return zonas;
   };
   let va = -1;
   /** Pone la cámara donde toca en el segundo `t`. `C.t0` da el segundo de cada plano. */
@@ -176,7 +198,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     const puestos = new Map();
     for (const v of lista) {
       const sitio = [...new Set([v.lado, ...LADOS])].filter(Boolean).map(lado => ({ lado, c: alLado(v, lado) }))
-        .find(({ c }) => c && ![...puestos.values()].some(o => seTocan(c, o.c)) && !aros.some(a => a !== v.aro && seTocan(c, a, 0)));
+        .find(({ c }) => c && ![...puestos.values()].some(o => seTocan(c, o.c)) && !aros.some(a => a !== v.aro && seTocan(c, a, 0)) && !(reserva && C.plano?.mira[0] !== 'todo' && seTocan(c, reserva)));
       if (!sitio) return null;
       puestos.set(v, sitio);
     }
@@ -238,7 +260,7 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 
     }
     C.puestos = [...puestos?.keys() ?? []];
   };
-}, { planos, abajo, tope, rotulos });
+}, { planos, abajo, tope, rotulos, reserva });
 
 /** Lo que no ha de salir en la película, y cómo se ven los rótulos y las luces. */
 export const ESTILO = `   /* la capa se queda con el ratón: si no, al pasarle los módulos por debajo se iluminan solos */

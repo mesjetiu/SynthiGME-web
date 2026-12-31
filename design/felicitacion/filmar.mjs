@@ -2,19 +2,21 @@
 //   node design/felicitacion/filmar.mjs mirar <carpeta> [planos: 0,5,12 o todos]     fotos de los planos parados
 //   node design/felicitacion/filmar.mjs ensayo <carpeta> <desde> <hasta> <fotos por segundo>   la película a pasos, sin sonido: por dónde va la cámara y si se pisan los rótulos
 //   node design/felicitacion/filmar.mjs toma <carpeta> [hasta qué negra]              la película: imagen (ffmpeg, de la pantalla) y sonido (por dentro)
-// Con --rotulos mezcla (de fábrica), dibujo o valor. La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
+// Con --version 2 (de fábrica: la cámara quieta) o 1, y --rotulos mezcla (de fábrica), dibujo o valor. La toma abre una ventana a pantalla completa, en silencio. PANTALLA: el rincón que se graba (:0.0+0,0); TARJETA: la que codifica.
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { abrir } from '../tutoriales/servir.mjs';
 import * as P from './partitura.mjs';
-import { CAMARA } from './guion.mjs';
+import { CAMARAS, ENTERO } from './guion.mjs';
 import { preparar } from './tocar.mjs';
 import { ESTILO, PARCHES, ROTULOS, ponerCamara } from './camara.mjs';
 
-const args = process.argv.slice(2), donde = args.indexOf('--rotulos');
-const rotulos = donde < 0 ? 'mezcla' : args.splice(donde, 2)[1];
+const args = process.argv.slice(2);
+const opcion = (n, si) => { const k = args.indexOf('--' + n); return k < 0 ? si : args.splice(k, 2)[1]; };
+const rotulos = opcion('rotulos', 'mezcla'), version = opcion('version', '2'), CAMARA = CAMARAS[version];
 if (!ROTULOS[rotulos]) throw new Error('--rotulos mezcla, dibujo o valor');
+if (!CAMARA) throw new Error('--version 1 o 2');
 const [modo, carpeta, cuales, hastaSeg, porSegundo] = args;
 await mkdir(carpeta, { recursive: true });
 const { PANTALLA = ':0.0+0,0', TARJETA = '/dev/dri/renderD128' } = process.env;
@@ -32,8 +34,10 @@ if (toma) {   // a pantalla completa de verdad, sin barras del escritorio
 }
 await preparar(page);
 await page.addStyleTag({ content: ESTILO });
-await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })), { rotulos });
+await ponerCamara(page, CAMARA.map(p => ({ ...p, t: P.segundos(p.b) })), { rotulos, reserva: version === '1' ? null : ENTERO });
 console.log(JSON.stringify(await page.evaluate(() => C.medir())));
+const zonas = version === '1' ? null : await page.evaluate(() => C.zonas());
+console.log('zonas', JSON.stringify(zonas));
 await ({ toma: filmar, mirar, ensayo }[modo])();
 console.log('errores', errores.length, errores.slice(0, 2).join(' | ').slice(0, 300));
 await cerrar();
@@ -104,12 +108,13 @@ async function filmar() {
     await S.espera(1200);
     // El reloj de la cámara: el suyo, que se arrima despacio al de la música
     let [t, antes, libre, sigue] = [-0.3, performance.now(), false, true];
-    const cuadros = [], camino = [], hechos = [];
+    const cuadros = [], camino = [], hechos = [], cambios = [];
     const anda = (ahora) => {
       const dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; cuadros.push(ahora);
       const b = window.dondeVa?.() ?? b0; if (b >= hasta - 0.3) libre = true;
       if (libre || b <= b0 + 0.001) t += dt; else { const falta = seg(b) - t; t += Math.abs(falta) > 0.5 ? falta : dt * (1 + Math.max(-0.25, Math.min(0.25, falta * 2))); }
-      C.en(t); C.seguir();
+      const k = C.en(t); if (k !== cambios.at(-1)?.[0]) cambios.push([k, ahora]);
+      C.seguir();
       if (cuadros.length % 6 === 0) camino.push([ahora, t, b]);
       if (sigue) requestAnimationFrame(anda);
     };
@@ -121,13 +126,13 @@ async function filmar() {
     clearInterval(mira); g.disconnect(); await S.espera(300);
     window.ONDA = new Blob(onda);
     const o = [...retrasos].sort((a, b) => a - b);
-    return { sr: ctx.sampleRate, de, marcas, relojes, cuadros, camino, hechos, retraso: o[o.length >> 1], peor: o.at(-1) };
+    return { sr: ctx.sampleRate, de, marcas, relojes, cuadros, camino, hechos, cambios, retraso: o[o.length >> 1], peor: o.at(-1) };
   }, { tabla, paso, b0: P.TEMPO[0][0], hasta: +(cuales ?? 185.2), fin: P.segundos(P.VUELTAS.fin) + 3 });
   ff.stdin.write('q'); console.log('ffmpeg', await acabado);
   const trozos = []; const largo = await page.evaluate(() => ONDA.size);
   for (let i = 0; i < largo; i += 3e6) trozos.push(Buffer.from(await page.evaluate(async (i) => { const u = new Uint8Array(await ONDA.slice(i, i + 3e6).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode.apply(null, u.subarray(k, k + 32768)); return btoa(s); }, i), 'base64'));
   await writeFile(path.join(carpeta, 'bruto.f32'), Buffer.concat(trozos));
-  await writeFile(path.join(carpeta, 'bruto.json'), JSON.stringify(r));
+  await writeFile(path.join(carpeta, 'bruto.json'), JSON.stringify({ ...r, version, zonas, viajes: CAMARA.map(p => p.viaje) }));
   const huecos = r.cuadros.slice(1).map((x, i) => x - r.cuadros[i]);
   console.log(JSON.stringify({ cuadros: r.cuadros.length, perdidos: huecos.reduce((s, h) => s + Math.max(0, Math.round(h / 16.667) - 1), 0), peor: Math.max(...huecos), retraso: r.retraso, peorRetraso: r.peor }));
 }

@@ -53,7 +53,7 @@ async function abrir() {
     ? { args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }
     : NAVEGADOR === 'webkit' && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {};
   const nav = await motores[NAVEGADOR].launch(opciones);
-  const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(process.env.NITIDEZ || 2), serviceWorkers: 'block',
+  const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(process.env.NITIDEZ || 2), serviceWorkers: 'block', reducedMotion: VISTA === 'pip' ? 'reduce' : 'no-preference',
     ...(DEDO ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(() => {
     for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);

@@ -32,7 +32,7 @@ await new Promise((r) => srv.listen(Number(process.env.PUERTO || 9773), '127.0.0
 await mkdir(SALIDA, { recursive: true });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const nav = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
-const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(NITIDEZ), hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(NITIDEZ), hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: VISTA === 'pip' ? 'reduce' : 'no-preference' });
 await ctx.addInitScript((fijas) => {
   for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);
   window.__fijas = fijas;

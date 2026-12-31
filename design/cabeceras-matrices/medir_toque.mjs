@@ -48,7 +48,7 @@ const nav = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-g
 const sistema = await nav.newBrowserCDPSession();
 /** Lo que llevan trabajado todos los procesos del navegador, con los hilos que dibujan (ms de procesador). */
 const trabajado = async () => (await sistema.send('SystemInfo.getProcessInfo')).processInfo.reduce((t, p) => t + p.cpuTime * 1000, 0);
-const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(NITIDEZ), hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+const ctx = await nav.newContext({ viewport: { width: ANCHO, height: ALTO }, deviceScaleFactor: Number(NITIDEZ), hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: VISTA === 'pip' ? 'reduce' : 'no-preference' });
 await ctx.addInitScript(() => {
   for (const [k, v] of Object.entries({ 'telemetry-enabled': 'false', 'encender-al-abrir': 'true', 'invitacion-vista': 'true', language: 'es', 'efectos-forzados': 'quality' })) localStorage.setItem(`synthigme-${k}`, v);
 });

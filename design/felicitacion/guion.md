@@ -27,4 +27,4 @@ Sale de `guion.mjs`, que es el que manda. Voz de quien va contando lo que hacen 
 | 71,6 | Sigue vivo en el ITCT de Cuenca, con Fuzzy Gab y la Universidad de Castilla-La Mancha. | 7,2 s |
 | 80,9 | Feliz 2027. | 2 s |
 
-Cartel, en el segundo 80,7: **Feliz 2027** / Gabinete de Música Electroacústica de Cuenca / ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab
+Cartel, en el segundo 80,7: **Feliz 2027** / Gabinete de Música Electroacústica de Cuenca / ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab / SynthiGME, la aplicación / Muy pronto, disponible

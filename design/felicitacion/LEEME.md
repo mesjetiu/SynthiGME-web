@@ -71,12 +71,16 @@ La última orden lo hace todo: mezcla, subtítulos, cartel, 1080p60 y la versió
   en serie y centrada; la música baja lo justo en cada banda, y sobre todo entre 850 y 4600 Hz y en el centro, para que en el peor trozo de 0,4 s
   la voz le saque 15 dB en un móvil en mono y 18 entre 1 y 4 kHz (la primera sacaba de mediana 7 y 5, y en algún trozo quedaba por debajo).
   `--solo-sonido` saca solo la mezcla y su tabla; con `--pistas`, además la voz y la música por separado.
+- **Cambiar solo el sonido** de un vídeo ya montado, y de su versión de WhatsApp, sin recomprimir la imagen: la misma orden con `--cambia-sonido`
+  (y `--mezcla media`, por ejemplo). Si el vídeo y la mezcla no duran lo mismo, lo dice y no toca ninguno.
+- **El final**: el cartel entra por partes, «Feliz 2027», quién lo hace y la aplicación, y se queda hasta el segundo 90 (`COLA`). La música de la
+  toma acaba bajo la última frase, así que el último acorde deja una sala que se apaga sola (`resuena()`, `SALA`), y no un silencio.
 - **La voz buena** es Kore (Gemini TTS): `GEMINI_API_KEY=… python voz_kore.py gemini-3.8-flash-tts <voces>`, en un entorno con `numpy` y
   `faster-whisper`. Una petición por lectura entera, con caché; `--otra=9,18` repite esas frases y `<voces>/elegidas.json` elige toma a mano.
   Lo que Whisper oye sale al lado de cada frase: se lee entero. En otro idioma, el JSON lleva además `"idioma": "en"` y `"estilo": "…"`.
 - **Otra voz**: otra carpeta con `01.wav`, `02.wav`…, en el orden de `VOZ`.
 - **Las palabras** (voz, subtítulos y cartel) están en `guion.mjs`, y solo ahí. **Otro idioma**: un JSON,
-  `{"voz": [las 22 frases], "lectura": {"cómo se escribe": "cómo se dice"}, "cartel": {"texto": "…", "pie": ["…", "…"]}}`, que se da a `voz.py`
+  `{"voz": [las 22 frases], "lectura": {"cómo se escribe": "cómo se dice"}, "cartel": {"texto": "…", "pie": ["…", "…"], "app": ["…", "…"]}}`, que se da a `voz.py`
   de tercer argumento y a `montar.py` con `--textos`.
 - **La toma**: `imagen.mp4`, `sonido.wav` y `toma.json`, con `cero` (segundo de la primera campana) y, si hace falta, `arriba` (números de las
   frases cuyo subtítulo va arriba). Los subtítulos ocupan desde el píxel 900 de 1080: ahí no debe caer ningún rótulo.

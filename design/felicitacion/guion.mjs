@@ -31,7 +31,7 @@ export const VOZ = [
 ];
 /** Cómo se leen, si la voz no lo sabe. */
 export const LECTURA = { 'Synthi 100': 'Sinti cien', ITCT: 'i-te-ce-te', 'Fuzzy Gab': 'Fasi Gab', 2027: 'dos mil veintisiete' };
-export const CARTEL = { b: 179.6, texto: 'Feliz 2027', pie: ['Gabinete de Música Electroacústica de Cuenca', 'ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab'] };
+export const CARTEL = { b: 179.6, texto: 'Feliz 2027', pie: ['Gabinete de Música Electroacústica de Cuenca', 'ITCT · Universidad de Castilla-La Mancha · Fuzzy Gab'], app: ['SynthiGME, la aplicación', 'Muy pronto, disponible'] };
 
 // ── La cámara ───────────────────────────────────────────────────────────────
 // Plano a plano, a mano. En `b` la cámara YA ha llegado; el viaje empieza `viaje` segundos antes, sale y llega suave, y un poco antes que las
@@ -96,5 +96,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = (b) => segundos(b).toFixed(1).replace('.', ',');
   console.log('# El guion hablado\n\nSale de `guion.mjs`, que es el que manda. Voz de quien va contando lo que hacen las manos. Los segundos, desde la primera campana.\n\n| Segundo | Se dice | Cabe en |\n|---|---|---|');
   for (const [b, t, d] of VOZ) console.log(`| ${s(b)} | ${t} | ${String(d).replace('.', ',')} s |`);
-  console.log(`\nCartel, en el segundo ${s(CARTEL.b)}: **${CARTEL.texto}** / ${CARTEL.pie.join(' / ')}`);
+  console.log(`\nCartel, en el segundo ${s(CARTEL.b)}: **${CARTEL.texto}** / ${[...CARTEL.pie, ...CARTEL.app].join(' / ')}`);
 }

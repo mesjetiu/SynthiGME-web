@@ -9,21 +9,25 @@ no empiezan a la vez, `ceroImagen` y `ceroSonido` por separado. `--voz`: carpeta
 de voz es dar otra. Salen el vídeo a 1080p60, otro al lado acabado en -whatsapp.mp4 (menos de 16 MB) y la mezcla en .wav.
 `--textos`: un JSON con las palabras en otro idioma; sin él, las de guion.mjs. Los subtítulos ocupan lo de más abajo de la imagen, desde el
 píxel 900 de 1080: si en una frase hay ahí un rótulo, su número en `arriba` de toma.json ([5, 12]) sube el subtítulo.
-`--rapido`: para mirar, no para entregar. `--solo-sonido`: la mezcla y sus medidas.
+`--rapido`: para mirar, no para entregar. `--solo-sonido`: la mezcla y sus medidas. `--cambia-sonido`: la mezcla, y ponerla en los dos vídeos
+que ya hay en `--salida` sin tocar la imagen; si no duran lo mismo, lo dice y los deja como estaban.
 """
 import argparse, json, math, os, re, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import wavfile
 from scipy.ndimage import minimum_filter1d
-from scipy.signal import butter, lfilter, resample_poly, sosfilt, sosfiltfilt
+from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt, sosfiltfilt
 from PIL import ImageFont
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LETRAS = os.path.join(AQUI, '..', 'fonts')
 FS = 48000
 ANTES = .13             # lo que se ve y se oye antes de la primera campana
-COLA = 87.2             # segundo en que acaba: la música se ha ido y el cartel se queda un momento
-LUFS, PICO = -14.2, -2.3  # el pico, con holgura: al comprimir a AAC sube (hasta 1 dB en la de WhatsApp)
+COLA = 90.2             # segundo en que acaba: el cartel se queda hasta que da tiempo a leerlo
+RESUENA = 79.5          # desde aquí el último acorde deja una sala que se apaga bajo el cartel; sin ella, tras la voz no quedaba nada
+SALA = -38              # y su nivel, en dB
+LUFS, PICO = -14.3, -2.8  # el pico, con holgura: al comprimir a AAC sube cerca de 1 dB
+WA = ['-c:a', 'aac', '-b:a', '160k', '-cutoff', 16000]   # a 128k y sin corte, un pico suelto subía 1,8 dB
 FUERZA = {'esteroides': 1, 'media': .5}
 SOBRE = (15.5, 18.5)    # dB que la voz saca a la música en mono, en el peor trozo de 0,4 s: de 300 a 5000 Hz y de 1 a 4 kHz
 ANTES_SOBRE = (4, 5)    # y los que sacaba la primera mezcla, medidos igual: la media se queda a mitad de camino
@@ -49,6 +53,8 @@ def guion(textos=None):
         o = json.load(open(textos))
         if len(o['voz']) != len(d['voz']): sys.exit(f"{textos}: hacen falta {len(d['voz'])} frases y hay {len(o['voz'])}")
         for f, x in zip(d['voz'], o['voz']): f['texto'] = x
+        falta = set(d['cartel']) - {'b', 't'} - set(o['cartel'])
+        if falta: sys.exit(f"{textos}: al cartel le falta {', '.join(sorted(falta))}")
         d['cartel'].update(o['cartel'])
     return d
 
@@ -153,6 +159,21 @@ def engorda(m, k):
     return sum(aplica(x, ataque(np.minimum(0, nivel(x, 3) + 1 - nivel(x, .01)) * .5 * k, s, .12)) for x, s in ((g, .02), (y - g - a, .012), (a, .006)))
 
 
+def resuena(m):
+    """La sala del último acorde: ruido que se apaga, los agudos antes, distinto a cada lado. Llega callada al final."""
+    n, a = len(m), round((RESUENA + ANTES) * FS)
+    x = m[a:].mean(1) * np.clip(np.arange(n - a) / FS, 0, 1)
+    t, r = np.arange(n - a) / FS, np.random.default_rng(2027)
+    y = np.zeros((n - a, 2))
+    for q in (0, 1):
+        for f0, f1, rt in ((130, 500, 9), (500, 2000, 7), (2000, 6000, 4)):            # rt: segundos en bajar 60 dB
+            s = pasa(r.standard_normal(n - a), f0, f1, 1) * 10 ** (-3 * t / rt) * np.clip(t / .03, 0, 1)
+            y[:, q] += fftconvolve(x, s)[:n - a]
+    y *= gana(SALA)
+    y[-2 * FS:] *= (.5 + .5 * np.cos(np.linspace(0, np.pi, 2 * FS)))[:, None]
+    return np.r_[m[:a], m[a:] + y]
+
+
 def limita(x, techo):
     """Limitador de pico real: mira entre muestras (×4) y baja 4 ms antes de que llegue."""
     p = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1)
@@ -187,9 +208,9 @@ def mezcla(sonido, cero, frases, carpeta, salida, fuerza, pistas=False):
     if m.ndim == 1: m = np.repeat(m[:, None], 2, 1)
     a = round((cero - ANTES) * FS)
     m = np.pad(m[max(0, a):], ((max(0, -a), 0), (0, 0)))[:n]
+    m[:480] *= np.linspace(0, 1, 480)[:, None]; m[-FS:] *= np.linspace(1, 0, FS)[:, None]   # se apaga donde acaba la toma, que puede ser antes
     m = np.pad(m, ((0, n - len(m)), (0, 0)))
-    m[:480] *= np.linspace(0, 1, 480)[:, None]; m[-9600:] *= np.linspace(1, 0, 9600)[:, None]
-    m = engorda(m, k)
+    m = resuena(engorda(m, k))
     # La música, en centro y lados y en cuatro bandas que suman lo mismo: graves, cuerpo, palabra y aire.
     c, l = m.mean(1), (m[:, 0] - m[:, 1]) / 2
     parte = lambda x: np.diff([np.zeros(n)] + [bajos(x, f, q) for f, q in ((230, 2), (850, 3), (4600, 2))] + [x], axis=0)
@@ -319,7 +340,8 @@ def letras(d, W, H, salida):
         for k, l in enumerate(ls):
             pon(1, a, b, f'{{\\an5\\pos({W / 2:.0f},{y + 17 * e + alto * (k + .5):.0f}){L.tag}\\bord0\\shad0\\1c&HF4FAFF&{pega}}}{l}')
     # El cartel: entra por partes y se queda.
-    c, fin, medio = d['cartel'], COLA + 9, H / 2
+    c, fin = d['cartel'], COLA + 9
+    medio = H / 2 - 125 * e
     ancho = min(W * .86, 1560 * e)
     def cabe(cual, x, px, sep):
         l = Letra(cual, px * e); w = l.ancho(x, sep * e)
@@ -339,12 +361,47 @@ def letras(d, W, H, salida):
             linea(q, l, y, t0, ('&HF4FAFF&', '&HD8E0E6&')[min(k, 1)], 1)
             y += l.px * 1.4
         t0 += .5
+    y, t0 = y + 52 * e, t0 + .5            # y la aplicación, aparte y después
+    for x, px, color in zip(c['app'], (70, 84), ('&HE6F6FF&', '&H4FA8FF&')):
+        l = Letra('pie', px * e)
+        for q in partida(l, x, ancho):
+            linea(q, l, y, t0, color, 1)
+            y += l.px * 1.35
+        t0 += .5
     open(salida, 'w').write(f'[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 2\nScaledBorderAndShadow: yes\nYCbCr Matrix: TV.709\n\n'
         '[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n'
         'Style: L,Eurostile Demi,60,&H00FFFFFF,&H00000000,&H00000000,0,1,0,0,5,0,0,0\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n' + '\n'.join(ev) + '\n')
 
 
 # ── El vídeo ────────────────────────────────────────────────────────────────
+de_whatsapp = lambda f: re.sub(r'\.mp4$', '', f) + '-whatsapp.mp4'
+duracion = lambda f, que: float(corre('ffprobe', '-v', 'error', '-select_streams', f'{que}:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f).stdout)
+
+
+def comprueba(f, total, tope=None):
+    (I, p, _), mb = sonoridad(f), os.path.getsize(f) / 1e6
+    print(f'{f}: {mb:.1f} MB, {I} LUFS, pico real {p} dBFS')
+    if abs(duracion(f, 'v') - total) > .1: sys.exit(f"la imagen dura {duracion(f, 'v'):.1f} s y tenían que ser {total:.1f}")
+    if p > -1 or not -16 <= I <= -14: sys.exit('el volumen se sale de lo pedido')
+    if tope and mb >= tope: sys.exit(f'pasa de {tope} MB')
+
+
+def cambia_sonido(salida, wav):
+    """Otra mezcla en los dos vídeos, con la imagen copiada tal cual. No se cambia ninguno hasta que los dos están bien."""
+    total, hechos = duracion(wav, 'a'), []
+    try:
+        for f, audio, tope in ((salida, ['-c:a', 'aac', '-b:a', '256k'], None), (de_whatsapp(salida), WA, 16)):
+            dura = duracion(f, 'v')
+            if abs(dura - total) > .1: sys.exit(f'{f} dura {dura:.2f} s y la mezcla {total:.2f}: no se ha cambiado nada; hay que montar el vídeo entero')
+            hechos.append((f[:-4] + '-nuevo.mp4', f))
+            corre('ffmpeg', '-y', '-v', 'error', '-i', f, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *audio, '-movflags', '+faststart', hechos[-1][0])
+            comprueba(hechos[-1][0], total, tope)
+        for x, f in hechos: os.replace(x, f)
+        print('sonido cambiado en los dos; la imagen, la misma')
+    finally:
+        for x, _ in hechos: os.path.exists(x) and os.remove(x)
+
+
 def video(a, d, wav, tmp):
     fija = a.imagen.lower().endswith(('.png', '.jpg'))
     s = json.loads(corre('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', a.imagen).stdout)['streams'][0]
@@ -371,20 +428,14 @@ def video(a, d, wav, tmp):
     base = ['nice', '-n', 15, 'ffmpeg', '-y', '-hide_banner', '-v', 'error', '-filter_complex_threads', 2]
     corre(*base, *entra, '-i', wav, '-filter_complex', filtro, '-map', '[s]', '-map', '1:a', '-t', f'{total:.3f}', *hilos,
           '-c:v', 'libx264', '-preset', 'veryfast' if a.rapido else 'slow', '-crf', 21 if a.rapido else 16, '-g', 120, *color, '-c:a', 'aac', '-b:a', '256k', a.salida)
-    wa = re.sub(r'\.mp4$', '', a.salida) + '-whatsapp.mp4'
-    kb = int(15.0e6 * 8 / total / 1000 - 128 - 12)
+    wa = de_whatsapp(a.salida)
+    kb = int(15.0e6 * 8 / total / 1000 - 160 - 12)
     esc = 'fps=30,scale=1280:-2:flags=lanczos' if W > H else 'fps=30,scale=720:-2:flags=lanczos'
-    for vuelta in (1, 2):
-        corre(*base, '-i', a.salida, '-vf', esc, *hilos, '-c:v', 'libx264', '-preset', 'fast' if a.rapido else 'slower', '-b:v', f'{kb}k', '-maxrate', f'{kb * 2}k', '-bufsize', f'{kb * 4}k',
-              '-pass', vuelta, '-passlogfile', f'{tmp}/dos', *color, *(['-an', '-f', 'null', '-'] if vuelta == 1 else ['-c:a', 'aac', '-b:a', '128k', wa]))
-    for f in (a.salida, wa):
-        I, p, _ = sonoridad(f)
-        mb = os.path.getsize(f) / 1e6
-        print(f'{f}: {mb:.1f} MB, {I} LUFS, pico real {p} dBFS')
-        dura = float(corre('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f).stdout)
-        if abs(dura - total) > .1: sys.exit(f'la imagen dura {dura:.1f} s y tenían que ser {total:.1f}')
-        if p > -1 or not -16 <= I <= -14: sys.exit('el volumen se sale de lo pedido')
-    if mb >= 16: sys.exit('la de WhatsApp pasa de 16 MB')
+    for vuelta in (1, 2):                 # el sonido, de la mezcla: comprimido dos veces, el pico subía más de 2 dB
+        corre(*base, '-i', a.salida, '-i', wav, '-map', '0:v', '-map', '1:a', '-vf', esc, *hilos, '-c:v', 'libx264', '-preset', 'fast' if a.rapido else 'slower', '-b:v', f'{kb}k', '-maxrate', f'{kb * 2}k', '-bufsize', f'{kb * 4}k',
+              '-pass', vuelta, '-passlogfile', f'{tmp}/dos', *color, *(['-an', '-f', 'null', '-'] if vuelta == 1 else [*WA, wa]))
+    comprueba(a.salida, total)
+    comprueba(wa, total, 16)
 
 
 def main():
@@ -392,6 +443,7 @@ def main():
     for x in ('toma', 'imagen', 'sonido', 'voz', 'salida', 'textos'): p.add_argument('--' + x)
     p.add_argument('--cero', type=float); p.add_argument('--hilos', type=int, default=4)
     p.add_argument('--rapido', action='store_true'); p.add_argument('--solo-sonido', action='store_true')
+    p.add_argument('--cambia-sonido', action='store_true')
     p.add_argument('--mezcla', choices=FUERZA, default='esteroides'); p.add_argument('--pistas', action='store_true')
     a = p.parse_args()
     j = {}
@@ -405,7 +457,8 @@ def main():
     d['arriba'] = set(j.get('arriba', []))
     wav = re.sub(r'\.mp4$', '', a.salida) + '-mezcla.wav'
     mal = mezcla(a.sonido, a.ceroSonido, d['voz'], a.voz, wav, a.mezcla, a.pistas)
-    if not a.solo_sonido:
+    if a.cambia_sonido: cambia_sonido(a.salida, wav)
+    elif not a.solo_sonido:
         with tempfile.TemporaryDirectory() as tmp: video(a, d, wav, tmp)
     if mal: sys.exit(1)
 

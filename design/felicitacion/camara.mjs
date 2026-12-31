@@ -26,7 +26,7 @@ export const ROTULOS = Object.fromEntries(['dibujo', 'valor'].map(r => [r, Objec
   Object.entries({ 'show-position': true, 'show-voltage': r === 'dibujo', 'show-audio-values': r === 'dibujo', drawings: r === 'dibujo' }).map(([k, v]) => [`synthigme-tooltip-${k}`, String(v)]))]));
 
 /** Pone `window.C`: medir, ir a un plano, filmar. `abajo`: hasta dónde se encuadra; `tope`: de ahí para abajo, los subtítulos, y ningún rótulo. */
-export const ponerCamara = (page, planos, { abajo = 0.86, tope = 896, rotulos = 'dibujo' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
+export const ponerCamara = (page, planos, { abajo = 0.86, tope = 880, rotulos = 'dibujo' } = {}) => page.evaluate(async ({ planos, abajo, tope, rotulos }) => {
   const { celdaDe } = await import('./assets/js/tutoriales/filas.js');
   const { mandosDe } = await import('./assets/js/sala/mandos.js');
   const { getSharedTooltip } = await import('./assets/js/ui/matrixTooltip.js');
@@ -213,12 +213,13 @@ export const ponerCamara = (page, planos, { abajo = 0.86, tope = 896, rotulos = 
       v.dicho.style.display = '';
       if (v.mide !== false) { const w = v.dicho.offsetWidth, h = v.dicho.offsetHeight; v.talla = { w: h === v.talla?.h ? Math.max(w, v.talla.w) : w, h }; v.mide = false; }
     }
-    // Si no caben todos: primero se quita el dibujo del más viejo; sin dibujos ya, se calla el más viejo
+    // Si no caben todos: primero se calla el que comparte módulo con uno dibujado; luego se quita el dibujo del más viejo; sin dibujos ya, se calla el más viejo
     const aros = dichos.map(v => v.aro);
     let puestos;
     while (!(puestos = colocar(dichos, aros)) && dichos.length) {
-      const con = dichos.find(v => v.svg);
-      if (con) { con.sin = true; con.svg.remove(); con.svg = null; con.dicho.classList.remove('dibujado'); con.talla = { w: con.dicho.offsetWidth, h: con.dicho.offsetHeight }; }
+      const con = dichos.find(v => v.svg), sobra = dichos.findIndex(v => v.m && !v.svg && dichos.some(o => o.svg && modulo(o) === modulo(v)));
+      if (sobra >= 0) dichos.splice(sobra, 1);
+      else if (con) { con.sin = true; con.svg.remove(); con.svg = null; con.dicho.classList.remove('dibujado'); con.talla = { w: con.dicho.offsetWidth, h: con.dicho.offsetHeight }; }
       else dichos.shift().callado = true;
     }
     for (const v of vivos.values()) {

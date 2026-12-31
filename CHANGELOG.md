@@ -279,6 +279,8 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **La ventana suelta de las matrices ya no se frena con una fila o una columna encendidas** (paneles 5 y 6): al moverla casi se paraba, porque la forma de las luces obligaba al navegador a dibujar el panel entero de una manera mucho
+  más lenta. Ahora se mueve casi como sin luces (`ui/nivelesCabeceras.js`).
 - **Los pines ya no cambian de color bajo la luz de su fila o su columna** con los rótulos de la matriz fijos: el negro sigue negro. Y al acercarse, esos rótulos no quedan ni un momento debajo de los pines.
 - **Al tocar un mando nada más acercarse a un panel, el resto del panel ya no se pone negro**: pasaba si el toque caía justo antes de acabar de dibujarse, y duraba hasta tocar fuera. El mueble quedaba por encima (`ui/vistaHibrida.js`).
 - **Al poner un pin, el módulo suena ya, sin esperar a la pantalla**: el que estaba sin usar no despertaba hasta el fotograma siguiente, y con la pantalla cargada se quedaba mudo decenas de milisegundos (`core/dormancyManager.js`).

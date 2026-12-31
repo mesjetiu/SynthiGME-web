@@ -178,11 +178,14 @@ guiones pedían la PiP corrida y `openPip` la devolvía a la ventana: ahora la c
 
 **Hecho, con tests y publicado (31-dic-2026).** Probado con `probar_toque.mjs`: en Chromium, con dedo y ratón,
 ampliado y en la PiP; en Firefox, con dedo, y en WebKit, con dedo y con ratón, solo ampliado; y en la aplicación de
-escritorio (Linux), encender las dos. En un aparato de verdad, sin probar. Pedido por Carlos: con
+escritorio (Linux), encender las dos. En un aparato de verdad, sin probar. Los grupos, y las luces
+en rectángulos (31-dic-2026): en Chromium, con dedo, ampliado y en la PiP, y en Firefox y WebKit, con dedo, ampliado. Pedido por Carlos: con
 la columna 27 y la fila 88 encendidas se ve dónde se cruzan, que es donde hay que pulsar.
 
-- **Qué enciende**: la casilla del número y su rótulo («3», «Sine/Saw»). Las de grupo, nada. Una fila y una
-  columna por matriz como mucho; tocar otra cambia, tocar la misma apaga. El pin no se pone solo.
+- **Qué enciende**: la casilla del número y su rótulo («3», «Sine/Saw»), su fila o su columna; el rótulo de un
+  grupo («FILTERS», «OSCILLATOR 1»), todas las suyas, en una banda (31-dic-2026). Una cosa por eje y matriz como
+  mucho, sea una sola o un grupo; tocar otra cambia, tocar la misma apaga. Con algo en los dos ejes, un solo
+  recuadro señala el cruce entero. El pin no se pone solo.
 - **Desde qué tamaño**: con el panel a 0,75 o más (570 px de lado), donde se leen los números (la misma cota
   que usan los tutoriales), y nunca con el mueble en perspectiva. De más lejos no se enciende nada, y lo
   ya encendido lo pinta el lienzo: **sin WebGL, de lejos, la luz no se ve**.
@@ -237,8 +240,11 @@ El coste (`medir_toque.mjs`, 1000x700 a ×2 puntos, diez parejas, dibujando sin 
 - Moviendo la vista ampliada: 17,3 ms de mediana entre fotogramas sin luces y con ellas, que es el tope
   de 60 Hz. De trabajo de procesador, sumados todos los hilos, 2,3 ms más por fotograma sobre unos 63;
   antes de este arreglo, 3,2. Es menos de lo que baila de una pareja a otra.
-- Moviendo la PiP, **sin medir**: la vista apenas se movía con el guion y la máquina iba cargada. No cuenta
-  como cumplido.
+- Moviendo la PiP no se pudo medir entonces: la vista apenas se movía. Era un fallo de verdad, y va abajo, en «La
+  ventana flotante, frenada por las luces».
+- **Con dos grupos encendidos**, moviendo la vista ampliada (diez parejas, ya con las luces en rectángulos): quieta,
+  ni un fotograma más; moviendo, 0,1 ms menos de mediana, que es el tope de 60 Hz y por eso dice poco. De media, 3,1 ms
+  más por fotograma, y 13,9 ms más de trabajo de procesador, sobre unos 159.
 - Recortar las cabeceras pieza a pieza al descubrir el panel (`recortarPanel`, `medir_recorte.mjs`, 20 parejas
   alternas), por banda y con el estilo ya calculado: panel 5, de 0,16 a 0,34 ms; panel 6, de 0,22 a 0,45.
 
@@ -256,5 +262,10 @@ Ahora cada nivel es un rectángulo, y el hueco que cruza un grupo se deja sin lu
 | ahora, con una fila y una columna | 37-44 ms (sin luces, 34-38) | 191 ms (sin luces, 174) |
 | ahora, con dos grupos | 43-46 ms (sin luces, 35-42) | 210 ms (sin luces, 186) |
 
-En una de las cuatro tandas sin luces de la primera medida la ventana no se movió, y no cuenta. Con grupos se pasa
-un poco del 10 % puesto como listón. Sin explicar: el fotograma de más de 5 s al encender la primera luz sigue igual.
+En una de las cuatro tandas sin luces de la primera medida la ventana no se movió, y no cuenta. Por parejas,
+el trabajo sube un 8 % con una fila y una columna, y un **15 % con dos grupos: no cumple el listón, que era el 10 %**, y
+se acepta así.
+
+**Sin resolver**: al encender la primera luz en la PiP hay un fotograma de unos 5 s, antes y después del arreglo, y
+también con el suavizado múltiple apagado, así que es otra cosa. No se sabe la causa. Sin descartar que sea el primer
+dibujo de la ventana recién abierta (el guion solo espera 2,5 s): falta probar esperando más, o sin encender nada.

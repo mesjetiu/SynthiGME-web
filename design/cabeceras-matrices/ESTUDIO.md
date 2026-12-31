@@ -186,9 +186,15 @@ la columna 27 y la fila 88 encendidas se ve dónde se cruzan, que es donde hay q
   grupo («FILTERS», «OSCILLATOR 1»), todas las suyas, en una banda (31-dic-2026). Una cosa por eje y matriz como
   mucho, sea una sola o un grupo; tocar otra cambia, tocar la misma apaga. Con algo en los dos ejes, un solo
   recuadro señala el cruce entero. El pin no se pone solo.
-- **Desde qué tamaño**: con el panel a 0,75 o más (570 px de lado), donde se leen los números (la misma cota
-  que usan los tutoriales), y nunca con el mueble en perspectiva. De más lejos no se enciende nada, y lo
-  ya encendido lo pinta el lienzo: **sin WebGL, de lejos, la luz no se ve**.
+- **Desde qué tamaño**: donde responden los pines, por pequeño que se vea el panel. Con el mueble en
+  perspectiva (la vista general) no responde nada de la matriz, ni pines ni cabeceras: allí solo se mira. Al
+  principio pedían el panel a 0,75, donde se leen los números, y en un móvil parecía que las cabeceras no
+  iban: el pin de al lado sí respondía (Carlos, 31-dic-2026). Probado con el dedo a 764×324 (`SOLO=zooms` de
+  `probar_toque.mjs`): los pines, la fila, la columna y el rótulo de grupo responden todos desde 0,39, que es
+  lo primero que se ve de frente; en perspectiva (de 0,16 a 0,31), ninguno. A 1400×900, con el dedo y con
+  el ratón, lo mismo: de frente se ve ya a 0,63, y ahí responden todos. Moviendo la vista a esa escala corta
+  (`VECES=0.5` en `medir_toque.mjs`), con luces 0,1 ms más de mediana, y quieta, ni un fotograma. Lo ya encendido, en la vista
+  general lo pinta el lienzo: **sin WebGL, de lejos, la luz no se ve**.
 - **El gesto** (`ui/toqueCabeceras.js`) solo escucha: no para ningún suceso. No cuenta si se mueve (10 px
   el dedo, 4 el ratón), si hay dos dedos, si dura 500 ms (es el menú) o si gira la rueda. Un toque solo no
   hacía nada en una cabecera; el doble amplía el panel, y sigue: las luces quedan como antes de él.

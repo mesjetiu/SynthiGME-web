@@ -108,6 +108,20 @@ describe('las tomas', { skip: salta }, () => {
     assert.equal(veces, 1, `«Out 1» ha empezado a sonar ${veces} veces`);
   });
 
+  it('todo a tope: las catorce a ×3,55 con su tope, sumadas en las dieciséis y de vuelta por el cable, poniéndolas y quitándolas sin parar', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_VUELTA: 'jack' }), { ctx } = v, { destination: sal } = ctx, suma = ctx.createGain();
+    const ancho = (n) => { sal.channelCount = n; sal.channelInterpretation = n === 2 ? 'speakers' : 'discrete'; };
+    v.manda(() => {   // con el signo cambiado, da vueltas de un tope al otro
+      const s = ctx.createChannelSplitter(14); v.fuente(14).connect(s); ancho(16); const juntas = ctx.createChannelMerger(16); juntas.connect(sal); for (let k = 0; k < 16; k++) suma.connect(juntas, 0, k);
+      for (let k = 0; k < 14; k++) { const g = ctx.createGain(), t = ctx.createWaveShaper(); g.gain.value = -3.55; t.curve = new Float32Array([-1, 0, 1]); s.connect(g, k); g.connect(t); t.connect(suma); }
+      const f = ctx.createConstantSource(); f.offset.value = 0.1; f.connect(suma); f.start();
+    }, '! tomas si', '! entradas 14'); await v.llega(x => x.entradas === 14); await ms(300);
+    for (let i = 0; i < 12; i++) { v.manda(() => ancho(2), '! tomas no', ...(i % 3 ? [] : ['! entradas 0'])); await ms(i * 3); v.manda(() => ancho(16), '! tomas si', ...(i % 3 ? [] : ['! entradas 14'])); await ms(40 - i * 3); }
+    await ms(500); const { entradas, avisos_perdidos } = await v.cuentas(); await v.cierra();
+    for (const n of TOMAS.salidas) { const x = v.sale(n); assert.ok(x.every(y => Math.abs(y) <= 14.2), `«${n}» se pasa, o da algo que no es un número`); for (const s of [-1, 1]) assert.ok(x.subarray(-4800).some(y => s * y > 13), `«${n}» no llega al tope de ${s * 14}`); }
+    assert.deepEqual([entradas.canales, entradas.cortes, entradas.saltos, entradas.perdidas, entradas.rotas, avisos_perdidos], [14, 0, 0, 0, 0, 0]);
+  });
+
   it('la frecuencia, la de la tarjeta, y no la que se le pide: medio segundo a 44.100 dura lo suyo', async () => {
     const v = await abrir({ hz: 44100, JACK_BLOQUE: '256', JACK_ANTES: '48000' }); assert.equal(v.listo.hz, 44100);
     v.manda(() => { const j = v.ctx.createChannelMerger(2); j.connect(v.ctx.destination); for (const k of [0, 1]) { const f = v.ctx.createConstantSource(); f.offset.value = 0.5; f.connect(j, 0, k); f.start(0.5 + k / 2); } }); await ms(1300); await v.cierra();

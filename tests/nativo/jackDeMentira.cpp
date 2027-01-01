@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 struct Puerto { std::string nombre; bool entra = false, vivo = false; int orden = 0; FILE* f = nullptr; bool pedida = false; int turno = 0; float dos[2][8192]; float* zona = dos[0]; };
-static int (*proceso)(uint32_t, void*); static void* suyo; static Puerto puertas[64]; static int cuantas = 0, entradas = 0; static std::atomic<uint32_t> va{0};
+static int (*proceso)(uint32_t, void*); static void* suyo; static Puerto puertas[512]; static int cuantas = 0, entradas = 0; static std::atomic<uint32_t> va{0};
 static const char* vuelta() { return std::getenv("JACK_VUELTA"); }
 static std::mutex m;                                       // entre apuntar un puerto y la vuelta, que aquí puede esperar
 static const char* salidas[] = {"Tarjeta:playback_1", "Tarjeta:playback_2", nullptr}; static const char* micros[] = {"Micro:capture_1", "Micro:capture_2", nullptr};
@@ -41,7 +41,7 @@ int jack_set_process_callback(void*, int (*f)(uint32_t, void*), void* a) { proce
 int jack_set_xrun_callback(void*, int (*)(void*), void*) { return 0; }
 void jack_on_shutdown(void*, void (*)(void*), void*) {}
 void* jack_port_register(void*, const char* nombre, const char*, unsigned long que, unsigned long) {
-  std::lock_guard<std::mutex> l(m); if (cuantas == 64) return nullptr;
+  std::lock_guard<std::mutex> l(m); if (cuantas == 512) return nullptr;
   Puerto& p = puertas[cuantas++]; p.nombre = std::string("SynthiGME:") + nombre; p.entra = que & 1; p.orden = p.entra ? ++entradas : 0; p.vivo = true; apunta((p.entra ? "entra " : "sale ") + p.nombre);
   if (carpeta() && !p.entra) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "r+b");
   if (carpeta() && !p.entra && !p.f) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "w+b");

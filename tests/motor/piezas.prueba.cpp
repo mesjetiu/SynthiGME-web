@@ -31,7 +31,7 @@ static void nombres(const char* s, size_t n) {
   static Grafo g; Taller t(g);
   const auto pon = [](Pieza* p, const char* nombre) { if (p) deQue(p).nombre = nombre; };
   pon(ganancia(t), "ganancia"); pon(constante(t), "constante"); pon(conformador(t), "conformador"); pon(biquad(t, Biquad::Tipo(0)), "biquad");
-  pon(retardo(t, 1), "retardo"); pon(repartir(t, 2), "repartir"); pon(juntar(t, 2), "juntar"); pon(destino(t, 2), "salida");
+  pon(retardo(t, 1), "retardo"); pon(repartir(t, 2), "repartir"); pon(juntar(t, 2), "juntar"); pon(destino(t, 2), "salida"); pon(analizador(t), "analizador");
   // Los módulos, de sus propias líneas: con las opciones que pidan
   Lector l(t); l.linea("@ 0", 3); const char* fin = s + n; std::vector<const char*> vistos;
   for (const Forma& f : FORMAS) {

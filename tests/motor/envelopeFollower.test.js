@@ -62,9 +62,11 @@ describe('el seguidor de envolvente en C++', { skip: salta }, () => {
       cerca(da(0.0012), 1.6, 0.05, '1,2 mV'); cerca(da(1), 9.9, 0.05, '1 V');   // las dos están redondeadas a décimas
       const pasos = [];
       for (let v = 0.0012; v <= 1; v *= 2) cerca(da(v), SALE(v), 0.02, `${(v * 1e3).toFixed(1)} mV`);
-      for (let v = 1; v > 0.01; v /= 2) pasos.push(da(v) - da(v / 2));
+      for (let v = 1; v > 0.002; v /= 2) pasos.push(da(v) - da(v / 2));
       t.diagnostic(`por cada 6 dB, de 1 V abajo: ${pasos.map(p => p.toFixed(3))} V`);
-      for (const p of pasos) cerca(p, 0.9, 0.04, 'por cada 6 dB');   // de 8 mV para abajo el diodo ya no es recto: lo cuenta SALE
+      for (const p of pasos.slice(0, 6)) cerca(p, 0.9, 0.04, 'por cada 6 dB, de 1 V a 16 mV');
+      // Más abajo la corriente se acerca a Is y el diodo se tuerce, también en el plano: eso lo mira SALE, arriba, nivel a nivel
+      cerca((da(1) - da(0.0012)) / Math.log2(1 / 0.0012), (9.9 - 1.6) / Math.log2(1 / 0.0012), 0.01, 'de media, de 1,2 mV a 1 V');
       for (const v of [2, 4, 10]) { const x = suena({ x: s(1000, v) }); cerca(nivel(x), TOPE, 1e-3, `${v} V`); assert.ok(pico(x) <= TOPE * (1 + 1e-6), `pasa: ${pico(x)}`); }
       assert.ok(pico(suena({})) < 1e-9, 'sin señal, 0 V');
     });
@@ -104,8 +106,12 @@ describe('el seguidor de envolvente en C++', { skip: salta }, () => {
       for (const p of [0.1, 0.5, 0.9]) { const ms = TARDA(p) * 1e3; mide[`sube ${p}`] = [cuando(0, r => r >= p), ms]; mide[`baja ${p}`] = [cuando(a * 128, r => r <= 1 - p), ms]; }
       t.diagnostic(`ms, medido y del plano: ${JSON.stringify(mide)}`);
       for (const [que, [es, ha]] of Object.entries(mide)) cerca(es, ha, que === 'baja 0.9' ? 1.2 : 0.5, `${que} (ms)`);   // al final de la bajada aún se descarga C1
+      // El doble de la nota es la onda completa, y pasa por los dos polos. La nota misma es lo que un semiciclo pesa más que el otro: llega igual
+      // a los dos nodos, C3 no la ve (está entre ellos) y solo la frena R11 con C4
       const g = suena({ x: s(40, 0.1), segundos: 2 });
-      for (const n of [1, 2]) cerca(nota(g, 40 * n) / (armonico(0.1, n) * PASA(40 * n)), 1, 0.03, `el rizado a ${40 * n} Hz de una nota de 40`);
+      cerca(nota(g, 80) / (armonico(0.1, 2) * PASA(80)), 1, 0.03, 'el rizado a 80 Hz de una nota de 40');
+      cerca(nota(g, 40) / (armonico(0.1, 1) / Math.hypot(1, 40 / POLOS[0])), 1, 0.03, 'el rizado a 40 Hz');
+      t.diagnostic(`el rizado de una nota de 40 Hz y 0,1 V: ${nota(g, 80).toFixed(3)} V a 80 Hz y ${nota(g, 40).toFixed(3)} a 40`);
     });
     it('una tensión fija no pasa: a 1,45 Hz, −3 dB', () => {
       const fija = suena({ x: Float32Array.of(5), segundos: 3 });

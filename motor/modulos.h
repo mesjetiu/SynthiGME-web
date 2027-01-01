@@ -2,6 +2,7 @@
 #pragma once
 #include "ficha.h"
 #include "echoADL.h"
+#include "envelopeFollower.h"
 #include "envelopeShaper.h"
 #include "keyboard.h"
 #include "noiseGenerator.h"
@@ -16,6 +17,7 @@ namespace grafo {
 
 static const Ficha* const MODULOS[] = {
   &ECO,
+  &SEGUIDOR,
   &ENVOLVENTE,
   &TECLADO,
   &RUIDO,

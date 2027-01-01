@@ -165,14 +165,15 @@ static void relojes(double fs) {
   for (const double ppm : {-300.0, 50.0, 300.0}) for (const int bloque : {256, 441}) {
     const double de = fs * (1 + ppm / 1e6); const int colchon = bloque + 512;
     ColaDeEntrada c; c.abrir(fs, 1, colchon, false); Banco b(fs, 1); Tarjeta tar(c, [](int, int64_t) { return 0.5f; }); b.pon(&c);
-    double debe = 0, peorCent = 0, menos = 1e9, mas = -1e9; const int64_t rafagas = (int64_t)(600 * fs) / 512;
+    double debe = 0, peorCent = 0, suma = 0, veces = 0, menos = 1e9, mas = -1e9; const int64_t rafagas = (int64_t)(600 * fs) / 512;
     for (int64_t i = 0; i < rafagas; i++) {
       debe += 512 * de / fs; while (debe >= bloque) { tar.da(bloque); debe -= bloque; }
       for (int k = 0; k < 4; k++) b.bloque();
       if (i % 1000 == 0) for (auto& s : b.sale) s.clear();
-      if (i * 512 > 120 * fs) { peorCent = fmax(peorCent, fabs(1200 * log2((1 + b.p->correccion) / (de / fs)))); menos = fmin(menos, b.p->sobra); mas = fmax(mas, b.p->sobra); }
+      if (i * 512 > 120 * fs) { peorCent = fmax(peorCent, fabs(1200 * log2((1 + b.p->correccion) / (de / fs)))); suma += b.p->sobra; veces++; menos = fmin(menos, b.p->sobra); mas = fmax(mas, b.p->sobra); }
     }
-    printf("reloj %+g ppm, de %d en %d: a %.2f cents, esperan de %.0f a %.0f muestras (colchón %d)\n", ppm, bloque, bloque, peorCent, menos, mas, colchon);
+    printf("reloj %+g ppm, de %d en %d: a %.2f cents, esperan de %.0f a %.0f muestras (colchón %d); de media, a %.0f de lo que han de quedar\n", ppm, bloque, bloque, peorCent, menos, mas, colchon, suma / veces - b.p->objetivo + 192);
+    EXIGE(fabs(suma / veces - b.p->objetivo + 192) < 60, "el retraso se ha corrido");   // se mira al acabar cada ráfaga de cuatro: 192 menos que la media
     EXIGE(!c.cortes && !c.saltos, "cortes %u, saltos %u", c.cortes, c.saltos); EXIGE(peorCent < 1, "se desafina"); EXIGE(menos >= 0 && mas <= colchon + bloque, "el retraso se va");
   }
 }
@@ -241,6 +242,20 @@ static void gasto() {
     }
     printf("gasto: %d canales, de %g, %s: %.0f ns por bloque\n", can, de, mismo ? "mismo reloj" : "otro reloj", mejor);
   }
+  // Lo que cuelga la web de un micrófono de dos canales: el reparto, los ocho amplificadores y los cuatro retornos, con señal y abiertos
+  ColaDeEntrada c; c.abrir(48000, 2, 512, true); Banco b(48000, 2); Taller& t = *b.t; t.soltar(b.p, 0, b.paso); auto* dos = repartir(t, 2); t.conectar(b.p, 0, dos);
+  const float recta[] = {-2.625f, 2.625f};
+  for (int i = 0; i < 12; i++) {
+    Ganancia* g = ganancia(t); auto* x = conformador(t); t.curva(x, recta, 2); t.valor(g, 0, 0.5f); t.conectar(g, 0, x); t.conectar(x, 0, b.g->destino);
+    for (int e = 0; e < 2; e++) { Ganancia* r = ganancia(t); t.valor(r, 0, (float)(i % 2 == e)); t.conectar(dos, e, r); t.conectar(r, 0, g); }
+  }
+  b.pon(&c); Tarjeta tar(c, ruido); double mejor = 1e9;
+  for (int v = 0; v < 20; v++) {
+    double suma = 0;
+    for (int i = 0; i < 1000; i++) { tar.da(N); const auto t0 = std::chrono::steady_clock::now(); b.g->bloque(); suma += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count(); }
+    mejor = fmin(mejor, suma / 1000);
+  }
+  printf("gasto: un micrófono de dos canales, con su reparto, los ocho amplificadores y los cuatro retornos: %.0f ns por bloque\n", mejor);
 }
 
 int main(int argc, char** argv) {

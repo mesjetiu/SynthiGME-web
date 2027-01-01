@@ -30,7 +30,7 @@ before(async () => {
 });
 after(() => { v?.cerrar(); if (carpeta) rmSync(carpeta, { recursive: true, force: true }); });
 
-const corre = (...a) => { const r = spawnSync(programa, a.map(String), { encoding: 'utf8' }); if (process.env.MIRA || process.env.GASTO) console.log(r.stdout); assert.equal(r.status, 0, r.stdout.split('\n').filter(l => l.startsWith('MAL')).join('\n') + r.stderr.slice(0, 2000)); };
+const corre = (...a) => { const b = a.map(String), r = process.env.TSAN ? spawnSync('setarch', ['-R', programa, ...b], { encoding: 'utf8' }) : spawnSync(programa, b, { encoding: 'utf8' });   // TSAN no va con las direcciones al azar if (process.env.MIRA || process.env.GASTO) console.log(r.stdout); assert.equal(r.status, 0, r.stdout.split('\n').filter(l => l.startsWith('MAL')).join('\n') + r.stderr.slice(0, 2000)); };
 for (const fs of FS) test(`la cola y la pieza, a ${fs}: igual, sin cruzarse, con su retraso; y cada percance, sin chasquido y contado`, { skip }, () => corre('casos', fs));
 for (const fs of FS) test(`la cola y la pieza, a ${fs}, ${SEMILLAS} semillas de todo a la vez`, { skip }, () => corre('azar', fs, SEMILLAS));
 test('la tarjeta y el sonido, cada uno en su hilo', { skip }, () => corre('hilos', 1));

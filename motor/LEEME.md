@@ -8,6 +8,7 @@ El plan y el listón, en `MOTOR-NATIVO.md`. Aquí, qué hay y cómo se le añade
 - `mates.h`: `mates::exp`, `log`, `pow`, `tanh` y `tan` (esta, hasta π/4; más allá va la de C), iguales a las de JavaScript hasta la última cifra. **Un módulo usa estas**: las de C dan otra última cifra una de cada diez veces. Y `tanhDeTabla`, la de los worklets que la sacan de una tabla.
 - `circuito.h`: lo que comparten varios módulos: el operacional que topa (`Tope`) y la red de Colour y de Filter (`RedDeFiltro`). En los worklets va copiado en cada uno: quien cambie uno allí, que mire los demás.
 - `ficha.h` y `modulos.h`: cómo se presenta un módulo, y la lista de los que hay.
+- `entrada.h`: lo que viene de fuera: la cola en que lo deja la tarjeta, y la pieza que lo saca.
 - `lector.h`: de las órdenes escritas (`apunta/LEEME.md`, «El formato») al taller.
 
 Se compila con las opciones de `nativo/compilar.sh` (`-std=c++17 -O2 -ffp-contract=off`), y sin excepciones ni bibliotecas de C++, para que valga en WebAssembly.
@@ -633,6 +634,26 @@ Hecho el 1-ene-2027, en `frequencyMeter.h` y `analizador.h`; las pruebas, en `te
 - **No se rompe**: 50 semillas de 10 s con ASAN el frecuencímetro, de 3.000 a 192.000 Hz, con muestras rotas y opciones imposibles; 25 con los analizadores naciendo, enchufándose y soltándose al azar.
 - **Saboteado** de 19 maneras: avisan 17. Callaban cinco; tres tienen ya su prueba, otra era un afinado que no hacía falta y se ha quitado, y queda la de la muestra que no es un número, que para el segundo filtro que hay detrás.
 - Sin comprobar: en la ventana de Electron de verdad, lo que gasta un `AnalyserNode` del navegador, y en WebAssembly.
+
+## Estado: N15, lo que entra de fuera
+
+Hecho el 1-ene-2027, en `entrada.h`; las pruebas, en `tests/motor/entrada.test.js` (`SEMILLAS=50 GASTO=1`, y otra vez con `ASAN=1` o `TSAN=1`), a 48.000 y a 44.100.
+
+- **Cómo entra**: la tarjeta deja lo que le llega en una `ColaDeEntrada` (`abrir` fuera del sonido, `meter` en su hilo), y `DeFuera`, que es el `MediaStreamAudioSourceNode` de la web, lo saca. Ni cerrojos, ni esperas, ni memoria. De 1 a 16 canales; probada con 14. El programa se la da al lector con `ponerTarjeta`; sin ella la entrada calla y sale entre lo que falta. Una cola la lee una sola entrada, la última. Quien la cierre, antes ha de quitarla y esperar a que el grafo haya visto esa tanda.
+- **El retraso es el colchón**, que elige quien la abre: un trozo de la tarjeta y lo que el sonido calcule de una vez. Si van en el mismo turno, el trozo menos 128: nada, si los trozos son de 128. A otra frecuencia u otro reloj, 32 muestras más (las de la frecuencia más baja).
+- **Lo que pasa cuando algo va mal es decisión nuestra**, que ningún plano habla de esto:
+  - No llega a tiempo: lo último baja a cero en 5 ms, calla hasta que vuelve a haber colchón, y sube en otros 5. `cortes` y `mudas`.
+  - Sobra (más de dos colchones y 1.024 muestras): se salta hasta dejar solo el colchón, con la misma rampa. `saltos` y `tiradas`. Si ni cabe en la cola, `perdidas`, que también sube mientras nadie la lee; lo viejo no suena al volver.
+  - Otra frecuencia: seno cardinal de 64 puntos; el nivel, a 0,001 dB hasta 0,4 de la frecuencia menor; ensucia −77 dB en el peor caso (de 16.000 a 44.100), y lo que no cabe se queda por debajo de −94.
+  - Otro reloj: el ritmo sigue al de la tarjeta por lo que queda esperando. Diez minutos con ±300 millonésimas: ni un corte, y a menos de un cent. Corrige hasta 5 cents.
+  - Se desenchufa: calla igual, sin contarlo; lo que llegue después entra solo.
+  - Una muestra que no es un número, o que pasa de un millón, es cero. `rotas`.
+- **Los amplificadores y los retornos** son los de la web tal cual, una ganancia y un tope, que ya estaban en el grafo: `inputAmplifier.js`, `treatment.js` y el cableado de `audioSetup.js`, sin tocarlos. Los ocho y los cuatro dan lo del plano D100-12 a menos de 0,1 dB en todo el mando: LEVEL de 10K LOG, ×3,55, tope en ±10,5 V, en fase y con la continua; y no se cruzan (−80 dB). Que el 1,0 de la tarjeta sean 6,9 V, y la curva del LOG, son decisión nuestra.
+- **No se rompe**: realimentados unos en otros con todo a tope, con muestras rotas, durmiendo, y cambiando de entrada mientras suena. El mando girando no da ningún salto mayor que su propia rampa.
+- **Contra la web**, de aviso, LEVEL y tope con el mando al azar (`tests/motor/entrada.comparar.mjs`): 100 casos: 100 idénticos, 0 por encima de -60 dB; el peor, -Infinity dB.
+- **El gasto**: 2 canales, de 48000, mismo reloj: 514 ns por bloque; 2 canales, de 48000, otro reloj: 6591 ns por bloque; 2 canales, de 44100, otro reloj: 6939 ns por bloque; 2 canales, de 96000, otro reloj: 10664 ns por bloque; 14 canales, de 48000, mismo reloj: 2776 ns por bloque; 14 canales, de 48000, otro reloj: 26361 ns por bloque; 14 canales, de 44100, otro reloj: 26962 ns por bloque; 14 canales, de 96000, otro reloj: 43933 ns por bloque; un micrófono de dos canales, con su reparto, los ocho amplificadores y los cuatro retornos: 11461 ns por bloque. Lo de la web, sin medir todavía: `node tests/motor/entrada.comparar.mjs gasto`.
+- **Saboteado** de 18 maneras: avisan todas. Una callaba, el ritmo sin su memoria, y tiene ya su prueba.
+- Sin comprobar: **ningún micrófono ni ninguna tarjeta de verdad**. El ordenador en que se ha hecho no tiene entrada de sonido: todo sale de señales hechas a mano. Tampoco en WebAssembly. Ponerle la tarjeta, las 14 entradas y grabar a fichero es de N16: hasta entonces, en la aplicación con el motor nuevo los micrófonos callan, y se dice en la consola.
 
 ## Estado: una pieza entera, como prueba de carga
 

@@ -147,9 +147,12 @@ const alturaEnOctavas = (db) => {
   return y0 + (y1 - y0) * (arriba - entre(db, abajo, arriba)) / (arriba - abajo);
 };
 
-/** Donde se mira: un punto por píxel, que donde dos bandas se quitan la suma hace un pico hacia abajo muy estrecho. */
-const REJA_OCTAVAS = (({ x0, x1, hz: [grave, agudo] }) =>
-  Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, grave * (agudo / grave) ** (i / (x1 - x0))]))(OCTAVAS_JUNTAS);
+/** Dónde se mira, `[x, hercios]`, con tantos puntos por píxel. */
+const rejaDeOctavas = (porPixel, { x0, x1, hz: [grave, agudo] } = OCTAVAS_JUNTAS) =>
+  Array.from({ length: (x1 - x0) * porPixel + 1 }, (_, i) => [x0 + i / porPixel, grave * (agudo / grave) ** (i / porPixel / (x1 - x0))]);
+const REJA_DE_BANDA = rejaDeOctavas(1);
+/** Más junta: donde dos bandas se quitan, la suma hace un pico hacia abajo muy estrecho. */
+const REJA_DE_SUMA = rejaDeOctavas(2);
 
 const ROTULOS_DE_OCTAVA = octaveFilterBankConfig.centerFrequencies.map(hz => [sitioEnOctavas(hz), hz < 1000 ? `${hz}` : `${hz / 1000}k`]);
 const EJES_OCTAVAS = [
@@ -168,7 +171,7 @@ function loQueAsoma(enDb) {
   const suelo = OCTAVAS_JUNTAS.db[1];
   const sale = [];
   let antes = null;
-  for (const [x, hz] of REJA_OCTAVAS) {
+  for (const [x, hz] of REJA_DE_BANDA) {
     const db = enDb(hz);
     if (antes && (db > suelo) !== (antes[1] > suelo)) sale.push([antes[0] + (x - antes[0]) * (suelo - antes[1]) / (db - antes[1]), OCTAVAS_JUNTAS.y1]);
     if (db > suelo) sale.push([x, alturaEnOctavas(db)]);
@@ -191,7 +194,7 @@ export function dibujoDeOctavas({ diales, banda, fs }) {
   const xCifra = entre(x, MEDIA_CIFRA, ancho - MEDIA_CIFRA);
 
   let pico = { db: -Infinity };
-  const juntas = REJA_OCTAVAS.map(([donde, hz]) => {
+  const juntas = REJA_DE_SUMA.map(([donde, hz]) => {
     const db = banco.suma(hz);
     if (db > pico.db) pico = { db, hz };
     return [donde, alturaEnOctavas(db)];

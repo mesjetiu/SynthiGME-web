@@ -28,7 +28,7 @@ describe('el programa con el grafo', { skip: salta }, () => {
     assert.equal(r.dif.distintas, 0); assert.ok(r.dif.pico > .01, `pico ${r.dif.pico}`);
     assert.ok(r.enteras, 'lo apuntado no es lo mandado'); assert.equal(r.atras, 0, 'la hora ha ido hacia atrás');
     assert.equal(r.dice[0].listo.hz, 48000); assert.equal(r.cuentas.bloque, bloque);
-    assert.deepEqual(r.dice.findLast(x => x.faltan)?.faltan, ['sequencer']);
+    assert.equal(r.dice.findLast(x => x.faltan)?.faltan, undefined, 'con el secuenciador puesto no falta ningún módulo');
     assert.ok(r.dice.some(x => x.id && x.type), 'ningún módulo ha avisado de nada');
   });
 
@@ -42,6 +42,11 @@ describe('el programa con el grafo', { skip: salta }, () => {
     assert.equal(codigo, 0);
     assert.deepEqual(l.filter(x => x.aviso).map(x => /otra frecuencia|orden desconocida: hola|no entiendo: ! hola|\+ 1 0 7 0/.exec(x.aviso)?.[0]), ['otra frecuencia', 'orden desconocida: hola', 'no entiendo: ! hola', '+ 1 0 7 0']);
     assert.equal(l.findLast(x => x.cuentas).cuentas.piezas, 2);   // la salida y la ganancia
+  });
+
+  it('si falta un módulo, dice cuál', async () => {
+    const r = await comprobar(programa, lector, grabacion('dos-voces').replace(/ worklet keyboard /g, ' worklet no-hay '), { hasta: 400 });
+    assert.deepEqual(r.dice.findLast(x => x.faltan)?.faltan, ['no-hay']);
   });
 
   it('al cerrarse la tubería sale con 0; y apuntar sin el grafo no se puede', () => {

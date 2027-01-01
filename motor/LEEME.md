@@ -385,3 +385,38 @@ El 1-ene-2027. `ringModulator.h`, contra el plano D100-05 C1 y el Handbook; los 
 
 - Saboteado de nueve maneras: la escala un 2 %, sin acoplo, el acoplo un 10 % más rápido, sin lo que se cuela, el mando detrás del tope, sin quitar los NaN, sin el paso a 2x, la entrada hasta 11 V y dormir sin vaciar. Las nueve avisan; la última no lo hacía, y se añadió su caso.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero.
+
+## Estado: N10, el limitador de pendiente
+
+El 1-ene-2027. `slewLimiter.h`, contra los planos D100-06 C1 y W; los tres se crean iguales. `tests/motor/slewLimiter.test.js`, escrito antes que el módulo. A 48.000 y a 44.100 da lo mismo:
+
+| | El plano | El motor |
+|---|---|---|
+| Con el mando a 0, sube y baja | 95 V/s es la corriente entera; el 3080 da el 96,5 % al subir y el 97,8 al bajar: 91,7 y 92,9 | 91,65 y 93,03 V/s, en línea recta (a menos de 2 µV) |
+| Por el camino, a 5 y a 9 | 43,4 y 44,0 V/s a 5; 4,83 y 4,89 a 9 | 43,42 y 44,07; 4,82 y 4,90 |
+| Por encima de 9,5 | congelada | no se mueve, ni en 10 s con ruido en la entrada |
+| La tensión de control | positiva frena hasta parar; negativa acelera hasta 182,5 V/s de corriente, 176 al subir | a menos del 0,5 %, en quince combinaciones con el mando |
+| Al llegar | ganancia 1, sin invertir | exacta, sin pasarse ni temblar; topa en ±10,5 V |
+| Los 330p de la entrada y del control | −3 dB a 4.823 Hz | a menos de 0,06 dB |
+| Un seno que no le cabe | triángulo de la pendiente justa | a 0,011 dB, de 50 a 1.000 Hz |
+
+- **Bajar es un 1,5 % más rápido que subir**, no un 1,4: las notas redondean (0,965 y 0,979).
+- **Se aparta de la web en tres cosas:**
+  - **La rampa da la vuelta dentro de la muestra**, donde se cruza con la entrada; en la web, en una muestra entera. Con notas agudas, allí el triángulo se corre de su sitio según caiga la frecuencia: un seno de 4 V y 1.000 Hz a 48.000 deja −240 mV de continua y uno de 3.000, −518, donde el circuito (el mismo worklet a 32 veces la frecuencia) da −41 y −35. El motor, −46 y −40. Con el ruido y las cuadradas también se nota.
+  - **Dormido, el condensador se sigue descargando** con la pendiente de su mando, o se queda si está congelado. La web guarda la carga y la suelta al despertar.
+  - **Una muestra rota se toma por silencio**; allí vaciaba el condensador.
+- De la web, de aviso: con entradas lentas, y el mando y el control como sean, a −65 dB en la peor de 50 semillas de 10 s. Con rápidas pasa de −60 (hasta −3 con un seno de 1.000 Hz), todo por la vuelta: quitándola, a −350.
+- Ni NaN, ni infinitos, ni pasa del tope, ni se queda mudo: a tope, a cero, con las entradas rotas y con todo al azar. Nunca hay entre dos muestras más que la pendiente: ni al girar el mando, ni al cambiar de entrada, ni al despertar. Solo despertando congelada, o a medio descargar, aparece de golpe en la tensión que guarda; en la web lo tapa el fundido de su ganancia de salida. Con AddressSanitizer y UBSan, sin avisos.
+- **El gasto**, en ns por bloque de 128, mediana. Al motor se le quita lo que tarda el banco de pruebas en repetir las señales, medido con el módulo dormido:
+
+| | Worklet en Node | Motor | Con el banco |
+|---|---|---|---|
+| Dormido | 127 | 70 | 70 |
+| Despierto, sin nada | 3.096 | 1.246 | 1.318 |
+| En triángulo | 2.934 | 1.488 | 2.547 |
+| Girando el mando | 2.736 | 1.510 | 2.586 |
+| Además, señal en el control | 2.660 | 1.502 | 3.915 |
+
+- Saboteado de diez maneras: la pendiente un 1 %, bajar igual que subir, exponencial, sin congelarse, la vuelta en la muestra siguiente, invertida, el control sin su condensador, el mando de golpe, guardar la carga al dormir y dejar pasar los NaN. Las diez avisan.
+- Lo que el plano no cierra y solo dirá la máquina, en `module_research/slew_limiters/NOTAS.md`: si con el mando a 10 se congela o sigue muy despacio, como dice el Handbook, y si el control negativo acelera.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero.

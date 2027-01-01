@@ -293,7 +293,8 @@ p.poner(OTRO - 1, { 'osc/5/frequency': hz(hercios(69)), 'osc/6/frequency': hz(he
 p.gesto(LA + 0.4, LA + 2, 'osc/5/sineLevel', ALTO).gesto(LA + 0.9, LA + 2.4, 'osc/6/sineLevel', ALTO).gesto(LA + 4, LA + 7, 'osc/5/sineLevel', 0).gesto(LA + 3.6, LA + 6.4, 'osc/6/sineLevel', 0);
 // Dos latidos, fuerte y flojo, en fa
 const LATIDOS = [LA + 3.4, LA + 4.15];
-p.poner(OTRO, { ...de('env/3', { decay: 5.5, release: 5.3 }), 'osc/4/frequency': hz(hercios(41 - 0.38)) });
+// El canal baja ya: venía del ruego, 13 dB más arriba, y en Firefox el primer latido salía con aquel nivel
+p.poner(OTRO, { 'salida/5/level': 7.9, ...de('env/3', { decay: 5.5, release: 5.3 }), 'osc/4/frequency': hz(hercios(41 - 0.38)) });
 LATIDOS.forEach((s, i) => p.poner(s - 0.035, { 'salida/5/level': i ? 7.6 : 7.9 }).puerta(s, 3, 0.1));
 // Una gota, cerca: el mismo la
 const GOTA = LA + 7.2;

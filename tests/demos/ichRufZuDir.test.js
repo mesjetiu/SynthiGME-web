@@ -40,6 +40,12 @@ test('al final, ni una tecla pisada, ni una puerta hundida, ni un canal abierto'
   assert.ok(eventos.every(([ms]) => ms <= obra.duracion));
 });
 
+test('antes del latido de la respuesta, su canal ya está abajo: en Firefox salía con el nivel del ruego', () => {
+  const golpe = eventos.find(([ms, k, v]) => ms > partes[7] && k === 'gate/3' && v)[0];
+  const nivel = (ms) => eventos.filter(([t, k]) => t <= ms && k === 'salida/5/level').at(-1)[2];
+  assert.ok(nivel(golpe - 1000) <= nivel(golpe) * 1.01);
+});
+
 test('lo que dice el catálogo es lo que dura, y el fichero es el de su guion', () => {
   const d = demoDe('ich-ruf-zu-dir');
   assert.equal(d.partes, 8);

@@ -37,9 +37,10 @@ while (!fin && Date.now() - empieza < (segundos + 60) * 1000) {
   });
   if (e.estado !== 'sonando' && visto.size) { fin = e; break; }
   const v = visto.get(e.parte) ?? { pico: 0, cabe: true };
-  visto.set(e.parte, { pico: Math.max(v.pico, e.pico), dice: e.dice, cabe: v.cabe && e.cabe, audio: e.audio });
+  const va = (Date.now() - empieza) / 1000;
+  visto.set(e.parte, { pico: Math.max(v.pico, e.pico), en: e.pico > v.pico ? va : v.en, dice: e.dice, cabe: v.cabe && e.cabe, audio: e.audio });
 }
-for (const [n, v] of visto) ver(`parte ${n}: suena, la dice y cabe`, v.pico > 0.01 && v.cabe && v.dice.length > 20, `pico ${v.pico.toFixed(3)}, ${v.audio} · ${v.dice.slice(0, 60)}`);
+for (const [n, v] of visto) ver(`parte ${n}: suena, la dice y cabe`, v.pico > 0.01 && v.cabe && v.dice.length > 20, `pico ${v.pico.toFixed(3)} a los ${v.en?.toFixed(1)} s, ${v.audio} · ${v.dice.slice(0, 60)}`);
 ver(`pasa por las ${partes}`, visto.size === partes);
 ver('acaba sola', fin !== null, fin ? `${fin.estado}, a los ${((Date.now() - empieza) / 1000).toFixed(0)} s` : '');
 await dormir(2500);

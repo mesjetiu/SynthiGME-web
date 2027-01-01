@@ -8,7 +8,7 @@
 namespace grafo {
 
 struct Secuenciador : Modulo {
-  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA, MANDO, MEMORIA };   // los mensajes
+  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA, MANDO, MEMORIA, COLOCAR };   // los mensajes
   enum { QUIETA };                                              // los avisos
   enum Marcha { PARADO, ADELANTE, ATRAS, PROBANDO };            // PROBANDO: Test O/P, hasta Master Reset
   enum Sale { EL_PASO, CERO, A_TOPE };                          // de dónde salen las pistas y las teclas
@@ -25,7 +25,7 @@ struct Secuenciador : Modulo {
 
   double minimo, razon, alto, bajo, arriba, vMando; int rebote;
   double queda[N];                         // lo que le falta a un mando por llegar, tras cada muestra
-  double dial = 5, hz = 0, fase = 0;       // el reloj de dentro: alto la primera mitad de cada vuelta. No para nunca
+  double dial = 5, hz = 0, fase = 0;       // el reloj de dentro: alto la primera mitad de cada vuelta. No para nunca; en negativo, espera en bajo
   double tension = 0;                      // lo que da el mando, en unidades, por donde va
   int64_t hasta = -1;                      // la trama por la que va el reloj; −1, sin estrenar
   Pulso pulso[PULSOS];
@@ -88,11 +88,16 @@ struct Secuenciador : Modulo {
       m.que = MEMORIA; m.x[0] = paso; m.datos = d->datos; m.octetos = d->octetos;
       return true;
     }
-    // Lo que manda la ventana al abrir, que no cambia nada. Si pide más, no se entiende, y se dice
+    // N13: grabar, y la sala, donde uno lo lleva y los demás le siguen. Si se pide, no se entiende, y se dice
     m.que = NADA;
-    if (es("setSwitch")) return !c.num("value");       // N13: grabar
-    // N13: la sala. Lo que llega al abrir, un aparato solo y la marcha por estrenar, es como nace
-    if (es("setPapel")) return c.es("papel", "solo") && !c.num("marcha.paso") && !c.num("marcha.transporte") && !c.num("marcha.desborde") && c.num("marcha.salida", CERO) == CERO;
+    if (es("setSwitch")) return !c.num("value");
+    if (es("setPapel") && c.es("papel", "solo")) {   // al abrir un patch, o al volver al principio
+      if (!c.dame("marcha.paso")) return true;
+      const double paso = c.num("marcha.paso"), va = c.num("marcha.transporte"), de = c.num("marcha.salida");
+      if (!(paso >= 0 && paso < PASOS && va >= 0 && va <= PROBANDO && de >= 0 && de <= A_TOPE) || paso != floor(paso) || va != floor(va) || de != floor(de)) return false;
+      m.que = COLOCAR; m.x[0] = paso; m.x[1] = va; m.x[2] = de + 4 * !!c.num("marcha.desborde"); m.x[3] = c.num("hora");
+      return true;
+    }
     return false;
   }
   void mensaje(const Mensaje& m, const Reloj& r) override {
@@ -100,6 +105,7 @@ struct Secuenciador : Modulo {
     switch (m.que) {
       case RITMO: girar(m.x[0]); if (hasta < 0) llegar(); break;
       case MANDO: mandar((int)m.x[0], m.x[1]); if (hasta < 0) llegar(); break;
+      case COLOCAR: colocar(m.x, r); break;
       case MEMORIA: memcpy(memoria + (int)m.x[0] * OCTETOS, m.datos, m.octetos); if (saca == EL_PASO) sacar(EL_PASO); break;
       case PALANCA: anda = m.x[0]; break;
       case BOTON: pulsar((int)m.x[0]); break;
@@ -107,6 +113,14 @@ struct Secuenciador : Modulo {
       case AVISA: turno = m.x[0]; break;
       case PARAR: parado = true; break;
     }
+  }
+
+  /** Sigue por donde se le dice. Con hora, el reloj de dentro no vuelve a subir hasta entonces, un segundo como mucho, y no cuenta lo que aún venga por el cable */
+  void colocar(const double* x, const Reloj& r) {
+    contador = (int)x[0]; marcha = (int)x[1]; desborde = x[2] >= 4; sacar((int)x[2] & 3);
+    if (!(x[3] > 0)) return;
+    fase = -hz * fmax(0, fmin(1, x[3] - r.ahora()));
+    pulso[RELOJ].lista = false; pulso[RELOJ].mira = 1024;
   }
 
   // --- El transporte
@@ -186,7 +200,7 @@ struct Secuenciador : Modulo {
     float *ck = sale[0].c[SALE_RELOJ], *vm = sale[0].c[SALE_MANDO];
     const double paso = hz / r.fs, meta = vMando * dial; const float si = (float)arriba;
     double f = fase;
-    for (int i = 0; i < N; i++) { f += paso; if (f >= 1) f -= 1; ck[i] = f < 0.5 ? si : 0; }
+    for (int i = 0; i < N; i++) { f += paso; if (f >= 1) f -= 1; ck[i] = f >= 0 && f < 0.5 ? si : 0; }
     fase = f;
     if (fabs(meta - tension) < 1e-7) { tension = meta; for (int i = 0; i < N; i++) vm[i] = (float)meta; }
     else {

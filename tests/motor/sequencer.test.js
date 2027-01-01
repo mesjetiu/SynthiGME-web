@@ -28,6 +28,8 @@ const [RELOJ, RESET, FORWARD, REVERSE, STOP] = [0, 1, 2, 3, 4];   // las columna
 const opciones = { clockMinFreq: MIN, clockMaxFreq: MAX, extClockThreshold: SUBE, extClockLowThreshold: BAJA, extClockBlankingTime: REBOTE, analogVoltageRange: 7, adcNoise: 0, keyOnVoltage: ALTO, keyThreshold: 0.6, outputUnityDial: 9, clockRateKnobVoltage: MANDO };
 const boton = (value) => ({ type: 'button', value }), mando = (value) => ({ type: 'setClockRate', value }), palanca = (value) => ({ type: 'setRunClock', value }), dormir = (value) => ({ type: 'setDormant', value });
 const nivel = (n, value) => ({ type: 'setKnob', knob: `voltage${'ABCDEF'[n]}`, value }), tecla = (n, value) => ({ type: 'setKnob', knob: `key${n + 1}`, value });
+/** La ventana, al abrir un patch o volver al principio: dónde se coloca y, con `hora`, cuándo echa a andar el reloj de dentro */
+const solo = (marcha, hora) => ({ type: 'setPapel', papel: 'solo', marcha, hora });
 /** Lo grabado, ocho octetos por paso: A a F, las llaves en los cuatro bits bajos del séptimo, y uno que no se usa (C1) */
 const memoria = (octeto, pasos = PASOS, paso = 0) => ({ type: 'setMemoria', paso, datos: Uint8Array.from({ length: pasos * 8 }, (_, i) => octeto((i >> 3) + paso, i & 7)), tanda: 1 });
 /** Una en la que cada paso es distinto, en cada pista y en cada llave */
@@ -49,6 +51,7 @@ const CUENTA = { ...MODULO, admite: { 0: [-1, 2] }, mensajes: [() => boton('runF
 const entero = (a, n) => Math.floor(a() * n);
 // Con las salidas: los mandos, Test O/P de vez en cuando y trozos de memoria nuevos
 const SALIDAS = { ...MODULO, mensajes: [...CUENTA.mensajes, ...[0, 1, 2].map(() => (a) => nivel(entero(a, 6), 10 * a())), ...[0, 1, 2].map(() => (a) => tecla(entero(a, 4), 10 * a() - 5)), () => boton('resetSequence'), () => boton('masterReset'), (a) => boton(a() < 0.3 ? 'testOP' : 'masterReset'),
+  (a) => solo({ paso: entero(a, PASOS), transporte: entero(a, 3), desborde: a() < 0.1, salida: entero(a, 2), vista: 0 }, a() < 0.5 ? 20 * a() : undefined),
   (a) => { const d = entero(a, 256); return memoria((p, n) => VARIADA(p + d, n), 16, 16 * entero(a, 4)); }] };
 // El contador no sale tal cual por ningún sitio: para verlo muestra a muestra, el programa de la prueba lo escribe encima de tres canales
 const SONDA = ['sequencer.h', '/*sonda*/', 'for (int i = de; i < a; i++) { sale[0].c[2][i] = (float)contador; sale[0].c[3][i] = (float)marcha; sale[0].c[4][i] = desborde; }'];
@@ -66,9 +69,9 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
   it('lo que aún no está da error, y no se calla; lo que no cambia nada, pasa', () => {
     const di = (mensaje) => enC(programa, MODULO, { fs: 48000, bloques: 1, opciones, señales: [], gestos: [{ b: 0, mensaje }] });
     for (const m of [boton('otro'), { type: 'setSwitch', switch: 'b', value: true }, { type: 'setMemoria', paso: 0 }, { type: 'setMemoria', paso: 1023, datos: new Uint8Array(16) }, { type: 'setMemoria', paso: -1, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0.5, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: NaN, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0, datos: new Uint8Array(12) },
-      { type: 'setKnob', knob: 'voltageG', value: 3 }, { type: 'setKnob', knob: 'key5', value: 3 }, { type: 'setKnob', value: 3 }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 2, vista: 2 } }, { type: 'setPapel', papel: 'maestro' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 3, transporte: 0, desborde: false, salida: 1, vista: 0 } }, { type: 'seguir' }, { type: 'nada' }])
+      { type: 'setKnob', knob: 'voltageG', value: 3 }, { type: 'setKnob', knob: 'key5', value: 3 }, { type: 'setKnob', value: 3 }, ...[{ paso: 1024 }, { paso: -1 }, { paso: 1.5 }, { transporte: 4 }, { salida: 3 }, { paso: NaN }].map(x => solo({ paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0, ...x })), { type: 'setPapel', papel: 'maestro' }, { type: 'seguir' }, { type: 'nada' }])
       assert.throws(() => di(m), /no entiende el mensaje/, JSON.stringify(m));
-    for (const m of [{ type: 'setSwitch', switch: 'b', value: false }, boton('testOP'), nivel(0, 3), tecla(3, -2), memoria(VARIADA), memoria(VARIADA, 1, 1023), { type: 'setPapel', papel: 'solo' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 }, hora: undefined }]) di(m);
+    for (const m of [{ type: 'setSwitch', switch: 'b', value: false }, boton('testOP'), nivel(0, 3), tecla(3, -2), memoria(VARIADA), memoria(VARIADA, 1, 1023), { type: 'setPapel', papel: 'solo' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 }, hora: undefined }, solo({ paso: 3, transporte: 1, desborde: false, salida: 0, vista: 0 }, 2)]) di(m);
   });
 
   for (const fs of FRECUENCIAS) describe(`a ${fs}`, () => {
@@ -273,6 +276,21 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       iguales(r.en(0.1), en(1), 'lo primero'); iguales(r.en(0.3), en(1), 'cambiado el de al lado'); iguales(r.en(0.5), es(1), 'cambiado este'); iguales(r.en(0.7), es(2), 'el de al lado'); iguales(r.en(0.9), en(3), 'el resto, como estaba');
       const fin = da({ segundos: 8, pines: { 0: cuadrada(180, 8) }, hace: [[0, memoria(otra, 1, PASOS - 1)], ...andando] }); iguales(ultimo(fin.c[2]) === 0 ? NADA : fin.v(fin.largo - 1), es(PASOS - 1), 'el último');
       iguales(da({ segundos: 0.5, hace: [[0, boton('stepForward')], [0.2, memoria(() => 0)]] }).en(0.4), NADA, 'vaciarla');
+    });
+    it('abrir un patch lo coloca: el paso, si anda y hacia dónde, el «ofof» y de dónde salen las salidas', () => {
+      const caso = (marcha) => ({ segundos: 1, pines: { 0: cuadrada(10, 1) }, hace: [[0, boton('runForward')], [0.5, solo({ paso: 200, transporte: PARADO, desborde: false, salida: 0, vista: 0, ...marcha })]] }), es = (marcha, toca, luego, paso) => {
+        const r = da(caso(marcha)), m = suena(caso(marcha)), i = Math.round(0.5 * fs / 128) * 128; iguales(r.v(i), toca, `${JSON.stringify(marcha)}, al momento`); iguales(r.en(0.99), luego, `${JSON.stringify(marcha)}, y luego`); assert.equal(ultimo(m.paso), paso); return m.ofof[i];
+      };
+      es({}, en(200), en(200), 200); es({ transporte: ADELANTE }, en(200), en(205), 205); es({ transporte: ATRAS }, en(200), en(195), 195);
+      es({ salida: 1 }, NADA, NADA, 200); es({ salida: 2, transporte: 3 }, tocaria(() => 255, 0, undefined, TECLAS), tocaria(() => 255, 0, undefined, TECLAS), 200);
+      assert.equal(es({ paso: PASOS - 1, transporte: ADELANTE, desborde: true }, en(PASOS - 1), en(PASOS - 1), PASOS - 1), 1);
+    });
+    it('y con hora, el reloj de dentro no sube hasta entonces, y como mucho un segundo; lo que venga aún por el cable no cuenta', () => {
+      const marcha = { paso: 0, transporte: ADELANTE, desborde: false, salida: 0, vista: 0 }, sube = (hora, mas = []) => { const x = suena({ dial: 9, segundos: 3, hace: [[0.5, solo(marcha, hora)], ...mas] }).reloj, i = Math.round(0.5 * fs / 128) * 128; return [(subidas(x).find(j => j >= i)) / fs, x, i]; };
+      for (const [hora, toca] of [[0.9, 0.9], [1.3, 1.3], [5, 1.5]]) { const [t, x, i] = sube(hora); cerca(t, toca, 0.0005 + 128 / fs, `con hora ${hora} (s)`); assert.ok(x.subarray(i, Math.floor((toca - 0.01) * fs)).every(v => v === 0)); cerca(subidas(x.subarray(i)).length, (3 - toca) * ritmo(9), 1.01, 'y luego anda'); }
+      { const [, x, i] = sube(0.2); cerca(x.subarray(i).indexOf(0), fs / ritmo(9) / 2, 1.01, 'una hora pasada: la vuelta empieza ya (muestras)'); }
+      const cable = señal(1, t => (t > 0.505 && t < 0.51 ? 5 : t > 0.7 ? 5 : 0)), va = suena({ pines: { 0: cable }, hace: [[0.5, solo(marcha, 0.6)]] });
+      assert.equal(va.paso[Math.round(0.69 * fs)], 0, 'lo del cable'); assert.equal(ultimo(va.paso), 1, 'el siguiente, sí');
     });
     it('girar un mando no hace escalones; y un paso a medio giro no se retrasa', () => {
       const gira = { segundos: 1, grabado: (p, n) => (p === 2 ? 128 : 255), hace: [[0, boton('stepForward')], [0.2, nivel(0, 0)], [0.4, nivel(0, 10)], [0.2, tecla(0, -5)], [0.22, tecla(0, 5)]] }, r = da(gira);

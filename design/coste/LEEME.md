@@ -1649,7 +1649,19 @@ En el panel 7, y en una del 3, casi todas salen sin causa apuntada: lo que las p
 
 **El arreglo, hecho** (IMG2d, 2-ene-2027): `esSinVerse`, en `ui/instantaneasPaneles.js`. Ya no piden foto los `aria-value*`, que se siguen escribiendo igual, ni el número de un mando si está escondido; donde se ve, sí. Su test gira un mando de verdad, y fallaba antes.
 
-**Sin comprobar:** cuánto ahorra, y si llega a la regla. Lo dice la tanda de seis vueltas: entera, sin girar y sin el panel 7.
+**No llega a la regla, así que IMG2 se para.** Seis vueltas alternadas (dos tandas de tres), la tocata de 131 a 137 s, sin escena, en Chromium; medianas, y de la menor a la mayor:
+
+| | Fotos por segundo | Código, ms por segundo | Contra «sin girar» |
+|---|---|---|---|
+| Entera (mandos aparte y el arreglo) | 3,2 (3,0-3,6) | 776 (762-788) | fotos ×1,06; código, 10 menos |
+| Sin girar (los mandos, en la foto) | 3,0 (1,9-3,0) | 786 (754-794) | |
+| Sin siete (entera, y el panel 7 callado) | 2,9 (2,4-3,0) | 421 (406-627) | fotos ×0,95; código, 365 menos |
+
+La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta salió revuelta (también sin nada puesto); sin ella, el veredicto es el mismo.
+
+- **El arreglo hace lo suyo, y no se nota.** Ni `aria-value*` ni el número escondido piden ya ninguna foto. Pero la entera pasa de 2,5-2,6 a 3,2 fotos por segundo, y de 801-805 a 776 ms de código. Ojo: lo de antes son dos pasadas de otra tanda, no vueltas alternadas con estas.
+- **El sitio libre lo ocupan otras**, como se temía: el panel 7 pasa de 0,66 a 1,33 por segundo. Las demás son casi todas de mandos que paran, trozos de un 2 a un 5 % del panel.
+- **Lo que pesa es el panel 7**: callarlo quita unos 355 ms de código por segundo y sube de unos 41 a unos 56 fotogramas. Es otro trabajo, porque su foto es también la piel del relieve.
 
 ## Los guiones
 

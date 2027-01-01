@@ -62,3 +62,14 @@ Las tres primeras partes (62 s), tocadas en Node con `OBRA=ich-ruf-zu-dir` y `so
 - No topa (pico, 0,60) ni hay chasquidos por encima de 9 kHz en ningún canal.
 - **El gasto**, con `freno.mjs` en Chromium: 13,2, 13,7 y 13,8 % de un núcleo; el peor segundo, 14,4. Con el procesador frenado 4 veces, el reloj al 100 %: cabe. El agua iba por un filtro, que gastaba lo que la
   reverberación (la parte 3, al 16-17 %); su brillo lo pone ahora el diente de sierra del oscilador. Las partes 4 a 6 tienen que quitar antes de poner.
+
+Las partes 4 a 6 (de 0:57 a 2:03), medidas igual y tampoco oídas por quien las ha hecho:
+
+- **Cómo se ha hecho lo escrito.** La 4: el agua se hiela, porque a cada gota le salen por el anillo los parciales de una copa; la voz se hace dos y, en el segundo verso, tres, con una a la cuarta de abajo. La 5: la voz se apaga y
+  la boca sigue diciendo sílabas de soplo; del hilo quedan unas notas que se hunden. La 6: sin reverberación; cada nota repetida se pide más veces (1, 2, 3, 4, 6), el hilo da vueltas a su acorde cada vez más deprisa, y el corazón
+  pasa de 1,7 a 14 golpes por segundo. El do llega en 1:58 y se rompe en 2:01.
+- **Dinámicas**, con el cero en el do (−11 dB): la fe, de −9 a −5; sin aire, de −11 a −22; el ruego, de −11 a 0, y en tres segundos, nada.
+- **Afinación**, a menos de 10 cents: el canto, 19 de 20 en la fe y 13 de 17 en el ruego (suenan tres voces a la vez); el hilo, todas las medidas; el paso, 35 de 40.
+- No topa (pico, 0,94). Por encima de 9 kHz, un solo golpe, a −56 dB, en una gota de 1:15, y el arranque de un soplo.
+- **El gasto**: la 4, 15,9 %; la 5, 13,1 %; la 6, 15,6 %; el peor segundo, 16,8. Pasan en un punto de lo que se quería: lo que queda se oye, y quitarlo sería quitar una voz o el cristal (4) o el filtro que se abre (6). Sin medir con el
+  procesador frenado.

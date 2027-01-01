@@ -40,7 +40,7 @@ const luego = (b) => { const i = LUEGO.findIndex(([x]) => x > b), [x0, y0] = LUE
 const CERO = 16.3, CALDERON = [6.4, 15, 22.4, 31.5];
 const ppm = (b) => b > 33 ? luego(b) : (b < 15 ? 46 : 50) * (1 - CALDERON.reduce((a, c) => a + 0.24 * Math.exp(-(((b - c) / 0.8) ** 2)), 0));
 const PASOS = 64, tabla = [0];
-for (let i = 1; i <= 70 * PASOS; i++) tabla.push(tabla[i - 1] + 60 / ppm(-2 + (i - 0.5) / PASOS) / PASOS);
+for (let i = 1; i <= 74 * PASOS; i++) tabla.push(tabla[i - 1] + 60 / ppm(-2 + (i - 0.5) / PASOS) / PASOS);
 const crudo = (b) => { const x = (b + 2) * PASOS, i = Math.max(0, Math.min(tabla.length - 2, Math.floor(x))); return tabla[i] + (tabla[i + 1] - tabla[i]) * (x - i); };
 export const T = (b) => CERO + crudo(b) - crudo(0);
 const LLANO = { s: 0, ppm: 60 };
@@ -145,26 +145,24 @@ p.parte(T(31));
 const dice = (texto, cual) => texto.split(',').forEach((x) => { const [b, v] = x.trim().split(' '); boca(T(+b) - 0.05, v, 0.16, cual); });
 dice('31 e,32 e,33 e,34 a,34.5 u,35 e,36 e,37 i,38 a, 39 e,40 o,41 e,42 u,43 i,44 e,46 e', ARRIBA);
 p.notas('upper', alReloj(entre(SIGUE, 31, 47), 0.02), LLANO, { corta: 0 });
-// Tres voces en la misma boca: la primera llega tarde, las otras en punto, y ninguna afina igual. En el segundo verso la segunda se va a la
+// Dos voces en la misma boca, y en el segundo verso tres: ninguna afina igual. En el segundo verso la segunda se va a la
 // cuarta de abajo, como un órgano antiguo, y no vuelve hasta la última nota
 p.poner(T(31) - 0.4, { ...de('osc/2', { frequency: voz(0.14), sawtoothLevel: 0, sineLevel: 0 }), ...de('osc/6', { frequency: voz(-12.1), sawtoothLevel: 0, sineLevel: 0 }) });
-p.pines(T(31) - 0.35, [['control', 'teclado/upper/pitch', 'osc/2/frequency'], ['control', 'teclado/upper/pitch', 'osc/6/frequency'], ['audio', 'osc/2/sineSaw', 'octava'], ['audio', 'osc/6/sineSaw', 'octava']]);
-p.gesto(T(31), T(33), 'osc/2/sawtoothLevel', 0.6).gesto(T(34), T(37), 'osc/6/sawtoothLevel', 0.55).gesto(T(31), T(33), 'ruido/1/level', 0).gesto(T(31), T(33), 'osc/11/sineLevel', 0);
+p.pines(T(31) - 0.35, [['control', 'teclado/upper/pitch', 'osc/2/frequency'], ['audio', 'osc/2/sineSaw', 'octava']]);
+p.pines(T(38.8), [['control', 'teclado/upper/pitch', 'osc/6/frequency'], ['audio', 'osc/6/sineSaw', 'octava']]);
+p.gesto(T(31), T(33), 'osc/2/sawtoothLevel', 0.6).gesto(T(38.9), T(40), 'osc/6/sawtoothLevel', 0.6).gesto(T(31), T(31.6), 'ruido/1/level', 0).gesto(T(31), T(31.6), 'osc/11/sineLevel', 0);
 // Para que quepa, lo que ya no se oye se quita: el soplo, el vibrato y el portamento de las gotas
-p.quita(T(33.2), 'audio', 'ruido/1', 'octava').quita(T(33.2), 'control', 'osc/11/sineSaw', 'osc/1/frequency').pin(T(46.2), 'audio', 'ruido/1', 'octava');
-const portamento = (s, si) => {
-  for (const o of ['osc/3', 'osc/5'].slice(0, si ? 1 : 2)) { p.quita(s, 'control', si ? 'teclado/lower/pitch' : 'slew/2', `${o}/frequency`).pin(s, 'control', si ? 'slew/2' : 'teclado/lower/pitch', `${o}/frequency`); }
-  if (si) p.pin(s, 'control', 'teclado/lower/pitch', 'slew/2'); else p.quita(s, 'control', 'teclado/lower/pitch', 'slew/2');
-};
+p.quita(T(31.7), 'audio', 'ruido/1', 'octava').quita(T(31.7), 'control', 'osc/11/sineSaw', 'osc/1/frequency').pin(T(46.2), 'audio', 'ruido/1', 'octava');
+p.quita(T(32) + 0.01, 'control', 'slew/1', 'osc/1/frequency').pin(T(32) + 0.01, 'control', 'teclado/upper/pitch', 'osc/1/frequency').poner(T(32) + 0.01, { 'osc/1/frequency': voz(0.02) }).quita(T(32) + 0.03, 'control', 'teclado/upper/pitch', 'slew/1');
 p.gesto(T(38.8), T(39.2), 'osc/2/frequency', voz(-4.9)).gesto(T(45.9), T(46.3), 'osc/2/frequency', voz(0.14));
 p.gesto(T(31), T(35), 'salida/1/pan', 0).gesto(T(31), T(35), 'salida/4/pan', -0.3);
 nivel(1, [[31.5, 8.15], [33, 8.65], [38, 8.75], [41, 9.05], [44, 9], [47, 8.2]]);
 nivel(4, [[31.5, 8.3], [40, 8]]);
 // El agua se hiela: a la gota le salen por el anillo los dos parciales de una copa (2,3 y 4,3 veces la nota)
 p.poner(T(31) - 0.3, { ...de('osc/5', { frequency: hz(hercios(NOTA_0V + 12) * 3.3), sineLevel: 1 }), ...de('anillo/1', { level: 0 }) });
-p.pines(T(31) - 0.25, [['control', 'slew/2', 'osc/5/frequency'], ['audio', 'osc/3/sineSaw', 'anillo/1/a'], ['audio', 'osc/5/sineSaw', 'anillo/1/b'], ['audio', 'anillo/1', 'env/2']]);
-p.gesto(T(31.5), T(35), 'anillo/1/level', 8).gesto(T(32), T(34), 'env/2/sustain', 0).gesto(T(32), T(34), 'slew/2/rate', 0.5).gesto(T(33), T(35), 'env/2/attack', 1.2);
-portamento(T(35) - 0.045, false); p.poner(T(35) - 0.045, { 'osc/3/frequency': voz(12.06) });   // sin el limitador, la tensión llega un pelo más baja
+p.pines(T(31.8), [['control', 'slew/2', 'osc/5/frequency'], ['audio', 'osc/3/sineSaw', 'anillo/1/a'], ['audio', 'osc/5/sineSaw', 'anillo/1/b'], ['audio', 'anillo/1', 'env/2']]);
+p.gesto(T(32), T(35), 'anillo/1/level', 8).gesto(T(32), T(34), 'env/2/sustain', 0).gesto(T(32), T(32.9), 'slew/2/rate', 0.5).gesto(T(33), T(35), 'env/2/attack', 1.2);
+['osc/3', 'osc/5'].forEach(o => p.quita(T(33) - 0.045, 'control', 'slew/2', `${o}/frequency`).pin(T(33) - 0.045, 'control', 'teclado/lower/pitch', `${o}/frequency`)); p.quita(T(33) - 0.04, 'control', 'teclado/lower/pitch', 'slew/2'); p.poner(T(33) - 0.045, { 'osc/3/frequency': voz(12.06) });   // sin el limitador, la tensión llega un pelo más baja
 p.notas('lower', alReloj(entre(HILO_SIGUE, 32, 47)), LLANO, { corta: 0.05 });
 entre(HILO_SIGUE, 32, 47).forEach(({ b }, i) => p.poner(T(b) - 0.03, { 'salida/3/pan': [0.8, -0.6, 0.3, -0.9][(i + (i >> 2)) % 4] }));
 nivel(3, [[32.9, 8.2], [36, 8.65], [43, 9], [47, 8.4]]);
@@ -176,7 +174,7 @@ entre(PASO_SIGUE, 32, 47).forEach(({ b, n }, i) => p.poner(T(b + 0.25) - 0.035, 
 p.parte(T(47));
 // La voz se apaga en su última nota y queda la boca: las sílabas, con el soplo
 p.gesto(T(46.2), T(47), 'osc/1/sawtoothLevel', 0).gesto(T(46.4), T(47.1), 'osc/2/sawtoothLevel', 0).gesto(T(46.3), T(47), 'osc/6/sawtoothLevel', 0).gesto(T(46.3), T(47.1), 'ruido/1/level', 7.5);
-const VOCES = [['control', 'teclado/upper/pitch', 'slew/1'], ['control', 'slew/1', 'osc/1/frequency'], ['audio', 'osc/1/sineSaw', 'octava'], ['audio', 'osc/2/sineSaw', 'octava'], ['audio', 'osc/6/sineSaw', 'octava']];
+const VOCES = [['audio', 'osc/1/sineSaw', 'octava'], ['audio', 'osc/2/sineSaw', 'octava'], ['audio', 'osc/6/sineSaw', 'octava']];
 VOCES.forEach((x, i) => p.quita(T(47.4) + 0.016 * i, ...x));
 dice('47 i,48 u,49 e,50 e,51 a,52 i,52.6 u', BOCA);
 const SOPLO = entre(SIGUE, 47, 55);
@@ -209,7 +207,7 @@ p.notas('upper', alReloj(RUEGO), LLANO, { corta: 0.09 });
 RUEGO.forEach(({ b, v }) => { if (b < 60 && b % 1) boca(T(b) - 0.1, 'o', 0.06, ARRIBA); boca(T(b) - 0.03, v, 0.12, ARRIBA); });
 p.poner(T(55) - 0.05, { 'osc/6/frequency': voz(-12), 'osc/2/frequency': voz(0.03), ...de('env/1', { attack: 3, decay: 4.5, sustain: 7.5, release: 3 }) });
 p.pines(T(54.84), [...VOCES, ['control', 'osc/11/sineSaw', 'osc/1/frequency', 'PURPLE']]);
-p.gesto(T(55), T(55.5), 'osc/1/sawtoothLevel', 0.8).gesto(T(55.5), T(57), 'osc/2/sawtoothLevel', 0.7).gesto(T(56), T(58), 'osc/6/sawtoothLevel', 0.8).gesto(T(55), T(55.4), 'ruido/1/level', 3);
+p.gesto(T(55), T(55.5), 'osc/1/sawtoothLevel', 0.8).gesto(T(55.5), T(57), 'osc/2/sawtoothLevel', 0.7).gesto(T(56), T(58), 'osc/6/sawtoothLevel', 0.8).gesto(T(55), T(55.9), 'ruido/1/level', 0).quita(T(56), 'audio', 'ruido/1', 'octava').pin(T(60.5), 'audio', 'ruido/1', 'octava');
 p.gesto(T(55), T(59), 'osc/11/sineLevel', 0.6);
 nivel(1, [[54, 8.7], [55, 8.75], [58, 8.95], [60, 9.2]]);
 /** Golpes cada vez más seguidos entre dos negras: [segundo, negra] */
@@ -217,8 +215,7 @@ const corre = (b0, b1, r0, r1) => { const l = []; for (let t = T(b0), b = b0; ;)
 // El hilo ya no para: las cuatro notas de cada acorde, dando vueltas cada vez más deprisa, por un filtro que se abre
 p.poner(T(54.8), { ...de('lp/1', { frequency: filtro(700), response: 4, level: 8 }) });
 p.quita(T(54.8) - 0.02, 'audio', 'anillo/1', 'env/2').quita(T(54.8), 'control', 'env/2', 'osc/3/frequency').pines(T(54.82), [['audio', 'env/2', 'lp/1'], ['audio', 'lp/1', 'salida/3']]).quita(T(54.84), 'audio', 'env/2', 'salida/3').despejaDe(T(54.86) + 0.06, ['anillo/1', 'osc/5']);
-portamento(T(55) - 0.05, true);
-p.poner(T(55) - 0.05, { 'osc/3/frequency': voz(11.9), 'salida/3/pan': 0, ...de('env/2', { attack: 1, sustain: 8, release: 4 }), 'slew/2/rate': 1.5 });
+p.poner(T(55) - 0.05, { 'osc/3/frequency': voz(12.06), 'salida/3/pan': 0, ...de('env/2', { attack: 1, sustain: 8, release: 4 }) });
 const CORRIENTE = corre(55, 61, 5, 17).map(([t, b], i) => ({ b: t, n: HILO_SIGUE[4 * (Math.floor(b) - 32) + i % 4].n }));
 p.notas('lower', CORRIENTE.map((x, i, l) => ({ ...x, d: (l[i + 1]?.b ?? ROTO) - x.b })), LLANO, { corta: 0.008 });
 p.gesto(T(55), T(58), 'osc/3/sawtoothLevel', 0.8).gesto(T(55), T(60), 'lp/1/frequency', filtro(5000));

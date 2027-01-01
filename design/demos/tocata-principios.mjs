@@ -116,7 +116,7 @@ function cana(p, suena) {
     TONO.push(...curva); OTRO.push(...curva.map(([t, x]) => [t, x + arriba]));
     ANCHO.push([s - 0.03, 900], [s + 0.35, cierra], [n[2][0] + 0.6, cierra * 0.6], [n[3][0] - 0.3, cierra * 1.7], [n[3][0] + 0.5, cierra], [s + fin - 0.5, cierra * 1.6], [s + fin + 0.8, 2200]);
     // El borde: un escupitajo al entrar, otro en cada empujón, y lo demás apenas
-    SISEO.push([s - 0.04, 0], [s + 0.04, 6.2], [s + 0.5, 3.6], ...n.slice(3).flatMap(([t], i) => [[t - 0.04, 3.4], [t + 0.05, 5 - i * 0.25], [t + 0.17, 3.2]]), [s + fin - 0.4, 3.4], [s + fin + 0.4, 5], [s + fin + 1.6, 0]);
+    SISEO.push([s - 0.04, 0], [s + 0.04, 6.2], [s + 0.5, 2.4], [n[3][0] - 0.4, 3.1], ...n.slice(3).flatMap(([t], i) => [[t - 0.04, 2.2], [t + 0.05, 4.8 - i * 0.25], [t + 0.2, 2]]), [s + fin - 0.4, 2.6], [s + fin + 0.4, 5], [s + fin + 1.6, 0]);
     const sobre = (c, alto, golpe, entra, sale) => AIRE[c].push([s - 0.03, 0], [s + entra, golpe], [s + entra + 0.3, alto - 0.25], [n[2][0] + 0.3, alto - 0.3], [n[3][0] - 0.45, alto + 0.35], ...n.slice(3).flatMap(([t], i) => [[t - 0.05, alto + 0.1 - i * 0.05], [t, alto - 0.9 - i * 0.05], [t + 0.07, alto + 0.05 - i * 0.08]]), [s + fin - 0.3, alto - 0.5], [s + fin + sale, 0]);
     sobre(1, aire, aire - 0.1, 0.09, 1.5); sobre(3, aire - 0.2, aire - 0.2, 0.12, 1.8); sobre(2, cuerpo, cuerpo - 0.4, 0.2, 0.5);
     n.forEach(([t, x], i) => { const z = n[i + 1]?.[0] ?? s + fin; if (z - t > 0.6) suena.push(['1 caña', t + 0.25, z - 0.05, hercios(x), 2]); });
@@ -199,8 +199,8 @@ function bronce(p, suena) {
   frota(3, C + 2.9, 'do+3', 0.2, C + 4.4, 1, 0.9); p.gesto(C + 3.7, C + 4.5, 'osc/3/frequency', hz(hercios(midi('re3')))); frota(6, C + 2.95, 're3', 0.2, C + 4.4, 1.1, 0.9);
   METAL(3, [[0, 0], [0.5, 8.05], [1.3, 8.15], [1.9, 7.55], [3.3, 6.85], [4.5, 7.65], [7.4, 6.45], [B, 6.75], [B + 1.3, 8.25], [B + 3.3, 7.05], [B + 4.3, 7.85], [B + 7, 6.65], [C, 7.05], [C + 1, 8.45], [C + 2.9, 8.25], [C + 4.6, 5.45]]);
   METAL(4, [[0, 0], [0.6, 7.85], [1.3, 7.95], [2.4, 7.45], [3.6, 6.65], [4.8, 7.65], [7.6, 6.45], [B, 6.75], [B + 1.3, 7.95], [B + 3.6, 6.75], [B + 4.5, 7.75], [B + 7, 6.65], [C, 7.05], [C + 1.2, 8.25], [C + 3, 8.05], [C + 4.6, 5.45]]);
-  for (const c of [1, 2]) METAL(c, [[0, 0], [0.6, 8.8], [3, 8.7], [6, 8.5], [B + 1.3, 9.1], [B + 4, 9], [C + 1, 9.2], [C + 4, 9], [FIN - 0.6, 7]]);
-  METAL(5, [[0, 0], [1.2, 9], [3, 8], [B + 1.2, 9.3], [B + 3.5, 8.3], [C + 1, 9.6], [C + 3, 9]]);
+  for (const c of [1, 2]) METAL(c, [[0, 0], [0.6, 8.8], [3, 8.7], [6, 8.5], [B + 1.3, 9.1], [B + 4, 9], [C + 1, 8.95], [C + 4, 8.8], [FIN - 0.6, 7]]);
+  METAL(5, [[0, 0], [1.2, 9], [3, 8], [B + 1.2, 9.3], [B + 3.5, 8.3], [C + 1, 9.3], [C + 3, 8.8]]);
   // El arco aprieta, y el metal se abre
   for (const [f, x] of [['lp/2', 1], ['lp/3', 1.3]]) va(p, `${f}/frequency`, [[0.05, 0], [1.3, filtro(5200 * x)], [3.3, filtro(1500 * x)], [3.6, filtro(3800 * x)], [7.5, filtro(700 * x)], [B, filtro(600 * x)], [B + 1.3, filtro(5600 * x)], [B + 3.4, filtro(1200 * x)], [B + 4.3, filtro(3400 * x)], [B + 7.5, filtro(500 * x)], [C, filtro(450 * x)], [C + 1.6, filtro(6000 * x)], [C + 3, filtro(3000 * x)], [C + 5, filtro(500 * x)]]);
   // El metal se tuerce despacio, cada lado hacia donde quiere

@@ -1536,9 +1536,26 @@ Con un seno sonando al 30 % del máximo; el escalón, en tanto por ciento del m�
 | Poner o quitar un pin | 20 | la onda entra o se corta donde la pille, como al meter y sacar un pin en el aparato. Se queda |
 | Cambiar el color de un pin | 7 | igual |
 
+### Las notas rápidas de una demo, a tirones (REG1, 1-ene-2027)
+
+En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_a_su_hora.mjs` toca de 108 a 121,6 s (150 teclas, 3.058 eventos) con la página frenada y mira en qué muestra le llega cada tecla al teclado. Chromium sin tarjeta gráfica, a 1280×720, tres vueltas; lo que se desvía el hueco entre una tecla y la siguiente, en ms, mediana / p95 / peor:
+
+| Freno de la página | Hoy | Entregando el sonido 1 s antes, con su hora (prototipo) |
+|---|---|---|
+| sin freno | 32-38 / 80-101 / 213 | 0 / 0 / 0 |
+| 4 veces | 72-77 / 227-363 / 757 | 0 / 0 / 2,9 |
+| 6 veces | 78-81 / 355-382 / 1033 | 0 / 0 / 0 |
+
+- **Por qué:** el reproductor pone cada evento cuando la página llega, y la página está dibujando. Con `TRAZA=1`, sin freno, el 85 % de lo que esperan las teclas atrasadas es el navegador pintando; poner los eventos, el 2 %. Frenada 4 veces está más repartido: pintar el 31 %, tareas sin identificar el 32 %, otros temporizadores el 22 % y los eventos el 10 % (una vuelta de cada).
+- **Con 200 ms de adelanto no basta:** frenada 4 veces, el p95 se queda en 132-153 ms, porque la página llega a pararse 850. De ahí el segundo entero. Lo que se ve no se adelanta: se mueve a su hora, ya sin sonar.
+- Huecos del sonido, los mismos: antes, 1 en nueve vueltas; después, ninguno.
+- El pulsador de la envolvente entra por bloques: se desvía hasta 2,6 ms. El prototipo está en la rama `reg1`, sin publicar.
+- **Sin medir:** una tableta o un móvil (aquí pinta el procesador, y allí la tarjeta gráfica: las cifras no se trasladan), Firefox y WebKit, y a qué hora llegan los mandos.
+
 ## Los guiones
 
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `notas_a_su_hora.mjs`: a qué hora le llega al sonido cada tecla de una demo, con la página frenada, y en qué estaba la página.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.
 - `sueltos.mjs`: con el sonido ya puesto, los colchones que llegan tarde y de quién es la culpa; también en una página sin el Synthi. `quieta.js`: la página, sin pintar.

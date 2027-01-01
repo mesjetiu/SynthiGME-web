@@ -23,7 +23,8 @@ export async function abrir({ web = '../../src', ancho = 1280, alto = 720, tacti
       res.end(cuerpo);
     } catch { res.writeHead(404).end(); }
   });
-  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  // PUERTO: fijo, para no dar con el de otro
+  await new Promise((r, mal) => srv.once('error', mal).listen(+(process.env.PUERTO ?? 0), '127.0.0.1', r));
   // NAVEGADOR=firefox o webkit; para este, WEBKIT=<su pw_run.sh> si el sistema no trae sus bibliotecas
   const { NAVEGADOR = 'chromium', WEBKIT } = process.env;
   const navegador = NAVEGADOR !== 'chromium' ? await playwright[NAVEGADOR].launch({ executablePath: WEBKIT, firefoxUserPrefs: { ...prefs, ...gesto ? {} : { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } })

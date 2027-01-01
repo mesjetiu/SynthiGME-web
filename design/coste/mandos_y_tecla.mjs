@@ -40,7 +40,8 @@ const tocar = async ({ DEMO, DESDE, CADA }) => {
   eventos.push([100, k('salida/1/power'), true]);
   let t = 3000; const pasos = [];
   for (const [clave, , b] of pares) { eventos.push([t, k(clave), b], [t, k('tecla/upper/60'), 100], [t + 100, k('tecla/upper/60'), null]); pasos.push(clave); t += CADA; }
-  const dime = (n) => new Promise(ok => { n.port.addEventListener('message', function oye(e) { if (e.data.__van) { n.port.removeEventListener('message', oye); ok(e.data.__van); } }); n.port.start(); n.port.postMessage({ type: '__dime' }); });
+  // El que duerme no contesta: se le deja, que si no se espera para siempre
+  const dime = (n) => new Promise(ok => { setTimeout(ok, 2000, null); n.port.addEventListener('message', function oye(e) { if (e.data.__van) { n.port.removeEventListener('message', oye); ok(e.data.__van); } }); n.port.start(); n.port.postMessage({ type: '__dime' }); });
   r.cargar({ ...s, claves, duracion: t + 200, eventos }); r.ponerEspera(Infinity);
   const suena = r.tocar(); await suena;
   await new Promise(ok => setTimeout(ok, 1500));
@@ -54,9 +55,9 @@ const tocar = async ({ DEMO, DESDE, CADA }) => {
   for (const [, n] of todos) if (n) await dime(n);
   await dime(teclado);
   while (r.estado === 'sonando') await new Promise(ok => setTimeout(ok, 50));
-  const teclas = await dime(teclado), van = {};
-  for (const [q, n] of todos) if (n) van[q] = await dime(n);
-  return { pasos, teclas: teclas.map(x => x[0]), van, faltan, kHz: c.sampleRate / 1000 };
+  const teclas = await dime(teclado) ?? [], van = {}, callan = [];
+  for (const [q, n] of todos) if (n) { van[q] = await dime(n); if (!van[q]) callan.push(q); }
+  return { pasos, teclas: teclas.map(x => x[0]), van, faltan, callan, kHz: c.sampleRate / 1000 };
 };
 
 const { page, cerrar, errores } = await abrir({ web, parches, antes: { content: VIGIA } });
@@ -68,6 +69,7 @@ try {
   for (let v = 1; v <= +vueltas; v++) {
     const d = await page.evaluate(tocar, { DEMO, DESDE, CADA });
     if (d.faltan.length) console.log(`  sin mirar, que no están: ${d.faltan.join(', ')}`);
+    if (d.callan.length) console.log(`  no contestan, dormidos o sin mirar: ${d.callan.join(', ')}`);
     if (d.teclas.length !== d.pasos.length) throw new Error(`llegan ${d.teclas.length} teclas y tocaban ${d.pasos.length}`);
     const sale = d.pasos.map((clave, i) => {
       const de = clave.startsWith('octava') ? 'octava' : clave.split('/').slice(0, 2).join('/'), F = d.teclas[i], cerca = (d.van[de] ?? []).filter(([f]) => Math.abs(f - F) < 200 * d.kHz);

@@ -50,6 +50,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTex;
+uniform sampler2D uPiel;  // el asa de los faders, que no está en la foto
 uniform vec2 uQueda;    // del color de las paredes, y de lo que no está en el dibujo
 uniform float uLuz;
 varying vec2 vUV;
@@ -59,16 +60,21 @@ void main() {
   // La textura, solo si se ve algo de ella: cuánto, es lo mismo en todo el triángulo
   float tinta = vComo.x * max(uQueda.x, vComo.y);
   vec3 c = vColor;
-  if (tinta < 0.999) c = mix(texture2D(uTex, vUV).rgb, vColor, tinta);
+  float tapa = 1.0;
+  if (vUV.x > 1.5) {
+    vec4 piel = texture2D(uPiel, vUV - 2.0);
+    c = piel.rgb;
+    tapa = piel.a;
+  } else if (tinta < 0.999) c = mix(texture2D(uTex, vUV).rgb, vColor, tinta);
   float alfa = mix(1.0, uQueda.y, vComo.y);
   if (vComo.z > 0.0) {
     float d = max(0.0, 1.0 - dot(vUV, vUV));
     alfa *= vComo.z * d * d;
   }
-  gl_FragColor = vec4(c * uLuz, 1.0) * alfa;
+  gl_FragColor = vec4(c * uLuz, tapa) * alfa;
 }`;
 
-const UNIFORMES = ['uHueco', 'uOrigen', 'uPlano', 'uAlzado', 'uVista', 'uTam', 'uTex', 'uQueda', 'uLuz'];
+const UNIFORMES = ['uHueco', 'uOrigen', 'uPlano', 'uAlzado', 'uVista', 'uTam', 'uTex', 'uPiel', 'uQueda', 'uLuz'];
 const suave = (hasta, v) => { const t = Math.min(1, Math.max(0, v / hasta)); return t * t * (3 - 2 * t); };
 
 /** @param {WebGLRenderingContext} gl cambia el programa y el búfer puestos: quien llama repone los suyos */
@@ -78,6 +84,7 @@ export function crearPintorRelieve(gl) {
   });
   gl.useProgram(programa);
   gl.uniform1i(u.uTex, 0);
+  gl.uniform1i(u.uPiel, 1);
   const datos = gl.createBuffer();
   const triangulos = crearTriangulos();
   let cuantos = 0;
@@ -94,13 +101,26 @@ export function crearPintorRelieve(gl) {
       gl.bindBuffer(gl.ARRAY_BUFFER, datos);
       gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW);
     },
+    /** Los faders y las perillas, a donde están ahora: solo se sube lo suyo. */
+    mover(vivos) {
+      const cambiados = cuantos ? triangulos.mover(vivos) : [];
+      if (!cambiados.length) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, datos);
+      for (const [a, b] of cambiados) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, triangulos.todo().subarray(a, b));
+    },
     /**
      * @param {Object} escena
      * @param {Object} vista
      * @param {{x:number, y:number, w:number, plano:string, relieve:number}} pieza el panel, con su textura ya puesta
+     * @param {WebGLTexture} [piel] la del asa de los faders
      */
-    pintar(escena, vista, pieza) {
+    pintar(escena, vista, pieza, piel) {
       if (!cuantos) return;
+      if (piel) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, piel);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       const k = pieza.w / LADO;
       gl.useProgram(programa);
       gl.bindBuffer(gl.ARRAY_BUFFER, datos);

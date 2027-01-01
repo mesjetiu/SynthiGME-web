@@ -11,10 +11,13 @@ for (const q of ['window', 'document', 'MutationObserver', 'getComputedStyle', '
 global.localStorage = { getItem: () => null, setItem() {} };
 const { crearInstantaneas } = await import('../../src/assets/js/ui/instantaneasPaneles.js');
 const { crearMandosQueGiran, REPOSO_MS, LAMINA_MANDOS, COMPUESTOS } = await import('../../src/assets/js/ui/mandosQueGiran.js');
+const { Knob } = await import('../../src/assets/js/ui/knob.js');
 
 const medir = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }); };
 const pausa = (ms) => new Promise(r => setTimeout(r, ms));
-const MANDO = '<div class="gould-knob"><div class="knob knob--svg"><div class="knob-inner" style="transform: rotate(150deg)"><svg id="n"></svg></div><div class="knob-center"></div></div></div>';
+const MANDO = '<div class="gould-knob"><div class="knob knob--svg"><div class="knob-inner" style="transform: rotate(150deg)"><svg id="n"></svg></div><div class="knob-center"></div></div><div class="knob-value"></div></div>';
+/** El panel 7: sus mandos no se pintan aparte */
+const PANEL_7 = `<div id="panel-output" class="panel">${MANDO}<div class="fader" role="slider" aria-valuenow="0"></div></div>`;
 let inst, girando, fotos, fotogramas, lejos, desfase, copias, hechos, pintor;
 const girar = async (n, grados, cual = '.knob-inner') => { document.querySelectorAll(cual)[n].style.transform = `rotate(${grados}deg)`; await pausa(0); };
 const escondidos = (clon) => [...clon.querySelectorAll('.knob-inner')].filter(q => q.style.visibility === 'hidden').length;
@@ -22,13 +25,15 @@ const escondidos = (clon) => [...clon.querySelectorAll('.knob-inner')].filter(q 
 const pasar = (ms) => { desfase += ms; };
 
 beforeEach(async () => {
-  document.body.innerHTML = `<div id="inner"><div id="panel-1" class="panel">${MANDO.repeat(12)}</div></div>`;
+  document.body.innerHTML = `<div id="inner"><div id="panel-1" class="panel">${MANDO.repeat(12)}</div>${PANEL_7}</div><style>.esconde .knob-value { display: none }</style>`;
   const p = document.getElementById('panel-1');
-  for (const q of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, q, { value: 760 });
+  const siete = document.getElementById('panel-output');
+  for (const q of ['offsetWidth', 'offsetHeight']) for (const r of [p, siete]) Object.defineProperty(r, q, { value: 760 });
   medir(p, 0, 0, 380, 380);
+  for (const el of [siete, ...siete.querySelectorAll('*')]) medir(el, 400, 20, el === siete ? 380 : 20, el === siete ? 380 : 20);
   [...p.children].forEach((d, i) => { for (const el of [d, ...d.querySelectorAll('*')]) medir(el, 10 + 30 * i, 20, 20, 20); });
   [fotos, fotogramas, lejos, desfase, hechos] = [[], 0, true, 0, []];
-  const tiene = new Set(['panel-1']);
+  const tiene = new Set(['panel-1', 'panel-output']);
   pintor = {
     tiene: (id) => tiene.has(id), subir: (id) => tiene.add(id), borrar: (id) => tiene.delete(id),
     componer: (id, medidas, lista) => { tiene.add(id); hechos.push({ id, medidas, lista }); }
@@ -44,11 +49,10 @@ beforeEach(async () => {
   });
   await girando.preparar(['panel-1']);
   inst = crearInstantaneas({
-    ids: ['panel-1'], inner: document.getElementById('inner'), activo: () => true, alPintar() {}, fotografo, aparte: girando, leer: girando.leer,
+    ids: ['panel-1', 'panel-output'], inner: document.getElementById('inner'), activo: () => true, alPintar() {}, fotografo, aparte: girando, leer: girando.leer,
     trozos: { cuando: () => 0, poner: (id, { trozo, leido }) => girando.puesta(id, leido, trozo), puesto() {}, esperar() {} }
   });
-  inst.estado.get('panel-1').sucio = false;
-  inst.estado.get('panel-1').cambiado.clear();
+  for (const e of inst.estado.values()) { e.sucio = false; e.cambiado.clear(); }
 });
 afterEach(() => { inst.destruir(); girando.destruir(); });
 
@@ -141,6 +145,56 @@ describe('Los mandos que giran', () => {
     document.querySelector('.knob-center').style.setProperty('--knob-center-color', 'red');
     await pausa(200);
     assert.equal(fotos.length, 2);
+  });
+
+  describe('con mandos de verdad (ui/knob.js), que al girar cambian también lo que dicen', () => {
+    /** Uno de esos, ya puesto y con su foto hecha. */
+    async function deVerdad(id, esconde) {
+      const p = document.getElementById(id);
+      p.classList.toggle('esconde', esconde);
+      const [rootEl, innerEl, valueElement] = ['.knob', '.knob-inner', '.knob-value'].map(q => p.querySelector(q));
+      const mando = new Knob(rootEl, { innerEl, valueElement, min: 0, max: 1, initial: 0.1, scaleMin: 0, scaleMax: 10, scaleDecimals: 2 });
+      await pausa(300);
+      fotos.length = 0;
+      let v = 0.1;
+      return { rootEl, valueElement, girar: async (veces) => { for (let i = 0; i < veces; i++) { mando.setValue(v += 0.01); await pausa(20); } await pausa(200); } };
+    }
+
+    it('lo que cambia sin verse no pide foto: ni su valor para quien no ve, ni el número escondido', async () => {
+      const m = await deVerdad('panel-1', true);
+      await m.girar(3);
+      assert.equal(girando.cuantos().sueltos, 1);
+      fotos.length = 0;
+      const antes = m.rootEl.getAttribute('aria-valuenow');
+      await m.girar(20);
+      assert.deepEqual(fotos, []);
+      assert.notEqual(m.rootEl.getAttribute('aria-valuenow'), antes, 'se sigue diciendo');
+      assert.equal(m.valueElement.textContent, m.rootEl.getAttribute('aria-valuenow'));
+    });
+
+    it('el número que sí se ve, sí la pide', async () => {
+      const m = await deVerdad('panel-1', false);
+      await m.girar(3);
+      assert.equal(girando.cuantos().sueltos, 1);
+      fotos.length = 0;
+      await m.girar(5);
+      assert.ok(fotos.length > 0, 'la foto se queda con el número viejo');
+    });
+
+    it('en el panel 7, la perilla y el fader la siguen pidiendo al moverse', async () => {
+      const m = await deVerdad('panel-output', true);
+      await m.girar(5);
+      assert.ok(fotos.length > 0, 'la perilla');
+      fotos.length = 0;
+      const fader = document.querySelector('.fader');
+      fader.setAttribute('aria-valuenow', '5');
+      await pausa(200);
+      assert.deepEqual(fotos, [], 'decirlo no es moverse');
+      fader.style.top = '5px';
+      fader.setAttribute('aria-valuenow', '6');
+      await pausa(200);
+      assert.equal(fotos.length, 1, 'el fader');
+    });
   });
 
   it('los mandos iguales comparten dibujo', () => assert.equal(girando.cuantos().dibujos, 2));

@@ -94,6 +94,27 @@ export function esDePaso(m) {
   return [...m.addedNodes, ...m.removedNodes].every(esPinDePaso);
 }
 
+/** Los números de los mandos, y si están escondidos: lo dice la hoja de estilos, y se mira una vez. */
+const escondidos = new WeakMap();
+function estaEscondido(el) {
+  // En su ventana flotante se esconden aunque en el panel se vean: eso no vale para luego
+  if (el.closest('.panel--pipped')) return false;
+  if (!escondidos.has(el)) escondidos.set(el, getComputedStyle(el).display === 'none');
+  return escondidos.get(el);
+}
+
+/**
+ * ¿Cambia algo que no se ve? Cada mando que gira escribe también lo que marca para los lectores de pantalla y
+ * su número, que en casi todos los paneles está escondido. Sin esto, los que se pintan aparte
+ * (ui/mandosQueGiran.js) seguían pidiendo foto en cada paso (medido, 2-ene-2027).
+ * @param {MutationRecord} m
+ */
+export function esSinVerse(m) {
+  if (m.type === 'attributes') return m.attributeName.startsWith('aria-value');
+  const numero = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('.knob-value');
+  return !!numero && estaEscondido(numero);
+}
+
 /** Con más cambios sin fotografiar que estos (un patch entero), se da por cambiado todo. */
 const MAX_CAMBIOS = 60;
 
@@ -438,7 +459,7 @@ export function crearInstantaneas({
       const o = new MutationObserver((cambios) => {
         // Lo que se le hace al propio panel (su clase, su sitio) no cambia lo que se ve dentro.
         // El resaltado no entra en la instantánea: solo se avisa.
-        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c) && !esSoloOrden(c));
+        const dentro = cambios.filter(c => c.target !== p && !esSinCambio(c) && !esSinVerse(c) && !esDeLaVista(c) && !esDePaso(c) && !esSoloRecorte(c) && !esSoloOrden(c));
         const deAparte = aparte ? dentro.filter(aparte.esSuyo) : [];
         if (deAparte.length) aparte.cambio(id, deAparte);
         const suyos = dentro.filter(c => !esSoloResaltado(c) && !deAparte.includes(c));

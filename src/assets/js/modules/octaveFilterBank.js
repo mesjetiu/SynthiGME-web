@@ -14,13 +14,13 @@ import { createLogger } from '../utils/logger.js';
 import { clamp } from '../utils/math.js';
 import { octaveFilterBankConfig } from '../configs/index.js';
 import { DIGITAL_TO_VOLTAGE } from '../utils/voltageConstants.js';
-import { dialToLogGain } from '../utils/audioConversions.js';
+import { filtroDeOctava, gananciaDeOctava } from '../utils/bancoD100.js';
 import { crearTope } from '../utils/topeD100.js';
 import { sinSuavizar } from '../utils/deGolpe.js';
 
 const log = createLogger('OctaveFilterBankModule');
 
-const { circuito, levelLogBase, ramps } = octaveFilterBankConfig;
+const { circuito, ramps } = octaveFilterBankConfig;
 const BAND_COUNT = circuito.centros.length;
 /** El tope de los operacionales, en unidades digitales. Sin él, un banco realimentado por la matriz crece sin fin. */
 const TECHO = circuito.tope / DIGITAL_TO_VOLTAGE;
@@ -51,7 +51,7 @@ export class OctaveFilterBankModule extends Module {
   }
 
   _bandDialToGain(dialValue) {
-    return dialToLogGain(dialValue, levelLogBase);
+    return gananciaDeOctava(dialValue);
   }
 
   _initAudioNodes() {
@@ -77,10 +77,9 @@ export class OctaveFilterBankModule extends Module {
     for (let i = 0; i < BAND_COUNT; i++) {
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.value = circuito.centros[i];
-      // El biquad estrecha las bandas agudas; con esto conservan su ancho
-      const w = 2 * Math.PI * circuito.centros[i] / ctx.sampleRate;
-      filter.Q.value = circuito.q * Math.sin(w) / w;
+      const { hz, q } = filtroDeOctava(i, ctx.sampleRate);
+      filter.frequency.value = hz;
+      filter.Q.value = q;
 
       const filterGain = ganancia(-circuito.ganancia / TECHO);
       const clip = crearTope(ctx, TECHO);

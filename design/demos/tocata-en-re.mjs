@@ -1,6 +1,6 @@
 /**
  * «Una nave que no existe»: música electroacústica sobre la tocata en re menor, BWV 565, sin la fuga. La forma, las dinámicas y de
- * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 4.
+ * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 5.
  *
  * Seis barras de bronce (osc/1-6, a los lados), que por dos senos ajenos (osc/7 y 8) son metal (salida/3 y 4) y por un ruido muy grave,
  * roce (salida/5); el gong de debajo (osc/9), el muelle y el eco. No se desmonta: en la 2 las barras se quedan y se hacen acorde, y en la 3
@@ -367,7 +367,106 @@ for (let s = FONDO + 0.3, i = 0, d = 0.44; s < P5 - 0.75; s += d, d *= 0.86, i++
 [[0.6, 12], [0.47, 10], [0.34, 12]].forEach(([x, n]) => gota(P5 - x, LA5 + n, 0, -0.012, 3.4));
 for (const c of [1, 2]) METAL(c, [[FONDO + 0.3, 0], [P5 - 0.1, 8.9]]); METAL(3, [[FONDO, 0], [P5 - 0.1, 8]]); va('lp/2/frequency', [[FONDO, 0], [P5 - 0.1, filtro(4200)]]);
 repica(CUATRO, [1, 2, 3, 4], P4 - 1);
-export const FIN = P5;
-export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, FIN };
+
+// ── 5. Contestan ────────────────────────────────────────────────────────────
+// Lo de cerca: bronce golpeado por su canal y la caña encima, junto al oído. Lo de lejos no pasa por ahí: va por el muelle y el eco, y
+// cada vez lo dice otro. Las preguntas se acortan, y las respuestas no: acaban llegando antes
+p.parte(P5 - 0.05);
+p._lista = p._lista.filter(([ms, c]) => !(/^osc\/[1-4]\/(sineLevel|sawtoothLevel|frequency)$/.test(c) && ms > (P5 - 0.02) * 1000));   // el frote de abajo, hasta el primer golpe
+const CINCO = [], CANA5 = [], AIRE5 = [], PEDAL = [];
+/** La caña otra vez: el oscilador al filtro, que deja de cantar solo */
+const cana = (s) => { p.poner(s, { 'lp/3/response': 2.8, 'lp/3/frequency': filtro(620), ...de('env/1', CORTO), 'osc/5/sineLevel': niv(0.25), 'osc/5/sawtoothLevel': niv(0.9) }); DIRECTO.forEach(x => p.pin(s + 0.004, ...x)); p.pin(s + 0.008, 'audio', 'osc/5/sineSaw', 'lp/3'); };
+/** Y la gota: el filtro solo, y el oscilador a dormir */
+const agua = (s) => { p.quita(s, 'audio', 'osc/5/sineSaw', 'lp/3'); DIRECTO.forEach(x => p.quita(s + 0.004, ...x)); p.poner(s + 0.008, { 'osc/5/sineLevel': 0, 'osc/5/sawtoothLevel': 0, 'lp/3/response': 5.2, 'env/1/attack': 0.5, 'env/1/sustain': 0, 'env/1/release': 3.1 }); };
+const gotea = (s, notas, d, deja = 2.5) => notas.forEach((n, i) => { const t = s + i * d; p.poner(t - 0.014, { 'lp/3/frequency': filtro(hercios(n) * GOTA), 'env/1/envelopeLevel': -0.012, 'env/1/decay': deja }); p.puerta(t, 1, Math.min(0.08, d * 0.55)); });
+/** Dónde está quien toca, en `d` segundos: 0, a un palmo; 1, al fondo */
+const SITIO = { 1: [9.5, 7.6], 2: [9.5, 7.6], 3: [8.1, 8], 4: [7.95, 8.9], 5: [8.2, 8.9], 7: [7.5, 8], 8: [7.1, 8] };
+const aqui = (s, lejos, d = 0.1, sube = 0) => {
+  for (const [c, [a, b]] of Object.entries(SITIO)) p.gesto(s - d, s, `salida/${c}/level`, mezcla(a, b, lejos) + sube);
+  p.gesto(s - d, s, 'salida/1/pan', lejos ? -1 : -0.45).gesto(s - d, s, 'salida/2/pan', lejos ? 1 : 0.45);
+};
+const ARPA = 're4 fa4 si-4 fa4 do4 mi4 la4 mi4 si-3 re4 sol4 re4 la3 do+4 mi4 la4 re4'.split(' ').map(midi);
+const ESCALON = [['re3', 'fa4 si-4 re5'], ['do3', 'la3 mi4 la4'], ['si-2', 'si-3 re4 sol4'], ['la2', 'la3 do+4 mi4 la4']].map(([b, l]) => [midi(b), l.split(' ').map(midi)]);
+/** Los cuatro acordes a contratiempo, y el pedal que baja: re do si♭ la */
+const baja = (s, d, { a, sube = 0, cola = 0.9, cuales = [0, 1, 2, 3], roza = 0.3, raspa = 0.4, pedal = 0, ataque = 0.01 }) => cuales.forEach((k, i) => {
+  const [b, l] = ESCALON[k], t = s + i * d;
+  if (pedal) PEDAL.push([t, b, pedal, d]);
+  l.slice(0, 3).forEach((n, j) => CINCO.push({ s: t + d / 2 + 0.011 * j, n: n + sube, a: a * (1 - 0.08 * j), cola, sube: ataque, roza: roza * (j % 2 ? 1 : -1), raspa, va: [cola, j % 2 ? 0.12 : -0.12] }));
+});
+const golpea = (s, notas, d, a, cola, sube = 0) => notas.forEach((n, i) => CINCO.push({ s: s + i * d, n: n + sube, a: a * (i % 4 ? 0.72 : 1), cola, roza: 0.5 * (dado() - 0.5) }));
+const teclas = (lista, s, notas, d, sube = 0, liga = 1.02) => notas.forEach((n, i) => lista.push({ b: s + i * d, n: n + sube, d: d * liga }));
+const abre = (s, d, ...puntos) => puntos.forEach((f, i) => p.gesto(s + d * i / puntos.length, s + d * (i + 1) / puntos.length - 0.01, 'lp/2/frequency', filtro(f)));
+const gira = (s, d, f) => p.gesto(s, s + d, 'osc/7/frequency', hz(f));
+
+// Una. Cerca, los acordes partidos y los otros detrás. Lejos, lo mismo una octava arriba y hecho de aire, y el bronce, que no llega a golpear
+let w = P5, neg = 0.72;
+cana(w - 0.035); aqui(w, 0, 0.06, -0.2); p.poner(w - 0.03, { 'salida/4/pan': 0.25, 'eco/level': 3.5 });
+golpea(w, ARPA, neg / 8, 0.95, 1); teclas(CANA5, w, ARPA.slice(0, 16), neg / 8); baja(w + 2 * neg, neg / 2, { a: 0.95, pedal: 0.8 }); teclas(CANA5, w + 2.25 * neg, [74, 69, 67, 69], neg / 2, 0, 0.55);
+abre(w, 4.4 * neg, 3800, 1500, 3600, 1100); gira(w + 0.1, 3, 1320); w += 4.5 * neg;
+aqui(w, 1, 0.16, -0.25); p.gesto(w - 0.1, w + 1, 'eco/level', 3.9);
+teclas(AIRE5, w, ARPA, neg / 8, 12); baja(w + 2 * neg, neg / 2, { a: 0.55, sube: 12, pedal: 0.3, ataque: 0.07, raspa: 0.15, cola: 1.1 }); teclas(AIRE5, w + 2.25 * neg, [86, 81, 79, 81], neg / 2, 0, 0.9);
+[0, 4, 8, 12].forEach((i) => CINCO.push({ s: w + i * neg / 8, n: ARPA[i + 2], a: 0.5, cola: 1.3, sube: 0.12, roza: 0.4, raspa: 0.15 }));
+va('salida/5/pan', [[w - 0.1, 0], [w + 1, 0.85], [w + 2.1, -0.85], [w + 3, 0.3]]); abre(w, 3, 2200, 800, 2600); gira(w, 3, 2090);
+
+// Otra, más corta. Cerca, la carrera, de bronce; lejos, la misma del revés, de agua, y debajo un acorde que crece hasta la pregunta siguiente
+w += 4.25 * neg; neg = 0.66;
+const VUELA = 'do+5 sol4 fa4 mi4 re4 do+4 si3 do+4 la3 si3 do+4 re4 mi4 fa4 sol4 la4 sol4 fa4 mi4 fa4 re4 fa4 la4 do+5'.split(' ').map(midi);
+aqui(w, 0, 0.1, -0.15); PEDAL.push([w, midi('la2'), 0.85, 1.4]);
+golpea(w, VUELA, neg / 7, 0.95, 0.8); teclas(CANA5, w + neg * 8 / 7, VUELA.slice(8), neg / 7); [57, 64].forEach((n, j) => AIRE5.push({ b: w + 0.02 + j * 0.5, n: n + 12, d: 0.45 }));
+abre(w, 2.1, 1400, 2400, 4400); gira(w, 2.1, 1180); w += neg * 24.5 / 7;
+aqui(w, 1, 0.16, -0.15); agua(w - 0.05); p.poner(w - 0.02, { 'salida/4/pan': -0.8 }); p.gesto(w, w + 2, 'salida/4/pan', 0.8);
+gotea(w + 0.04, VUELA.toReversed().map(n => n + 12), neg / 7.4);
+['la3', 'do+4', 'mi4', 'sol4'].forEach((n, j) => CINCO.push({ s: w + 0.25 + 0.12 * j, n: midi(n), a: 0.7, sube: 1.7 - 0.12 * j, cola: 0.5, roza: j % 2 ? 0.9 : -0.9, raspa: 0.5, va: [1.9, j % 2 ? 0.3 : -0.3] }));
+for (const c of [1, 2]) p.gesto(w + 0.3, w + 1.9, `salida/${c}/level`, 8.9);
+PEDAL.push([w + 0.1, midi('la2') - 12, 0.3, 2]); abre(w, 2, 900, 1400, 3800); gira(w, 2, 760);
+
+// Otra: los acordes, arriba, con su arranque; y lejos no contesta ya el golpe, sino su metal, una octava más abajo, torcido
+w += 2.16; neg = 0.74;
+const ARRANCA = 'la4 si4 do+5 re5 mi5 fa5 sol5 la5'.split(' ').map(midi);
+aqui(w, 0, 0.1, -0.1); cana(w - 0.045); p.poner(w - 0.04, { 'salida/4/pan': -0.3 });
+golpea(w, ARRANCA, 0.05, 0.85, 0.5); teclas(CANA5, w, ARRANCA, 0.05); baja(w + 0.34, neg / 2, { a: 1, sube: 12, pedal: 0.9, cola: 0.7 }); teclas(CANA5, w + 0.34 + neg / 4, [89, 88, 86, 85], neg / 2, 0, 0.5);
+abre(w, 1.7, 5200, 2600, 4200); gira(w, 1.7, 1760); w += 0.34 + 2 * neg + 0.12;
+aqui(w, 1, 0.12, -0.1); p.gesto(w + 0.01, w + 0.08, 'salida/3/level', 8.3).gesto(w + 0.01, w + 0.08, 'salida/1/level', 5.5).gesto(w + 0.01, w + 0.08, 'salida/2/level', 5.5);
+baja(w, neg / 2, { a: 0.75, sube: -12, pedal: 0.4, cola: 0.8, raspa: 0.5, ataque: 0.03 }); teclas(AIRE5, w + neg / 4, [86, 81, 79, 76], neg / 2, 0, 0.95);
+gira(w, 0.8, 2450); gira(w + 0.8, 0.7, 1560); abre(w, 1.5, 3000, 4600); w += 2 * neg + 0.1;
+
+// Otra: solo lo partido, arriba. Contestan dos a la vez, el agua por un lado y el aire por el otro
+const ALTA = 'do5 mi5 la5 mi5 si-4 re5 sol5 re5 la4 do+5 mi5 la5'.split(' ').map(midi);
+aqui(w, 0, 0.08, -0.08); golpea(w, ALTA, 0.1, 1, 0.8); teclas(CANA5, w, ALTA, 0.1); PEDAL.push([w, 48, 0.8, 0.4], [w + 0.4, 46, 0.8, 0.4], [w + 0.8, 45, 0.9, 0.5]); abre(w, 1.1, 3000, 5400); gira(w, 1, 1320); w += 1.24;
+aqui(w, 1, 0.1, 0); agua(w - 0.05); p.poner(w - 0.03, { 'salida/4/pan': -0.9, 'salida/5/pan': 0.9 }); gotea(w + 0.03, ALTA.map(n => n + 12), 0.1); teclas(AIRE5, w + 0.05, ALTA.toReversed(), 0.1, 12);
+baja(w, 0.4, { a: 0.6, cuales: [1, 2, 3], ataque: 0.05, pedal: 0.4 }); abre(w, 1.1, 1600, 3000); gira(w, 1, 980); w += 1.22;
+
+// Y otra, un acorde y otro. Y ya no se sabe quién pregunta: contestan antes, cada vez más cerca, y el pedal baja un escalón más (sol♯)
+p.gesto(w - 0.1, w + 3, 'eco/level', 4.05); cana(w - 0.045); p.poner(w - 0.03, { 'salida/4/pan': 0 });
+const JUNTOS = [0.46, 0.44, 0.4, 0.36, 0.31, 0.27, 0.24, 0.21, 0.19, 0.17];
+JUNTOS.forEach((d, i) => {
+  const lejos = i % 2, k = [0, 0, 1, 1, 2, 2, 3, 3, 3, 3][i], [b, l] = ESCALON[k], x = i / 9, ten = mezcla(0.95, 0, x);
+  aqui(w, lejos * ten, 0.06, -0.1 + 0.15 * x);
+  if (!lejos) PEDAL.push([w, i === 8 ? 44 : b, 0.9, d * 2]);
+  l.slice(-3).forEach((n, j) => CINCO.push({ s: w - lejos * 0.05 + 0.008 * j, n: n + (lejos ? 12 : 0), a: lejos ? mezcla(0.6, 0.95, x) : 0.95, cola: 0.7, roza: j - 1, raspa: lejos ? 0.25 : 0.5 }));
+  (lejos ? AIRE5 : CANA5).push({ b: w - lejos * 0.05, n: l.at(-1) + 12, d: d * 1.2 });
+  p.gesto(w - 0.03, w + 0.03, 'lp/2/frequency', filtro(lejos ? 2400 + 2400 * x : 4600)); gira(w, d * 0.9, lejos ? 2090 : 1240);
+  w += d;
+});
+// La que se escapa: la carrera larga, todos, y la sombra a cinco centésimas, una octava arriba. Cae en el temblor
+const ESCAPA = 'do+5 si4 la4 do+5 mi5 sol5 si-5 la5 sol5 fa5 mi5 fa5 mi5 re5 do+5 re5 do5 si-4 la4 sol4 fa4 mi4 re4'.split(' ').map(midi), SUELTA = corre(ESCAPA, 7.5, 15);
+aqui(w, 0, 0.06, 0); PEDAL.push([w, midi('la2') - 12, 1, finDe(SUELTA)]);
+SUELTA.forEach(([x, n, d], i) => { CINCO.push({ s: w + x, n, a: 0.95, cola: 0.7, roza: 0.5 * (dado() - 0.5) }); CANA5.push({ b: w + x, n, d: d * 1.02 }); AIRE5.push({ b: w + x + 0.05, n: n + 12, d: d * 1.02 }); });
+p.gesto(w + 0.1, w + 0.8, 'salida/5/level', 8.8); p.gesto(w, w + 0.8, 'lp/2/frequency', filtro(5600)).gesto(w + 0.85, w + finDe(SUELTA), 'lp/2/frequency', filtro(1300)); gira(w, 0.9, 1976); gira(w + 0.95, 1, 523);
+const P6 = w + finDe(SUELTA) - 0.02;
+for (const c of [1, 2, 3]) p.gesto(P6 - 0.9, P6, `salida/${c}/level`, c === 3 ? 7 : 8.2);
+const teclea = (lado, l) => { l.sort((a, b) => a.b - b.b).forEach((x, i) => { if (l[i + 1]) x.d = Math.min(x.d, l[i + 1].b - x.b + 0.004); }); p.notas(lado, l, LLANO, { corta: 0.008 }); };
+teclea('upper', CANA5); teclea('lower', AIRE5);
+// El pedal es el gong, que ahora anda
+PEDAL.sort((a, b) => a[0] - b[0]).forEach(([s, n, a, d], i) => {
+  const z = Math.min(PEDAL[i + 1]?.[0] ?? P6, s + d + 1.2) - 0.016;
+  if (i === 0) p._lista = p._lista.filter(([ms, c]) => !(/^osc\/9\/(sine|sawtooth)Level$/.test(c) && ms > (s - 0.05) * 1000));
+  p.gesto(s - 0.014, s - 0.002, 'osc/9/sineLevel', niv(a * 0.15), recto).poner(s, { 'osc/9/frequency': hz(hercios(n)) });
+  p.gesto(s, s + 0.03, 'osc/9/sineLevel', niv(a), recto).gesto(s, s + 0.03, 'osc/9/sawtoothLevel', niv(a * 0.2), recto);
+  p.gesto(s + 0.04, z, 'osc/9/sineLevel', niv(a * (z - s > 1 ? 0.15 : 0.5)), recto).gesto(s + 0.04, Math.min(z, s + 0.5), 'osc/9/sawtoothLevel', 0, recto);
+});
+repica(CINCO, [1, 2, 3, 4], P5 - 1, P6 - 0.01);
+export const FIN = P6;
+export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, FIN };
 
 export default p.sesion({ nombre: 'Una nave que no existe', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 1.2 });

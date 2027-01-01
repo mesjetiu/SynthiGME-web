@@ -547,7 +547,7 @@ Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cam
 Hecho el 1-ene-2027, en dos partes: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
 
 - **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y las doce salidas: Clock Rate, las seis pistas (de 0 a 7 V, 256 escalones), las cuatro teclas (de −5 a +5 V) y el reloj. Y Test O/P, los dos Reset, los mandos y la memoria de un patch ya grabado, entera o a trozos.
-- **Lo que no, y da error**: grabar (`setSwitch`) y llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Los avisos del visor no salen, sin error. Todo ello, N13. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
+- **Lo que no, y da error**: llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Los avisos del visor no salen, sin error. Todo ello, N13; grabar, ya hecho, abajo. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
 - **Contra la web**, 50 semillas con la memoria al azar: los pasos, el reloj y las doce salidas, idénticos, menos lo que tarda en llegar un mando (15 ms; en la web salta). Mientras llega se aparta hasta −1,2 dB del pico; quitado eso, ni una muestra distinta.
 - **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley de su mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms de los mandos; que el nivel sea recto y a 9 dé lo grabado justo (el Handbook solo dice «alrededor de 9»); que las teclas nazcan a 0 V; que al encender todo esté a 0 V hasta el primer paso; que con «ofof» se quede lo último; y que Test O/P pase por los mandos.
 - **El gasto**, en ns por bloque, sin el del banco: suelto, 270 frente a 957 de la web; las diez salidas sonando a 50 Hz, 671 frente a 1.285; y con sus diez mandos girando sin parar, 1.196 frente a 1.379; con las cinco entradas, 674 frente a 2.131; dormido, 272 frente a 496.
@@ -561,3 +561,18 @@ El primer sonido con secuenciador: 18 s en la web girando el reloj, los niveles 
 - Golpes bruscos, 3 por canal; en la web, de 2 a 5. Con el mono, vuelve a su nivel.
 - **El gasto entero**: 69,9 µs por bloque, y la web, 269,7: 0,26 veces.
 - Sin comprobar: de oído, y que la web mande a la hora justa la vuelta al principio (`volverAlPrincipio`), que en esta grabación no salió; está probado en el módulo solo.
+
+## Estado: N13, primera parte: grabar con el secuenciador
+
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGrabar.test.js`, a 48.000 y a 44.100. Faltan los avisos a la ventana y la sala.
+
+- **Lo que hay**: las siete palancas (`setSwitch`), cada una con sus pistas, sus llaves y su entrada (A·C·E, B·D·F y Key); de 0 a 7 V en 256 escalones, al más cercano y con tope; encima de lo que hubiera, adelante, atrás, a pasos o en marcha; en el paso al que se llega, y suena ya lo nuevo; sin pin, borra; con «ofof», nada. Dormido, igual.
+- **Cuándo mira las entradas, distinto de la web**: en la muestra del pulso. La web lee lo **último de su mismo bloque**, hasta 2,7 ms después del pulso (lo del bloque de antes solo lo lee con los botones). Un botón llega antes de saber qué entra en su bloque: el paso se apunta, y se graba en la primera muestra, no con lo último que se oyó.
+- **Una nota del teclado no cambia de paso**: la altura y el disparo saltan en la misma muestra y los pines no los suavizan. Dando el propio teclado los pulsos, 40 notas sueltas y 40 ligadas, en su paso y lo mismo que la web. Con el reloj por su cuenta, el motor apunta siempre lo que había en la muestra del pulso; la web, en 186 de 46.814 pasos, apunta la tecla un paso antes de tiempo.
+- **El temblor del conversor** (0,2 de escalón a cada lado), por su reparto en mil pasos: a medio escalón baila mitad y mitad, a un cuarto no se mueve. Cada paso tira de nuevo; A, C y E salen de la misma lectura, y B, D y F, de otra. Lleva su `Azar`.
+- **La memoria de la ventana a la vez que se graba**: manda lo último que llega, también si en el mismo bloque hay un paso de botón.
+- **Contra la web**, sin temblor, con señales que se mueven y palancas al azar: de los 98.613 octetos que cambian en 50 semillas, 15.594 no coinciden, todos por cuándo mira cada una: haciendo que el motor mire cuando la web, ni uno distinto en ningún momento. Con ASAN, limpio.
+- **Decisión nuestra, porque no consta**: que A+K1 grabe también B (C1 y el rótulo sí, W1 no); cuánto tiembla el conversor; que una tecla sea más de 0,6 V (es la cifra del manual técnico para las entradas de mando; el Handbook dice 1); que por encima de 7 V se quede en el tope; que se grabe donde se llega, y no «también en el siguiente», como dice el Handbook de los botones; y que lo que no es un número se grabe como 0.
+- **El gasto**, en ns por bloque, sin el del banco: **sin medir todavía**.
+- Saboteado de 26 maneras (`n` de las que avisan: sin cerrar todavía). Una callaba, leer los botones al final del bloque en vez de al principio, y la prueba ya lo ve.
+- Sin comprobar: de oído, y con el sintetizador entero.

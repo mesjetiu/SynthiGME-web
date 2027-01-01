@@ -167,7 +167,7 @@ describe('grabar con el secuenciador en C++', { skip: salta }, () => {
       quedan(r, toca, 'de un lado a otro');
     });
     it('a pasos, con el reloj parado: graba lo que hay al empezar el bloque en que llega el botón, no lo de antes; los que lleguen juntos, lo mismo', () => {
-      const v = (b) => 0.4 * b, pines = { [ACE]: llena(16 * N, fs, i => v(Math.floor(i / N))), [KEY]: llena(16 * N, fs, i => (Math.floor(i / N) % 2 ? 5 : 0)) }, es = (p, b, cuales = TODAS) => grabado(habia(p), cuales, { [ACE]: v(b), [KEY]: b % 2 ? 5 : 0 });
+      const v = (b) => 0.4 * b, pines = { [ACE]: llena(16 * N, fs, i => v(Math.floor(i / N)) + (i % N ? 0.2 : 0)), [KEY]: llena(16 * N, fs, i => (Math.floor(i / N) % 2 ? 5 : 0)) }, es = (p, b, cuales = TODAS) => grabado(habia(p), cuales, { [ACE]: v(b), [KEY]: b % 2 ? 5 : 0 });
       const mas = boton('stepForward'), menos = boton('stepReverse'), caso = { pines, hace: [...puestas(), [2, mas], [5, mas], [5, mas], [8, mas], [11, menos], [12, menos]] }, r = graba(caso);
       quedan(r, { 1: es(1, 2), 2: es(2, 12), 3: es(3, 11), 4: es(4, 8) }, 'adelante y atrás');
       const c = graba({ ...caso, con: normal }).c(PISTA.A); for (const [b, es_] of [[2, 2], [5, 5], [8, 8], [11, 11], [12, 12]]) for (let i = b * N; i < (b + 1) * N; i++) cerca(c[i], octeto(v(es_)) * ESCALON, 1e-5, `suena desde la primera muestra del bloque ${b} (V)`);

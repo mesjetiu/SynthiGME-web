@@ -60,6 +60,9 @@ const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
 const DERECHA = [1, 0, 0, 0];
 const potenciaDeDos = (n) => (n & (n - 1)) === 0;
 
+/** La textura del asa de los faders del panel 7. */
+export const PIEL_ASA = 'piel-asa';
+
 /**
  * @param {HTMLCanvasElement} lienzo
  * @param {Object} [o]
@@ -227,6 +230,12 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
     ponerMandos(valores) {
       if (!perdido) relieve?.poner(valores);
     },
+    /** ¿Se pueden mover los mandos del relieve sin foto nueva? Hace falta la piel del asa. */
+    get conRelieve() { return !!relieve && texturas.has(PIEL_ASA); },
+    /** Los que se mueven, a donde están ahora, con la textura que haya. */
+    moverMandos(vivos) {
+      if (!perdido) relieve?.mover(vivos);
+    },
     borrar(id) {
       const de = texturas.get(id);
       if (!de) return;
@@ -289,7 +298,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (p.tinte) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         if (p.relieve && relieve) {
-          relieve.pintar(escena, vista, p);
+          relieve.pintar(escena, vista, p, texturas.get(PIEL_ASA)?.t);
           ponerRectangulos();
         }
       }

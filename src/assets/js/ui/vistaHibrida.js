@@ -66,10 +66,11 @@
 import { getAplanado, getLuzEfectiva, geometriaVista, isAplanadoEnTransicion, isModoZoom, isMueblePlano, isVistaMueble, setPuntoDeVista } from '../utils/muebleState.js';
 import { miraDeLaVista, veloDeLuz, PANELES_ARMARIO, PANELES_PUPITRE, PANELES_REGLETA } from '../utils/muebleGeometry.js';
 import { PANELES, FONDOS, SALA, MOSAICOS, escenaMueble, panelesALaVista } from '../utils/escenaMueble.js';
-import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo } from '../utils/relievePanel7.js';
+import panel7Blueprint from '../panelBlueprints/panel7.blueprint.js';
+import { PANEL_EN_RELIEVE, leerMandos, mandosConTrozo, seMueveEnRelieve } from '../utils/relievePanel7.js';
 import { bandasDePanel, crearRitmo, dejarSoloTrozo, destaparPanel, recortarPanel } from '../utils/bandasPanel.js';
 import { avisarAlEncender, elementoDeMando, esDelMando, hayMandoEncendido, ponerOido } from '../utils/mandosAlTacto.js';
-import { crearPintorMueble } from './pintorMueble.js';
+import { crearPintorMueble, PIEL_ASA } from './pintorMueble.js';
 import { getCabecerasFijas, cabecerasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
@@ -333,10 +334,33 @@ export function iniciarVistaHibrida({
     panel, fotografo: foto, doc, alCambiar: pintarLoVivo, alFallar: () => inst.rehacerTodas()
   }) : null;
 
+  /** Los faders y las perillas del panel 7 se mueven en su relieve, sin rehacer la foto. Plano no hay relieve. */
+  const mandosAparte = () => !!pintor.conRelieve && !isMueblePlano();
+  let fotoSinAsas = false;             // la última que se ha empezado: sin ella, un fader sí pide foto
+  const aparte = capas && {
+    esSuyo: (m) => capas.esSuyo(m) || (fotoSinAsas && mandosAparte() && !!m.target.parentElement?.closest(`#${PANEL_EN_RELIEVE}`) && seMueveEnRelieve(m)),
+    limpiar(clon) {
+      capas.limpiar(clon);
+      if (clon.id === PANEL_EN_RELIEVE && mandosAparte()) for (const s of clon.querySelectorAll('.output-channel__slider')) s.style.visibility = 'hidden';
+    },
+    cambio(id, mutaciones) {
+      if (id !== PANEL_EN_RELIEVE) { capas.cambio(id, mutaciones); return; }
+      const suyas = mutaciones.filter(m => capas.esSuyo(m));
+      if (suyas.length) capas.cambio(id, suyas);
+      if (suyas.length === mutaciones.length) return;
+      mandosMovidos = true;
+      pintarLoVivo(id);
+    }
+  };
+
   const inst = crearInstantaneas({
-    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo: foto, doc, aparte: capas,
+    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo: foto, doc, aparte,
     paraTextura: true, esLeve: esCambioLeve, trozos,
-    leer: (id) => (id === PANEL_EN_RELIEVE ? leerMandos(panel(id)) : null),
+    leer: (id) => {
+      if (id !== PANEL_EN_RELIEVE) return null;
+      fotoSinAsas = !!aparte && mandosAparte();
+      return leerMandos(panel(id), undefined, { asasAparte: fotoSinAsas });
+    },
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => {
       if (leve) return;
@@ -393,9 +417,12 @@ export function iniciarVistaHibrida({
   const tomadas = new Map();
   /** Cómo están los mandos en relieve en la textura de su panel. */
   let mandos = null;
+  /** Alguno se ha movido desde lo último que se pintó. */
+  let mandosMovidos = false;
   function ponerMandos(valores) {
     mandos = valores;
     pintor.ponerMandos(valores);
+    mandosMovidos = mandosAparte();
   }
 
   /** Las instantáneas nuevas, a la tarjeta. Solo en reposo. */
@@ -462,6 +489,10 @@ export function iniciarVistaHibrida({
   function pintar() {
     porPintarLoVivo = false;
     if (!vista || !activa()) return;
+    if (mandosMovidos) {
+      mandosMovidos = false;
+      pintor.moverMandos(leerMandos(panel(PANEL_EN_RELIEVE)));
+    }
     const { g } = geometriaVista();
     const escena = escenaMueble(g, {
       aplanado: getAplanado(),
@@ -1065,6 +1096,16 @@ export function iniciarVistaHibrida({
 
   /** La sala, que solo está en el lienzo: en cuanto llega cada imagen. */
   async function cargarSala() {
+    const asa = await cargarFondo('./assets/panels/panel7_asa.svg');
+    if (!pintor.perdido) {
+      const { capWidth, capHeight } = panel7Blueprint.outputChannelUI.fader;
+      const c = doc.createElement('canvas');
+      c.width = Math.round(capWidth * 4);
+      c.height = Math.round(capHeight * 4);
+      c.getContext('2d').drawImage(asa, 0, 0, c.width, c.height);
+      pintor.subir(PIEL_ASA, c);
+      c.width = 0;
+    }
     for (const id of SALA) {
       const img = await cargarFondo(fondos[id]);
       while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));

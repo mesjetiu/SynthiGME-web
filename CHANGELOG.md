@@ -14,6 +14,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - **Un dibujo de lo que hace el mando, en su rótulo** (el oscilador y el filtro paso bajo): al ponerse encima o tocarlo, la onda como queda con su nivel y su forma, y por detrás, tenue, a tope; y en Frequency y Response del
   paso bajo, lo que deja pasar, en hercios y decibelios, con el corte, cuánto se realza el borde y cuándo oscila solo. Se mueve con el mando, lo gire la mano o MIDI. Las curvas salen de las cuentas del sonido. Se quita en Ajustes →
   Pantalla → Rótulos de los mandos, y en el escritorio también en su menú (`ui/dibujosDeMandos.js`, `ui/rotuloDibujado.js`).
+- **La forma de la envolvente, en el rótulo de sus mandos, y un punto que la recorre mientras suena** (las tres, en Delay, Attack, Decay, Sustain, Release y los dos niveles): cómo sube, baja y se apaga según su modo, con lo que dura
+  cada tramo y resaltado el que se toca; en Envelope Level, la que sale a la matriz, también del revés, y en Signal Level, lo que deja pasar de la señal. Si da vueltas, cada cuánto. En los modos que se cierran solos Decay acaba antes de lo
+  que marca su mando, y el dibujo lo dice. El punto va por donde va la envolvente ahora mismo; con el sonido parado, no está. Suena igual (`utils/envolventeD100.js`, `utils/mirilla.js`).
 - **Encender un grupo entero de la matriz** (paneles 5 y 6): tocar el rótulo que abarca varias columnas o filas («FILTERS», «(LOW PASS)», «OSCILLATOR 1») las deja encendidas todas, en una banda, y tocarlo otra vez las apaga.
   Con algo encendido en el otro eje, un solo recuadro señala el cruce entero. Antes ese rótulo no hacía nada (`ui/nivelesCabeceras.js`).
 - **Dejar encendida una fila y una columna** en las matrices de los paneles 5 y 6: se toca su número o su rótulo en la cabecera y se queda iluminada hasta tocarla otra vez; con las dos, el cruce queda señalado, que es donde va el pin.

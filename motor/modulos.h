@@ -5,6 +5,7 @@
 #include "keyboard.h"
 #include "noiseGenerator.h"
 #include "outputChannel.h"
+#include "ringModulator.h"
 #include "springReverb.h"
 #include "synthiFilter.h"
 #include "synthOscillator.h"
@@ -16,6 +17,7 @@ static const Ficha* const MODULOS[] = {
   &TECLADO,
   &RUIDO,
   &CANAL_DE_SALIDA,
+  &ANILLO,
   &REVERBERACION,
   &FILTRO,
   &OSCILADOR,

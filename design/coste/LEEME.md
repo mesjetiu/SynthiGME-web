@@ -1550,7 +1550,8 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 - **Con 200 ms de adelanto no basta:** frenada 4 veces, el p95 se queda en 132-153 ms, porque la página llega a pararse 850. De ahí el segundo entero. Lo que se ve no se adelanta: se mueve a su hora, ya sin sonar.
 - Huecos del sonido, los mismos: antes, 1 en nueve vueltas; después, ninguno.
 - El pulsador de la envolvente entra por bloques: se desvía hasta 2,6 ms. El prototipo está en la rama `reg1`, sin publicar.
-- **Sin medir:** una tableta o un móvil (aquí pinta el procesador, y allí la tarjeta gráfica: las cifras no se trasladan), Firefox y WebKit, y a qué hora llegan los mandos.
+- **Sin medir:** una tableta o un móvil (aquí pinta el procesador, y allí la tarjeta gráfica: las cifras no se trasladan), Firefox y WebKit.
+- **Los mandos, antes que su tecla** (`mandos_y_tecla.mjs`, frenada 4 veces, dos vueltas iguales): los trece que se pudieron mirar llegan de 6 a 126 muestras antes, menos de un bloque (3 ms). Son cuatro del oscilador 1, tres del paso bajo, dos de la salida, tres de la envolvente y una octava. El ruido, el paso alto y el anillo no están en ese patch: sin mirar. Solo en Chromium.
 
 ### En qué se va la imagen mientras suena una demo (IMG1, 1-ene-2027; a medias)
 
@@ -1598,6 +1599,7 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `mandos_y_tecla.mjs`: un mando y una tecla en el mismo momento de una sesión, en qué muestra le llega cada uno al sonido.
 - `notas_a_su_hora.mjs`: a qué hora le llega al sonido cada tecla de una demo, con la página frenada, y en qué estaba la página.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.
 - `abriendo.mjs`: lo que tarda cada colchón al abrir un sonido; repitiéndolo en la lista, si cuesta siempre o solo la primera vez.

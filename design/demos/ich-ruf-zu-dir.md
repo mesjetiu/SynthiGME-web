@@ -1,0 +1,52 @@
+# «Te llamo»: la forma
+
+Música electroacústica para el Synthi 100 sobre «Ich ruf zu dir, Herr Jesu Christ», BWV 639, del *Orgelbüchlein*. Unos 3 min 15 s. Segunda del
+homenaje a Bach, después de [«Sobre un bajo de Bach»](sobre-un-bajo-de-bach.md). Allí lo que se transforma es un tema; aquí, **tres voces y la distancia que hay entre ellas**.
+
+## La pieza de Bach
+
+Fa menor, 4/4, dieciocho compases contando la repetición y la anacrusa. El único coral del *Orgelbüchlein* escrito [a tres voces](https://organplayingwiki.byu.edu/index.php/Ich_ruf%27_zu_dir,_Herr_Jesu_Christ_(BWV_639)):
+
+- **El canto**, arriba, poco adornado: empieza con una tercera que cae, do–la♭, que es la llamada.
+- **El hilo**, en medio: semicorcheas ligadas que no paran nunca.
+- **El paso**, en el pedal: corcheas repetidas de dos en dos.
+
+La letra, de [Johann Agricola](https://bachvereniging.nl/en/bwv/bwv-639), es una súplica: «Te llamo, Señor Jesucristo; te ruego, escucha mi queja». Forma de bar: dos versos de la
+llamada, que se repiten con otra letra («dame gracia en este tiempo, no me dejes desesperar»), y cinco más: «la fe verdadera», «quieras dármela», «vivir para ti», «ser útil
+al prójimo», «guardar tu palabra». Nadie contesta en toda la pieza; el final, en fa mayor, es lo más parecido a una respuesta.
+
+## En «Solaris»
+
+Según [Pantelis Lykoudis](https://eefb.org/retrospectives/eduard-artemyevs-compositional-strategies/) (*East European Film Bulletin*, 2020): suena sola al abrir la película; vuelve con la
+película familiar que Kris le enseña a Hari, lejos, con un coro, como un recuerdo turbio; en la escena sin gravedad, Eduard Artémiev alarga cadencias y le pone encima un
+contrapunto suyo, y así vuelve hacia el final. De ahí salen dos ideas, y nada más: que **la misma música se oiga cada vez desde más lejos o a través de otra cosa**, y que **el tiempo se pare**
+en una cadencia. Ni una nota de Artémiev, ni su timbre, ni sonido de la película.
+
+## La forma
+
+Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos.
+
+| | Cuándo | Qué se oye | Canto | Hilo | Paso | Dinámica, y con qué |
+|---|---|---|---|---|---|---|
+| 1 | 0:00 | **La llamada.** Alguien toma aire, muy cerca, y llama: do–la♭. Nada. Otra vez, más larga. De lejos cae una gota | Una voz que dice las vocales de la letra, seca, al oído | Tres o cuatro gotas perdidas | — | *pp*: −22 a −15. Cada llamada, más aire y más voz; silencio de verdad entre una y otra |
+| 2 | 0:15 | **El trío.** La pieza, como es, y nada es lo que era | La voz, cerca | Agua: cada semicorchea, una gota que sube hasta su nota, a los dos lados | Un corazón, de dos en dos: fuerte, flojo | *p* a *mp*: −14 a −9. Cada verso crece hasta su nota alta y cede en el calderón; con el fader y con la boca, que se abre |
+| 3 | 0:37 | **Bajo el agua.** Los mismos versos, y la distancia cambia | Se aleja: sube una octava y se queda en su eco | Se acerca: las gotas se pegan y corren | Más hondo, más fuerte | *mp* a *mf*: −10 a −6. El canto baja seis decibelios mientras lo demás sube: con los faders y el filtro del agua |
+| 4 | 1:00 | **La fe.** El verso más alto | Tres voces que no están del todo de acuerdo | Cristal, por el anillo | A contratiempo | *mf*: −8 a −4; densidad |
+| 5 | 1:22 | **Sin aire.** El bajo cromático. Todo se hunde | Solo el soplo: la boca sin la voz | Deshecho, cada nota se queda colgada | Se salta golpes | *dim.*: −10 a −20; se quitan capas |
+| 6 | 1:46 | **El ruego.** mi♭, la♭ la♭, si♭ si♭, do: cada nota repetida insiste más. Por una vez, las tres voces están a la misma distancia: encima | Grita y se rompe en el do | Una corriente | El pulso, desbocado, es un temblor | *cresc.*: −10 a 0; filtro, fader y densidad. No triunfa: se queda sin voz |
+| 7 | 2:08 | **Sin peso.** El corazón se ha parado. El último verso, muy despacio y muy lejos, y la cadencia que no termina | Un hilo de seno, arriba | Una nube quieta | Falta | *pp*: −20 a −26 |
+| 8 | 2:42 | **La respuesta.** La llamada otra vez, pero viene de lejos, y es do–la natural: fa mayor. Dos latidos. Alguien suelta el aire | Otro | Una gota | Dos golpes | *ppp*: −24 a nada |
+
+**La tensión**: sube despacio de 1 a 4, se queda sin suelo en 5, llega arriba en 6 (hacia 2:05) y no se resuelve: se para. Lo que se resuelve, en 8, es la pregunta del principio.
+
+## Las notas
+
+De la ficha [756 de Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=756) (Gérard Gréco, CC BY-SA 3.0, sobre la Bach-Gesellschaft de 1893): leídas, el fichero no está aquí. Cotejadas voz por
+voz con el MIDI de [jsbach.net](http://www.jsbach.net/midi/midi_organ.html). El canto coincide, salvo cómo escribe cada uno los adornos. En lo demás, distintas:
+
+| Compás escrito | Voz | Mutopia | jsbach.net | Aquí |
+|---|---|---|---|---|
+| 4, primera vez, última semicorchea | Hilo | mi | mi♭ | mi: es la anacrusa del principio, y es la sensible |
+| 5, entero, y el 6 hasta el tercer tiempo | Hilo | — | una o dos octavas más abajo | Mutopia: lo otro baja de lo que tiene el teclado |
+| 11, segundo tiempo | Hilo | sol | fa | sol: es del acorde; mirar el facsímil antes de la parte 5 |
+| 12, segundo tiempo, segunda corchea | Paso | mi♭ | fa | mi♭: el pedal va de dos en dos |

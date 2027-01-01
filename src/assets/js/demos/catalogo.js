@@ -9,7 +9,8 @@
 
 export const DEMOS = Object.freeze([
   { id: 'del-pulso-a-la-nota', partes: 6, segundos: 108 },
-  { id: 'sobre-un-bajo-de-bach', partes: 8, segundos: 148 }
+  { id: 'sobre-un-bajo-de-bach', partes: 8, segundos: 148 },
+  { id: 'ich-ruf-zu-dir', partes: 8, segundos: 180 }
 ]);
 
 export const demoDe = (id) => DEMOS.find(d => d.id === id) ?? null;

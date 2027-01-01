@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Una demo nueva, «Te llamo»** (☰ → Demos): tres minutos de música electroacústica sobre el coral «Ich ruf zu dir» de Bach. Sus tres voces son una voz que llama, agua y un corazón, y lo que cambia es la distancia que hay entre ellas; en ocho partes, que va diciendo qué se oye en cada una.
 - **Una demo nueva, «Sobre un bajo de Bach»** (☰ → Demos): dos minutos y medio de música electroacústica sobre el tema de la Passacaglia en do menor, en ocho partes, que va diciendo qué se oye en cada una.
 - **Que se vea de lejos lo que se toca**: con el Synthi entero en pantalla, cada mando que se mueve lleva alrededor una luz que no encoge con él, sigue encendida mientras se mueve y se apaga despacio; un pin que se pone es un fogonazo que se
   abre, y uno que se quita, un aro azul que se cierra. Lo mueva la mano, otro aparato de la sala, una demo o MIDI. Antes, en la vista general, no se veía nada. Al abrir un patch no se enciende. Para una pantalla grande hay una intensidad nueva, «Para

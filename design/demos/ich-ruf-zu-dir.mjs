@@ -308,6 +308,7 @@ boca(SUELTA - 0.3, 'a', 0.2); p.puerta(SUELTA, 1, 4);
 p.gesto(SUELTA, SUELTA + 0.5, 'ruido/1/level', 8).gesto(SUELTA + 0.6, SUELTA + 3.4, 'ruido/1/level', 0); boca(SUELTA + 0.5, 'o', 1.2); boca(SUELTA + 1.9, 'u', 1.2);
 p.gesto(SUELTA + 3.5, SUELTA + 4.5, 'salida/4/level', 0).gesto(SUELTA + 3.5, SUELTA + 4, 'salida/1/level', 0);
 export const FIN = SUELTA + 5;
+for (const c of [1, 3, 4, 5]) p.poner(FIN + 0.02 * c, { [`salida/${c}/power`]: false });
 
 /** Lo que tiene que sonar, para medir la afinación: [parte, s0, s1, hercios, canal] (afinacion-partitura.py) */
 export const SUENA = [
@@ -322,4 +323,4 @@ export const SUENA = [
   ...PASO.map(({ b, n }) => [b < 15 ? '2 paso' : '3 paso', T(b), T(b + 0.5), hercios(n - (b >= 15 && n > 50 ? 12 : 0)), 5])
 ];
 
-export default p.sesion({ nombre: 'Te llamo', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN });
+export default p.sesion({ nombre: 'Te llamo', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 0.3 });

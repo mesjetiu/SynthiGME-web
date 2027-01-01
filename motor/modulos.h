@@ -8,6 +8,7 @@
 #include "noiseGenerator.h"
 #include "outputChannel.h"
 #include "pitchToVoltageConverter.h"
+#include "randomCV.h"
 #include "ringModulator.h"
 #include "slewLimiter.h"
 #include "springReverb.h"
@@ -24,6 +25,7 @@ static const Ficha* const MODULOS[] = {
   &RUIDO,
   &CANAL_DE_SALIDA,
   &ALTURA_TENSION,
+  &TENSION_ALEATORIA,
   &ANILLO,
   &PENDIENTE,
   &REVERBERACION,

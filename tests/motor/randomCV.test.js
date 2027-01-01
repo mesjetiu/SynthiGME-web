@@ -55,7 +55,7 @@ describe('el generador de tensión aleatoria en C++', { skip: salta }, () => {
       const puestos = Object.entries({ mean: mean * 2.4, variance: (variance + 5) / 10, voltage1: log10K(uno), voltage2: log10K(dos), key: key / 5 });
       return enVoltios(enC(programa, MODULO, { fs, bloques, opciones, semilla, señales: señales.map(x => [x]), gestos: [...puestos.map(valor => ({ b: 0, valor })), ...gestos] }).sale);
     };
-    /** Los pulsos de Key: la muestra en que empieza cada uno, con sus decimales, lo que dura, hasta dónde llega y su área. Una muestra a medias es un borde */
+    /** Los pulsos de Key: la muestra en que empieza cada uno, con sus decimales, lo que dura, hasta dónde llega y su área. Una muestra a medias es un borde, y el que ya viene empezado no cuenta */
     const pulsos = (x, dial = 5) => {
       const r = reposo(dial), lado = Math.sign(dial), desde = (ALTO - FALTA) * Math.abs(dial) / 5 - lado * r, hasta = PUNTA * Math.abs(dial) / 5 - lado * r, todos = [];
       for (let i = 0; i < x.length; i++) {
@@ -63,7 +63,7 @@ describe('el generador de tensión aleatoria en C++', { skip: salta }, () => {
         let fin = i, area = 0, punta = 0;
         for (; fin < x.length && Math.abs(x[fin] - r) >= 1e-3; fin++) { area += lado * (x[fin] - r); punta = Math.max(punta, lado * x[fin]); }
         const entra = Math.min(1, lado * (x[i] - r) / desde), sale = Math.min(1, lado * (x[fin - 1] - r) / hasta);
-        if (fin < x.length) todos.push({ i, en: i - entra, dura: (fin - i - 2 + entra + sale) / fs, punta, area: area / fs });
+        if (i && fin < x.length) todos.push({ i, en: i - entra, dura: (fin - i - 2 + entra + sale) / fs, punta, area: area / fs });
         i = fin;
       }
       return todos;
@@ -94,7 +94,7 @@ describe('el generador de tensión aleatoria en C++', { skip: salta }, () => {
     it('Voltage 1 y 2: de −2,5 a +2,5 V, todos igual de probables, sin parecerse entre sí ni al anterior', () => {
       for (const semilla of [1, 2, 3]) {
         // A +5 hay 18,8 ms entre disparos y lo más que resbala son 13: justo antes del siguiente ya ha llegado
-        const [uno, dos, key] = suena({ mean: 5, segundos: 40, semilla }), antes = pulsos(key).map(p => p.i - 1), n = antes.length;
+        const [uno, dos, key] = suena({ mean: 5, segundos: 40, semilla }), antes = pulsos(key).map(p => p.i - 2), n = antes.length;
         assert.ok(n > 2000);
         const v = [uno, dos].map(x => antes.map(i => x[i] / TOPE));
         for (const [k, x] of v.entries()) {
@@ -111,9 +111,11 @@ describe('el generador de tensión aleatoria en C++', { skip: salta }, () => {
       cerca(tarda(0, TOPE) * 1e3, 7, 0.3, 'la cifra de la nota (ms)');
       const [uno, dos, key] = suena({ mean: 5, segundos: 10 }), p = pulsos(key); let sube = 0, baja = 0;
       for (const x of [uno, dos]) for (let k = 1; k < p.length - 1; k++) {
-        const de = x[p[k].i - 1], a = x[p[k + 1].i - 1]; let i = p[k].i;
+        const de = x[p[k].i - 2], a = x[p[k + 1].i - 2]; let i = p[k].i - 1;   // dos antes: si dispara casi en la muestra, su primer trozo no se ve
+        while (x[i] === de) i++;
+        const arranca = i;
         while (x[i] !== a) i++;
-        cerca((i - p[k].i) / fs * 1e3, tarda(de, a) * 1e3, 1.1e3 / fs, `de ${de} a ${a} V (ms)`);
+        cerca((i - arranca + 0.5) / fs * 1e3, tarda(de, a) * 1e3, 0.6e3 / fs, `de ${de} a ${a} V (ms)`);
         if (a > de) sube++; else baja++;
       }
       assert.ok(sube > 100 && baja > 100);
@@ -226,8 +228,10 @@ describe('el generador de tensión aleatoria en C++', { skip: salta }, () => {
         const duerme = new Uint8Array(N / 128); let d = 0, va = 0; const g = caso.gestos.filter(x => x.mensaje).sort((x, y) => x.b - y.b);
         for (let b = 0; b < duerme.length; b++) { for (; g[va]?.b === b; va++) d = +g[va].mensaje.dormant; duerme[b] = d; }
         const dB = (k, vale = () => true) => { let peor = 0; for (let i = 0; i < N; i++) if (!duerme[i >> 7] && vale(i)) peor = Math.max(peor, Math.abs(js[k][i] - c[k][i])); return 20 * Math.log10(peor / [TOPE, TOPE, PUNTA][k]); };
-        const pulso = new Uint8Array(N); let antes = 0;
-        for (let i = 1; i < N; i++) if (c[0][i] !== c[0][i - 1] && i - antes > 1) { /* V1 se mueve: puede ser un disparo */ pulso.fill(1, i - 1, i + DURA * fs + 3); antes = i; disparos++; } else if (c[0][i] !== c[0][i - 1]) antes = i;
+        // Dónde están los pulsos: el mismo caso, con Key quieto a tope
+        const pulso = new Uint8Array(N), aTope = enVoltios(enC(programa, MODULO, { ...caso, gestos: [...caso.gestos.filter(x => ![x.valor?.[0], x.enchufa?.[1], x.suelta?.[1]].includes('key')), { b: 0, valor: ['key', 1] }] }).sale)[2];
+        for (const { i } of pulsos(aTope)) { pulso.fill(1, i - 1, i + DURA * fs + 3); disparos++; }
+        for (let b = 1; b < duerme.length; b++) if (duerme[b - 1] && !duerme[b]) pulso.fill(1, b * 128, b * 128 + DURA * fs + 1);   // dormida a medio pulso, la web suelta el resto al despertar
         const r = { uno: dB(0), dos: dB(1), key: dB(2, i => !pulso[i]) };
         t.diagnostic(`semilla ${n}: ${JSON.stringify(r)}; en los pulsos, ${dB(2).toFixed(1)} dB`);
         for (const [k, v] of Object.entries(r)) assert.ok(v <= -60, `semilla ${n}, ${k}: ${v} dB`);

@@ -1,10 +1,10 @@
 // Toca en Node la partitura de una demo sin registrarla: nivel, pico, brillo y canales, cada 3 s, y un wav en coma flotante, sin
-// normalizar (el trozo, múltiplo de 128 muestras: si no, sale más lento de lo escrito) (lo mira mirar-partitura.py). `node design/demos/sonar-partitura.mjs <salida.wav> [desde, en segundos]`, desde la raíz; otra obra, con OBRA=<id>
+// normalizar (el trozo, múltiplo de 128 muestras: si no, sale más lento de lo escrito) (lo mira mirar-partitura.py). `node design/demos/sonar-partitura.mjs <salida.wav> [desde, en segundos]`, desde la raíz; otra obra, con OBRA=<id>; solo el principio, con HASTA=<segundos>
 import { writeFile } from 'node:fs/promises';
 const R=process.cwd(); const {sonarDemo,pico,eficaz,dB}=await import(R+'/design/demos/medir.mjs'); const {escribirSesion,leerSesion}=await import(R+'/src/assets/js/sesion/fichero.js');
 const obra=await import(R+`/design/demos/${process.env.OBRA??'sobre-un-bajo-de-bach'}.mjs`); const ses=leerSesion(escribirSesion(obra.default));
 const can=Object.fromEntries([1,2,3,4,5,6,7,8].map(i=>['c'+i,null])); const desde=+(process.argv[3]??0);
-const {izq,der,partes,canales}=await sonarDemo(ses,{trozo:0.008,oir:s=>Object.fromEntries(Object.keys(can).map((k,i)=>[k,s.engine.outputBuses[i].outputNode]))});
+const {izq,der,partes,canales}=await sonarDemo(ses,{trozo:0.008,...(process.env.HASTA&&{hasta:+process.env.HASTA}),oir:s=>Object.fromEntries(Object.keys(can).map((k,i)=>[k,s.engine.outputBuses[i].outputNode]))});
 const FS=48000; console.log('eventos',ses.eventos.length,'dura',(izq.length/FS).toFixed(1),'pico',pico(izq).toFixed(2),pico(der).toFixed(2),'partes',partes.join(' '));
 for(let t=desde*FS;t<izq.length;t+=2*FS){const a=izq.subarray(t,t+2*FS),b=der.subarray(t,t+2*FS);
  console.log(String(t/FS).padStart(3),'pico',Math.max(pico(a),pico(b)).toFixed(2),'ef',dB(eficaz(a)).toFixed(0),dB(eficaz(b)).toFixed(0),'| canales',Object.values(canales).map(c=>dB(eficaz(c.subarray(t,t+2*FS))).toFixed(0)).join(' '))}

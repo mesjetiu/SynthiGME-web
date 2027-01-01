@@ -7,6 +7,7 @@
  * empieza en un golpe de metal (anillo/2, env/3, salida/7).
  */
 import { Partitura, canal, de, hz, recto, filtro, hercios, midi } from './partitura.mjs';
+import { PRINCIPIOS } from './tocata-principios.mjs';
 
 const p = new Partitura('tocata-en-re', { faderDelAparato: true });
 const LLANO = { s: 0, ppm: 60 };
@@ -18,7 +19,7 @@ export const SUENA = [];
 
 // ── Lo que hay montado ──────────────────────────────────────────────────────
 const MORDIENTE = { mode: 2, delay: 0, attack: 0.6, decay: 6.4, sustain: 6, release: 3.6, envelopeLevel: 0.6, signalLevel: 10 };
-p.parte(0).poner(0, {
+const MANOS = {
   ...de('teclado/upper', { pitchSpread: 9, gateLevel: 5, retrigger: 1 }), ...de('teclado/lower', { pitchSpread: 9, gateLevel: 5, retrigger: 1 }),
   ...de('osc/1', { frequency: voz(0.03), sineLevel: 0.85, sawtoothLevel: 1 }), ...de('osc/2', { frequency: voz(-12), sineLevel: 0.85, sawtoothLevel: 1 }),
   ...de('ruido/1', { colour: 7, level: 4 }),
@@ -27,7 +28,7 @@ p.parte(0).poner(0, {
   ...canal(1, 7, -0.5), ...canal(2, 7, 0.5), ...canal(3, 7, 0),
   // el golpe: la nota por un seno que no le es armónico, y que la sigue
   ...de('osc/9', { frequency: voz(17.6), sineLevel: 1, sawtoothLevel: 0 }), ...de('anillo/2', { level: 10 }), ...de('env/3', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 0, release: 5.6, envelopeLevel: 0, signalLevel: 10 }), ...canal(7, 7, -0.15)
-});
+};
 const GOLPE = [['control', 'teclado/upper/pitch', 'osc/9/frequency'], ['audio', 'osc/9/sineSaw', 'anillo/2/b']];
 const DOS_MANOS = [
   ['control', 'teclado/upper/pitch', 'osc/1/frequency'], ['control', 'teclado/upper/gate', 'env/1/key'], ['control', 'env/1', 'lp/1/frequency'],
@@ -37,7 +38,10 @@ const DOS_MANOS = [
   ['audio', 'env/1', 'anillo/1/a'], ['audio', 'env/2', 'anillo/1/b'], ['audio', 'anillo/1', 'salida/3'],
   ...GOLPE, ['audio', 'osc/1/sineSaw', 'anillo/2/a'], ['audio', 'anillo/2', 'env/3'], ['control', 'teclado/upper/gate', 'env/3/key'], ['audio', 'env/3', 'salida/7']
 ];
-p.pines(0, DOS_MANOS, 0);
+// PRINCIPIO=a|b|c, mientras Carlos no elija; sin decir, el de la primera versión
+const OTRO = PRINCIPIOS[process.env.PRINCIPIO];
+p.parte(0);
+if (!OTRO) p.poner(0, MANOS).pines(0, DOS_MANOS, 0);
 
 // ── 1. Hay alguien ──────────────────────────────────────────────────────────
 /** Un gesto, a las dos voces: [cuánto después, nota, dura]. La sombra, una octava abajo y `tarde`; `seDespega`, lo que se retrasa de más al acabar */
@@ -55,31 +59,34 @@ const L1 = 0.6, L2 = L1 + 4.2, L3 = L2 + 4.4;
 const nivel = (s, a, b, c, d) => p.poner(s, { 'salida/1/level': a, 'salida/2/level': b, 'salida/3/level': c, 'salida/7/level': d });
 /** La sombra se va de tono mientras dura el calderón, y vuelve */
 const seVa = (a, z, cuanto) => p.gesto(a, a + (z - a) * 0.8, 'osc/2/frequency', voz(-12 - cuanto)).gesto(a + (z - a) * 0.8, z, 'osc/2/frequency', voz(-12));
-nivel(0.1, 7.5, 7.5, 6.8, 7.8);
-gesto(L1, dicho('la5 .075,sol5 .075,la5 .95,- .13,sol5 .085,fa5 .085,mi5 .09,re5 .1,do+5 .24,re5 .5'));
-nivel(L2 - 0.5, 7.9, 7.9, 7.6, 8.3);
-p.poner(L2 - 0.5, { 'lp/1/frequency': filtro(1000), 'lp/2/frequency': filtro(800), 'anillo/1/level': 9 });
-gesto(L2, dicho('la4 .08,sol4 .08,la4 1.05,- .15,mi4 .12,fa4 .13,do+4 .3,re4 .6'), 0.05);
-seVa(L2 + 0.4, L2 + 1.25, 0.1);
-nivel(L3 - 0.5, 8.3, 8.3, 8.2, 8.8);
-p.poner(L3 - 0.5, { 'lp/1/frequency': filtro(1300), 'lp/2/frequency': filtro(1000), 'anillo/1/level': 10 });
-gesto(L3, dicho('la3 .085,sol3 .085,la3 1.3,- .16,sol3 .11,fa3 .12,mi3 .14,re3 .17,do+3 .42,re3 .75'), 0.09, 0.09);
-seVa(L3 + 0.45, L3 + 1.6, 0.22);
+if (!OTRO) {
+  nivel(0.1, 7.5, 7.5, 6.8, 7.8);
+  gesto(L1, dicho('la5 .075,sol5 .075,la5 .95,- .13,sol5 .085,fa5 .085,mi5 .09,re5 .1,do+5 .24,re5 .5'));
+  nivel(L2 - 0.5, 7.9, 7.9, 7.6, 8.3);
+  p.poner(L2 - 0.5, { 'lp/1/frequency': filtro(1000), 'lp/2/frequency': filtro(800), 'anillo/1/level': 9 });
+  gesto(L2, dicho('la4 .08,sol4 .08,la4 1.05,- .15,mi4 .12,fa4 .13,do+4 .3,re4 .6'), 0.05);
+  seVa(L2 + 0.4, L2 + 1.25, 0.1);
+  nivel(L3 - 0.5, 8.3, 8.3, 8.2, 8.8);
+  p.poner(L3 - 0.5, { 'lp/1/frequency': filtro(1300), 'lp/2/frequency': filtro(1000), 'anillo/1/level': 10 });
+  gesto(L3, dicho('la3 .085,sol3 .085,la3 1.3,- .16,sol3 .11,fa3 .12,mi3 .14,re3 .17,do+3 .42,re3 .75'), 0.09, 0.09);
+  seVa(L3 + 0.45, L3 + 1.6, 0.22);
+}
 
 // ── 2. El montón ────────────────────────────────────────────────────────────
-const P2 = L3 + 5.9;
+const P2 = OTRO ? OTRO(p, SUENA) : L3 + 5.9;
 p.parte(P2);
 // Las dos manos callan: fuera sus pines, que calladas gastan igual
-DOS_MANOS.forEach((x, i) => p.quita(P2 - 1.9 + 0.016 * i, ...x));
+if (!OTRO) DOS_MANOS.forEach((x, i) => p.quita(P2 - 1.9 + 0.016 * i, ...x));
 // El re de debajo, y las seis negras de Ringk, cada una en un oscilador
 const RE1 = hercios(26);
 const MONTON = ['do+3', 'mi3', 'sol3', 'si-3', 'do+4', 'mi4'].map(midi), ENTRA = [2.2, 4, 5.5, 6.8, 7.9, 8.8].map(x => P2 + x);
 // Lo que había dentro: re mayor, justo, para que no bata nada
 const DENTRO = [2, 2.5, 3, 3, 4, 5].map(x => x * 2 * hercios(26));
 const RUGE = P2 + 14, VACIO = RUGE + 2.4, CALLA2 = VACIO + 3.4;
-p.poner(P2 - 1, { ...de('osc/9', { frequency: hz(2 * RE1), sineLevel: 0, sawtoothLevel: 0 }), ...de('osc/12', { range: 'hi', frequency: hz(5.2), sineLevel: 0 }), ...canal(4, 8.95, -0.6), ...canal(5, 8.95, 0.6), ...canal(6, 8.95, 0) });
-MONTON.forEach((n, i) => p.poner(P2 - 1, de(`osc/${i + 3}`, { frequency: hz(hercios(n - 2)), sineLevel: 0, sawtoothLevel: 0 })));
-p.pines(P2 - 0.9, [['audio', 'osc/9/sineSaw', 'salida/6'], ...MONTON.flatMap((_, i) => [['audio', `osc/${i + 3}/sineSaw`, `salida/${4 + i % 2}`], ['control', 'osc/12/sineSaw', `osc/${i + 3}/frequency`, 'CYAN']])]);
+if (!OTRO) p.poner(P2 - 1, de('osc/9', { frequency: hz(2 * RE1), sineLevel: 0, sawtoothLevel: 0 }));
+p.poner(P2 - 0.1, { ...de('osc/12', { range: 'hi', frequency: hz(5.2), sineLevel: 0 }), ...canal(4, 8.95, -0.6), ...canal(5, 8.95, 0.6), ...canal(6, 8.95, 0) });
+MONTON.forEach((n, i) => p.poner(P2 - 0.1, de(`osc/${i + 3}`, { frequency: hz(hercios(n - 2)), sineLevel: 0, sawtoothLevel: 0 })));
+p.pines(P2 + 0.05, [['audio', 'osc/9/sineSaw', 'salida/6'], ...MONTON.flatMap((_, i) => [['audio', `osc/${i + 3}/sineSaw`, `salida/${4 + i % 2}`], ['control', 'osc/12/sineSaw', `osc/${i + 3}/frequency`, 'CYAN']])]);
 va('osc/9/sineLevel', [[P2, 0], [P2 + 2.5, 0.45], [P2 + 8, 0.7], [RUGE - 0.5, 1], [VACIO, 0.6], [CALLA2 - 0.6, 0.55], [CALLA2, 0]]);
 va('osc/9/sawtoothLevel', [[P2 + 8, 0], [RUGE, 1], [VACIO - 0.6, 0]]);
 MONTON.forEach((n, i) => {
@@ -98,6 +105,8 @@ va('osc/12/frequency', [[P2 + 9.5, 0], [RUGE - 0.4, hz(118)]]);
 // ── 3. Las carreras ─────────────────────────────────────────────────────────
 const P3 = CALLA2 + 1.9;
 p.despejaDe(CALLA2 + 0.3, ['osc/12', 'osc/3', 'osc/4', 'osc/5', 'osc/6', 'osc/7', 'osc/8', 'osc/9']);
+// Las manos, que con otro principio no han sonado todavía; y fuera el muelle
+if (OTRO) p.poner(CALLA2 + 0.5, MANOS).poner(CALLA2 + 0.52, { 'anillo/1/level': 10, 'salida/8/level': 0 }).quita(CALLA2 + 0.55, 'audio', 'reverb', 'salida/8');
 p.pines(P3 - 1.2, DOS_MANOS).poner(P3 - 0.7, { 'osc/9/frequency': voz(17.6), 'osc/9/sineLevel': 1 });
 p.parte(P3 - 0.1);
 const MOTIVO = [['re4', 'mi4', 'do+4'], ['fa4', 'sol4', 'mi4'], ['la4', 'si-4', 'sol4']].map(l => l.map(midi));

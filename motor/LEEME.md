@@ -573,6 +573,6 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGra
 - **La memoria de la ventana a la vez que se graba**: manda lo último que llega, también si en el mismo bloque hay un paso de botón.
 - **Contra la web**, sin temblor, con señales que se mueven y palancas al azar: de los 98.613 octetos que cambian en 50 semillas, 15.594 no coinciden, todos por cuándo mira cada una: haciendo que el motor mire cuando la web, ni uno distinto en ningún momento. Con ASAN, limpio.
 - **Decisión nuestra, porque no consta**: que A+K1 grabe también B (C1 y el rótulo sí, W1 no); cuánto tiembla el conversor; que una tecla sea más de 0,6 V (es la cifra del manual técnico para las entradas de mando; el Handbook dice 1); que por encima de 7 V se quede en el tope; que se grabe donde se llega, y no «también en el siguiente», como dice el Handbook de los botones; y que lo que no es un número se grabe como 0.
-- **El gasto**, en ns por bloque, sin el del banco: **sin medir todavía**.
-- Saboteado de 26 maneras (`n` de las que avisan: sin cerrar todavía). Una callaba, leer los botones al final del bloque en vez de al principio, y la prueba ya lo ve.
+- **El gasto**, en ns por bloque, sin el del banco, a 50 pasos por segundo y con las tres entradas puestas: grabándolo todo, unos 560 frente a 4.580 de la web (0,12 veces), y el bloque más caro, 850 frente a 25.000; sin grabar, 310 frente a 4.500. Tres pasadas, las tres iguales.
+- Saboteado de 26 maneras, y avisa en todas. Una callaba al principio, leer los botones al final del bloque en vez de al principio, y la prueba ya lo ve.
 - Sin comprobar: de oído, y con el sintetizador entero.

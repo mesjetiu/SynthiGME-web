@@ -2,6 +2,8 @@
 
 > **Hecho en la aplicación de escritorio para Linux** (24-dic-2026): 16 salidas y 14 entradas (las 12 de lo medido aquí y las dos de MIC AMP), cada una con su toma. Cómo se usa, en `MULTICHANNEL.md`; aquí, lo medido y
 > el porqué. En la web, lo que salió gratis: donde el sistema dé más de dos canales, cada uno va ya por el suyo.
+>
+> Con el motor nuevo (en C++, N16 de `MOTOR-NATIVO.md`) el programa tiene las mismas 16 y 14, con los mismos nombres; la ventana todavía no las pide, así que por ahora solo se usan con el motor de siempre.
 
 Se daba por imposible («Chromium limita a 2, por privacidad»). **No lo es.** Medido con un servidor de sonido de prueba y tarjetas virtuales, un tono distinto por
 canal y grabando lo que llega a cada toma:

@@ -25,6 +25,13 @@ El mismo programa, con las mismas salidas, opciones y códigos, pero en vez de l
   - `{"faltan":["sequencer"]}`, los módulos sin hacer que han llegado a la salida, cuando cambia la lista. Solo crece: no se quita el que se suelte después.
   - `aviso`, `error` y `cuentas`, como sin el grafo; `cuentas` lleva además `espera_peor_ms` (de llegar una tanda a entrar), `piezas`, `memoria` (octetos del grafo) y `avisos_perdidos`.
 - Sale con 1, además de los códigos de siempre, si al cerrar no se ha podido guardar algo o queda memoria sin soltar.
+- **Las tomas del Synthi** (N16, 1-ene-2027; solo por JACK o PipeWire). Dieciséis salidas y catorce entradas, cada una su puerto, con los nombres y el orden de `TOMAS` (`src/assets/js/multicanal.js`); están en `tomas.h` y `salida_jack.h`.
+  - `! tomas si` y `! tomas no` → `{"tomas":true}` o `false`. Va **delante** de las órdenes que cambian el grafo, en la misma tanda: todo baja a cero en 5 ms, cambia, y sube cuando ha entrado lo que va detrás, hasta `! ya`. Las dos salidas de siempre se quedan puestas, calladas.
+  - `! entradas 14`, `2`, `1` o `0` (cerrar), y detrás, si se quiere, un trozo del nombre del micrófono → `{"entradas":14}`. Con 14 se llaman como las tomas; con menos, `entrada_1` y `entrada_2`. Lo que entra va al `MediaStreamAudioSourceNode` del grafo.
+  - De serie se unen las salidas que quepan en la tarjeta, por orden, y el micrófono a los `input_amp`; lo demás, desde fuera (`pw-link`, qpwgraph). Con las dieciséis, que la tarjeta se vaya no para el programa.
+  - No recorta: un 2 sale 2. Si la tarjeta cambia de bloque, lo que entra hace un corte con su rampa, contado.
+  - `cuentas` lleva `entradas` (canales, `cortes`, `mudas`, `saltos`, `tiradas`, `perdidas` y `rotas`; qué es cada una, en `motor/LEEME.md`, N15) y, con o sin tomas, `otro_reloj`: las veces que la hora de la tarjeta ha cambiado de reloj (abajo).
+  - Pruebas: `tests/nativo/tomas.test.js`, con un JACK de mentira (`ASAN=1`, o `TSAN=1` con `setarch -R` delante); con un PipeWire de verdad, `node nativo/tomas.mjs <programa> <carpeta>`.
 - **Tres hilos**: el que lee la tubería; el del taller, que entiende las órdenes, las manda y contesta; y el del sonido, que solo calcula. `enviar` se llama cada 5 ms aunque no llegue nada.
 - **El bloque de la tarjeta, el que sea**: el grafo va de 128 en 128 y lo que sobra espera al bloque siguiente. Si es múltiplo de 128 no añade nada; si no, una orden encuentra ya calculadas 127 muestras como mucho (2,6 ms), la mitad de media.
 - `--apunta` escribe lo que ha entrado, con el bloque en que entró de verdad: es una grabación como las de `motor/apunta`. `--guarda`, lo que se le ha dado a la tarjeta (`f32`, canales entrelazados).

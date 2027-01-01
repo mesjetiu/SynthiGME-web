@@ -653,7 +653,15 @@ Hecho el 1-ene-2027, en `entrada.h`; las pruebas, en `tests/motor/entrada.test.j
 - **Contra la web**, de aviso, LEVEL y tope con el mando al azar (`tests/motor/entrada.comparar.mjs`): 100 casos: 100 idénticos, 0 por encima de -60 dB; el peor, -Infinity dB.
 - **El gasto**: 2 canales, de 48000, mismo reloj: 514 ns por bloque; 2 canales, de 48000, otro reloj: 6591 ns por bloque; 2 canales, de 44100, otro reloj: 6939 ns por bloque; 2 canales, de 96000, otro reloj: 10664 ns por bloque; 14 canales, de 48000, mismo reloj: 2776 ns por bloque; 14 canales, de 48000, otro reloj: 26361 ns por bloque; 14 canales, de 44100, otro reloj: 26962 ns por bloque; 14 canales, de 96000, otro reloj: 43933 ns por bloque; un micrófono de dos canales, con su reparto, los ocho amplificadores y los cuatro retornos: 11461 ns por bloque. Lo mismo en la web, en Chromium: 21040 ns por bloque, de los que 1471 son el navegador sin nada colgado (`node tests/motor/entrada.comparar.mjs gasto`).
 - **Saboteado** de 18 maneras: avisan todas. Una callaba, el ritmo sin su memoria, y tiene ya su prueba.
-- Sin comprobar: **ningún micrófono ni ninguna tarjeta de verdad**. El ordenador en que se ha hecho no tiene entrada de sonido: todo sale de señales hechas a mano. Tampoco en WebAssembly. Ponerle la tarjeta, las 14 entradas y grabar a fichero es de N16: hasta entonces, en la aplicación con el motor nuevo los micrófonos callan, y se dice en la consola.
+- Sin comprobar: **ningún micrófono ni ninguna tarjeta de verdad**. El ordenador en que se ha hecho no tiene entrada de sonido: todo sale de señales hechas a mano. Tampoco en WebAssembly. La tarjeta y las 14 entradas, en N16, aquí debajo.
+
+## Estado: N16, las dieciséis salidas y las catorce entradas, a medias
+
+El 1-ene-2027. **El programa las tiene** (`! tomas`, `! entradas`; cómo, en `nativo/LEEME.md`). **Faltan la ventana y grabar a fichero**: hasta entonces, en la aplicación con el motor nuevo los micrófonos callan, y se dice en la consola.
+
+- En `entrada.h` cambia una cosa: `meter` admite también cada canal por su lado, que es como lo da JACK. Las catorce van en una sola cola: entran a la vez o no entra ninguna.
+- Con un JACK de mentira y bloques de 64 a 2.048, a 48.000 y a 44.100: cada tono sale por su toma y nada por las demás (menos de 1e-7), todas en la misma muestra; de entrada a salida, 0 muestras si el bloque es múltiplo de 128, y menos de 255 si no.
+- Con PipeWire y tarjetas nulas, 48.000 y bloque de 256: se cuela −173 dB, y de `Out 1` a `input_amp_1` por un cable, 5,3 ms (la web, 61).
 
 ## Estado: una pieza entera, como prueba de carga
 

@@ -111,11 +111,7 @@ export function enC(programa, modulo, caso, { medir = false } = {}) {
     assert.equal(status, 0, `${caso.nombre ?? ''}: ${signal ?? ''} ${stderr}`);
     const b = readFileSync(sale), datos = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
     if (medir) return { ns: new Float64Array(datos) };
-    const avisos = stdout.split('\n').filter(Boolean).map((linea) => {
-      const [bloque, type, ...campos] = linea.split('\t'), a = { b: Number(bloque), type };
-      for (let i = 0; i < campos.length; i += 2) a[campos[i]] = Number(campos[i + 1].replace('inf', 'Infinity').replace(/^-?nan$/, 'NaN'));
-      return a;
-    });
+    const avisos = stdout.split('\n').filter(Boolean).map(l => JSON.parse(l));
     return { sale: new Float32Array(datos), avisos };
   } finally { rmSync(carpeta, { recursive: true, force: true }); }
 }
@@ -196,8 +192,8 @@ export async function enJs(modulo, caso, { medir = false } = {}) {
 
 // --- La comparación
 
-/** Un aviso, para comparar: sí y no, como 1 y 0; lo que no lleva, fuera */
-const llano = (a) => Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'boolean' ? +v : v]));
+/** Un aviso, para comparar, como llega por JSON: lo que no lleva, fuera; lo que no es un número, null; los octetos, en una lista */
+const llano = (a) => JSON.parse(JSON.stringify(a, (_, v) => (ArrayBuffer.isView(v) ? [...v] : v)));
 
 /** Pasa el caso por los dos. `distintas`, cuántas muestras; `dB`, la peor contra el pico; `donde`, la primera. */
 export async function comparar(programa, modulo, caso, { otro = caso } = {}) {

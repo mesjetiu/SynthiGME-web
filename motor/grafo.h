@@ -225,11 +225,15 @@ struct Aviso { int de, que; double x[6]; };
 struct Avisos {
   static constexpr uint32_t CABEN = 4096;
   Aviso a[CABEN]; uint32_t escrito = 0, leido = 0, perdidos = 0;
-  void poner(const Aviso& x) {
-    if (escrito - leer(leido) >= CABEN) { dejar(perdidos, perdidos + 1); return; }
+  bool poner(const Aviso& x) {
+    if (!hueco()) { perder(); return false; }
     a[escrito % CABEN] = x;
     dejar(escrito, escrito + 1);
+    return true;
   }
+  /** Cuántos caben ahora: luego, los mismos o más. Lo pregunta el sonido */
+  uint32_t hueco() const { return CABEN - (escrito - leer(leido)); }
+  void perder() { dejar(perdidos, perdidos + 1); }
   bool sacar(Aviso& x) {
     if (leido == leer(escrito)) return false;
     x = a[leido % CABEN];
@@ -264,7 +268,8 @@ struct Pieza {
   /** Ya tiene sus salidas con otros canales, porque han cambiado los de la entrada 0; `aparte`, lo que pidió para ellos, a cero */
   virtual void recolocada(void* aparte, int canales) { (void)aparte; (void)canales; }
   virtual void mensaje(const Mensaje&, const Reloj&) {}
-  void avisar(int que, double a = 0, double b = 0, double c = 0, double d = 0, double e = 0, double f = 0) { avisos->poner({id, que, {a, b, c, d, e, f}}); }
+  /** Falso, si no cabe: se ha perdido, y está contado */
+  bool avisar(int que, double a = 0, double b = 0, double c = 0, double d = 0, double e = 0, double f = 0) { return avisos->poner({id, que, {a, b, c, d, e, f}}); }
 
   // --- En el taller. No pueden mirar nada que cambie al sonar.
   /** Si su salida lleva los canales de su entrada 0 */

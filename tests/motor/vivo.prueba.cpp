@@ -27,13 +27,12 @@ int main(int argc, char** argv) {
       for (Aviso a; g.avisos.sacar(a);) {
         const Ficha* f = l.fichaDeNodo(a.de);
         if (!f) continue;   // tirado mientras el aviso venía
-        printf("{\"id\":%d,\"type\":\"%s\"", a.de, f->vueltas[a.que].tipo);
-        for (int i = 0; i < 6 && f->vueltas[a.que].campos[i]; i++) printf(",\"%s\":%.17g", f->vueltas[a.que].campos[i], a.x[i]);
-        puts("}");
+        puts(AvisoEnJson("id", a.de, f->vueltas[a.que], a).s);
       }
       puts("."); fflush(stdout);
     }
     fprintf(stderr, "piezas %d\n", t.piezas);
+    if (g.avisos.perdidos) fprintf(stderr, "avisos perdidos: %u\n", g.avisos.perdidos), mal = 1;
   }
   t.cerrar(); free(s);
   if (t.enUso) { fputs("queda memoria sin soltar\n", stderr); mal = 1; }

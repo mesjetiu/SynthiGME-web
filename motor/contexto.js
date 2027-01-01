@@ -235,15 +235,12 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
   const OTRAS = ['OscillatorNode', 'ConvolverNode', 'DynamicsCompressorNode', 'StereoPannerNode', 'PannerNode', 'PeriodicWave', 'AudioBuffer', 'AudioBufferSourceNode', 'IIRFilterNode', 'MediaStreamAudioSourceNode', 'MediaStreamAudioDestinationNode', 'MediaElementAudioSourceNode'];
   for (const k of OTRAS) clases[k] = { [k]: class { constructor() { nada(k); } } }[k];
 
-  // De los que contestan sí o no, el motor manda un 1 o un 0
-  const SI_O_NO = { active: ['value'] };
   return {
     clases, vaciar, piezas: () => nudos.size - 1,
     poner(donde) { for (const [k, C] of Object.entries(clases)) Object.defineProperty(donde, k, { configurable: true, writable: true, value: C }); },
     aviso(id, d) {
       const p = nudos.get(id)?.puerto?.deref(); if (!p) return;   // ya no lo escucha nadie
-      const data = { ...d }; for (const k of SI_O_NO[d.type] ?? []) data[k] = !!data[k];
-      p.dispatchEvent(new MessageEvent('message', { data }));
+      p.dispatchEvent(new MessageEvent('message', { data: { ...d } }));
     }
   };
 }

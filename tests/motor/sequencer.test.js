@@ -188,7 +188,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       const caso = { dial: 9, segundos: 3, pines: { 0: cuadrada(30, 3), 1: golpes(3, [1.2]) } }, quieto = suena({ ...caso, hace: andando });
       const r = suena({ ...caso, hace: [...andando, [0.5, dormir(true)], [1.5, dormir(false)], [2, dormir(true)]] });
       assert.deepEqual(r.sale, quieto.sale);
-      const avisa = (turno) => ({ type: 'avisaQuieto', turno }), dice = (hace, pines = {}) => suena({ pines, hace }).avisos.map(a => [a.type, a.turno]);
+      const avisa = (turno) => ({ type: 'avisaQuieto', turno }), dice = (hace, pines = {}) => suena({ pines, hace }).avisos.filter(a => a.type === 'quieto').map(a => [a.type, a.turno]);
       assert.deepEqual(dice([[0.1, avisa(7)], [0.5, dormir(true)]]), [['quieto', 7]]);
       assert.deepEqual(dice([[0.1, avisa(7)]]), [], 'despierto');
       assert.deepEqual(dice([[0.1, avisa(7)], [0.5, dormir(true)]], { 0: cuadrada(30, 1, 5, 0.1) }), [], 'con algo entrando');

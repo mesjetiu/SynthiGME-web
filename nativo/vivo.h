@@ -216,13 +216,11 @@ private:
   /** Cada 5 ms: se manda aunque no se haya pedido nada (ahí se suelta la memoria), y se dice lo que haya vuelto */
   void late() {
     if (!abierta_) manda(); else recoge();
-    const int64_t h = grafo::leer(g_.hora) / N; std::string s; char x[80];
+    const int64_t h = grafo::leer(g_.hora) / N; std::string s;
     if (h != hora_) { hora_ = h; s = "{\"hora\":" + std::to_string(h) + "}\n"; }
     for (grafo::Aviso a; g_.avisos.sacar(a);) {
       const grafo::Ficha* f = l_->fichaDeNodo(a.de); if (!f) continue;   // tirado mientras el aviso venía
-      const auto& v = f->vueltas[a.que]; s += "{\"id\":" + std::to_string(a.de) + ",\"type\":\"" + v.tipo + '"';
-      for (int i = 0; i < 6 && v.campos[i]; i++) { std::snprintf(x, sizeof x, std::isfinite(a.x[i]) ? "%.17g" : "null", a.x[i]); s += std::string(",\"") + v.campos[i] + "\":" + x; }
-      s += "}\n";
+      s += std::string(grafo::AvisoEnJson("id", a.de, f->vueltas[a.que], a).s) + '\n';
     }
     if (!s.empty()) { s.pop_back(); f_.di(s); }
     std::string faltan;

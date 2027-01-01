@@ -338,7 +338,7 @@ struct Envolvente : Modulo {
     if (encendido != piloto) { piloto = encendido; avisar(ACTIVA, encendido); }
   }
 };
-static const Ficha::Vuelta ENVOLVENTE_VUELTAS[] = {{"active", {"value"}}, {"quieto", {"turno"}}};
+static const Ficha::Vuelta ENVOLVENTE_VUELTAS[] = {{"active", {{"value", Ficha::SI_NO}}}, {"quieto", {"turno"}}};
 static const Ficha ENVOLVENTE = {"envelope-shaper", nullptr, 0, ENVOLVENTE_VUELTAS, 2, nacer<Envolvente>, Envolvente::entender};
 
 }  // namespace grafo

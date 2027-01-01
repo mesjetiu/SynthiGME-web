@@ -2,7 +2,7 @@
 // texto, modulo.comparar.mjs.
 //   modulos fichas                               los módulos que hay, con sus parámetros
 //   modulos mates < parejas                      de cada x, y en doble: exp(x), x^y, la tanh(x) de C, log(x), tanh(x) y tan(x) (mates.test.js)
-//   modulos <señales> <sale> [medir|vacio]  < texto    señales y sale: muestras en simple, seguidas. Los avisos, por la salida corriente.
+//   modulos <señales> <sale> [medir|vacio]  < texto    señales y sale: muestras en simple, seguidas. Los avisos, por la salida corriente, en JSON.
 //                                                Con `medir`, en sale van los ns de cada bloque, en doble.
 //                                                Con `vacio`, también, con un módulo que no hace nada en su sitio: lo que cuesta el banco.
 // El texto, una cosa por línea, con tabuladores:
@@ -109,10 +109,7 @@ int main(int argc, char** argv) {
       else for (int s = 0; s < salidas; s++) for (int k = 0; k < canales[s]; k++) fwrite(m->sale[s].c[k], sizeof(float), N, fuera);
       for (Aviso x; g.avisos.sacar(x);) {
         if (x.que < 0 || x.que >= ficha->cuantasVueltas) mal("un aviso que no está en la ficha");
-        const Ficha::Vuelta& v = ficha->vueltas[x.que];
-        printf("%lld\t%s", (long long)va, v.tipo);
-        for (int i = 0; i < 6 && v.campos[i]; i++) printf("\t%s\t%.17g", v.campos[i], x.x[i]);
-        putchar('\n');
+        puts(AvisoEnJson("b", va, ficha->vueltas[x.que], x).s);
       }
     }
     if (t->fallo) mal(t->fallo);

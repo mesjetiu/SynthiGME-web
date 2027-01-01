@@ -30,3 +30,14 @@ test('ocho partes, en orden, y al final ni una tecla pisada, ni un canal abierto
   const colgado = [...fin].filter(([k, v]) => (k.startsWith('tecla/') && v !== null) || (/^salida\/\d\/power$/.test(k) && v));
   assert.deepEqual(colgado, []);
 });
+
+test('el secuenciador se para antes de volver al principio: andando, el tema sale con una negra de adelanto', () => {
+  let antes = 'stop', veces = 0;
+  for (const [, c] of obra.eventos) {
+    const clave = obra.claves[c];
+    if (!clave.startsWith('boton/')) continue;
+    if (clave === 'boton/resetSequence') { veces++; assert.equal(antes, 'stop'); }
+    antes = clave.slice(6);
+  }
+  assert.equal(veces, 3);
+});

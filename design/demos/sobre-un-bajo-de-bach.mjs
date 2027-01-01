@@ -40,10 +40,10 @@ p.parte(0).poner(0, {
   ...canal(3, 9.5, -0.9), ...canal(4, 9.3, 0.9),
   // el metal
   ...de('osc/5', { frequency: hz(0.88 * DO2), sineLevel: 1 }), ...de('osc/6', { frequency: hz(1.88 * DO2), sineLevel: 1 }), ...de('anillo/1', { level: 8 }),
-  ...de('env/2', { mode: 2, delay: 0, attack: 0, decay: 8.4, sustain: 0, release: 8.4, signalLevel: 8 }), ...de('reverb', { mix: 5, level: 8 }), ...canal(6, 9.7, 0),
+  ...de('env/2', { mode: 2, delay: 0, attack: 0, decay: 8.4, sustain: 0, release: 8.4, signalLevel: 8 }), ...de('reverb', { mix: 5, level: 8 }), ...canal(6, 9.25, 0),
   // su brillo: dos pulsos desafinados por otro anillo, que se apagan antes que el cuerpo
   ...de('osc/7', { frequency: hz(BRILLO[0]), pulseLevel: 1, pulseWidth: 0.5, triangleLevel: 0 }), ...de('osc/8', { frequency: hz(BRILLO[1]), pulseLevel: 1, pulseWidth: 0.5 }), ...de('anillo/2', { level: 9 }),
-  ...de('env/1', { mode: 2, delay: 0, attack: 0, decay: 7.4, sustain: 0, release: 7.4, signalLevel: 9 }), ...canal(2, 9.3, -0.4),
+  ...de('env/1', { mode: 2, delay: 0, attack: 0, decay: 7.4, sustain: 0, release: 7.4, signalLevel: 9 }), ...canal(2, 8.7, -0.4),
   // el aire: dos pasos altos que siguen al tema muy arriba, uno a cada lado
   ...de('hp/3', { frequency: filtro(11000), response: 6, level: 8 }), ...de('hp/4', { frequency: filtro(14000), response: 6.5, level: 8 }), ...canal(5, 9.2, -0.9), ...canal(7, 9.1, 0.9)
 });
@@ -66,18 +66,18 @@ p.notas('upper', sube(TEMA, 12), P1, { corta: 0 });
 // Del aire a la nota: los dos mandos de resonancia, y el ruido que se retira
 p.gesto(1, 9, 'lp/3/response', 6.4).gesto(1, 11, 'lp/4/response', 6).gesto(9, 14, 'lp/3/response', 9).gesto(11, 16, 'lp/4/response', 8.8).gesto(8, 15, 'ruido/1/level', 4.5);
 // Respira: dos compases que crecen y uno que cede
-for (const [b, dura, alto, bajo] of [[0, 3, 9.9, 9.1], [4, 3, 9.9, 9.1], [8, 3, 10, 9], [12, 3, 9.9, 8.9]]) for (const [c, x] of [[3, 0], [4, 0.4]]) p.gesto(a(P1, b) + x, a(P1, b + dura * 0.55) + x, `salida/${c}/level`, alto).gesto(a(P1, b + dura * 0.6) + x, a(P1, b + 3.7) + x, `salida/${c}/level`, bajo);
+for (const [b, dura, alto, bajo] of [[0, 3, 9.58, 8.9], [4, 3, 9.58, 8.9], [8, 3, 9.65, 8.8], [12, 3, 9.6, 8.7]]) for (const [c, x] of [[3, 0], [4, 0.4]]) p.gesto(a(P1, b) + x, a(P1, b + dura * 0.55) + x, `salida/${c}/level`, alto).gesto(a(P1, b + dura * 0.6) + x, a(P1, b + 3.7) + x, `salida/${c}/level`, bajo);
 p.gesto(6, 10, 'osc/12/frequency', lento(0.9)).gesto(11, 17, 'osc/12/frequency', lento(3.2));
 // Al silbido le tiembla la voz
 p.pin(10.5, 'control', 'osc/11/sineSaw', 'lp/3/frequency', 'PURPLE').gesto(11, 15, 'osc/11/sineLevel', 0.3);
 // Las campanas se asoman, lejos
-p.gesto(3, 6, 'salida/6/level', 9.3);
+p.gesto(3, 6, 'salida/6/level', 8.5).gesto(3, 6, 'salida/2/level', 7.9);
 p.notas('lower', frase('sol4 2.5, do5 2, sol5 2', { b: 15.5 }), P1);
 
 // ── 2. La campana ───────────────────────────────────────────────────────────
 p.parte(a(P2, 0));
 p.gesto(17.6, 18.8, 'lp/3/frequency', CANTA + 0.9, recto).gesto(17.6, 18.8, 'lp/4/frequency', CANTA_BAJO - 0.9, recto).gesto(17.8, 18.9, 'salida/3/level', 0).gesto(17.9, 18.9, 'salida/4/level', 0);
-p.gesto(18.2, 18.8, 'salida/6/level', 9.65).poner(18.6, { 'env/2/decay': 7.4, 'env/2/release': 7.4 });
+p.gesto(18.2, 18.8, 'salida/6/level', 9.02).poner(18.6, { 'env/2/decay': 7.4, 'env/2/release': 7.4 });
 p.notas('lower', sube(TEMA, 12), P2, { corta: 0.09 });
 // La diferencia de los dos senos es siempre la nota; la suma, el color. Cambia en la cola de cada golpe: se oye torcerse
 // Las doce primeras suenan a la octava, y un filtro deja la nota por encima de su metal; las tres últimas, gongs, sin filtro y torcidas
@@ -91,7 +91,7 @@ p.pin(a(P2, 18) - 0.03, 'audio', 'env/2', 'salida/6').quita(34.9, 'audio', 'lp/2
 // El cristal: un seno que otro modula por encima de lo que se oye
 p.poner(17, {
   ...de('osc/1', { frequency: hz(DO2 * 2), sineLevel: 1 }), ...de('osc/10', { frequency: hz(DO2 * 2 * 3.53), sineLevel: 0.35 }),
-  ...de('env/1', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 1, release: 6, signalLevel: 7.5 }), ...de('eco', { delay: 6, mix: 5, feedback: 5.5, level: 8 }), ...canal(1, 8.95, -0.6), ...canal(8, 8.3, 0.8)
+  ...de('env/1', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 1, release: 6, signalLevel: 7.5 }), ...de('eco', { delay: 6, mix: 5, feedback: 5.5, level: 8 }), ...canal(1, 8.72, -0.6), ...canal(8, 8.3, 0.8)
 });
 p.quita(18.95, 'control', 'teclado/upper/pitch', 'slew/1').quita(19, 'control', 'teclado/upper/pitch', 'slew/2')
   .pin(19.02, 'control', 'teclado/upper/pitch', 'osc/1/frequency').pin(19.04, 'control', 'teclado/upper/pitch', 'osc/10/frequency').pin(19.06, 'control', 'teclado/upper/gate', 'env/1/key')
@@ -118,7 +118,7 @@ p.poner(34.6, {
   ...de('osc/3', { frequency: hz(DO2 / 2), pulseLevel: 1, pulseWidth: 0.3 }), ...de('osc/2', { frequency: hz(DO2 * 1.004), sawtoothLevel: 0.8 }),
   ...de('osc/4', { frequency: hz(50), sineLevel: 1 }), ...de('env/3', { mode: 2, delay: 0, attack: 0, decay: 5.5, sustain: 0, release: 5.5, envelopeLevel: 0.7, signalLevel: 9 }),
   ...de('hp/1', { frequency: filtro(6000), response: 5, level: 10 }), 'ruido/2/level': 10, ...de('osc/10', { frequency: hz(4), sineLevel: 0 }),
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`octava/${n}`, n < 3 ? 7 : 3])), ...canal(2, 3.28, 0), ...canal(5, 9.1, 0), ...canal(7, 3.3, 0.5)
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`octava/${n}`, n < 3 ? 7 : 3])), ...canal(2, 3.12, 0), ...canal(5, 8.68, 0), ...canal(7, 3.45, 0.5)
 });
 p.quita(34.95, 'audio', 'env/1', 'salida/1').quita(34.96, 'control', 'osc/10/sineSaw', 'osc/1/frequency').quita(34.97, 'control', 'teclado/upper/pitch', 'osc/10/frequency');
 p.pin(35, 'audio', 'secuenciador/clock', 'secuenciador/clock')
@@ -223,7 +223,7 @@ p.boton(S5 - 0.08, 'stop').arrancar(S5, P5.p0);   // sin pararlo antes, sale con
 p.gesto(S5 + 0.02, P5.fin, 'secuenciador/clockRate', reloj(P5.p1), recto);
 // Crece por dentro hasta el corte: entra el tema, a dos lados, con sitio alrededor; cada vuelta trae más, y la última, todo.
 // Canal: a qué lado, y el nivel al entrar y al acabar la primera vuelta, la segunda, la de la mitad y el grito
-const CRECE = { 1: [1, 8.3, 8.8, 9.15, 9.35, 9.4], 2: [-0.35, 9.15, 9.25, 9.4, 9.5, 9.3], 3: [1, 8.1, 8.4, 8.7, 8.75, 8.6], 4: [0.35, 9.9, 9.9, 10, 10, 10], 5: [-1, 3.9, 4.2, 4.5, 4.65, 4.7], 6: [0.1, 9.05, 9.12, 9.25, 9.35, 9.4], 7: [-0.6, 3.1, 3.4, 3.7, 3.8, 3.8], 8: [0, 8.55, 8.6, 8.65, 8.6, 8.3] };
+const CRECE = { 1: [1, 8.3, 8.8, 9.15, 9.35, 9.4], 2: [-0.35, 9.15, 9.25, 9.4, 9.45, 9.1], 3: [1, 8.1, 8.4, 8.65, 8.6, 8.25], 4: [0.35, 9.9, 9.9, 10, 10, 10], 5: [-1, 3.9, 4.2, 4.3, 4.3, 4.3], 6: [0.1, 9.05, 9.2, 9.5, 9.65, 9.75], 7: [-0.6, 3.1, 3.4, 3.6, 3.65, 3.6], 8: [0, 8.55, 8.55, 8.55, 8.4, 8.1] };
 for (const [c, [pan, ...n]] of Object.entries(CRECE)) {
   p.poner(S5 - 0.01, canal(+c, n[0], pan));
   [[1, 22], [24, 46], [48, 54], [55.5, 63.5]].forEach(([b, z], i) => p.gesto(P5(b), P5(z), `salida/${c}/level`, n[i + 1]));
@@ -280,7 +280,7 @@ p.pines(t + 0.15, [
 const h = (x) => S7 + x;
 p.gesto(h(-2), h(-0.5), 'salida/6/level', 8.8);
 // Entran como se hiela un charco: primero el borde
-p.gesto(h(-1.6), h(1.4), 'salida/1/level', 9.1).gesto(h(0.6), h(5), 'salida/2/level', 8.9).gesto(h(1), h(6.5), 'salida/3/level', 9.1).gesto(h(2), h(8), 'salida/4/level', 9).gesto(h(0), h(1.5), 'salida/7/level', 9.1).gesto(h(0), h(1.5), 'salida/8/level', 9.1);
+p.gesto(h(-1.6), h(1.4), 'salida/1/level', 9.05).gesto(h(0.6), h(5), 'salida/2/level', 8.95).gesto(h(1), h(6.5), 'salida/3/level', 9.1).gesto(h(2), h(8), 'salida/4/level', 9).gesto(h(0), h(1.5), 'salida/7/level', 9).gesto(h(0), h(1.5), 'salida/8/level', 9);
 p.gesto(h(4), h(16), 'lp/1/frequency', filtro(900)).gesto(h(3), h(13), 'lp/2/frequency', filtro(450)).gesto(h(13), h(23), 'lp/2/frequency', filtro(1700)).gesto(h(17), h(25), 'lp/1/frequency', filtro(1300));
 // La luz aparece y se va, dos veces, cruzándose de lado; la tercera es la del do mayor, y se queda
 for (const [k, x, z, n] of [[5, 2, 6, 7], [6, 4, 7, 9], [7, 5, 8, 9], [8, 6, 9, 8], [8, 9, 11, 0], [7, 9.5, 12, 2], [6, 10, 13, 3], [6, 15, 18, 8], [7, 16, 18.5, 7], [7, 19, 21, 3], [5, 21, 24.5, 9], [6, 21, 24.5, 10], [7, 21.5, 24.8, 10], [8, 22, 25, 9]]) p.gesto(h(x), h(z), `octava/${k}`, n);
@@ -308,13 +308,13 @@ p.gesto(a(P8, -0.3), a(P8, 1.2), 'salida/7/level', 9.4).gesto(a(P8, 0.3), a(P8, 
 p.gesto(a(P8, -1), a(P8, 3), 'osc/7/sawtoothLevel', 0).gesto(a(P8, -1), a(P8, 3), 'osc/4/triangleLevel', 0).gesto(a(P8, -1), a(P8, 3), 'osc/2/sineLevel', 0);
 p.gesto(a(P8, 1), a(P8, 6), 'salida/1/level', 0).gesto(a(P8, 2), a(P8, 7), 'salida/2/level', 0).gesto(a(P8, 2), a(P8, 10), 'salida/4/level', 0).gesto(a(P8, 3), a(P8, 11), 'salida/3/level', 0).gesto(a(P8, 6), a(P8, 14), 'salida/5/level', 0);
 // De la nota al aire: la 1, al revés
-p.gesto(a(P8, 9), a(P8, 16), 'lp/4/response', 5).gesto(a(P8, 10), a(P8, 19), 'lp/3/response', 5.5).gesto(a(P8, 16), a(P8, 21), 'lp/4/response', 3).gesto(a(P8, 19), a(P8, 21.5), 'lp/3/response', 3).gesto(a(P8, 9), a(P8, 17), 'ruido/1/level', 8);
+p.gesto(a(P8, 9), a(P8, 16), 'lp/4/response', 5).gesto(a(P8, 10), a(P8, 19), 'lp/3/response', 5.5).gesto(a(P8, 16), a(P8, 21), 'lp/4/response', 3).gesto(a(P8, 19), a(P8, 21.5), 'lp/3/response', 3).gesto(a(P8, 9), a(P8, 17), 'ruido/1/level', 8).gesto(a(P8, 11.5), a(P8, 20), 'lp/3/frequency', CANTA + 0.018).gesto(a(P8, 10), a(P8, 17.5), 'lp/4/frequency', CANTA_BAJO + 0.018);
 for (const [b, alto, bajo] of [[3, 9.45, 8.8], [6, 9.45, 8.7], [9, 9.55, 8.7], [12, 9.7, 8.8], [15, 9.8, 8.7]]) for (const [c, x] of [[7, 0], [8, 0.4]]) p.gesto(a(P8, b) + x, a(P8, b + 1.5) + x, `salida/${c}/level`, alto).gesto(a(P8, b + 1.6) + x, a(P8, b + 2.8) + x, `salida/${c}/level`, bajo);
 p.gesto(a(P8, 19), a(P8, 21.8), 'salida/7/level', 0).gesto(a(P8, 19.4), a(P8, 21.9), 'salida/8/level', 0);
 // El golpe del principio, que es la última nota
 t = p.despeja(a(P8, 14.5), [...COLA, ['audio', 'lp/3', 'salida/7'], ['audio', 'lp/4', 'salida/8'], ['control', 'teclado/upper/pitch', 'slew/1'], ['control', 'teclado/upper/pitch', 'slew/2'], ['control', 'slew/1', 'lp/3/frequency'], ['control', 'slew/2', 'lp/4/frequency'], ['audio', 'ruido/1', 'lp/3'], ['audio', 'ruido/1', 'lp/4']], 0.03);
-p.poner(t, { ...de('osc/5', { frequency: hz(0.88 * DO2), sineLevel: 1, sawtoothLevel: 0 }), ...de('osc/6', { frequency: hz(1.88 * DO2), sineLevel: 1, sawtoothLevel: 0 }), ...de('anillo/1', { level: 8 }), ...de('env/2', { decay: 8.4, release: 8.4 }), ...de('reverb', { mix: 5, level: 8 }), ...canal(6, 9.7, 0), 'eco/level': 0,
-  ...de('osc/7', { frequency: hz(BRILLO[0]), pulseLevel: 1, pulseWidth: 0.5, sawtoothLevel: 0 }), ...de('osc/8', { frequency: hz(BRILLO[1]), pulseLevel: 1, pulseWidth: 0.5, sawtoothLevel: 0 }), ...de('anillo/2', { level: 9 }), ...de('env/1', { mode: 2, decay: 7.4, release: 7.4 }), ...canal(2, 9.3, -0.4) });
+p.poner(t, { ...de('osc/5', { frequency: hz(0.88 * DO2), sineLevel: 1, sawtoothLevel: 0 }), ...de('osc/6', { frequency: hz(1.88 * DO2), sineLevel: 1, sawtoothLevel: 0 }), ...de('anillo/1', { level: 8 }), ...de('env/2', { decay: 8.4, release: 8.4 }), ...de('reverb', { mix: 5, level: 8 }), ...canal(6, 9.3, 0), 'eco/level': 0,
+  ...de('osc/7', { frequency: hz(BRILLO[0]), pulseLevel: 1, pulseWidth: 0.5, sawtoothLevel: 0 }), ...de('osc/8', { frequency: hz(BRILLO[1]), pulseLevel: 1, pulseWidth: 0.5, sawtoothLevel: 0 }), ...de('anillo/2', { level: 9 }), ...de('env/1', { mode: 2, decay: 7.4, release: 7.4 }), ...canal(2, 8.75, -0.4) });
 p.pines(t + 0.1, [['control', 'teclado/lower/pitch', 'osc/5/frequency'], ['control', 'teclado/lower/pitch', 'osc/6/frequency'], ['control', 'teclado/lower/gate', 'env/2/key'], ['audio', 'osc/5/sineSaw', 'anillo/1/a'], ['audio', 'osc/6/sineSaw', 'anillo/1/b'], ['audio', 'anillo/1', 'env/2'], ['audio', 'env/2', 'reverb'], ['audio', 'env/2', 'salida/6'], ...METAL], 0.04);
 const ULTIMA = a(P8, 22);
 p.notas('lower', [{ b: 0, n: midi('do3'), d: 0.8 }], { s: ULTIMA, ppm: 60 });

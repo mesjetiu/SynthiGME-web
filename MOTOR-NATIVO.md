@@ -5,7 +5,7 @@ El plan, del 30-dic-2026, con el sí de Carlos: módulo a módulo, sin tocar la 
 ## Lo que se quiere
 
 - **Un solo motor**, el mismo código para la aplicación de escritorio y, compilado a WebAssembly, para la web; después, Android.
-- **Suena igual que hoy.** Primero se copia, con sus cuentas en su orden. Mejorar algo del sonido es otro trabajo, y se hace después.
+- **Suena como el Synthi, no como la web.** Decidido por Carlos el 1-ene-2027: la web de hoy está en desarrollo y no es el modelo; lo son los planos, los manuales y el oído. Se parte de sus cuentas porque ya están repasadas contra los planos, pero si algo se puede hacer mejor, se hace, se apunta y lo oye él.
 - **La web publicada no cambia** hasta que el motor nuevo esté entero y probado en Chromium, Firefox y WebKit. Seguirá sin pedir permisos ni instalar nada.
 - El SIMD, al final (`APLICACION-NATIVA.md`).
 
@@ -35,16 +35,22 @@ Así que no se reescribe `engine.js`, ni `panelRouting.js`, ni `modules/`: **se 
 - El código, en `motor/`; `nativo/` se queda con la tarjeta y la tubería, y `design/motor-wasm/` con sus medidas. La voz suelta de `nativo/voz.h` y su opción en Ajustes siguen hasta que el grafo las sustituya.
 - **Web Audio mezcla canales por su cuenta** (de mono a estéreo, y al revés): el grafo hace lo mismo donde el Synthi lo use.
 
-## El listón, puesto antes
+## El plan de pruebas
 
-| Qué | Contra qué | Tiene que dar |
+Cambiado el 1-ene-2027, por decisión de Carlos: **no hace falta que salga idéntico a la web**. Hasta N9 el listón era ese (−120 dB por pieza, −100 por sonido entero), y es lo que dicen las filas de antes; donde una fila posterior diga «contra Chromium», vale esta tabla.
+
+| Qué se prueba | Cómo | Tiene que dar |
 |---|---|---|
-| Un módulo | su worklet de hoy, en Node, con los mismos números al azar, los mismos mensajes y cada parámetro movido | idéntico muestra a muestra; si no se puede (una función matemática distinta), −120 dB del pico o menos, y dicho por qué |
-| Una pieza del grafo | la del navegador, en Chromium sin tarjeta (`OfflineAudioContext`) | −120 dB o menos; donde los tres navegadores no coinciden entre sí, manda Chromium, y se escribe |
-| Un sonido entero | el mismo sonido y los mismos gestos, en Chromium sin tarjeta | −100 dB o menos en lo que no lleve azar; con azar, el mismo si va con semilla |
-| El gasto | los worklets de hoy, en el mismo ordenador | que ningún módulo gaste más que hoy |
+| **Hace lo que tiene que hacer** | cada módulo solo, con señales conocidas: afinación, niveles, tiempos, frecuencia de corte, pendiente, recorrido de cada mando | lo que dicen los planos y los manuales, con la tolerancia escrita en el test; si no lo dicen, lo que se haya decidido, y se escribe que es decisión nuestra |
+| **No se rompe** | todo a tope y a cero, mandos al azar, realimentado, durmiendo y despertando, a 44.100 y a 48.000 | ni NaN, ni infinitos, ni se dispara, ni se queda mudo |
+| **No chasquea** | mover mandos, poner y quitar pines, abrir otro patch mientras suena | ningún salto que no esté en la propia señal |
+| **Aguanta** | tocando de verdad, con la tarjeta, 20 minutos; y el mono que toca al azar | ni un hueco, sin pedir memoria en el hilo del sonido |
+| **Gasta poco** | cada módulo, en el mismo ordenador que los de hoy | no más que el de hoy, salvo que suene mejor y se diga |
+| **Suena bien** | Carlos oye los sonidos enteros | su sí |
 
-Cada trozo deja su test en `npm test` (el C++ se compila allí, como ya hace `tests/nativo/`). **Un módulo no está portado si solo se ha comparado parado**: se compara también con sus mandos girando, durmiendo y despertando, y con señal en todas sus entradas. Los tests de hoy del worklet se pasan también al de C++ donde se pueda.
+La web sirve de **aviso, no de listón**: donde ya haya grabación, si el motor se aparta más de −60 dB se mira por qué. Puede ser un fallo nuestro o una mejora; lo que no puede ser es que nadie se entere. No se persiguen diferencias más pequeñas.
+
+Cada trozo deja su test en `npm test` (el C++ se compila allí, como ya hace `tests/nativo/`), y se sabotea una vez para ver que avisa. **Un módulo no está hecho si solo se ha probado parado**: también con sus mandos girando, durmiendo y despertando, y con señal en todas sus entradas.
 
 ## Los trozos
 

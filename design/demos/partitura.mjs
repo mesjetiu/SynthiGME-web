@@ -90,6 +90,9 @@ export class Partitura {
     return s;
   }
 
+  /** El pulsador de la envolvente `n`, hundido `dura` segundos: una voz más, sin teclado. */
+  puerta(s, n, dura) { return this._a(s, `gate/${n}`, true)._a(s + dura, `gate/${n}`, null); }
+
   /** Un toque a un botón del secuenciador: runForward, stop, masterReset, resetSequence… */
   boton(s, nombre) { return this._a(s, `boton/${nombre}`, true); }
 

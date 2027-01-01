@@ -34,6 +34,7 @@ export async function sonarDemo(sesion, { hasta = sesion.duracion / 1000, trozo 
       const tecla = /^tecla\/(upper|lower)\/(\d+)$/.exec(clave);
       if (clave === 'parte') partes.push(ms / 1000);
       else if (tecla) { const t = s.modulos('teclado', tecla[1]); if (v === null) t.noteOff(+tecla[2]); else t.noteOn(+tecla[2], v); }
+      else if (clave.startsWith('gate/')) s.modulos('env', +clave[5]).setGate(v !== null);
       else if (clave.startsWith('boton/')) s.app._sequencerModule.pressButton(clave.slice(6));
       else if (clave.startsWith('secuenciador/memoria/')) s.app._sequencerModule.setBloque(+clave.slice(21), v);
       else if (pin) pines.push([pin[1], deMatriz[pin[1]][0].get(+pin[2]), deMatriz[pin[1]][1].get(+pin[3]), { color: v, poner: v !== null }]);

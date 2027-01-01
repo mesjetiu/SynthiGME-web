@@ -7,7 +7,7 @@ W = np.frombuffer(open(sys.argv[3], 'rb').read()[44:], '<f4').reshape(-1, 2).mea
 def espectro(m):   # alisado unos 12 cents: un filtro cantando con ruido tiene la cima rota
     return np.sqrt(np.convolve(np.abs(np.fft.rfft(m * np.hanning(len(m)), N)) ** 2, np.hanning(33), 'same'))
 def afina(e, k):
-    y = np.log(e[k - 1:k + 2] + 1e-12); return (k + (y[0] - y[2]) / (2 * (y[0] - 2 * y[1] + y[2]) or 1)) * FS / N
+    y = np.log(e[k - 1:k + 2] + 1e-12); return (k + np.clip((y[0] - y[2]) / (2 * (y[0] - 2 * y[1] + y[2]) or 1), -.5, .5)) * FS / N   # en el borde no hay cima que ajustar
 for parte, s0, s1, f0, c in json.load(open(sys.argv[2])):
     u, v = (.06, .48) if 'campana' in parte else (.45, .98); a, z = int((s0 + (s1 - s0) * u) * FS), int((s0 + (s1 - s0) * v) * FS); e = espectro(C[a:z, c - 1]); mejor = (0, 0, 0)
     for o in (.5, 1, 2, 4, 8):

@@ -47,6 +47,6 @@ voz con el MIDI de [jsbach.net](http://www.jsbach.net/midi/midi_organ.html). El 
 | Compás escrito | Voz | Mutopia | jsbach.net | Aquí |
 |---|---|---|---|---|
 | 4, primera vez, última semicorchea | Hilo | mi | mi♭ | mi: es la anacrusa del principio, y es la sensible |
-| 5, entero, y el 6 hasta el tercer tiempo | Hilo | — | una o dos octavas más abajo | Mutopia: lo otro baja de lo que tiene el teclado |
-| 11, segundo tiempo | Hilo | sol | fa | sol: es del acorde; mirar el facsímil antes de la parte 5 |
-| 12, segundo tiempo, segunda corchea | Paso | mi♭ | fa | mi♭: el pedal va de dos en dos |
+| 4, segunda vez, 5 y 6 | Hilo | — | unas doce notas más abajo | Mutopia: lo otro está leído en clave de fa, y sale fuera del acorde |
+| 10, segundo tiempo | Hilo | sol | fa | sol: es del acorde; mirar el facsímil antes de la parte 5 |
+| 11, segundo tiempo, segunda corchea | Paso | mi♭ | fa | mi♭: el pedal va de dos en dos |

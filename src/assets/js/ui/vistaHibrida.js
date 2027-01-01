@@ -73,7 +73,7 @@ import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, cabecerasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
-import { LAMINA_MANDOS, crearMandosQueGiran } from './mandosQueGiran.js';
+import { crearMandosQueGiran } from './mandosQueGiran.js';
 import { luces } from '../utils/corriente.js';
 import { aplicarVelos } from './velosPaneles.js';
 import { crearFotografo } from '../utils/instantaneaPanel.js';
@@ -464,7 +464,6 @@ export function iniciarVistaHibrida({
   function conLoVivo(p) {
     const queGiran = girando?.loDe(p.id) || [];
     if (!(queGiran.length || capas?.ids().includes(p.id)) || !seVe(p.id)) return [p];
-    if (queGiran.length && !pintor.tiene(LAMINA_MANDOS)) pintor.subir(LAMINA_MANDOS, girando.lamina);
     if (capas.lamina && !pintor.tiene('lamina')) pintor.subir('lamina', capas.lamina);
     for (const tubo of capas.tubos(p.id)) {
       if (!pintor.tiene(tubo.id)) pintor.subir(tubo.id, tubo.el);
@@ -488,6 +487,7 @@ export function iniciarVistaHibrida({
     // Las cabeceras fijas, y la fila y la columna encendidas, también con la vista en marcha: no pueden esperar a que pare
     escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
       ? [p, ...cabecerasEnTextura(p, vista, isMueblePlano()).map(f => ({ ...p, ...f }))] : [p]));
+    girando?.componer(pintor, seVe);
     escena.piezas = escena.piezas.flatMap(conLoVivo);
     pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });
     alPintar(g);

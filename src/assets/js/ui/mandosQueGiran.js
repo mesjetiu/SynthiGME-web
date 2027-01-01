@@ -5,7 +5,9 @@
  *
  * Lo mismo que las agujas (ui/capasVivas.js), pero solo mientras giran:
  * - Cada dibujo está una vez en una lámina, derecho: lo que gira y, aparte, lo que no (el capuchón y su
- *   luz; en los de diez vueltas, el aro y la cifra). Al pintar el mueble van uno encima del otro.
+ *   luz; en los de diez vueltas, el aro y la cifra).
+ * - Con ellos se compone el mando en la tarjeta, sobre su trozo de chapa, al tamaño de la foto y en su misma
+ *   rejilla; y se reduce después, ya junto. Reducidos por separado los bordes no salían como en la foto.
  * - El primer cambio rehace la foto, como siempre. Al segundo seguido, el mando está girando: la foto que
  *   ya estaba pedida sale sin él, y en cuanto se pone se pinta él encima. Desde ahí, ni una foto más.
  * - Cuando para, una foto con él, y deja de pintarse aparte.
@@ -21,8 +23,9 @@ import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('MandosQueGiran');
 
-/** El nombre de su lámina en la tarjeta. */
+/** Los nombres, en la tarjeta, de su lámina y de los mandos ya compuestos. */
 export const LAMINA_MANDOS = 'lamina-mandos';
+export const COMPUESTOS = 'mandos-compuestos';
 /** Sin moverse este rato, ha parado. Y dos cambios más separados que esto no son girar. */
 export const REPOSO_MS = 1500;
 /** De cuántos en cuántos vuelven a la foto: con más, saldría a cuenta la del panel entero. */
@@ -30,6 +33,10 @@ export const A_LA_VEZ = 4;
 /** Aire alrededor de cada pieza, para que no se mezclen al reducir la lámina (px). */
 const AIRE = 6;
 const ANCHO_LAMINA = 1024;
+/** La rejilla de los compuestos (px del panel): a 2 píxeles por px, cuatro reducciones caen donde las de la foto. */
+const REJILLA = 8;
+const POR_FILA = 10;
+const aRejilla = (v, como = Math.floor) => como(v / REJILLA) * REJILLA;
 
 const MARCA = 'data-gira';
 const GIRA = '.knob-inner, .vernier-rotor';
@@ -37,6 +44,18 @@ const CIFRA = '.vernier-counter';
 const FIJO = '.knob-center, .vernier-ring, .vernier-counter';
 
 export const giroDelMando = (el) => parseFloat(/rotate\(\s*(-?[\d.eE+-]+)deg/.exec(el.style.transform)?.[1] ?? 0);
+
+/** La copia, dentro de unos antecesores como los suyos pero sin caja: hay dibujos que dependen de ellos (`.gould-knob`). */
+function conLosSuyos(copia, el, hasta) {
+  let dentro = copia;
+  for (let a = el.parentElement; a; a = a === hasta ? null : a.parentElement) {
+    const igual = a.cloneNode(false);
+    igual.style.setProperty('display', 'contents', 'important');
+    igual.appendChild(dentro);
+    dentro = igual;
+  }
+  return dentro;
+}
 
 /** Lo que distingue un dibujo de otro: todo menos los nombres de dentro, que cada copia lleva los suyos. */
 const huella = (el) => (el.tagName === 'IMG' ? el.getAttribute('src') : el.innerHTML.replace(/(id="|#)[^")]*/g, '$1'));
@@ -56,18 +75,23 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
   const sitios = new Map();
   const piezas = [];
   let lamina = null;
+  /** Los compuestos: el lado de cada hueco y cuántas filas hay (px del panel), y cómo está hecho cada uno */
+  let lado = 0;
+  let filas = 0;
+  const hechos = new Map();
+  const fotos = new Map();
   let reloj = null;
 
-  function pieza(nombre, { ancho, alto }, copiar) {
+  function pieza(nombre, { ancho, alto, fx, fy }, copiar, colgar) {
     if (sitios.has(nombre)) return nombre;
-    sitios.set(nombre, { ancho: Math.ceil(ancho) + 2 * AIRE, alto: Math.ceil(alto) + 2 * AIRE });
+    sitios.set(nombre, { ancho: Math.ceil(ancho + fx) + 2 * AIRE, alto: Math.ceil(alto + fy) + 2 * AIRE });
     piezas.push({
       nombre, hacer: () => {
         const copia = copiar();
         copia.removeAttribute(MARCA);
         copia.classList.remove('en-su-capa', 'is-tooltip-active', 'glow-flash');
-        Object.assign(copia.style, { position: 'absolute', left: `${AIRE}px`, top: `${AIRE}px`, width: `${ancho}px`, height: `${alto}px`, margin: '0', transform: 'none', background: 'none', zIndex: '' });
-        return copia;
+        Object.assign(copia.style, { position: 'absolute', left: `${AIRE + fx}px`, top: `${AIRE + fy}px`, width: `${ancho}px`, height: `${alto}px`, margin: '0', transform: 'none', background: 'none', boxShadow: 'none', zIndex: '' });
+        return colgar(copia);
       }
     });
     return nombre;
@@ -85,22 +109,30 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       // Sin dibujo aún (o con el de la hoja de estilos), va en la foto
       if (!gira || !c.width || !(gira.tagName === 'IMG' || gira.firstElementChild)) continue;
       const caja = { x: (c.left - de.left) * k, y: (c.top - de.top) * k, ancho: c.width * k, alto: c.height * k };
-      const talla = `${caja.ancho.toFixed(2)}x${caja.alto.toFixed(2)}`;
+      // Su fracción de px va también en la lámina: el navegador no la pinta igual en otro sitio
+      [caja.x, caja.y] = [caja.x, caja.y].map(v => Math.round(v * 64) / 64);
+      [caja.fx, caja.fy] = [caja.x % 1, caja.y % 1];
+      const talla = `${caja.ancho.toFixed(2)}x${caja.alto.toFixed(2)}+${caja.fx}+${caja.fy}`;
+      const colgar = (copia) => conLosSuyos(copia, el, p);
       const cifra = el.querySelector(CIFRA);
       const centro = el.querySelector('.knob-center');
       const estilo = getComputedStyle(centro || el);
-      const fijo = `${talla} ${centro ? `${estilo.backgroundColor}${estilo.boxShadow}` : huella(el.querySelector('.vernier-ring') || el)}`;
+      const fijo = `${talla} ${centro ? `${estilo.width}${estilo.backgroundColor}${estilo.backgroundImage}${estilo.boxShadow}` : huella(el.querySelector('.vernier-ring') || el)}`;
       const sin = (cual, hecho = () => {}) => () => {
         const copia = el.cloneNode(true);
         for (const q of copia.querySelectorAll(cual)) q.remove();
         hecho(copia);
         return copia;
       };
-      const rotor = pieza(`gira ${talla} ${huella(gira)}`, caja, sin(FIJO, (copia) => { copia.querySelector(GIRA).style.transform = 'none'; }));
+      const rotor = pieza(`gira ${talla} ${huella(gira)}`, caja, sin(FIJO, (copia) => { copia.querySelector(GIRA).style.transform = 'rotate(0deg)'; }), colgar);
       const encima = (n) => `fijo ${fijo} ${n}`;
       const numeros = cifra ? Array.from({ length: 11 }, (_, n) => String(n)) : [''];
-      for (const n of numeros) pieza(encima(n), caja, sin(GIRA, (copia) => { if (cifra) copia.querySelector(CIFRA).textContent = n; }));
-      const mando = { el, id, gira, cifra, caja, rotor, encima, giro: giroDelMando(gira), ultimo: -Infinity, fuera: false, suelto: false };
+      for (const n of numeros) pieza(encima(n), caja, sin(GIRA, (copia) => { if (cifra) copia.querySelector(CIFRA).textContent = n; }), colgar);
+      // Lo que se pinta, y el hueco en que se compone, con una casilla de chapa alrededor
+      const sitio = { x: Math.floor(caja.x) - AIRE, y: Math.floor(caja.y) - AIRE, ...(({ ancho, alto }) => ({ ancho, alto }))(sitios.get(rotor)) };
+      const de0 = { x: aRejilla(sitio.x) - REJILLA, y: aRejilla(sitio.y) - REJILLA };
+      lado = Math.max(lado, aRejilla(Math.max(sitio.x + sitio.ancho - de0.x, sitio.y + sitio.alto - de0.y), Math.ceil) + REJILLA);
+      const mando = { sitio, de0, alto: p.offsetHeight || p.offsetWidth, lado: p.offsetWidth, hueco: -1, el, id, gira, cifra, caja, rotor, encima, giro: giroDelMando(gira), ultimo: -Infinity, fuera: false, suelto: false };
       el.setAttribute(MARCA, '');
       mandos.set(el, mando);
     }
@@ -116,7 +148,8 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       fila = Math.max(fila, s.alto);
       ancho = Math.max(ancho, x);
     }
-    const alto = y + fila;
+    const alto = aRejilla(y + fila, Math.ceil);
+    ancho = aRejilla(ancho, Math.ceil);
     const copias = piezas.map(({ nombre, hacer }) => ({ nodo: hacer(), ...sitios.get(nombre) }));
     lamina = await fotografo.fotografiarLamina(copias, { ancho, alto, escala });
     for (const s of sitios.values()) s.trozo = { x: s.x / ancho, y: s.y / alto, w: s.ancho / ancho, h: s.alto / alto };
@@ -201,6 +234,7 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
     },
     /** Esa foto, o ese trozo, ya es lo que se ve. */
     puesta(id, fuera, trozo = null) {
+      fotos.set(id, (fotos.get(id) ?? 0) + 1);
       for (const c of mandos.values()) {
         if (c.id !== id || (trozo && !dentro(c.caja, trozo))) continue;
         // Si ha vuelto a girar mientras se hacía, sigue encima: la siguiente ya saldrá sin él
@@ -208,20 +242,59 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       }
     },
 
-    /** Lo que hay que pintar de ese panel, en px suyos (como capasVivas.loDe). */
+    /**
+     * Antes de pintar el mueble: compone en la tarjeta los que han girado, o cuya chapa es ya otra.
+     * @param {Object} pintor ui/pintorMueble.js
+     * @param {(id: string) => boolean} [seVe]
+     */
+    componer(pintor, seVe = () => true) {
+      const suyos = [];
+      for (const c of mandos.values()) if (c.suelto) suyos.push(c); else c.hueco = -1;
+      if (!suyos.length) {
+        if (filas) { pintor.borrar(COMPUESTOS); filas = 0; hechos.clear(); }
+        return;
+      }
+      const ocupados = new Set(suyos.map(c => c.hueco));
+      let libre = 0;
+      for (const c of suyos) {
+        if (c.hueco >= 0) continue;
+        while (ocupados.has(libre)) libre++;
+        ocupados.add(c.hueco = libre);
+      }
+      const hacenFalta = Math.ceil((Math.max(...ocupados) + 1) / POR_FILA);
+      if (hacenFalta > filas || !pintor.tiene(COMPUESTOS)) { filas = Math.max(filas, hacenFalta); hechos.clear(); }
+      const lista = [];
+      for (const c of suyos) {
+        if (!seVe(c.id)) continue;
+        const cifra = c.cifra?.textContent ?? '';
+        const como = `${c.hueco} ${c.giro} ${cifra} ${fotos.get(c.id)}`;
+        if (hechos.get(c) === como) continue;
+        hechos.set(c, como);
+        const [x, y] = [(c.hueco % POR_FILA) * lado, Math.floor(c.hueco / POR_FILA) * lado];
+        lista.push({ de: c.id, fondo: true, x, y, ancho: lado, alto: lado, trozo: { x: c.de0.x / c.lado, y: c.de0.y / c.alto, w: lado / c.lado, h: lado / c.alto } });
+        const [dx, dy] = [x - c.de0.x, y - c.de0.y];
+        for (const nombre of [c.rotor, c.encima(cifra)]) {
+          const s = sitios.get(nombre);
+          if (!s) continue;
+          lista.push({
+            de: LAMINA_MANDOS, x: c.sitio.x + dx, y: c.sitio.y + dy, ancho: s.ancho, alto: s.alto, trozo: s.trozo,
+            ...(nombre === c.rotor && { giro: { grados: c.giro, x: c.caja.x + c.caja.ancho / 2 + dx, y: c.caja.y + c.caja.alto / 2 + dy } })
+          });
+        }
+      }
+      if (!lista.length) return;
+      if (!pintor.tiene(LAMINA_MANDOS)) pintor.subir(LAMINA_MANDOS, lamina);
+      pintor.componer(COMPUESTOS, { ancho: POR_FILA * lado, alto: filas * lado, escala }, lista);
+    },
+
+    /** Lo que hay que pintar de ese panel, en px suyos (como capasVivas.loDe): ya compuesto, derecho. */
     loDe(id) {
       const salida = [];
       for (const c of mandos.values()) {
-        if (!c.suelto || c.id !== id) continue;
-        const { x, y, ancho, alto } = c.caja;
-        for (const nombre of [c.rotor, c.encima(c.cifra?.textContent ?? '')]) {
-          const s = sitios.get(nombre);
-          if (!s) continue;
-          salida.push({
-            de: LAMINA_MANDOS, x: x - AIRE, y: y - AIRE, ancho: s.ancho, alto: s.alto, trozo: s.trozo,
-            ...(nombre === c.rotor && { giro: { grados: c.giro, x: x + ancho / 2, y: y + alto / 2 } })
-          });
-        }
+        if (!c.suelto || c.id !== id || !hechos.has(c)) continue;
+        const [x, y] = [(c.hueco % POR_FILA) * lado + c.sitio.x - c.de0.x, Math.floor(c.hueco / POR_FILA) * lado + c.sitio.y - c.de0.y];
+        const [w, h] = [POR_FILA * lado, filas * lado];
+        salida.push({ de: COMPUESTOS, ...c.sitio, trozo: { x: x / w, y: y / h, w: c.sitio.ancho / w, h: c.sitio.alto / h } });
       }
       return salida;
     },

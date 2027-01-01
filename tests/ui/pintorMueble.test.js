@@ -77,6 +77,29 @@ describe('Pintor del mueble: lo que le pregunta a la tarjeta', () => {
     assert.deepEqual(puestos.filter(a => a[0] === 'uGiro').map(a => a.slice(1)), [[0, 1, 30, 40], [1, 0, 0, 0]]);
   });
 
+  it('compone trozos en una textura suya, con la primera fila arriba; la reduce una vez, al final, y deja la pantalla como estaba', () => {
+    const lienzo = lienzoFalso();
+    const hecho = [];
+    const gl = lienzo.getContext();
+    lienzo.getContext = () => new Proxy(gl, { get: (t, k) => (k === 'getUniformLocation' ? (_, n) => n
+      : /^(uniform|viewport|bindFramebuffer|generateMipmap|drawArrays|deleteFramebuffer|deleteTexture)/.test(k) ? (...a) => { hecho.push([k, ...a]); } : t[k]) });
+    const pintor = crearPintorMueble(lienzo);
+    pintor.subir('lamina', { width: 64, height: 64 });
+    hecho.length = 0;
+    const q = { de: 'lamina', x: 8, y: 16, ancho: 10, alto: 10, trozo: { x: 0, y: 0, w: 1, h: 1 } };
+    assert.equal(pintor.componer('compuestos', { ancho: 80, alto: 40, escala: 2 }, [q, { ...q, de: 'no-está' }, q]), true);
+    const de = (k) => hecho.filter(a => a[0] === k).map(a => a.slice(1));
+    assert.equal(de('drawArrays').length, 2);
+    assert.deepEqual(hecho.slice(-3).map(a => a[0]), ['bindFramebuffer', 'viewport', 'generateMipmap']);
+    assert.deepEqual(de('viewport'), [[0, 0, 160, 80], [0, 0, 764, 324]]);
+    assert.equal(de('bindFramebuffer').at(-1)[1], null);
+    // Lo que hace el sombreador con una y de la web: la fila 0 abajo del todo del marco, que es la primera de la textura
+    const [[, , vy, vs]] = de('uniform3f'), [[, , tam]] = de('uniform2f').filter(a => a[0] === 'uTam');
+    assert.deepEqual([0, 40].map(y => -((vy + vs * y) * 2 / tam - 1)), [-1, 1]);
+    pintor.borrar('compuestos');
+    assert.equal(de('deleteFramebuffer').length, 1);
+  });
+
   it('cada pieza en su plano, y un mosaico se repite', () => {
     const lienzo = lienzoFalso();
     const puestos = [];

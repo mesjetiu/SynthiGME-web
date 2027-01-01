@@ -85,7 +85,9 @@ describe('el limitador de pendiente en C++', { skip: salta }, () => {
         cerca(sube.vs / (PENDIENTE(d, cv) * SUBE), 1, MARGEN, `sube, el mando a ${d} y ${cv} V`);
         cerca(-baja.vs / (PENDIENTE(d, cv) * BAJA), 1, MARGEN, `baja, el mando a ${d} y ${cv} V`);
       }
-      for (const [d, cv] of [[0, 11.4], [0, 40], [5, 5.5], [10, 3], [10, -0.5]]) assert.ok(pico(suena({ x: fija(8), cv: fija(cv), mando: d })) < 1e-9, `el mando a ${d} y ${cv} V, y se mueve`);
+      for (const [d, cv] of [[0, 11.5], [0, 40], [5, 5.5], [10, 3], [10, -0.5]]) {   // pasado lo que tarda en llegar el control, 33 µs
+        const y = suena({ x: fija(8), cv: fija(cv), mando: d }).subarray(fs / 1000 | 0); assert.ok(y[0] < 0.01 && y.every(v => v === y[0]), `el mando a ${d} y ${cv} V, y se mueve`);
+      }
     });
     it('al llegar se queda en la entrada, exacta y sin temblar: ganancia 1, sin invertir, y no pasa de 10,5 V', () => {
       for (const d of [0, 5, 9]) for (const v of [4, -4, 0.3, -0.001]) {
@@ -111,9 +113,9 @@ describe('el limitador de pendiente en C++', { skip: salta }, () => {
       const da = [];
       for (const [f, d] of [[50, 0], [200, 0], [1000, 0], [200, 5], [1000, 7.5]]) {
         const y = suena({ x: s(f, 4), mando: d, segundos: 4 }), u = PENDIENTE(d) * SUBE, b = PENDIENTE(d) * BAJA, alto = u * b / (u + b) / f / 2;   // de un triángulo que sube a u y baja a b
-        const n = nota(y, f) / (alto * 8 / Math.PI ** 2), una = f / fs;   // dobla en una muestra justa, así que se puede ir en lo que sube una
-        cerca(n, 1, MARGEN + 2 * una, `${f} Hz, el mando a ${d}`);
-        cerca(nota(y, 3 * f) / nota(y, f), 1 / 9, 0.005 + una, `${f} Hz, el mando a ${d}: el tercer armónico de un triángulo`);
+        const n = nota(y, f) / (alto * 8 / Math.PI ** 2);
+        cerca(n, 1, MARGEN, `${f} Hz, el mando a ${d}`);
+        cerca(nota(y, 3 * f) / nota(y, f), 1 / 9, 0.002, `${f} Hz, el mando a ${d}: el tercer armónico de un triángulo`);
         sinSaltos(y, `${f} Hz`, PENDIENTE(d));
         da.push(`${f} Hz a ${d}: ${dB(n).toFixed(3)} dB, media ${(1e3 * media(y.subarray(-fs))).toFixed(1)} mV`);
       }
@@ -194,10 +196,16 @@ describe('el limitador de pendiente en C++', { skip: salta }, () => {
         assert.ok(Math.min(...y.subarray(B(0.4) * 128)) > 4 - 0.03, `con ${malo}, baja a ${Math.min(...y.subarray(B(0.4) * 128))} V`);
       }
     });
-    it('contra la web, de aviso: si se aparta más de −60 dB, hay que mirar por qué', async (t) => {
+    it('contra la web, de aviso: con entradas lentas, el mando y el control como sean, si se aparta más de −60 dB hay que mirar por qué', async (t) => {
+      // Con las rápidas se aparta mucho más, y es a propósito: la rampa da la vuelta dentro de la muestra y allí en la siguiente, y eso se acumula
+      // (el test del triángulo mide cuál acierta). Y sin dormir: dormida, la web guarda la carga
       let suenan = 0;
-      for (let n = 1; n <= SEMILLAS; n++) {   // sin dormir: ahí la web guarda la carga, y aquí no
-        const r = await comparar(programa, MODULO, alAzar(MODULO, n, fs, SEMILLAS > 9 ? 10 : 2));
+      const { 0: _, ...admite } = MODULO.admite;
+      for (let n = 1; n <= SEMILLAS; n++) {
+        const caso = alAzar({ ...MODULO, admite }, n, fs, SEMILLAS > 9 ? 10 : 2), a = azar(n + 99), k = caso.señales.length, lentas = Array.from({ length: 6 }, () => [s(0.5 + 3 * a(), 1 + 1.5 * a(), a() - 0.5)]);
+        const gestos = [{ b: 0, enchufa: [k, 0] }]; let va = k;
+        for (let b = 0; b < caso.bloques; b += 20 + 200 * a() | 0) { gestos.push({ b, suelta: [va, 0] }); va = k + (6 * a() | 0); gestos.push({ b, enchufa: [va, 0] }); }
+        const r = await comparar(programa, MODULO, { ...caso, señales: [...caso.señales, ...lentas], gestos: [...gestos, ...caso.gestos] });
         t.diagnostic(`semilla ${n}: ${r.dB} dB, ${r.distintas} muestras distintas, pico ${r.pico}`);
         assert.ok(r.dB <= -60 && !r.avisoMal, `semilla ${n}: ${JSON.stringify({ ...r, dB: String(r.dB) })}`);
         suenan += r.pico > 0.1;

@@ -6,6 +6,7 @@
 #include "noiseGenerator.h"
 #include "outputChannel.h"
 #include "ringModulator.h"
+#include "slewLimiter.h"
 #include "springReverb.h"
 #include "synthiFilter.h"
 #include "synthOscillator.h"
@@ -18,6 +19,7 @@ static const Ficha* const MODULOS[] = {
   &RUIDO,
   &CANAL_DE_SALIDA,
   &ANILLO,
+  &PENDIENTE,
   &REVERBERACION,
   &FILTRO,
   &OSCILADOR,

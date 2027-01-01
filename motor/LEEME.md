@@ -504,8 +504,8 @@ El 1-ene-2027. `pitchToVoltageConverter.h`, contra los planos D100-25 C1 y W1. `
 | | Worklet en Node | Motor |
 |---|---|---|
 | Una sierra de 640 Hz | 43.798 | 31.141 |
-| Despierto, sin nada | 654 | 386 |
-| Dormido, con señal | 142 | 1.424 |
+| Despierto, sin nada | 674 | 203 |
+| Dormido, con señal | 144 | 1.271; quitando el banco, 183 |
 
 - Saboteado de once maneras: el logaritmo solo en los pasos, callar al dormir, C1 o A3 sin atender al dormir, dejar pasar los NaN o los infinitos, un polo menos, C18 quieto, el umbral al doble, no retener y un 1 por mil de más por octava. Las once avisan; la de A3 no lo hacía, y se añadió su prueba.
 - Como en la web: una nota muy fuerte (un seno de 8 V; con 4, no) cortada en seco en lo alto del ciclo puede subir, y no bajar, hasta una octava larga, por lo que queda en C1. No consta si la máquina lo hace.
@@ -519,5 +519,7 @@ El 1-ene-2027. `randomCV.h`, contra los planos D100-21 C1 y W1 y el Handbook. `t
 - **Dormido no corta a 0.** Voltage 1 y 2 se quedan donde estaban; Key, en su descanso, aunque lo pille a medio pulso (allí suelta el resto al despertar). El reloj se para, como allí, y sigue por donde iba.
 - **Los 5 µF, con su exponencial exacta** y no con la aproximación de una muestra: es lo que queda a −62 dB de la web.
 - **La semilla**, en la opción `azar`, distinta en cada módulo: sin ella, todos darían lo mismo.
+
+**Dormido, los 1.647 ns por bloque son del banco**: 1.545 con un módulo vacío en su sitio (repetir la señal y calcular los parámetros, que al worklet no se le cuentan), y 102 del módulo, frente a 73 del worklet. `gasto` da ahora las tres cifras.
 
 Para juzgar el azar, el test usa semillas fijas y márgenes escritos (Kolmogórov-Smirnov y correlación, uno de cada mil); de Variance, saca de cada espera el sorteo que la produjo. Saboteado de ocho maneras, avisa en siete; la otra, dejar pasar un NaN, no cambiaba nada, porque ya lo para el parámetro, y el filtro se ha quitado. Con `SEMILLAS=50 ASAN=1`, limpio.

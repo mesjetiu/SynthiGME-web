@@ -2,8 +2,9 @@
 // texto, modulo.comparar.mjs.
 //   modulos fichas                               los módulos que hay, con sus parámetros
 //   modulos mates < parejas                      de cada x, y en doble: exp(x), x^y, la tanh(x) de C, log(x), tanh(x) y tan(x) (mates.test.js)
-//   modulos <señales> <sale> [medir]  < texto    señales y sale: muestras en simple, seguidas. Los avisos, por la salida corriente.
+//   modulos <señales> <sale> [medir|vacio]  < texto    señales y sale: muestras en simple, seguidas. Los avisos, por la salida corriente.
 //                                                Con `medir`, en sale van los ns de cada bloque, en doble.
+//                                                Con `vacio`, también, con un módulo que no hace nada en su sitio: lo que cuesta el banco.
 // El texto, una cosa por línea, con tabuladores:
 //   fs F · bloques B · crear nombre entradas salidas canales… · opcion clave valor · mezcla canales explicita discreta
 //   ignora                                       los mensajes que no entienda; si no, se para
@@ -42,6 +43,9 @@ struct Senal : Pieza {
   }
 };
 
+/** El que no hace nada, con las tomas y los parámetros del que se mide */
+struct Vacio : Modulo { bool montar(Taller&, const Campos&) { return true; } };
+
 constexpr int TROZOS = 256;
 struct Linea {
   char* t[TROZOS]; int n = 0;
@@ -71,7 +75,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   if (argc < 3) mal("faltan los ficheros");
-  const bool medir = argc > 3;
+  const bool medir = argc > 3, vacio = medir && !strcmp(argv[3], "vacio");
   FILE* f = fopen(argv[1], "rb");
   if (!f) mal("no se puede leer", argv[1]);
   fseek(f, 0, SEEK_END); const long octetos = ftell(f); rewind(f);
@@ -88,7 +92,7 @@ int main(int argc, char** argv) {
 
   const auto montar = [&] {   // con todas las opciones leídas
     if (m || !ficha) return;
-    m = ficha->crear(*t, *ficha, entradas, salidas, canales, {opciones, cuantasOpciones});
+    m = (vacio ? nacer<Vacio> : ficha->crear)(*t, *ficha, entradas, salidas, canales, {opciones, cuantasOpciones});
     if (!m) mal("no se ha podido crear", ficha->nombre);
     t->canales(m, mezcla[0], mezcla[1], mezcla[2]);
   };

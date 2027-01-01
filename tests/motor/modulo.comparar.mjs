@@ -99,13 +99,13 @@ function escribir(modulo, caso) {
 }
 const enOrden = (caso) => (caso.gestos ?? []).filter(g => g.b < caso.bloques).sort((x, y) => x.b - y.b);
 
-/** El caso, en C++: { sale: Float32Array, avisos: [{ b, type, … }] }, o { ns: Float64Array } si `medir` */
+/** El caso, en C++: { sale: Float32Array, avisos: [{ b, type, … }] }, o { ns: Float64Array } si `medir`; con 'vacio', los del banco sin el módulo */
 export function enC(programa, modulo, caso, { medir = false } = {}) {
   const carpeta = mkdtempSync(path.join(tmpdir(), 'synthi-caso-'));
   try {
     const { texto, muestras } = escribir(modulo, caso), entra = path.join(carpeta, 'entra'), sale = path.join(carpeta, 'sale');
     writeFileSync(entra, muestras);
-    const { status, signal, stdout, stderr } = spawnSync(programa, [entra, sale, ...(medir ? ['medir'] : [])], { input: texto, encoding: 'utf8', maxBuffer: 1 << 30 });
+    const { status, signal, stdout, stderr } = spawnSync(programa, [entra, sale, ...(medir ? [medir === 'vacio' ? 'vacio' : 'medir'] : [])], { input: texto, encoding: 'utf8', maxBuffer: 1 << 30 });
     assert.equal(status, 0, `${caso.nombre ?? ''}: ${signal ?? ''} ${stderr}`);
     const b = readFileSync(sale), datos = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
     if (medir) return { ns: new Float64Array(datos) };
@@ -242,9 +242,9 @@ export async function gasto(programa, modulo, caso, veces = 7) {
     const n = Array.from(pasadas[0], (_, i) => Math.min(...pasadas.map(p => p[i]))).slice(caso.fs / BLOQUE | 0).sort((a, b) => a - b);   // el primer segundo, fuera: calienta
     return { mediana: n[n.length >> 1], peor: n.at(-1) };
   };
-  const js = [], c = [];
-  for (let i = 0; i < veces; i++) { js.push((await enJs(modulo, caso, { medir: true })).ns); c.push(enC(programa, modulo, caso, { medir: true }).ns); }
-  return { worklet: cuenta(js), motor: cuenta(c) };
+  const js = [], c = [], vacio = [];
+  for (let i = 0; i < veces; i++) { js.push((await enJs(modulo, caso, { medir: true })).ns); c.push(enC(programa, modulo, caso, { medir: true }).ns); vacio.push(enC(programa, modulo, caso, { medir: 'vacio' }).ns); }
+  return { worklet: cuenta(js), motor: cuenta(c), banco: cuenta(vacio) };   // `motor` lleva dentro `banco`: repetir las señales y calcular los parámetros, que al worklet no se le cuentan
 }
 
 // --- Señales y casos al azar

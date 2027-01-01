@@ -124,7 +124,10 @@ struct AlturaTension : Modulo {
     }
     antes = j[M]; suma = I[M]; sale2 = y[M];
   }
-  void retener(const float* spread, float* s) const { for (int i = 0; i < N; i++) s[i] = (float)(c23 * sano(spread[i]) / V_UNIDAD); }
+  void retener(const float* spread, float* s) const {
+    if (param[0].largo == 1) { const float v = (float)(c23 * sano(spread[0]) / V_UNIDAD); for (int i = 0; i < N; i++) s[i] = v; return; }   // el mando quieto: una cuenta, y no 128
+    for (int i = 0; i < N; i++) s[i] = (float)(c23 * sano(spread[i]) / V_UNIDAD);
+  }
 
   void tocar(const Reloj&) override {
     if (parado) return;

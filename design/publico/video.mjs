@@ -13,7 +13,7 @@ const [ESPERA, CALLA] = [4000, 2800];
 const trozos = `${salida}.fotogramas`;
 mkdirSync(trozos, { recursive: true });
 const { navegador, p } = await abrir({ brillo });
-await p.addStyleTag({ content: '.ventana--sesion, .llave-boton, .llave-linea, .tutorial-brillo { opacity: 0 !important }' });
+await p.addStyleTag({ content: '.ventana--sesion, .llave-boton, .llave-linea, .llave-luz { opacity: 0 !important }' });
 const cdp = await p.context().newCDPSession(p);
 const fotos = [];
 cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {

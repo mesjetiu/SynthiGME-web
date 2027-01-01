@@ -421,3 +421,21 @@ El 1-ene-2027. `slewLimiter.h`, contra los planos D100-06 C1 y W; los tres se cr
 - Saboteado de diez maneras: la pendiente un 1 %, bajar igual que subir, exponencial, sin congelarse, la vuelta en la muestra siguiente, invertida, el control sin su condensador, el mando de golpe, guardar la carga al dormir y dejar pasar los NaN. Las diez avisan.
 - Lo que el plano no cierra y solo dirá la máquina, en `module_research/slew_limiters/NOTAS.md`: si con el mando a 10 se congela o sigue muy despacio, como dice el Handbook, y si el control negativo acelera.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero.
+
+## Estado: N10, el eco
+
+El 1-ene-2027. `echoADL.h`, contra los planos (`module_research/echo/NOTAS.md`). `tests/motor/echoADL.test.js`, escrito antes que el módulo; cinco comprobaciones se retocaron después, porque estaban mal planteadas, sin ensanchar un margen para que pasara:
+
+| | El plano | El motor, a 48.000 / 44.100 |
+|---|---|---|
+| El retardo | de 28 a 571 ms, en 23 puntos de mando y tensión | a 94 / 95 µs como mucho |
+| Los filtros, ida y vuelta | | a 0,09 / 0,14 dB hasta 7.000 Hz; −0,33 / −0,45 a 10.000 |
+| La señal directa, hasta 15.000 Hz | | a 0,11 / 0,16 dB |
+| Dónde se sostiene sola | 9,40 del mando | 9,41; 60 s sin dispararse, topada en 10,5 V |
+| El Mix a 10 | −4,3 dB, del revés; una tensión positiva lo cierra | a menos de 0,15 dB |
+
+- **Decisiones nuestras**, porque el plano no las da: el recorte de la línea a 2,5 V (a menos de 0,25 dB de su fórmula) y que ninguna nota ajena de la línea pase de −60 dB (la peor, −65,6).
+- **Se aparta de la web a propósito:** los filtros, ajustados al plano (la web cae de más: unos 3 dB a 7.000 Hz y 9 a 10.000); la línea lee y suelta entre muestra y muestra con más tino; duerme y despierta con un fundido de un bloque; IC1 también topa; y una muestra rota se toma por silencio. Muestra a muestra, pues, no se parecen; deshechos esos cambios, a −277 dB. De aviso, el test compara niveles cada 50 ms con notas graves: de −27 a −76 dB en 50 semillas.
+- En 50 semillas, con AddressSanitizer y UBSan, sin avisos. Seis sabotajes, y los seis avisan.
+- **El gasto**, en ns por bloque de 128, mediana: quieto, 16.649 frente a 57.598 del worklet; con los mandos girando, 30.217 frente a 68.140.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero.

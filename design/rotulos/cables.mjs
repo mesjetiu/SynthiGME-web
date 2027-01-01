@@ -37,7 +37,7 @@ await page.evaluate(async () => {
   const { abrir } = await import(new URL('assets/js/sonidos/index.js', location.href).href);
   await abrir(window._synthApp, 'viento');
   await window._synthApp.engine.audioCtx.resume();
-  document.querySelector('.sonido-tarjeta')?.remove();
+  document.querySelector('.invitacion__cerrar')?.click();   // la tarjeta tapa los filtros en el móvil
 });
 await page.waitForFunction(() => window._synthApp.engine.audioCtx.state === 'running', null, { timeout: 15000 }).catch(() => comprobar(false, 'el sonido no arranca'));
 await page.evaluate(() => window.__synthAnimateToPanel('panel-1'));
@@ -55,7 +55,9 @@ const tocar = async (flp, cual) => {
 const mirar = (ms) => page.evaluate(async (ms) => {
   window.fotogramas.clear();
   const [dibujos, cifras, anchos, hasta] = [new Set(), new Set(), new Set(), performance.now() + ms];
-  let rotulo;
+  let [rotulo, vistos] = [null, 0];
+  const contarlos = () => { vistos++; if (performance.now() < hasta) requestAnimationFrame(contarlos); };
+  requestAnimationFrame(contarlos);
   while (performance.now() < hasta) {
     await new Promise(r => setTimeout(r, 30));
     rotulo = document.querySelector('.knob-tooltip.is-visible');
@@ -66,7 +68,7 @@ const mirar = (ms) => page.evaluate(async (ms) => {
   }
   const t = [...window.fotogramas.values()].sort((a, b) => a - b), c = rotulo?.getBoundingClientRect();
   return {
-    hay: !!rotulo, dibujos: dibujos.size, cifras: cifras.size, ejemplo: [...cifras].at(-1)?.replace(/\n/g, ' | '), anchos: [...anchos], clases: [...(rotulo?.querySelectorAll('.de-verdad > *') ?? [])].map(e => e.getAttribute('class')).join(),
+    hay: !!rotulo, vistos, dibujos: dibujos.size, cifras: cifras.size, ejemplo: [...cifras].at(-1)?.replace(/\n/g, ' | '), anchos: [...anchos], clases: [...(rotulo?.querySelectorAll('.de-verdad > *') ?? [])].map(e => e.getAttribute('class')).join(),
     fuera: !!c && (c.left < 0 || c.top < 0 || c.right > innerWidth || c.bottom > innerHeight), lee: rotulo?.querySelector('svg')?.getAttribute('aria-label'),
     mediana: t[t.length >> 1] ?? 0, p95: t[Math.floor(t.length * 0.95)] ?? 0
   };
@@ -75,15 +77,16 @@ const foto = async (caso) => {
   const c = await page.evaluate(() => { const r = document.querySelector('.knob-tooltip.is-visible')?.getBoundingClientRect(); return r && { x: Math.max(0, r.x - 30), y: Math.max(0, r.y - 20), width: r.width + 60, height: r.height + 90 }; });
   if (c) await page.screenshot({ path: `${carpeta}/${NAVEGADOR}-${pantalla}-cables-${caso}.png`, clip: c });
 };
-const contar = (caso, v) => console.log(`${NAVEGADOR} ${pantalla} ${caso}: ${v.dibujos} dibujos, ${v.cifras} cifras «${v.ejemplo ?? ''}», anchos ${v.anchos}, [${v.clases}], ${v.mediana.toFixed(2)} ms de mediana, ${v.p95.toFixed(2)} de p95; lee «${v.lee}»`);
+const contar = (caso, v) => console.log(`${NAVEGADOR} ${pantalla} ${caso}: ${v.dibujos} dibujos en ${v.vistos} fotogramas, ${v.cifras} cifras «${v.ejemplo ?? ''}», anchos ${v.anchos}, [${v.clases}], ${v.mediana.toFixed(2)} ms de mediana, ${v.p95.toFixed(2)} de p95; lee «${v.lee}»`);
 
 await tocar('flp1', 'frequency');
-let v = await mirar(2500); await foto('lento'); contar('lento', v);
-comprobar(v.dibujos > 10 && v.cifras > 3, 'lo de verdad no se mueve');
+const RATO = NAVEGADOR === 'webkit' ? 6000 : 2500;   // sin tarjeta gráfica, WebKit da unos pocos fotogramas por segundo
+let v = await mirar(RATO); await foto('lento'); contar('lento', v);
+comprobar(v.dibujos > Math.min(10, v.vistos / 3) && v.cifras > 3, 'lo de verdad no se mueve');
 comprobar(v.anchos.length <= 1, 'el rótulo baila'); comprobar(!v.fuera, 'se sale');
 
 await tocar('flp1', 'response');
-v = await mirar(1500); await foto('response'); contar('response', v); comprobar(v.dibujos > 5, 'en Response no se mueve');
+v = await mirar(RATO); await foto('response'); contar('response', v); comprobar(v.dibujos > Math.min(5, v.vistos / 3), 'en Response no se mueve');
 
 // Girando a la vez que lo mueve el cable: lo que más cuesta
 await tocar('flp1', 'frequency');

@@ -69,7 +69,7 @@ del panel 4) es un **10K LIN con el extremo CW en la salida de A2 y el CCW a
 3. **Diferencial A2.** Se resuelve como circuito (tres condensadores: C3, C4 y
    C5) y se discretiza exacto con la exponencial de la matriz. Ganancia en
    continua −28,2 al nodo superior y +30,3 al inferior: **R10 desequilibra** el
-   diferencial y el semiciclo positivo pesa un 7 % más. Dos polos reales,
+   diferencial y el semiciclo negativo, que va por el inferior, pesa un 7 % más. Dos polos reales,
    **~33 Hz** (R11·C4) y **~41 Hz**: responde en unos 10 ms y deja algo de
    rizado con graves.
 4. **Resultado: ~0,9 V por cada 6 dB** de la entrada con el mando a 10. El

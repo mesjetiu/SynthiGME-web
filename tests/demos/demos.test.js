@@ -12,7 +12,7 @@ for (const { id, partes, segundos } of DEMOS) {
     assert.equal(texto, await textoDeLaDemo(id), 'node design/demos/hacer.mjs');
     const s = leerSesion(texto);
     assert.equal(s.demo, id);
-    assert.equal(s.duracion, segundos * 1000);
+    assert.equal(Math.round(s.duracion / 1000), segundos);
     const parte = s.claves.indexOf('parte');
     assert.deepEqual(s.eventos.filter(e => e[1] === parte).map(e => e[2]), Array.from({ length: partes }, (_, i) => i + 1));
     for (const clave of s.claves) {

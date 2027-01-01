@@ -7837,6 +7837,96 @@ demos.delPulsoALaNota.6:
   pt: "O pulso do princípio, que se vai."
   cs: "Tep ze začátku, který odeznívá."
 
+demos.sobreUnBajoDeBach.name:
+  en: "On a Bass by Bach"
+  es: "Sobre un bajo de Bach"
+  fr: "Sur une basse de Bach"
+  de: "Über einen Bass von Bach"
+  it: "Su un basso di Bach"
+  pt: "Sobre um baixo de Bach"
+  cs: "Na Bachův bas"
+
+demos.sobreUnBajoDeBach.hear:
+  en: "The eight bars of Bach's Passacaglia in C minor, always there and never twice in the same sound: wind, bells, a heartbeat, a roar, ice."
+  es: "Los ocho compases de la Passacaglia en do menor de Bach, siempre presentes y nunca dos veces con el mismo sonido: viento, campanas, un latido, un rugido, hielo."
+  fr: "Les huit mesures de la Passacaille en do mineur de Bach, toujours là et jamais deux fois avec le même son : vent, cloches, un battement, un rugissement, de la glace."
+  de: "Die acht Takte aus Bachs Passacaglia in c-Moll, immer da und nie zweimal im selben Klang: Wind, Glocken, ein Herzschlag, ein Brüllen, Eis."
+  it: "Le otto battute della Passacaglia in do minore di Bach, sempre presenti e mai due volte con lo stesso suono: vento, campane, un battito, un ruggito, ghiaccio."
+  pt: "Os oito compassos da Passacaglia em dó menor de Bach, sempre presentes e nunca duas vezes com o mesmo som: vento, sinos, um pulsar, um rugido, gelo."
+  cs: "Osm taktů Bachovy Passacaglie c moll, stále přítomných a nikdy dvakrát se stejným zvukem: vítr, zvony, tlukot srdce, řev, led."
+
+demos.sobreUnBajoDeBach.1:
+  en: "The breath: noise through two filters that ring. It starts as air and ends up whistling the theme."
+  es: "El soplo: ruido por dos filtros que resuenan. Empieza siendo aire y acaba silbando el tema."
+  fr: "Le souffle : du bruit dans deux filtres qui résonnent. C'est d'abord de l'air, puis il siffle le thème."
+  de: "Der Hauch: Rauschen durch zwei klingende Filter. Erst ist es Luft, am Ende pfeift es das Thema."
+  it: "Il soffio: rumore in due filtri che risuonano. Comincia come aria e finisce fischiando il tema."
+  pt: "O sopro: ruído por dois filtros que ressoam. Começa por ser ar e acaba a assobiar o tema."
+  cs: "Dech: šum ve dvou rezonujících filtrech. Začíná jako vzduch a nakonec píská téma."
+
+demos.sobreUnBajoDeBach.2:
+  en: "The bell: the ring modulator gives each note of the theme a different metal."
+  es: "La campana: el modulador de anillo da a cada nota del tema un metal distinto."
+  fr: "La cloche : le modulateur en anneau donne à chaque note du thème un métal différent."
+  de: "Die Glocke: Der Ringmodulator gibt jeder Note des Themas ein anderes Metall."
+  it: "La campana: il modulatore ad anello dà a ogni nota del tema un metallo diverso."
+  pt: "O sino: o modulador em anel dá a cada nota do tema um metal diferente."
+  cs: "Zvon: kruhový modulátor dává každému tónu tématu jiný kov."
+
+demos.sobreUnBajoDeBach.3:
+  en: "The heartbeat: the bass speaks like a mouth, as the octave filter bank opens and closes."
+  es: "El latido: el bajo habla como una boca, al abrirse y cerrarse el banco de octavas."
+  fr: "Le battement : la basse parle comme une bouche, quand le banc de filtres d'octaves s'ouvre et se ferme."
+  de: "Der Herzschlag: Der Bass spricht wie ein Mund, während die Oktavfilterbank auf- und zugeht."
+  it: "Il battito: il basso parla come una bocca, mentre il banco di ottave si apre e si chiude."
+  pt: "O pulsar: o baixo fala como uma boca, ao abrir e fechar o banco de oitavas."
+  cs: "Tlukot: bas mluví jako ústa, jak se otevírá a zavírá oktávová banka filtrů."
+
+demos.sobreUnBajoDeBach.4:
+  en: "The cloud: Bach's arpeggios, made of glass, get lost in the echo. The theme goes below, long and low."
+  es: "La nube: los arpegios de Bach, de cristal, se pierden en el eco. El tema va debajo, largo y grave."
+  fr: "Le nuage : les arpèges de Bach, en cristal, se perdent dans l'écho. Le thème est dessous, long et grave."
+  de: "Die Wolke: Bachs Arpeggien, wie aus Glas, verlieren sich im Echo. Das Thema liegt darunter, lang und tief."
+  it: "La nuvola: gli arpeggi di Bach, di cristallo, si perdono nell'eco. Il tema sta sotto, lungo e grave."
+  pt: "A nuvem: os arpejos de Bach, de cristal, perdem-se no eco. O tema vai por baixo, longo e grave."
+  cs: "Oblak: Bachovy arpeggia, jako ze skla, se ztrácejí v ozvěně. Téma leží pod nimi, dlouhé a hluboké."
+
+demos.sobreUnBajoDeBach.5:
+  en: "The roar: the theme in three octaves, faster and faster, until it is cut off just before its last note."
+  es: "El rugido: el tema en tres octavas, cada vez más deprisa, hasta que se corta justo antes de su última nota."
+  fr: "Le rugissement : le thème sur trois octaves, de plus en plus vite, coupé juste avant sa dernière note."
+  de: "Das Brüllen: das Thema in drei Oktaven, immer schneller, bis es kurz vor der letzten Note abreißt."
+  it: "Il ruggito: il tema su tre ottave, sempre più veloce, finché si interrompe appena prima dell'ultima nota."
+  pt: "O rugido: o tema em três oitavas, cada vez mais depressa, até ser cortado mesmo antes da última nota."
+  cs: "Řev: téma ve třech oktávách, stále rychleji, až se utne těsně před posledním tónem."
+
+demos.sobreUnBajoDeBach.6:
+  en: "Nothing: the tail of the spring reverb, and silence. The last note is missing."
+  es: "Nada: la cola del muelle, y silencio. Falta la última nota."
+  fr: "Rien : la queue de la réverbération à ressort, et le silence. Il manque la dernière note."
+  de: "Nichts: der Nachhall der Feder, und Stille. Die letzte Note fehlt."
+  it: "Niente: la coda del riverbero a molla, e silenzio. Manca l'ultima nota."
+  pt: "Nada: a cauda da mola, e silêncio. Falta a última nota."
+  cs: "Nic: dozvuk pružiny a ticho. Poslední tón chybí."
+
+demos.sobreUnBajoDeBach.7:
+  en: "The ice: the notes of the theme, all at once and still. One by one they slide into C major."
+  es: "El hielo: las notas del tema, todas a la vez y quietas. Una a una se deslizan hasta un do mayor."
+  fr: "La glace : les notes du thème, toutes à la fois et immobiles. Une à une, elles glissent vers un do majeur."
+  de: "Das Eis: die Noten des Themas, alle zugleich und reglos. Eine nach der anderen gleiten sie nach C-Dur."
+  it: "Il ghiaccio: le note del tema, tutte insieme e ferme. A una a una scivolano verso un do maggiore."
+  pt: "O gelo: as notas do tema, todas ao mesmo tempo e quietas. Uma a uma deslizam até um dó maior."
+  cs: "Led: tóny tématu, všechny najednou a nehybně. Jeden po druhém sklouzávají do C dur."
+
+demos.sobreUnBajoDeBach.8:
+  en: "The breath again, backwards: it whistles the whole theme and turns back into air."
+  es: "El soplo otra vez, al revés: silba el tema entero y vuelve a ser aire."
+  fr: "Le souffle de nouveau, à l'envers : il siffle tout le thème et redevient de l'air."
+  de: "Wieder der Hauch, umgekehrt: Er pfeift das ganze Thema und wird wieder zu Luft."
+  it: "Di nuovo il soffio, al contrario: fischia tutto il tema e torna a essere aria."
+  pt: "O sopro outra vez, ao contrário: assobia o tema inteiro e volta a ser ar."
+  cs: "Znovu dech, tentokrát obráceně: zapíská celé téma a opět se změní ve vzduch."
+
 # CÓMO ESTÁ EL SYNTHI (estado/)
 # ═══════════════════════════════════════════════════════════════════════════════
 

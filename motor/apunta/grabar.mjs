@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Graba las órdenes de un sonido tocado en la web y comprueba que repetirlas da el mismo sonido.
-//   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla> <carpeta> [--guardar]
+//   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla|secuencia> <carpeta> [--guardar]
 // Compara la web sin apuntador (dos veces), con él, la grabación repetida y el motor; y luego estropea la grabación, que se ha de ver. Con --guardar, y si no suspende, la deja en grabaciones/.
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
@@ -19,10 +19,15 @@ import { deBase64, repetir } from './repetir.mjs';
 /** Lo más que se pueden separar, en dB del pico, si la web se repite a sí misma. Si no se repite (un filtro casi oscilando agranda el último bit), la comparación no aprueba ni suspende: es un aviso, con las dos cifras. Lo que aprueba es el plan de pruebas (tests/motor/sonidos.test.js). */
 export const REGLA = -100;
 
+/** Con el secuenciador la onda no se puede comparar: su reloj nace con otra fase en cada pasada, y los pasos caen hasta 19 ms antes o después, también entre dos de la web. `suReloj`: se compara lo que suena cada segundo, en dB. Medido el 1-ene-2027: 0,6 entre dos de la web. */
+const NIVEL = 1;
+const niveles = (canales) => canales.map(c => Array.from({ length: Math.floor(c.length / 48000) }, (_, s) => 10 * Math.log10(c.subarray(s * 48000, (s + 1) * 48000).reduce((n, v) => n + v * v, 0) / 48000 + 1e-20)));
+const porNivel = (a, b) => { const [x, y] = [a, b].map(niveles); return Math.max(...x.flatMap((c, k) => c.map((v, s) => (v < -80 && y[k][s] < -80 ? 0 : Math.abs(v - y[k][s]))))); };
+
 const nota = (t, teclado, n, dura, fuerza = 100) => [[t, 'tecla', teclado, n, fuerza], [t + dura, 'tecla', teclado, n, 0]];
 /** Un mando girado: de donde está a `hasta`, en `dura` ms. */
 const giro = (t, clave, hasta, dura = 400) => [[t, 'gira', clave, hasta, dura]];
-const pin = (t, ...cual) => [[t, 'pin', ...cual]];
+const pin = (t, ...cual) => [[t, 'pin', ...cual]], boton = (t, cual) => [[t, 'boton', cual]];
 /** Mandos puestos de una vez, y varios pines seguidos */
 const pon = (t, mandos) => Object.entries(mandos).flatMap(([clave, v]) => giro(t, clave, v, 1)), pines = (t, ...cuales) => cuales.flatMap(c => pin(t, ...c));
 
@@ -55,6 +60,13 @@ export const GUIONES = {
     ...giro(7800, 'reverb/mix', 4), ...pin(8600, 'audio', 'env/1', 'reverb'), ...giro(9000, 'joystick/left/y', -0.8, 700), ...pin(9700, 'audio', 'env/1', 'reverb'), ...giro(10100, 'ruido/1/colour', 1.5), ...nota(10600, 'upper', 48, 400), ...nota(11200, 'upper', 72, 300),
     ...giro(11600, 'env/1/mode', 1, 1), ...pin(11600, 'audio', 'ruido/1', 'lp/1'), ...pin(12100, 'audio', 'ruido/1', 'lp/1'), ...giro(12500, 'env/1/signalLevel', 7), ...pin(13000, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...nota(13300, 'upper', 60, 700), ...giro(13700, 'salida/2/pan', -0.4),
     ...pin(14300, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...giro(14700, 'lp/1/frequency', 5.5, 600), ...giro(15300, 'reverb/level', 8.5), ...pin(15900, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(16300, 'salida/1/level', 7)
+  ] },
+  // El secuenciador lo toca todo: el reloj, los niveles y las teclas, parar, hacia atrás, sin su vuelta al principio, con el reloj cortado, Test O/P y a pasos
+  secuencia: { segundos: 18, suReloj: true, gestos: [
+    [300, 'sonido', 'secuencia'], ...giro(2600, 'secuenciador/clockRate', 8.4, 700), ...giro(3600, 'secuenciador/voltageB', 4, 500), ...giro(4300, 'secuenciador/key1', 3, 400), ...boton(5000, 'stop'), ...boton(5500, 'runReverse'), ...boton(6600, 'runForward'),
+    ...pin(7400, 'audio', 'secuenciador/key4', 'secuenciador/reset'), ...giro(7500, 'secuenciador/voltageA', 8, 500), ...pin(8900, 'audio', 'secuenciador/key4', 'secuenciador/reset'), ...boton(9000, 'resetSequence'), ...giro(9600, 'secuenciador/voltageA', 9, 300),
+    [10200, 'palanca', 'secuenciador/palanca/runClock', false], [10700, 'palanca', 'secuenciador/palanca/runClock', true], ...boton(11400, 'testOP'), ...giro(11500, 'secuenciador/key2', 4, 300), ...boton(12000, 'masterReset'), ...boton(12300, 'stepForward'), ...boton(12600, 'stepForward'), ...boton(12800, 'stepReverse'), ...boton(13000, 'runForward'),
+    ...giro(13600, 'eco/mix', 6.5), ...pin(14200, 'control', 'secuenciador/voltageB', 'lp/1/frequency'), ...giro(14300, 'lp/1/response', 6, 500), ...pin(15000, 'control', 'secuenciador/voltageB', 'lp/1/frequency'), ...giro(15300, 'env/1/decay', 4, 400), ...giro(16000, 'salida/1/pan', -0.4)
   ] },
   // Los lazos que hace el Synthi, montados desde cero: un pin que devuelve la salida de un módulo a su propia entrada, directo o dando la vuelta
   'lazo-solo': { segundos: 4, gestos: [   // un oscilador que se modula a sí mismo
@@ -92,7 +104,7 @@ export const GUIONES = {
 /** Dentro de la página: toca el guion, con el sonido a compás. */
 export async function TOCAR({ gestos, bloques, cada }) {
   const L = window.__lleva, app = window._synthApp, espera = (ms) => L.calma(ms), avisa = (t, detail) => document.dispatchEvent(new CustomEvent(t, { detail }));
-  const { mandosDe } = await import('/assets/js/sala/mandos.js'), { celdaDe } = await import('/assets/js/tutoriales/filas.js');
+  const { mandosDe } = await import('/assets/js/sala/mandos.js'), { celdaDe } = await import('/assets/js/tutoriales/filas.js'), { pulsados } = await import('/assets/js/core/pulsados.js');
   await app.engine.ensureWorkletReady();
   L.parar();
   for (let i = 0; i < 150; i++) await L.paso({ sonido: false });   // tres segundos de página, que acabe lo de abrir
@@ -101,6 +113,8 @@ export async function TOCAR({ gestos, bloques, cada }) {
     async sonido(id) { avisa('synth:sonidos', { id }); await espera(500); },
     tecla(cual, note, velocity) { avisa('synth:keyboardMIDI', { keyboardId: `keyboard-${cual}`, type: velocity ? 'noteon' : 'noteoff', note, velocity }); },
     gira(clave, hasta, dura) { const m = mandos.get(clave); if (!m) throw new Error(`no hay mando ${clave}`); girando.push({ m, clave, de: m.leer(), hasta, t0: ms(), dura }); },
+    boton(cual) { pulsados.toque(`boton/${cual}`); hechos.push(`${cual}: por el paso ${app._sequencerModule.marcha.paso}`); },
+    palanca(clave, v) { mandos.get(clave).poner(v); hechos.push(`${clave}: ${v}`); },
     pin(...cual) { const p = celdaDe(cual), m = cual[0] === 'audio' ? app.largeMatrixAudio : app.largeMatrixControl, b = p && m.getPinElement(p.r, p.c); if (!b) throw new Error(`no hay pin ${cual}`); const antes = b.classList.contains('active'); b.click(); hechos.push(`${cual.join(' ')}: ${antes ? 'quitado' : 'puesto'}`); }
   };
   const quedan = [...gestos].sort((a, b) => a[0] - b[0]);
@@ -137,6 +151,21 @@ function elMotor(ordenes, sale) {
   return [x.subarray(0, n), x.subarray(n)];
 }
 
+/** Lo mismo, con el reloj del secuenciador de por medio */
+async function porNiveles(cual, carpeta, con, deja) {
+  const bien = [], dice = (que, dB, vale) => { console.log(`${que}: a ${dB.toFixed(2)} dB por segundo como mucho`); bien.push(vale); }, sin = (await tocar(cual, false)).canales; deja('sin', sin);
+  let dB = porNivel(con.canales, sin); dice('la web sin apuntador, contra con él', dB, dB < NIVEL);
+  const navegador = await chromium.launch();
+  try {
+    const otra = await repetir(con.texto, { navegador }); deja('repetida', otra);
+    dB = porNivel(con.canales, otra); dice('repetida, contra la web', dB, dB < NIVEL);
+    dB = porNivel(con.canales, await repetir(estropear(con.texto, 'quitar'), { navegador })); dice('estropeada (quitar una orden)', dB, dB > NIVEL);
+  } finally { await navegador.close(); }
+  dB = porNivel(con.canales, elMotor(path.join(carpeta, `${cual}.txt`), path.join(carpeta, `${cual}-motor.f32`))); dice('el motor, contra la web', dB, dB < NIVEL);
+  console.log(`lo que da la web: ${JSON.stringify(niveles(con.canales).map(c => c.slice(1).map(v => +v.toFixed(1))))}`);
+  return bien.every(Boolean);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , cual, carpeta, guardar] = process.argv;
   if (!GUIONES[cual] || !carpeta) { console.error(`node motor/apunta/grabar.mjs <${Object.keys(GUIONES).join('|')}> <carpeta> [--guardar]`); process.exit(2); }
@@ -147,6 +176,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(con.hechos.join('\n')); console.log(`otros: ${JSON.stringify(con.otros)}`);
   const g = leer(con.texto), gz = gzipSync(con.texto, { level: 9 });
   console.log(`${g.tandas.reduce((n, t) => n + t.ordenes.length, 0)} órdenes en ${g.tandas.length} tandas, ${con.texto.length} bytes (${gz.length} comprimidos)`);
+  const guarda = () => { if (guardar === '--guardar') writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'grabaciones', `${cual}.txt.gz`), gz); };
+  if (GUIONES[cual].suReloj) { if (await porNiveles(cual, carpeta, con, deja)) guarda(); else { console.error('NO PASA'); process.exitCode = 1; } process.exit(); }
   const sin = await tocar(cual, false); deja('sin', sin.canales);
   const suya = dice('la web sin apuntador, dos veces', comparar(sin.canales, (await tocar(cual, false)).canales)), seRepite = suya <= REGLA, bien = [];
   bien.push(dice('la web sin apuntador, contra con él', comparar(sin.canales, con.canales)) <= REGLA);
@@ -160,5 +191,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!seRepite) console.log(`AVISO, ni aprobado ni suspenso: la web no se repite a sí misma. El motor contra la web, ${motor.toFixed(1)} dB; la web contra la web, ${suya.toFixed(1)} dB. Lo que aprueba es el plan de pruebas: node --test tests/motor/sonidos.test.js`);
   else if (motor > -60) console.log(`AVISO: el motor se aparta de la web ${motor.toFixed(1)} dB, más de −60: mirar por qué`);
   if (seRepite && !bien.every(Boolean)) { console.error('NO PASA'); process.exit(1); }
-  if (guardar === '--guardar') writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'grabaciones', `${cual}.txt.gz`), gz);
+  guarda();
 }

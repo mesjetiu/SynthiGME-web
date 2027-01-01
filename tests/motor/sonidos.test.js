@@ -1,4 +1,4 @@
-// El plan de pruebas (MOTOR-NATIVO.md) con dos sonidos enteros, «viento» y «batalla», tocados por el motor en C++ con las órdenes de la web: no se rompe, no
+// El plan de pruebas (MOTOR-NATIVO.md) con tres sonidos enteros, «viento», «batalla» y «secuencia», tocados por el motor en C++ con las órdenes de la web: no se rompe, no
 // chasquea, suena lo que tiene que sonar segundo a segundo, con otros dados en los ruidos también, y aguanta a un mono que lo toca todo al azar y lo deja como estaba.
 // Las pasadas largas: SEMILLAS=50 node --test tests/motor/sonidos.test.js, y con ASAN=1 para mirar además la memoria
 import { after, before, describe, it } from 'node:test';
@@ -16,10 +16,12 @@ const salta = spawnSync('g++', ['--version']).status !== 0 ? 'no hay g++ en este
 /** Lo que da la web, en dB de nivel, en cada segundo desde el primero entero, por canal: de una pasada suya en Chromium (motor/apunta/grabar.mjs). `margen`: lo que
  * cambian al tirar otros dados, y algo más. Con los dados de la web, 1 dB.
  * `pico`: más de eso no lo ha dado ninguna. `golpes`: los bloques en que la onda de la web ya se dobla de golpe, los de una envolvente con el ataque a cero sobre silencio; con otros
- * dados no se sabe cuáles son, y los chasquidos solo se miran con los suyos */
+ * dados no se sabe cuáles son, y los chasquidos solo se miran con los suyos. `cuantos`: esos golpes, contados, por canal; los del secuenciador no caen siempre en el mismo bloque,
+ * que su reloj nace con otra fase cada vez */
 const SUENAN = {
   viento: { pico: 0.5, margen: 2, niveles: [[-17.8, -18, -18.4, -18.5, -21.6, -21.2, -25.4, -24.7, -23.9, -23.7, -22.8, -21.7, -22.8, -23.9, -24.1, -24.3, -24.6], [-16.4, -16.4, -16.6, -17.3, -18.3, -19.7, -19.7, -19.5, -19.4, -18.8, -17.5, -16.2, -17, -17.6, -17.7, -17.9, -18.2]] },
-  batalla: { pico: 1, margen: 7, niveles: [[-23.9, -25.8, -34.8, -31.4, -32.4, -35.4, -35.3, -59.9, -92.5, -36.8, -40.3, -38.3, -42.8, -44.2, -38.4, -36.8, -36.7], [-24.2, -26.5, -29.7, -37.4, -30.6, -34.6, -35.2, -53.3, -86.1, -33.6, -37.6, -36.8, -39.8, -46.8, -40.8, -39, -38.5]], golpes: [[666, 701, 1499, 3976, 3977, 4360, 4361, 4578, 4579, 4793, 5005, 5006, 5223, 5442, 5489, 5670, 6107, 6108, 6536], [383, 666, 701, 1050, 1499, 3976, 3977, 4358, 4360, 4361, 4578, 4579, 5005, 5223, 5442, 5489, 6107, 6108, 6536]] }
+  batalla: { pico: 1, margen: 7, niveles: [[-23.9, -25.8, -34.8, -31.4, -32.4, -35.4, -35.3, -59.9, -92.5, -36.8, -40.3, -38.3, -42.8, -44.2, -38.4, -36.8, -36.7], [-24.2, -26.5, -29.7, -37.4, -30.6, -34.6, -35.2, -53.3, -86.1, -33.6, -37.6, -36.8, -39.8, -46.8, -40.8, -39, -38.5]], golpes: [[666, 701, 1499, 3976, 3977, 4360, 4361, 4578, 4579, 4793, 5005, 5006, 5223, 5442, 5489, 5670, 6107, 6108, 6536], [383, 666, 701, 1050, 1499, 3976, 3977, 4358, 4360, 4361, 4578, 4579, 5005, 5223, 5442, 5489, 6107, 6108, 6536]] },
+  secuencia: { pico: 1, margen: 1, cuantos: [5, 3], niveles: [[-14.8, -15.7, -14.2, -14.2, -18.8, -18.8, -14.1, -14.4, -14.1, -16.4, -16.7, -17.2, -14.5, -14.4, -15.4, -18.2, -17.6], [-12.3, -13.2, -11.8, -11.7, -16.2, -16.3, -11.7, -11.8, -11.6, -14.1, -14.5, -14.9, -12, -11.9, -13.3, -19.9, -20.7]] }
 };
 
 /** Un segundo por debajo de esto en la web es silencio, con un resto que depende de los dados: no se compara */
@@ -64,7 +66,7 @@ function mono(texto, semilla, topes) {
   return [texto.split('\n')[0], ...[...tandas, ...mete].map((t, i) => [...t, i]).sort((a, b) => a[0] - b[0] || a[2] - b[2]).flatMap(([b, ls]) => [`@ ${b}`, ...ls])].join('\n');
 }
 
-describe('dos sonidos enteros por el motor, contra el plan de pruebas', { skip: salta }, () => {
+describe('tres sonidos enteros por el motor, contra el plan de pruebas', { skip: salta }, () => {
   let carpeta; const topes = new Map(), programa = ASAN ? 'lector-asan' : 'lector';
   before(() => {
     carpeta = mkdtempSync(join(tmpdir(), 'synthi-sonidos-'));
@@ -82,13 +84,14 @@ describe('dos sonidos enteros por el motor, contra el plan de pruebas', { skip: 
     return canales;
   };
 
-  for (const [cual, { pico, margen, niveles, golpes }] of Object.entries(SUENAN)) {
+  for (const [cual, { pico, margen, niveles, golpes, cuantos }] of Object.entries(SUENAN)) {
     it(`${cual}: con ${SEMILLAS} tiradas de dados, ni se rompe, ni chasquea, ni se queda mudo, y cada segundo suena a su nivel`, () => {
       const texto = grabacion(cual), ordenes = conOrden(texto); let peor = 0, salto = 0, suyo = 0;
       for (let dados = 0; dados < SEMILLAS; dados++) toca(texto, dados, pico, `dados ${dados}`).forEach((c, k) => {
         const cabe = dados ? margen : 1;
         niveles[k].forEach((dB, i) => { if (dB < CALLADO) return; const va = nivel(segundo(c, i + 1)); peor = Math.max(peor, Math.abs(va - dB)); assert.ok(Math.abs(va - dB) < cabe, `dados ${dados}, canal ${k}, segundo ${i + 1}: ${va.toFixed(1)} dB, y la web, ${dB}`); });
         if (golpes && dados) return;
+        if (cuantos) { const hay = chasquidos(c, 2).filter(([b]) => !ordenes.has(b)).length; if (CUENTA) console.log(`${cual}, canal ${k}: ${hay} golpes`); assert.ok(hay <= cuantos[k], `canal ${k}: ${hay} golpes, y en la web ${cuantos[k]}`); return; }
         for (const [b, v] of chasquidos(c, 1.5)) if (golpes?.[k].includes(b)) continue; else if (ordenes.has(b)) suyo = Math.max(suyo, v); else { salto = Math.max(salto, v); assert.ok(v < 2, `dados ${dados}, canal ${k}: un chasquido en el bloque ${b}, sin orden ninguna, de ${v.toFixed(1)} veces lo de al lado`); }
       });
       if (CUENTA) console.log(`${cual}: de la web, ${peor.toFixed(1)} dB por segundo como mucho; doblez sin orden, ${salto.toFixed(2)}, y con orden, ${suyo.toFixed(2)}`);

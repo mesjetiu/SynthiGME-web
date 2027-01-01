@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lo que gasta un sonido entero, en µs de procesador por bloque: el motor en C++ y los worklets de hoy en Chromium, con las mismas órdenes y alternados.
-//   node motor/apunta/gasto.mjs <organo|dos-voces|viento|batalla> <carpeta> [pasadas]
+//   node motor/apunta/gasto.mjs <organo|dos-voces|viento|batalla|secuencia> <carpeta> [pasadas]
 // De Chromium se cuenta el hilo que calcula (el del AudioWorklet, fuera de línea: ahí van también las piezas del navegador), y dos veces: como es, y
 // callando lo que el motor todavía no tiene, que si no él jugaría con ventaja. Solo en Linux: lee /proc.
 import { chromium } from 'playwright';

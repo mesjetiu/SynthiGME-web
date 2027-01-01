@@ -9,13 +9,13 @@ import { comparar, estropear, grabacion } from '../../motor/apunta/grabacion.js'
 import { azarDe, semilla } from '../../motor/apunta/azar.js';
 import { recorrer } from '../../motor/apunta/uniones.mjs';
 
-for (const cual of ['organo', 'dos-voces', 'viento', 'batalla']) test(`la grabación de ${cual} se lee, y en ella se toca, se gira y se cambian pines`, () => {
+for (const cual of ['organo', 'dos-voces', 'viento', 'batalla', 'secuencia']) test(`la grabación de ${cual} se lee, y en ella se toca, se gira y se cambian pines`, () => {
   const texto = grabacion(cual), g = leer(texto), ordenes = g.tandas.flatMap(t => t.ordenes.map(o => ({ ...o, bloque: t.bloque }))), sonando = ordenes.filter(o => o.bloque > 0);
   assert.ok(statSync(new URL(`../../motor/apunta/grabaciones/${cual}.txt.gz`, import.meta.url)).size < 300e3);
   const s = g.bloques * 128 / g.sampleRate; assert.ok(s >= 10 && s <= 20, `${s} segundos`);
   assert.ok(g.tandas.at(-1).bloque < g.bloques);
   const notas = (tipo) => sonando.filter(o => o.que === 'm' && o.mensaje.type === tipo).length;
-  assert.ok(notas('noteOn') >= 6); assert.equal(notas('noteOn'), notas('noteOff'));
+  assert.ok(notas(cual === 'secuencia' ? 'button' : 'noteOn') >= 6); assert.equal(notas('noteOn'), notas('noteOff'));
   for (const que of ['e', '+', '-']) assert.ok(sonando.some(o => o.que === que), `sin ninguna orden «${que}» sonando`);
   // Todo lo que se suelta estaba unido, y al acabar sigue habiendo un sonido puesto
   const { fotos } = recorrer(texto); assert.ok(fotos.at(-1).modulos > 3);

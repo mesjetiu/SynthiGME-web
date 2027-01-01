@@ -24,9 +24,9 @@ export function comparar(a, b) {
   return { pico, dB: 20 * Math.log10(dif / pico), bloque: donde < 0 ? null : Math.floor(donde / 128), distintas, desde: primera < 0 ? null : Math.floor(primera / 128) };
 }
 
-/** Estropear una grabación: quitarle una orden, o mover una tanda un bloque. La de en medio de las que mandan una nota. */
+/** Estropear una grabación: quitarle una orden, o mover una tanda un bloque. La de en medio de las que mandan una nota; si no hay teclado, de las que pulsan un botón del secuenciador. */
 export function estropear(texto, como) {
-  const l = texto.split('\n'), notas = l.flatMap((x, i) => (/^m \d+ type="noteOn"/.test(x) ? [i] : [])), i = notas[Math.floor(notas.length / 2)];
+  const l = texto.split('\n'), cuales = (re) => l.flatMap((x, i) => (re.test(x) ? [i] : [])), teclas = cuales(/^m \d+ type="noteOn"/), notas = teclas.length ? teclas : cuales(/^m \d+ type="button"/), i = notas[Math.floor(notas.length / 2)];
   if (como === 'quitar') return l.toSpliced(i, 1).join('\n');
   let j = i; while (l[j][0] !== '@') j--;
   return l.with(j, `@ ${+l[j].slice(2) + 1}`).join('\n');

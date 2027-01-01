@@ -1625,6 +1625,30 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 
 **Lo que ha empeorado:** con la fracción, los dibujos pasan de 44 a 316 y la lámina a 2048×2960, 24 MB sin comprimir. Si el navegador redondea a px entero, sobra esa fracción y se vuelve a 44. **Sin hacer:** otros tamaños y densidades, el paso de girar a la foto, y lo que ahorra (`CAPAS=girar`).
 
+**Por qué no ahorra ninguna foto** (IMG2c, 2-ene-2027). Con los mandos aparte las fotos siguen siendo las mismas: el giro ya no las pide, pero **cada vez que un mando gira cambian también dos cosas que no se ven**, y esas sí. Son `aria-valuenow`, en el propio mando, y el texto de `.knob-value`, que en los paneles 2, 3 y 7 está con `display: none`. `esGirar` solo reconoce el giro y la cifra de los de diez vueltas; lo demás lo da por un cambio del dibujo.
+
+El cambio sí actúa: hay 40 mandos sueltos a la vez (mediana; hasta 67).
+
+Quién pide cada foto, en la tocata de 131 a 137 s, sin escena, en Chromium. **Solo dos pasadas, 12 s y unas 31 fotos: vale para el orden, no para los decimales.** Con los mandos aparte, 2,6 y 2,5 fotos por segundo; como antes, 3,0 y 3,0. Aquí se cuentan también las enteras, que `imagen.mjs` no cuenta: las suyas son solo los trozos.
+
+| Panel | Fotos por segundo | Parte | Cuánto tarda cada una (ms, con esperas) | Por qué |
+|---|---|---|---|---|
+| 3, entera | 0,75 | 29 % | 623 | lo que no se ve: unos 245 cambios de `aria-valuenow` y otros tantos del texto escondido, por segundo. Algunas llevan además mandos que empiezan o paran |
+| 1, por trozos y entera | 0,75 | 29 % | 580 y 541 | 0,33 solo por mandos que paran; 0,17 solo por `aria-valuenow`; el resto, las dos cosas a la vez |
+| 7, entera | 0,66 | 26 % | 461 | faders y panoramas, que se mueven sin parar. Está fuera a propósito |
+| 4, por trozos | 0,33 | 13 % | 361 | solo mandos que paran. En ese trozo de la pieza no se mueve ninguno: parece cosa de la medida, que los coloca todos al empezar |
+| 6, entera | 0,08 | 3 % | 538 | un pin (su clase) |
+
+En el panel 7, y en una del 3, casi todas salen sin causa apuntada: lo que las pidió volvió a cambiar mientras se hacían. Se han atribuido por lo que se mueve en ese panel.
+
+**Lo que bajarían, echando la cuenta; nada de esto está probado:**
+
+- **Callando lo que no se ve**: se irían las del 3 y parte de las del 1. Quedarían entre 1,3 y 1,7 de las 2,5.
+- **Y sin las del panel 7**: entre 0,7 y 1. Haría falta que sus faders y perillas se movieran sin foto, y esa foto es también la piel del relieve: no son pocas líneas.
+- **Ojo**: la página está llena (990 ms de cada segundo), y el panel 7 pide foto siempre. Con sitio libre podría hacer hasta unas dos por segundo, y comerse lo ahorrado. Por eso callar solo lo que no se ve puede no llegar a la regla: la mitad de fotos y 200 ms menos de código por segundo.
+
+**Sin hacer:** el arreglo, su test y la tanda de seis vueltas que dice si llega a la regla.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

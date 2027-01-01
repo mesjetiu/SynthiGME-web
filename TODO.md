@@ -41,6 +41,10 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
   y la 58 (X), y otro Y1 en la 59 del panel de control. En `panel5.audio.blueprint.js` van en la 56, la 57 (Y) y la 58 (X), y un comentario del mismo fichero dice 58 y 59. El panel de Cuenca puede
   ser distinto del que cuenta el libro: mirar las fotos antes de tocar nada, y entonces corregir lo que falle, aunque solo sea el comentario.
 
+- [ ] **El secuenciador que sigue a otro en la sala, tres fallos** (reproducidos el 1-ene-2027; en el motor en C++ ya no están): si llegan 21
+  avisos de un paso a la vez, los da tan seguidos que de la fila 88 salen 2 pulsos; si el otro para con pasos por dar, los da de golpe (8 pasos,
+  3 pulsos); y un «Master Reset» que espera turno saca lo grabado en el paso 0 en vez de callar.
+
 ## La vista
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:

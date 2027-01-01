@@ -547,7 +547,7 @@ Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cam
 Hecho el 1-ene-2027, en dos partes: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
 
 - **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y las doce salidas: Clock Rate, las seis pistas (de 0 a 7 V, 256 escalones), las cuatro teclas (de −5 a +5 V) y el reloj. Y Test O/P, los dos Reset, los mandos y la memoria de un patch ya grabado, entera o a trozos.
-- **Lo que no, y da error**: llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Es N13; grabar y los avisos a la ventana, ya hechos, abajo. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
+- Grabar, los avisos a la ventana y la sala, que aquí aún no estaban, abajo (N13). La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
 - **Contra la web**, 50 semillas con la memoria al azar: los pasos, el reloj y las doce salidas, idénticos, menos lo que tarda en llegar un mando (15 ms; en la web salta). Mientras llega se aparta hasta −1,2 dB del pico; quitado eso, ni una muestra distinta.
 - **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley de su mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms de los mandos; que el nivel sea recto y a 9 dé lo grabado justo (el Handbook solo dice «alrededor de 9»); que las teclas nazcan a 0 V; que al encender todo esté a 0 V hasta el primer paso; que con «ofof» se quede lo último; y que Test O/P pase por los mandos.
 - **El gasto**, en ns por bloque, sin el del banco: suelto, 270 frente a 957 de la web; las diez salidas sonando a 50 Hz, 671 frente a 1.285; y con sus diez mandos girando sin parar, 1.196 frente a 1.379; con las cinco entradas, 674 frente a 2.131; dormido, 272 frente a 496.
@@ -564,7 +564,7 @@ El primer sonido con secuenciador: 18 s en la web girando el reloj, los niveles 
 
 ## Estado: N13, primera parte: grabar con el secuenciador
 
-Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGrabar.test.js`, a 48.000 y a 44.100. Los avisos a la ventana, debajo; falta la sala.
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGrabar.test.js`, a 48.000 y a 44.100. Los avisos a la ventana y la sala, debajo.
 
 - **Lo que hay**: las siete palancas (`setSwitch`), cada una con sus pistas, sus llaves y su entrada (A·C·E, B·D·F y Key); de 0 a 7 V en 256 escalones, al más cercano y con tope; encima de lo que hubiera, adelante, atrás, a pasos o en marcha; en el paso al que se llega, y suena ya lo nuevo; sin pin, borra; con «ofof», nada. Dormido, igual.
 - **Cuándo mira las entradas, distinto de la web**: en la muestra del pulso. La web lee lo **último de su mismo bloque**, hasta 2,7 ms después del pulso (lo del bloque de antes solo lo lee con los botones). Un botón llega antes de saber qué entra en su bloque: el paso se apunta, y se graba en la primera muestra, no con lo último que se oyó.
@@ -579,7 +579,7 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGra
 
 ## Estado: N13, segunda parte: lo que el secuenciador le cuenta a la ventana
 
-Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerAvisos.test.js`, a 48.000 y a 44.100. Falta la sala, que es la N13c (`setPapel` con `maestro` o `seguidor`, y `seguir`), que sigue dando error.
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerAvisos.test.js`, a 48.000 y a 44.100.
 
 - **Qué sale**: `tick`, `counter`, `overflow`, `reset`, `testMode`, `grabado`, `marcha` y `quieto`, con la forma que espera `sequencerModule.js`. Una tabla de 30 casos la cumplen los dos, la web y el motor; en los que se graba, lo grabado va siempre antes que la marcha de ese paso.
 - **Con pasos de botón por grabar**, lo que se cuente después espera a que empiece el bloque y se grabe: si no, la ventana sabría que va por un paso antes de saber qué hay en él. Hasta 2.048 cosas en un bloque.
@@ -590,6 +590,19 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerAvi
 - **El gasto**, en ns por bloque, sin el del banco: a 50 pulsos por segundo, 330 frente a 1.110 de la web sin grabar, y 530 frente a 1.190 grabándolo todo; a 900, 750 frente a 26.000. El bloque más caro, 1.000 frente a 290.000. Tres pasadas.
 - **Saboteado** de 22 maneras: avisan 21. La otra, quitar el `!debe` del «quieto», no cambia nada: `di` ya calla mientras se debe algo. Dos callaban y tienen prueba nueva, las dos con la cola llena: lo que la ventana pisa antes de contarse no se cuenta, y ponerse al día no suma avisos perdidos.
 - Sin comprobar: con el sintetizador entero en la ventana de verdad.
+
+## Estado: N13, tercera parte: el secuenciador en la sala
+
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerSala.test.js`, a 48.000 y a 44.100. `setPapel` con `maestro` cuenta su marcha; con `seguidor`, va por los pasos que le manda `seguir`, sin adelantar ninguno por su cuenta, y al soltarlo sigue desde donde está.
+
+- **Dos motores enlazados, diez minutos**, con la ventana, el enlace y la sesión de verdad y la red de mentira. Ni un paso de menos, ni hacia atrás, y no se van separando. Con la red buena (de 1 a 5 ms), el que sigue va detrás, de mediana, 8 ms a 2 y a 8 pasos por segundo (36 como mucho), 23 a 50 (44) y 33 a 500 (49); hasta 25 los pone la ventana, que junta los pasos cada 25 ms. De 48.000 a 44.100 y al revés, igual (a 500, solo probado de 48.000 a 44.100).
+- **Con cortes de medio segundo** cada cuatro: no falta ninguno; de 28 a 54 ms de mediana, y 530 como mucho.
+- **Perdiendo 3 de cada 10 avisos**, repetidos y desordenados: falta un 37 % de los pasos, ninguno hacia atrás ni inventado. Lo viejo lo descarta la sesión (`sesion.js`); al motor el aviso le llega sin número, y no puede saber que falta uno. El canal entre dos aparatos es fiable y en orden: solo pasaría con quien reenvía.
+- **Contra la web**, 50 semillas con ASAN y 31.691 avisos seguidos: los mismos avisos; y repartiendo los pasos como ella, idéntico muestra a muestra.
+- **Lo que se aparta de la web, a propósito**: los pasos nunca van más seguidos de lo que se puede contar (1,04 ms); caben 256 por dar, y si no, se saltan los más viejos y sale `saltados` con cuántos (la ventana aún no lo lee); un aviso sin pasos nuevos no mete prisa; repetirle `seguidor` no le vacía la cola. Los fallos de la web que esto evita, en `TODO.md`.
+- **El gasto**: en ns por bloque, al motor quitado lo que cuesta el banco y a la web no: siguiendo parado, 110 frente a 2.860; a 50 pasos por segundo, 145 frente a 3.060; a 900, 280 frente a 5.100. El bloque más caro, a 900, 470 frente a 6.110. Una pasada.
+- **Saboteado** de 27 maneras: avisan 26. Calla una: que quien sigue, al ponerse al día con la cola de avisos llena, diga también por dónde va. Sin prueba: no se ha mirado si llega a cambiar algo.
+- Sin comprobar: entre dos aparatos de verdad, y un aviso repetido o desordenado dado al motor sin la sesión delante, que sí lo haría volver atrás.
 
 ## Estado: una pieza entera, como prueba de carga
 

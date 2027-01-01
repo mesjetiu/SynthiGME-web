@@ -28,7 +28,7 @@
  *   ~41 Hz (R6‖R8 con C3 visto doble): responde en unos 10 ms y deja algo de
  *   rizado con graves. Se resuelve como circuito (tres condensadores) y se
  *   discretiza exacto (exponencial de la matriz), no como un filtro genérico.
- * - R10 desequilibra el diferencial: el semiciclo positivo pesa un 7 % más
+ * - R10 desequilibra el diferencial: el semiciclo negativo pesa un 7 % más
  *   que el negativo. Se conserva.
  * - El mando LEVEL va de −A2 (0) a +A2 (10) pasando por 0 en el centro:
  *   «adjustable in voltage and polarity».

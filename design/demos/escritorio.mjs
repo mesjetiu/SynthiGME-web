@@ -22,6 +22,8 @@ try {
   assert.equal(await p.$('.patch-browser-modal--visible'), null);
   console.log('escritorio: bien,', await p.textContent('.sesion-parte'));
 } finally {
-  await app.close();
+  const cerrada = app.waitForEvent('close');   // app.close() no acaba: la aplicación pregunta antes de salir
+  await app.evaluate(({ app }) => { setImmediate(() => app.exit(0)); }).catch(() => {});
+  await cerrada;
   rmSync(datos, { recursive: true, force: true });
 }

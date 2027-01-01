@@ -44,7 +44,8 @@ const soltar = async () => { if (!conDedo) await page.mouse.move(5, 5); await pa
 /** Con el dedo, el rótulo se va solo a los pocos segundos: se vuelve a tocar. */
 const otraVez = async (mando) => { if (conDedo) { await soltar(); await tocar(mando); await page.waitForTimeout(600); } };
 
-// El primer gesto enciende el sonido
+// El primer gesto enciende el sonido: antes de él, Firefox deja esperando a quien lo pida
+if (conDedo) await page.touchscreen.tap(200, 20); else await page.mouse.click(700, 890);
 await page.evaluate(async () => {
   await window._synthApp.ensureAudio?.();
   const m = window._synthApp._envelopeShaperModules[0];
@@ -52,7 +53,6 @@ await page.evaluate(async () => {
   window.avisos = 0;
   m.workletNode?.port.addEventListener('message', ({ data }) => { if (data.type === 'aqui') window.avisos++; });
 });
-if (conDedo) await page.touchscreen.tap(200, 20); else await page.mouse.click(700, 890);
 await page.evaluate(() => window._synthApp.engine.audioCtx.resume());
 await page.waitForFunction(() => window._synthApp.engine.audioCtx.state === 'running', null, { timeout: 15000 }).catch(() => comprobar(false, 'el sonido no arranca'));
 

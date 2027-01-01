@@ -90,7 +90,7 @@ const tocar = async ({ demo, DESDE, HASTA, ESPERA }) => {
   for (const [q, n] of Object.entries(nodos())) { const d = await dime(n); llegan[q] = d?.__llegan ?? []; queda[q] = d?.__queda ?? 0; }
   const niveles = await new Promise(ok => { nivel.port.onmessage = (e) => ok(e.data); nivel.port.postMessage(0); });
   const pedidos = trozo.eventos.map(([t, k, v]) => [t, trozo.claves[k], v]).filter(([, k]) => /^(tecla|gate)\//.test(k));
-  return { llegan, queda, pedidos, gasto, a, b, kHz: c.sampleRate / 1000, niveles: niveles.map(([t, ...v]) => [t * 1000 - cero, ...v]) };
+  return { llegan, queda, pedidos, gasto, a, b, cero, kHz: c.sampleRate / 1000, niveles: niveles.map(([t, ...v]) => [t * 1000 - cero, ...v]) };
 };
 
 const { page, cerrar, errores } = await abrir({ web, parches, antes: { content: VIGIA } });
@@ -106,7 +106,9 @@ try {
     // Por tecla, que soltar dos a la vez puede llegar en otro orden; lo que se suelta al parar, de sobra y a cero, no cuenta
     let faltan = 0, sobran = 0;
     for (const nota of new Set([...tocan, ...llegan].map(x => x[1]))) {
-      const t = tocan.filter(x => x[1] === nota), l = llegan.filter(x => x[1] === nota);
+      const t = tocan.filter(x => x[1] === nota), l = llegan.filter(x => x[1] === nota && x[0] / d.kHz > d.cero - 5);
+      // Un «suelta» de más antes de la primera pulsación (el que se manda al cargar) no es de la demo
+      while (l.length && !l[0][2] && t[0]?.[2]) l.shift();
       t.forEach((x, i) => { if (l[i]?.[2] !== x[2]) faltan++; else if (x[2]) sueltos.push([x[0], l[i][0] / d.kHz]); });
       sobran += l.slice(t.length).filter(x => x[2]).length;
     }

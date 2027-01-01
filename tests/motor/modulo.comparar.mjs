@@ -33,7 +33,7 @@ const f32 = Math.fround;
 const ficheros = (dir) => readdirSync(dir).filter(f => /\.(h|cpp|sh)$/.test(f)).sort().map(f => path.join(dir, f));
 /**
  * El programa, compilado una vez para todos los tests: se guarda por lo que dice el código. `asan`, con AddressSanitizer y UBSan.
- * `sabotaje`, [fichero de motor/, lo que dice, lo que ha de decir]: para comprobar que la comparación se entera.
+ * `sabotaje`, [fichero de motor/, lo que dice, lo que ha de decir], y otros tres detrás si hace falta: para comprobar que la comparación se entera.
  */
 export function compilar({ asan = false, sabotaje } = {}) {
   const que = asan ? 'modulos-asan' : 'modulos';
@@ -48,9 +48,11 @@ export function compilar({ asan = false, sabotaje } = {}) {
   if (sabotaje) {
     raiz = path.join(aqui, 'copia');
     for (const d of ['motor', 'tests/motor']) cpSync(path.join(RAIZ, d), path.join(raiz, d), { recursive: true });
-    const f = path.join(raiz, 'motor', sabotaje[0]), antes = readFileSync(f, 'utf8'), luego = antes.replace(sabotaje[1], sabotaje[2]);
-    assert.notEqual(luego, antes, 'el sabotaje no encuentra dónde');
-    writeFileSync(f, luego);
+    for (let i = 0; i < sabotaje.length; i += 3) {
+      const f = path.join(raiz, 'motor', sabotaje[i]), antes = readFileSync(f, 'utf8'), luego = antes.replace(sabotaje[i + 1], sabotaje[i + 2]);
+      assert.notEqual(luego, antes, 'el sabotaje no encuentra dónde');
+      writeFileSync(f, luego);
+    }
   }
   const { status, stderr } = spawnSync('bash', [path.join(raiz, 'motor/compilar.sh'), que, aqui], { encoding: 'utf8' });
   assert.equal(status, 0, stderr);

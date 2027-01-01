@@ -140,11 +140,12 @@ describe('el seguidor de envolvente en C++', { skip: salta }, () => {
       cerca(en(0.5), TOPE, 1e-3, '4 V'); assert.ok(en(2) < 0.01, `suelto: ${en(2)}`); cerca(en(2.5), SALE(0.01), 0.03, '10 mV'); cerca(en(3), TOPE, 1e-3, 'otra vez 4 V'); cerca(en(6), SALE(0.3), 0.03, '0,3 V sobre 2 V fijos');
     });
     it('se duerme sin un corte, calla del todo, y despierta donde está lo que entra', () => {
-      for (const centro of [0, 3]) {   // sobre 3 V fijos: al despertar no han de contar como señal
-        const y = suena({ x: s(1000, 0.1, centro), segundos: 3, gestos: [dormir(B(2), true), poner(B(2.1), 2.5), dormir(B(2.5), false)] }), trozo = (a, b) => y.subarray(B(a) * 128, B(b) * 128);
-        assert.ok(salto(trozo(1.9, 3)) <= SALTO(fs), `salta ${salto(trozo(1.9, 3))}`);
-        assert.equal(pico(trozo(2.2, 2.5)), 0);
-        for (const [a, b] of [[2.54, 2.6], [2.9, 3]]) cerca(media(trozo(a, b)), -SALE(0.1) / 2, 0.05, `despierto, sobre ${centro} V, a los ${Math.round((a - 2.5) * 1e3)} ms`);
+      for (const centro of [0, 3]) {   // dormido, lo que entra pasa a ir sobre 3 V fijos: al despertar no han de contar como señal
+        const y = suena({ x: s(1000, 0.1), segundos: 4, señales: [s(1000, 0.1, centro)], gestos: [dormir(B(2), true), poner(B(2.1), 2.5), { b: B(2.1), suelta: [0, 0] }, { b: B(2.1), enchufa: [1, 0] }, dormir(B(3.5), false)] });
+        const trozo = (a, b) => y.subarray(B(a) * 128, B(b) * 128);
+        assert.ok(salto(trozo(1.9, 4)) <= SALTO(fs), `salta ${salto(trozo(1.9, 4))}`);
+        assert.equal(pico(trozo(2.2, 3.5)), 0);
+        for (const [a, b] of [[3.54, 3.6], [3.9, 4]]) cerca(media(trozo(a, b)), -SALE(0.1) / 2, 0.05, `despierto, sobre ${centro} V, a los ${Math.round((a - 3.5) * 1e3)} ms`);
       }
     });
 

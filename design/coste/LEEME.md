@@ -1603,7 +1603,27 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 - El primer cambio rehace la foto, como siempre; al segundo seguido, esa foto sale sin el mando y se pinta encima. Al parar (1,5 s), una foto con él. Un patch sigue costando una.
 - **Fuera:** el panel 7 (perillas y faders), porque su foto es también la piel del relieve, y los lienzos sin WebGL.
 
-**Todavía no se ve igual** (`mandos_que_giran.mjs`, cinco ángulos, 1480×924, densidad 2; de 0 a 255, media y el peor píxel, el máximo de los cinco). Pintado aparte contra su foto: de 1,5 a 5,4, y hasta 102. Dos fotos del mismo mando: hasta 0,05, y 3. Los de 19 a 39 px del panel 2 son los peores. La causa no está mirada. **Lo que ahorra tampoco está medido**: `imagen.mjs` ya sabe alternarlo (`CAPAS=girar`).
+**Por qué no se veía igual** (IMG2b; mirado a 0 grados, donde no hay giro):
+
+- **El color.** Los mandos del osciloscopio salían con un capuchón verde que no tienen: su copia se dibujaba fuera de la página y perdía las reglas que dependen de sus antecesores (`.gould-knob`). Arreglado, con test: la copia va dentro de unos como los suyos.
+- **La reducción.** La foto se reduce unas cuatro veces ya compuesta; la lámina se reducía por su cuenta, en otra rejilla y capa a capa. Ahora cada mando se compone en la tarjeta sobre su trozo de chapa, al tamaño de la foto y en su rejilla, y se reduce después (`pintorMueble.componer`). Con test.
+- **La fracción de px**, a medias. Casi ningún mando empieza en un px entero del panel. Se ha llevado esa fracción a la lámina, y **en unos mandos no casa**: a 0 grados quedan tres de la muestra con 40, 50 y 71 de peor píxel, corridos de 0,1 a 0,2 píxeles de pantalla; los demás, 8 o menos.
+
+**Todavía no se ve igual** (`mandos_que_giran.mjs`, 1480×924, densidad 2; de 0 a 255, media / peor píxel, el máximo de cinco ángulos). La regla: 0,05 / 3, lo que hay entre dos fotos del mismo mando.
+
+| Mando | Antes | Ahora |
+|---|---|---|
+| Panel 1, 65 px | 1,83 / 59 | 2,19 / 46 |
+| Panel 2, osciloscopio, 19, 29 y 39 px | 3,01 a 5,37 / 102 | 0,69 a 0,74 / 18 |
+| Panel 2, 36 px | 1,97 / 58 | 2,64 / 57 |
+| Panel 2, 65 px (los dos) | 1,60 y 1,65 / 43 | 1,28 y 1,36 / 28 |
+| Panel 3, osciladores, 45 px | 1,74 / 41 | 2,69 / 58 |
+| Panel 3, diez vueltas, 45 px | 3,23 / 67 | 3,69 / 71 |
+| Panel 3, fila de abajo, 65 px | 1,51 y 1,78 / 43 | 1,36 y 1,22 / 35 |
+| Panel 4, diez vueltas, 60 px | 3,51 / 71 | 2,41 / 69 |
+| Panel 4, 65 px | 1,85 / 38 | 2,18 / 39 |
+
+**Lo que ha empeorado:** con la fracción, los dibujos pasan de 44 a 316 y la lámina a 2048×2960, 24 MB sin comprimir. Si el navegador redondea a px entero, sobra esa fracción y se vuelve a 44. **Sin hacer:** otros tamaños y densidades, el paso de girar a la foto, y lo que ahorra (`CAPAS=girar`).
 
 ## Los guiones
 

@@ -184,11 +184,14 @@ describe('el modulador de anillo en C++', { skip: salta }, () => {
       for (let n = 1; n <= SEMILLAS; n++) sigueVivo(conSeñal(n, SEMILLAS > 9 ? 10 : 2), `al azar ${n}`);
     });
     it('contra la web, de aviso: si se aparta más de −60 dB, hay que mirar por qué', async (t) => {
+      let suenan = 0;
       for (let n = 1; n <= SEMILLAS; n++) {
-        const r = await comparar(programa, MODULO, conSeñal(n, 2)), que = JSON.stringify({ ...r, dB: String(r.dB) });
+        const r = await comparar(programa, MODULO, conSeñal(n, SEMILLAS > 9 ? 10 : 2));
         t.diagnostic(`semilla ${n}: ${r.dB} dB, ${r.distintas} muestras distintas`);
-        assert.ok(r.dB <= -60 && !r.avisoMal && r.pico > 0.1, `semilla ${n}: ${que}`);
+        assert.ok(r.dB <= -60 && !r.avisoMal, `semilla ${n}: ${JSON.stringify({ ...r, dB: String(r.dB) })}`);
+        suenan += r.pico > 0.1;
       }
+      assert.ok(suenan > SEMILLAS / 2, `solo suenan ${suenan}: no se ha comparado nada`);   // alguna se pasa callada, con el mando abajo o dormida
     });
   });
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {

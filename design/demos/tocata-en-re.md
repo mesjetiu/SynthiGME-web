@@ -73,8 +73,8 @@ Las tres primeras partes (62 s), tocadas en Node con `OBRA=tocata-en-re` y `sona
 
 - **Dinámicas**, con el cero en −10,5 dB, que es el sitio que se le guarda a la parte 6: las llamadas, −18, −12 y −7; el montón, de −32 a −5,5, y el re mayor, a −18; las carreras, de −18 a −8, de −12 a −5, y de −7 a −20.
 - **Los silencios**: entre llamada y llamada, 1,8 s; detrás de la tercera, 3,6 hasta que se oye el re; detrás del re mayor, 2,1; entre carreras, 1,8 y 1,5. Todos por debajo de −100 dB.
-- **Afinación**, a menos de 10 cents: 114 de las 116 notas que duran lo bastante para medirlas; las otras dos, a 10 y a 17. La sombra se va de tono a mitad del calderón en la segunda y la tercera llamada, adrede, y vuelve. Las notas
+- **Afinación**, a menos de 10 cents: 116 de las 118 notas que duran lo bastante para medirlas; las otras dos, a 10 y a 17. La sombra se va de tono a mitad del calderón en la segunda y la tercera llamada, adrede, y vuelve. Las notas
   rápidas de las carreras (menos de una décima) no se pueden medir así.
-- No topa (pico, 0,87). Por encima de 9 kHz, cinco golpes sueltos que no son el diente de la propia onda, el mayor a −43 dB, todos en el ataque o el corte de una nota.
+- No topa (pico, 0,87). Por encima de 9 kHz, tres golpes sueltos que no son el diente de la propia onda, el mayor a −43 dB, todos en el ataque o el corte de una nota.
 - **El gasto**, con `freno.mjs` en Chromium y otros trabajos en la máquina: 12,8, 13,6 y 14,7 % de un núcleo; el peor segundo, 15,8 (0:49). La parte 2 gastaba 23 con las dos manos enchufadas y calladas: se desenchufan. Sin medir con el procesador frenado.
 - Un filtro con la resonancia a 4,5 o más silbaba por su cuenta, doce decibelios por encima de la nota y fuera de ella. No se ve en los niveles: hay que mirar los parciales. Aquí va a 3 como mucho.

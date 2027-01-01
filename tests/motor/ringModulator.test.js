@@ -142,6 +142,9 @@ describe('el modulador de anillo en C++', { skip: salta }, () => {
       assert.equal(pico(trozo(x, 200, 300)), 0); assert.equal(pico(trozo(x, 500, 600)), 0);
       for (const b of [200, 300, 500, 600]) assert.ok(salto(trozo(x, b - 2, b + 90)) <= 1.15 * quieta, `en el bloque ${b}: salta ${salto(trozo(x, b - 2, b + 90))}, y quieta ${quieta}`);
       for (const [b, es] of [[370, 0.25], [670, 1]]) cerca(dB(nivel(x, b) / SUMA(4, 4) / es), 0, 0.1, `despierto, en el bloque ${b} (dB)`);
+      // Dormido a media nota y ya sin nada enchufado, al despertar no suelta lo que le quedaba
+      const y = suena({ a: s(1000, 4), b: s(330, 4), bloques: 400, gestos: [dormir(201, true), { b: 250, suelta: [0, 0] }, { b: 250, suelta: [1, 1] }, dormir(300, false)] });
+      assert.ok(pico(trozo(y, 300, 400)) < 1e-9, `suelta ${pico(trozo(y, 300, 400))} V`);
     });
 
     /** Todo al azar, y cuando una entrada se queda libre, una señal nuestra en ella: si no, casi nunca están las dos. Nunca dos en una, que el comparador no suma */

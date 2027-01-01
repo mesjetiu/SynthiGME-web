@@ -52,6 +52,7 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
   - en X-Y el haz no tiene tope a lo ancho;
   - al encenderlo o despertarlo sale un trozo de la señal de antes, y con AC la altura entra torcida;
   - con continua en la entrada, al crearse se dispara con un flanco que no ha habido.
+- [ ] **El frecuencímetro se queda corto en los agudos** (reproducido el 1-ene-2027 con `WEB=1 node --test tests/motor/frequencyMeter.test.js`; en el motor en C++ ya no está): solo mira las muestras, y el pico que cae entre dos se lo salta. Con un 30 % más del nivel que hace falta, 14.001 Hz se leen como 12.819 a 48.000, y 12.345 como 11.640 a 44.100; con un 5 % más, 8.000 se leen como 6.300 a 44.100. Además, su C1 corta menos de lo que dice el plano, y con ruido cuenta de más.
 
 ## La vista
 

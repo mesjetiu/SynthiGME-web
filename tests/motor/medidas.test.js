@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import '../mocks/localStorage.mock.js';
-import { compilar, enC, FRECUENCIAS, ruido, salta, seno } from './modulo.comparar.mjs';
+import { azar, compilar, enC, FRECUENCIAS, ruido, salta, seno } from './modulo.comparar.mjs';
 import { ventana } from './ventana.mjs';
 
 const dom = new JSDOM('<!DOCTYPE html><body></body>', { url: 'https://ejemplo.test/' });
@@ -66,8 +66,10 @@ describe('la ventana y el motor, de punta a punta', { skip: salta }, () => {
     const x = new Float32Array(2048).fill(9), y = new Float32Array(40).fill(9), z = new Float32Array(2048), lee = () => { a.getFloatTimeDomainData(x); b.getFloatTimeDomainData(y); c.getFloatTimeDomainData(z); };
     lee(); assert.ok(x.every(q => q === 0), 'sin nada todavía, silencio'); assert.equal(y[31], 0); assert.equal(y[32], 9, 'lo que sobra de la lista no se toca');
     for (let i = 1; i <= 4; i++) {
-      anda(0.1); lee(); const t = ctx.currentTime, suya = (q) => 0.1 * (1 - Math.log(1 - q));
+      const dichos = anda(0.1); lee(); const t = ctx.currentTime, suya = (q) => 0.1 * (1 - Math.log(1 - q));
       if (i < 2) continue;
+      for (const [que, largo] of [[a, 2048], [b, 32], [c, 2048]]) assert.deepEqual(dichos.filter(d => d.id === que.id).map(d => Buffer.from(d.muestras.f32, 'base64').length / 4), [largo]);
+      if (i > 2) cerca(suya(y[31]), suya(x[2047]), 1e-4, 'los dos, hasta la misma muestra');
       const fin = suya(x[2047]); assert.ok(fin <= t + 1e-3 && fin > t - 0.05, `a los ${t} s, lo de ${fin}`);
       for (const q of [0, 500, 1000, 1500]) cerca(suya(x[q]), fin - (2047 - q) / fs, 2e-4); cerca(suya(y[31]) - suya(y[0]), 31 / fs, 1e-4);
       cerca(z[2047], (x[2047] + 0.5) / 2, 2e-3, 'de estéreo, la media');
@@ -77,6 +79,25 @@ describe('la ventana y el motor, de punta a punta', { skip: salta }, () => {
     const { ctx, anda, continua } = await v.abrir(48000), a = ctx.createAnalyser(), k = continua(a, 0.25), x = new Float32Array(2048), lee = () => { a.getFloatTimeDomainData(x); return x[2047]; };
     assert.equal(anda(1).length, 0); lee(); assert.equal(anda(0.1).length, 1); assert.equal(lee(), 0.25); anda(0.1); assert.equal(anda(1).length, 0);
     k.offset.value = 0.75; anda(1); lee(); anda(0.1); assert.equal(lee(), 0.75);
+  });
+  it('mirado más deprisa de lo que se llena, sigue dando lo último que se ha llenado', async () => {
+    const { ctx, anda, continua } = await v.abrir(48000), a = ctx.createAnalyser(), k = continua(a, 0), x = new Float32Array(2048); k.offset.setTargetAtTime(1, 0, 0.3);
+    for (let i = 0; i < 20; i++) { a.getFloatTimeDomainData(x); anda(0.02); if (i > 5) { const t = -0.3 * Math.log(1 - x[2047]); assert.ok(t > ctx.currentTime - 0.12 && t <= ctx.currentTime, `a los ${ctx.currentTime}, lo de ${t}`); } }
+  });
+  it('analizadores que nacen, se enchufan, se miran y se sueltan al azar: lo leído es siempre de la señal, sin pedir memoria en el sonido ni dejarla', async () => {
+    for (let n = 1; n <= +(process.env.SEMILLAS ?? 2); n++) {
+      const a = azar(n), fs = FRECUENCIAS[n % 2], { ctx, anda, continua } = await v.abrir(fs), fuentes = [0.25, -0.5, 1].map(x => { const g = ctx.createGain(); continua(g, x); return g; }), suyos = []; let leidas = 0;
+      for (let i = 0; i < 40; i++) {
+        for (let k = 0; k < 4; k++) {
+          const q = suyos[a() * suyos.length | 0], f = fuentes[a() * 3 | 0];
+          if (!q || a() < 0.15) { const nodo = ctx.createAnalyser(); nodo.fftSize = 32 << (a() * 11 | 0); suyos.push({ nodo, van: new Set() }); }
+          else if (a() < 0.3) { if (q.van.delete(f)) f.disconnect(q.nodo); else { q.van.add(f); f.connect(q.nodo); } }
+          else { const x = new Float32Array(1 << (5 + a() * 11 | 0)); q.nodo.getFloatTimeDomainData(x); assert.ok(x.every(y => Math.abs(y) <= 1.25 && Number.isInteger(4 * y))); leidas += x.some(y => y); }
+        }
+        anda(a() * 0.1);
+      }
+      assert.ok(leidas > 5, `${n}: ${leidas}`);
+    }
   });
   it('lo que no puede ser, error', async () => {
     const { ctx } = await v.abrir(48000), a = ctx.createAnalyser(); for (const mal of [0, 31, 1000, 65536, NaN]) assert.throws(() => { a.fftSize = mal; }, /fftSize/);

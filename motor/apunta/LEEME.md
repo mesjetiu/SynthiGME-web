@@ -18,7 +18,7 @@ Una pasada, 30-dic-2026: 13 930 líneas, y ninguna que el formato no sepa decir.
 | Qué | Propuesta |
 |---|---|
 | **`cancelScheduledValues`**, 2 826 veces: va delante de casi cada cita | una cita más, para N2 |
-| **`AnalyserNode`**, 8, leídos 3 008 veces con `getFloatTimeDomainData` | ya estaba previsto; en el motor, un aviso con el nivel |
+| **`AnalyserNode`**, 8, leídos 3 008 veces con `getFloatTimeDomainData` | ya estaba previsto; en el motor, cada lectura pide la siguiente y llega en una hoja (`analizador.h`) |
 | **Entra señal en cinco parámetros de worklet**: `synth-oscillator.detune` y `pulseWidth`, `synthi-filter.cutoffControl`, `spring-reverb.mixControl`, `slew-limiter.slewCV` | N2: el valor del parámetro más la suma de lo que le llega, en mono |
 | **Conectar lo ya conectado**, 16 veces | el navegador no hace nada; el contexto de mentira, tampoco |
 | **Soltar** de tres maneras: todo, de un nodo, de un nodo y una salida | el contexto de mentira lleva la cuenta y manda cada unión suelta |

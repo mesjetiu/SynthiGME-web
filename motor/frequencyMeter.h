@@ -16,8 +16,8 @@ struct Frecuencimetro : Modulo {
   static constexpr double CURVA = 0.05;                            // V que se dobla de muestra en muestra, para ir a pasos finos
   static constexpr double PUERTA[RANGOS] = {0.01, 0.1, 1, 10}; static constexpr int CICLOS[RANGOS] = {1, 10, 100, 1000};
 
-  /** C1, de una recta a otra, exacto: cuánto queda de lo de antes, y cuánto entra de cada punta. Y `tau`, en pasos */
-  struct Polo { double queda, de, a, tau; } grueso, fino;
+  /** C1, de una recta a otra, exacto: cuánto queda de lo de antes, y cuánto entra de cada punta. */
+  struct Polo { double queda, de, a; } grueso, fino;
   double fs, baja, rearma, reloj, pausa, tope, refresco;           // los tiempos, en muestras
   float v[ANTES + N] = {}, entre[FINO - 1][TOMAS], puntos[FINO * N + 1];
   double u = 0; bool ttlBaja = false, vacio = true;                // `vacio`: en `v` no queda nada
@@ -31,7 +31,7 @@ struct Frecuencimetro : Modulo {
     const auto num = [&o](const char* k, double serie) { const double x = o.num(k, serie); return x > 0 && std::isfinite(x) ? x : serie; };
     fs = g.fs;
     const double tau = num("feedbackOhm", 100e3) * num("feedbackF", 330e-12) * fs, k = num("r3Ohm", 10e3) / num("r4Ohm", 100e3);
-    const auto polo = [tau](double paso) { const double h = paso / tau, e = mates::exp(-h), m = (1 - e) / h; return Polo{e, m - e, 1 - m, tau / paso}; };
+    const auto polo = [tau](double paso) { const double h = paso / tau, e = mates::exp(-h), m = (1 - e) / h; return Polo{e, m - e, 1 - m}; };
     grueso = polo(1); fino = polo(1. / FINO);
     rearma = num("referenceV", 0.6) * (1 + k); baja = rearma + num("ttlV", 5) * k;
     reloj = num("clockHz", 10e6); pausa = num("pauseSeconds", 0.2) * fs; tope = floor(fmax(1, num("maxCount", 1e8))); refresco = num("liveRefreshSeconds", 0.05) * fs;
@@ -87,23 +87,12 @@ struct Frecuencimetro : Modulo {
 
   // --- El convertidor
   static float sano(float x) { return x == x ? (x < -100 ? -400 : (x > 100 ? 400 : 4 * x)) : 0; }   // en voltios; una muestra rota, silencio: decisión nuestra
-  /** Entre dos puntos, en qué parte pasa de `baja`: se sabe lo que vale y lo que sube en cada uno */
-  double cuando(double a, double b, double subeA, double subeB) const {
-    if (a >= baja) return 0;
-    double t = (baja - a) / (b - a);
-    for (int i = 0; i < 3; i++) {
-      const double c = 3 * (b - a) - 2 * subeA - subeB, d = subeA + subeB - 2 * (b - a), sube = subeA + t * (2 * c + 3 * d * t);
-      if (!(sube > 0)) break;
-      t -= (a + t * (subeA + t * (c + d * t)) - baja) / sube; t = t > 0 ? (t < 1 ? t : 1) : 0;
-    }
-    return t;
-  }
   void seguir(const float* x, int cuantos, const Polo& p) {
     double u = this->u; const double cada = (double)N / cuantos;
     for (int i = 0; i < cuantos; i++) {
       const double antes = u; u = p.queda * u + p.de * x[i] + p.a * x[i + 1];
       if (ttlBaja) { if (u < rearma) ttlBaja = false; }
-      else if (u > baja) { ttlBaja = true; paso(va + (i + cuando(antes, u, (x[i] - antes) / p.tau, (x[i + 1] - u) / p.tau)) * cada); }
+      else if (u > baja) { ttlBaja = true; paso(va + (i + (antes < baja ? (baja - antes) / (u - antes) : 0)) * cada); }
     }
     this->u = fabs(u) > 1e-20 ? u : 0;
   }

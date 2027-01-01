@@ -615,9 +615,24 @@ Hecho el 1-ene-2027, en `scopeCapture.h`; las pruebas, en `tests/motor/scopeCapt
 - **Las hojas**, con dos hilos a toda prisa: enteras, en orden y cuadrando las leídas y las tiradas, también con ThreadSanitizer y AddressSanitizer. Para la ventana caben cuatro imágenes esperando.
 - **No se rompe**: 50 semillas de 10 s con ASAN, todo a tope y a cero de 3.000 a 192.000 Hz, muestras rotas y ajustes imposibles.
 - **Contra la web** (`MIRA=1`), 50 semillas, unas 6.300 imágenes en cada frecuencia: a más de 0,03 cm, el 1,1 % de los puntos a 48.000 y el 0,9 % a 44.100, en 12 semillas. Casi todo es la línea libre, que no engancha con nada y corre: sin ella (`MIRA=2`), el 0,3 %. Lo demás que se ha mirado es lo que mejora: TV, los barridos lentos y el flanco falso de la web al nacer.
-- **El gasto**, en ns por bloque y quitado el banco: un canal a 1 ms/cm, 8.700 frente a 26.500 de la web; dos troceados, 11.900 frente a 37.700; X-Y, 7.200 frente a 27.900; 0,5 µs/cm, 1.900 frente a 10.200. Apagado o dormido, 350 frente a 120: sigue la continua, para que al volver la altura sea la buena. Siete pasadas, con otros trabajos en la máquina.
+- **El gasto**, en ns por bloque y quitado el banco: un canal a 1 ms/cm, 8.700 frente a 26.500 de la web; dos troceados, 11.900 frente a 37.700; X-Y, 7.200 frente a 27.900; 0,5 µs/cm, 1.900 frente a 10.200. Apagado o dormido, 100 y 110 frente a 110 y 100: sigue la continua, para que al volver la altura sea la buena (eran 350: sacaba la media de una en una, y ahora de cuatro en cuatro). Siete pasadas, con otros trabajos en la máquina.
 - **Saboteado** de 13 maneras: avisan las 13; una callaba (tirar la hoja más nueva y no la más vieja) y ya tiene prueba.
 - Sin comprobar: en la ventana de Electron de verdad, y en WebAssembly. Lo que se tira es lo que no cabe en el motor: si la página se queda parada mucho rato, lo que ya ha salido de él se le acumula a Electron.
+
+## Estado: N14, segunda parte: el frecuencímetro, las agujas y las luces
+
+Hecho el 1-ene-2027, en `frequencyMeter.h` y `analizador.h`; las pruebas, en `tests/motor/frequencyMeter.test.js` y `medidas.test.js`, a 48.000 y a 44.100.
+
+- **El frecuencímetro, contra sus notas**: FREQUENCY, de 20 Hz a 16 kHz y en las cuatro puertas, a ±1 de la última cifra; PERIOD, a un pulso de reloj y 20 ns, hasta 5 kHz; el nivel que hace falta, 1,16 V y más cuanto más agudo, al 5 % hasta 11 kHz y al 10 % a 15; la histéresis, al 1 % despacio y al 5 % del salto si es de golpe. Las seis funciones, sin señal, con ruido, con una señal que no llega, cambiando de frecuencia y moviendo los mandos a media medida. El aparato es el de la foto, deducido: sin confirmar en la máquina.
+- **Mejora a la web**, que en los agudos pierde pasos: desde unos 12 kHz, y con la señal justa, desde 8 (`TODO.md`): si la onda se dobla más de 0,05 V de muestra en muestra, se sigue con cuatro puntos por muestra (`entreMuestras.h`, el mismo seno cardinal que el osciloscopio). Va 8 muestras por detrás.
+- **Contra la web** (`MIRA=1`), 50 semillas y unas 1.000 lecturas en cada frecuencia: más de la mitad se apartan, y es por el ruido, que tiene sus agudos. Sin él (`MIRA=2`), 5 de 2.030, y 36 que no caen a la vez.
+- **El gasto**, en ns por bloque y quitado el banco: con 440 Hz, 840 frente a 1.350 de la web; sin señal, 5 frente a 970; dormido, nada que se note frente a 190. Con agudos o ruido, más que la web: de 3.600 a 3.900 frente a 1.300 a 1.900, que es lo que cuesta leerlos bien. Hay uno solo, y sin pin duerme.
+- **Las agujas** ya las medía el canal de salida; faltaba comprobarlas contra el plano: un seno de 2,7 V p-p llega al 10, los graves marcan menos porque C1 se descarga, en DC ±2,5 V, y lo que tarda la aguja de la web con esas medidas: 1,5 s en SIG y 0,9 en DC para nueve décimos, al subir y al bajar. Esos tiempos son decisión nuestra.
+- **Las luces** de las clavijas leen un `AnalyserNode`. El motor solo junta muestras si se las piden: `getFloatTimeDomainData` da lo que llegó de la mirada anterior y pide la siguiente, para 30 ms antes de que toque. Lo leído tiene unos 30 ms si se mira siempre al mismo paso; si se mira más deprisa de lo que se llena (43 ms con 2.048 muestras), se repite lo último. En mono y del tamaño que se pida, que se dice al crearlo; los espectros no están. Sin mirarlo, 28 ns por bloque cada uno, que es dejar pasar la señal; mirado diez veces por segundo, unos 35.
+- **Hasta la ventana**: con `frequencyMeter.js`, `niveles.js` y `voltmeter.js` tal cual están, y el motor detrás (`tests/motor/ventana.mjs`).
+- **No se rompe**: 50 semillas de 10 s con ASAN el frecuencímetro, de 3.000 a 192.000 Hz, con muestras rotas y opciones imposibles; 25 con los analizadores naciendo, enchufándose y soltándose al azar.
+- **Saboteado** de 19 maneras: avisan 17. Callaban cinco; tres tienen ya su prueba, otra era un afinado que no hacía falta y se ha quitado, y queda la de la muestra que no es un número, que para el segundo filtro que hay detrás.
+- Sin comprobar: en la ventana de Electron de verdad, lo que gasta un `AnalyserNode` del navegador, y en WebAssembly.
 
 ## Estado: una pieza entera, como prueba de carga
 

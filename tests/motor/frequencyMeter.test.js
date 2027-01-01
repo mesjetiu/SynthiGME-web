@@ -43,8 +43,8 @@ describe('el frecuencímetro en C++', { skip: salta }, () => {
         assert.ok(l.length, `${hz} Hz, ${puerta} s`); for (const { count, overflow } of l) { cerca(count, hz * puerta, 1, `${hz} Hz, ${puerta} s`); assert.equal(overflow, false); }
       }
     });
-    it('PERIOD, en los cuatro rangos: un pulso de reloj, y lo que se aparta el cruce entre muestras, 20 ns hasta 5 kHz', async () => {
-      for (const hz of [20, 55, 440, 1000, 2500, 5000]) for (const [r, ciclos] of CICLOS.entries()) {
+    it('PERIOD, en los cuatro rangos: un pulso de reloj, y 20 ns de lo que se aparta el cruce entre muestras', async () => {
+      for (const hz of [20, 55, 440, 750, 1000, 2500, 5000]) for (const [r, ciclos] of CICLOS.entries()) {
         if (ciclos / hz > 10) continue;
         const l = await leer(fs, [RAZON, r], 2.2 * ciclos / hz + 0.6, seno(fs, hz, 5), [[0.05, di('setFunction', PERIODO)]]); assert.ok(l.length);   // al enchufar, C1 se está cargando: no cuenta
         for (const { count } of l) cerca(count, ciclos / hz * RELOJ, 1 + 20e-9 * RELOJ, `${hz} Hz, ${ciclos} ciclos`);
@@ -131,8 +131,8 @@ describe('el frecuencímetro en C++', { skip: salta }, () => {
     for (const fs of [3000, 44100, 48000, 192000]) for (const [f] of CONFIG.functions.entries()) for (const x of [ruido(fs, 100), seno(fs, fs / 2.1, 1e6), Float32Array.of(1e30, -1e30), Float32Array.of(3, -3)])
       assert.ok(enC(programa, MODULO, { fs, bloques: fs / N | 0, opciones: opciones(f, 0), señales: [[x]], gestos: [{ b: 0, enchufa: [0, 0] }] }).avisos.every(sana));
     for (const mal of [NaN, Infinity, -Infinity, 1e30]) {
-      const fs = 48000, x = Float32Array.from({ length: fs }, (_, i) => (i === 9000 ? mal : Math.sin(2 * Math.PI * 1000 * i / fs))), { avisos } = enC(programa, MODULO, { fs, bloques: 700, opciones: opciones(FRECUENCIA, 1), señales: [[x]], gestos: [{ b: 0, enchufa: [0, 0] }] });
-      assert.ok(avisos.length && avisos.every(a => sana(a) && Math.abs(a.count - 100) <= 2), `${mal}`);
+      const fs = 48000, x = Float32Array.from({ length: fs }, (_, i) => (i === 3000 ? mal : Math.sin(2 * Math.PI * 1000 * i / fs))), { avisos } = enC(programa, MODULO, { fs, bloques: 700, opciones: opciones(FRECUENCIA, 1), señales: [[x]], gestos: [{ b: 0, enchufa: [0, 0] }] });
+      assert.ok(avisos.length && avisos.every(a => sana(a) && Math.abs(a.count - 100) <= (mal > 0 ? 2 : 1)), `${mal}`);
     }
     for (const roto of [{ initialFunction: NaN }, { initialFunction: 99, initialRange: -7 }, { pauseSeconds: 0 }, { pauseSeconds: -1 }, { pauseSeconds: NaN }, { liveRefreshSeconds: 0 }, { maxCount: 0 }, { maxCount: NaN }, { clockHz: 1e300 }, { clockHz: NaN }, { feedbackF: 0 }, { r4Ohm: 0 }]) for (const f of [0, 1, 4, 5])
       assert.ok(enC(programa, MODULO, { fs: 48000, bloques: 200, opciones: { ...opciones(f, 0), ...roto }, señales: [[seno(48000, 1000, 1)]], gestos: [{ b: 0, enchufa: [0, 0] }, { b: 99, mensaje: di('setFunction', NaN) }, { b: 120, mensaje: di('setRange', 1e9) }] }).avisos.every(sana), JSON.stringify(roto));

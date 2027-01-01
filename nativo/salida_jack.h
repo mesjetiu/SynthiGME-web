@@ -4,7 +4,9 @@
 #pragma once
 #ifdef __linux__
 #include <dlfcn.h>
+#include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <numeric>
 #include <string>
 #include <thread>
@@ -18,22 +20,36 @@ class SalidaJack final : public Tomas {
   struct Entra { grafo::ColaDeEntrada* cola = nullptr; void* puerto[ENTRAN]{}; uint32_t bloque = 0; } entra_[2];
   std::atomic<Entra*> llega_{nullptr}; std::atomic<bool> hayTomas_{false}, cadaUna_{false}; std::atomic<uint32_t> vueltas_{0};
   float nadie_[BLOQUE_MAS]{};
+  // Lo último que salió por cada puerto, para el cable que va de una salida nuestra a una entrada nuestra (`repone`)
+  struct Boca { uint32_t hay = 0; float x[BLOQUE_MAS]; }; std::unique_ptr<Boca[]> bocas_{new Boca[CANALES + SALEN]};
+  void guarda(int boca, const float* z, uint32_t n) { Boca& b = bocas_[boca]; std::memcpy(b.x, z, n * sizeof(float)); b.hay = n; }
+  /** En un JACK, quien lee una entrada unida a una salida nuestra encuentra lo del bloque anterior. En PipeWire, silencio, si en esta vuelta no se ha pedido antes esa
+   *  salida; y pidiéndola, lo que haya en su búfer. Así que se pide y se deja en ella lo del bloque anterior, antes de leer nada: lo mismo en los dos, y una sola vez */
+  void repone(int boca, float* z, uint32_t n) {
+    const Boca& b = bocas_[boca]; const uint32_t k = std::min(n, b.hay), falta = n - k;
+    for (uint32_t i = 0; i < falta; i++) z[i] = k ? b.x[0] : 0;   // solo si la tarjeta ha pasado a un bloque mayor: ahí ya hay un corte con su rampa
+    std::memcpy(z + falta, b.x + b.hay - k, k * sizeof(float));
+  }
   template <class R, class... A> R llama(const char* f, A... a) { return reinterpret_cast<R (*)(A...)>(dlsym(lib_, f))(a...); }
   void* (*memoria_)(void*, uint32_t) = nullptr; uint32_t (*sitio_)(void*) = nullptr;
   float* zona(void* puerto, uint32_t n) { auto* z = static_cast<float*>(memoria_(puerto, n)); return z ? z : nadie_; }
   static int proceso(uint32_t n, void* yo) {
     auto& s = *static_cast<SalidaJack*>(yo); float *dos[CANALES], *todas[SALEN];
     if (n > BLOQUE_MAS) return 0;
+    const bool hay = s.hayTomas_.load(), cadaUna = hay && s.cadaUna_.load(); Entra* e = s.llega_.load();
+    for (int c = 0; c < s.canales_; c++) { dos[c] = s.zona(s.puerto_[c], n); if (e) s.repone(c, dos[c], n); }
+    if (hay) for (int c = 0; c < SALEN; c++) { todas[c] = s.zona(s.toma_[c], n); if (e) s.repone(CANALES + c, todas[c], n); }
     // Lo que entra, antes de calcular: así lo de este bloque se oye en este bloque, si es múltiplo de 128 (el colchón, en motor/entrada.h)
-    if (Entra* e = s.llega_.load()) {
+    if (e) {
       const float* x[ENTRAN]; for (int k = 0; k < e->cola->canales; k++) x[k] = static_cast<const float*>(s.memoria_(e->puerto[k], n));
       if (e->bloque != n) { e->cola->desenchufar(); e->cola->colchon = int(n - std::gcd(n, 128u)); e->bloque = n; }   // la tarjeta ha cambiado de paso: otro retraso, con su rampa
       e->cola->meter(x, int(n));
     }
-    const bool hay = s.hayTomas_.load(), cadaUna = hay && s.cadaUna_.load();
-    for (int c = 0; c < s.canales_; c++) { dos[c] = s.zona(s.puerto_[c], n); if (cadaUna) std::memset(dos[c], 0, n * sizeof(float)); }
-    if (hay) for (int c = 0; c < SALEN; c++) { todas[c] = s.zona(s.toma_[c], n); if (!cadaUna) std::memset(todas[c], 0, n * sizeof(float)); }
+    if (cadaUna) for (int c = 0; c < s.canales_; c++) std::memset(dos[c], 0, n * sizeof(float));
+    else if (hay) for (int c = 0; c < SALEN; c++) std::memset(todas[c], 0, n * sizeof(float));
     if (cadaUna) s.n_->bloque(todas, SALEN, int(n), s.sitio_(s.cliente_)); else s.n_->bloque(dos, s.canales_, int(n), s.sitio_(s.cliente_));
+    for (int c = 0; c < s.canales_; c++) s.guarda(c, dos[c], n);
+    if (hay) for (int c = 0; c < SALEN; c++) s.guarda(CANALES + c, todas[c], n);
     s.vueltas_++; return 0;
   }
   /** Que el hilo del sonido haya acabado con lo que tuviera en la mano. Si no anda, no tiene nada */
@@ -92,6 +108,7 @@ public:
   // --- Las tomas (tomas.h). De serie, como en electron/patchbay.cjs: las que quepan en la tarjeta, por orden, y el micrófono, a los primeros amplificadores
   std::string crea() override {
     for (int c = 0; c < SALEN; c++) if (!(toma_[c] = nace(TOMAS_SALEN[c], 2))) { const std::string mal = std::string("no se ha podido crear la salida ") + TOMAS_SALEN[c]; for (auto& p : toma_) tira(p); return mal; }
+    for (int c = 0; c < SALEN; c++) bocas_[CANALES + c].hay = 0;
     hayTomas_ = true;
     if (unidos_) { std::string cual = tarjeta, otras; une(tarjeta, toma_, SALEN, true, cual, otras); }
     return "";

@@ -111,10 +111,14 @@ describe('las tomas', { skip: salta }, () => {
     assert.ok(v.cables().includes('une Micro:capture_2 > SynthiGME:entrada_2'));
   });
 
-  it('por Out 1 y de vuelta por input_amp_1, un bloque justo', async () => {
-    const v = await abrir({ JACK_BLOQUE: '256', JACK_VUELTA: '1' }), { ctx } = v; let f;
+  // El cable de Out 1 a input_amp_1, sin pasar por nadie: que llegue, una sola vez, y un bloque después
+  for (const [como, bloque] of [['jack', '256'], ['pipewire', '256'], ['pipewire', '1024'], ['pipewire2', '256'], ['pipewire', '256,441'], ['pipewire', '441,256']]) it(`por Out 1 y de vuelta por input_amp_1, como lo da «${como}», con bloque de ${bloque}`, async () => {
+    const v = await abrir({ JACK_BLOQUE: bloque, JACK_VUELTA: como }), { ctx } = v; let f;
     v.manda(() => { ctx.destination.channelCount = 16; ctx.destination.channelInterpretation = 'discrete'; const j = ctx.createChannelMerger(16), s = ctx.createChannelSplitter(14); f = ctx.createConstantSource(); f.offset.value = 0; f.start(); f.connect(j, 0, 4); v.fuente(14).connect(s); s.connect(j, 0, 5); j.connect(ctx.destination); }, '! tomas si', '! entradas 14');
-    await v.llega(x => x.entradas === 14); await ms(300); v.manda(() => { f.offset.value = 0.5; }); await ms(300); await v.cierra();
-    const sale = v.sale('Out 1').findIndex(x => x === 0.5), vuelve = v.sale('Out 2').findIndex(x => x === 0.5); assert.equal(vuelve - sale, 256);
+    await v.llega(x => x.entradas === 14); await ms(300); v.manda(() => { f.offset.value = 0.5; }); await ms(1000); await v.cierra();
+    const sale = v.sale('Out 1').findIndex(x => x === 0.5), b = v.sale('Out 2'), vuelve = b.findIndex(x => x !== 0);
+    if (!bloque.includes(',')) { assert.equal(vuelve - sale, +bloque); assert.ok(b.subarray(vuelve).every(x => x === 0.5), 'no llega como salió'); return; }
+    let salto = 0; for (let i = vuelve + 1; i < b.length; i++) salto = Math.max(salto, Math.abs(b[i] - b[i - 1]));   // al cambiar de bloque, el corte de siempre, con su rampa
+    assert.ok(vuelve > 0 && salto <= 0.5 * Math.PI / 2 / 240 * 1.01, `un salto de ${salto}`); assert.ok(b.every(x => x >= 0 && x <= 0.5)); assert.equal(b.at(-1), 0.5);
   });
 });

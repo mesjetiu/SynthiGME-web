@@ -56,6 +56,6 @@ unir('SynthiGME:Out 1', 'SynthiGME:input_amp_1'); const vuelta = join(carpeta, '
 const [otra, sitios] = await nuevos('-i', () => spawn('pw-record', ['--target', '0', '--channels', '2', '--format', 'f32', '--rate', String(hz), vuelta], { stdio: 'inherit' }), 2);
 unir('SynthiGME:Out 1', sitios[0]); unir('SynthiGME:Out 2', sitios[1]); await ms(700); f.offset.value = 0.5; manda(); await ms(700); otra.kill('SIGINT'); await new Promise(r => { otra.on('close', r); });
 const v = datos(vuelta); let sale = -1, llegada = -1; for (let i = 0; i < v.length / 2; i++) { if (sale < 0 && v[2 * i] > 0.4) sale = i; if (llegada < 0 && v[2 * i + 1] > 0.4) llegada = i; }
-console.log(llegada < 0 || sale < 0 ? 'de Out 1 a input_amp_1: NO VUELVE' : `de Out 1 a input_amp_1: ${llegada - sale} muestras, ${((llegada - sale) / hz * 1000).toFixed(1)} ms`);
+console.log(llegada < 0 || sale < 0 ? 'de Out 1 a input_amp_1: NO VUELVE' : `de Out 1 a input_amp_1: ${llegada - sale} muestras, ${((llegada - sale) / hz * 1000).toFixed(1)} ms; sale ${v[2 * (llegada + 2000)]} y vuelve ${v[2 * (llegada + 2000) + 1]}`);
 p.stdin.write('! tomas no\n! cuentas\n'); console.log(JSON.stringify((await llega(x => x.cuentas)).cuentas)); await ms(200);
 console.log('al volver:', puertos('-o').filter(x => x.startsWith('SynthiGME:')).join(', ')); p.stdin.write('! fin\n'); console.log('sale con', await new Promise(r => { p.on('close', r); }), JSON.stringify(dice.filter(x => x.aviso)));

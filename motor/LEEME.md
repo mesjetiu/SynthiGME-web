@@ -590,3 +590,30 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerAvi
 - **El gasto**, en ns por bloque, sin el del banco: a 50 pulsos por segundo, 330 frente a 1.110 de la web sin grabar, y 530 frente a 1.190 grabándolo todo; a 900, 750 frente a 26.000. El bloque más caro, 1.000 frente a 290.000. Tres pasadas.
 - **Saboteado** de 22 maneras: avisan 21. La otra, quitar el `!debe` del «quieto», no cambia nada: `di` ya calla mientras se debe algo. Dos callaban y tienen prueba nueva, las dos con la cola llena: lo que la ventana pisa antes de contarse no se cuenta, y ponerse al día no suma avisos perdidos.
 - Sin comprobar: con el sintetizador entero en la ventana de verdad.
+
+## Estado: una pieza entera, como prueba de carga
+
+Hecho el 1-ene-2027 con la demo «Sobre un bajo de Bach» (2 min 32 s, 28.935 órdenes). Para esta o cualquier otra:
+
+    WEB=<src que tenga la demo> node motor/apunta/grabar.mjs demo:<id> <carpeta> --solo
+    node motor/apunta/partes.mjs <carpeta>/<id>.txt <carpeta> <carpeta>/<id>-partes.json 3
+
+La segunda deja la tabla y `gasto.json` (versión, procesador y huella de la grabación), que se compara entre aparatos y versiones si la huella es la misma.
+
+- **No falta nada que suene**: ninguna orden rechazada; callados, solo el osciloscopio y los analizadores. Ni NaN, y el nivel, cada 3 s, a 0,46 dB de la web como mucho.
+- **El gasto**, en µs de procesador por bloque (caben 2.667), en el ordenador; a la web ya se le ha quitado lo que cuesta pararla a mirar:
+
+| parte | motor | web | veces | motor, bloque más caro | motor, bloques seguidos sobre la media |
+|---|---|---|---|---|---|
+| entera | 308,9 | 874,5 | 0,35 | 509,7 | 15.954 |
+| 1, el soplo | 265,6 | 671,7 | 0,40 | 334,8 | 165 |
+| 2, la campana | 222,4 | 696,0 | 0,32 | 282,9 | 0 |
+| 3, el latido | 308,2 | 859,9 | 0,36 | 364,1 | 496 |
+| 4, la nube | 348,8 | 993,9 | 0,35 | 470,5 | 3.368 |
+| 5, el rugido | 457,3 | 1.131,5 | 0,40 | 509,7 | 8.488, entera |
+| 6, nada | 290,8 | 879,6 | 0,33 | 470,1 | 938 |
+| 7, el hielo | 342,3 | 1.009,6 | 0,34 | 371,0 | 10.504, entera |
+| 8, el soplo | 237,5 | 749,1 | 0,32 | 378,2 | 4.512 |
+
+- **En el móvil, estimado y sin medir**: `organo` cuesta aquí 74,5 y allí 525 con la vista moviéndose, 7 veces más; con dos y tres copias salió entre 8 y 10. A 7 veces, el rugido pide unos 3.250 µs de 2.667 y **no cabe**, sus 22,6 s seguidos, que ningún búfer tapa; la nube se pasa a ratos, y el hielo (unos 2.430) va casi sin margen. A 8,3, tampoco cabe el hielo. Haría falta bajar el rugido a la mitad para ir holgado.
+- Sin comprobar: los chasquidos, el mono, otros dados y de oído.

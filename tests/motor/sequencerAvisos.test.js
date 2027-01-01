@@ -177,6 +177,13 @@ describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
       assert.throws(() => enC(normal, MODULO, MUCHOS(2500)), /avisos perdidos/, 'más botones en un bloque de los que puede apuntar');
       const r = ventana(enC(compilar({ asan: !!ASAN, sabotaje: CALLADA }), MODULO, MUCHOS(2500)).avisos, () => YA); assert.equal(r.m.size, 1023); assert.equal(r.visor, 'ofof');
     });
+    it('lo que la ventana pisa antes de que quepa contarlo no se cuenta: ya no está', () => {
+      const c = MUCHOS(1000); c.gestos.push({ b: 5, mensaje: memoria(2, 160, 800) });
+      const r = enC(estrechaYCallada, MODULO, c).avisos, v = ventana(r, () => YA), pisado = (p) => p >= 800 && p < 960;
+      assert.ok(r.filter(a => a.type === 'grabado' && a.b < 5).every(a => a.paso < 800), 'cuando se pisa, aún no se ha contado');
+      for (let p = 1; p <= 1000; p++) assert.equal(v.m.has(p), !pisado(p), `el paso ${p}`);
+      assert.equal(v.marcha.paso, 1000); assert.equal(v.visor, '03e8');
+    });
     it('y si nadie la lee en un rato, igual; dormido, no dice que está quieto hasta que lo ha contado todo', () => {
       const c = MUCHOS(700); c.gestos.push({ b: 3, mensaje: dormir(true) }, { b: 3, mensaje: { type: 'avisaQuieto', turno: 5 } });
       const r = enC(estrechaYCallada, MODULO, c).avisos, i = r.findIndex(a => a.type === 'quieto');

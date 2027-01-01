@@ -2,13 +2,13 @@
  * Los dibujos del rótulo de un mando (ui/dibujosDeMandos.js), en un navegador de verdad: salen, se mueven con el ratón, con el dedo y
  * con MIDI, y ni se salen de la pantalla ni tapan el mando. Deja capturas.
  *
- *   node design/rotulos/dibujos.mjs <url> <carpeta> [pc|movil|tumbado …]      NAVEGADOR=firefox | NAVEGADOR=webkit WEBKIT=<pw_run.sh>
+ *   node design/rotulos/dibujos.mjs <url> <carpeta> [pc|movil|tumbado …]      NAVEGADOR=firefox | NAVEGADOR=webkit WEBKIT=<pw_run.sh>   SOLO=envolvente
  */
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const [url, carpeta, ...cuales] = process.argv.slice(2);
-const { NAVEGADOR = 'chromium', WEBKIT, IDIOMA = 'es' } = process.env;
+const { NAVEGADOR = 'chromium', WEBKIT, IDIOMA = 'es', SOLO = '' } = process.env;
 const navegador = await { chromium, firefox, webkit }[NAVEGADOR].launch({
   executablePath: WEBKIT, args: NAVEGADOR === 'chromium' ? ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] : []
 });
@@ -21,6 +21,7 @@ const PANTALLAS = {
 };
 /** [nombre, panel, el mando, los demás mandos del módulo (índice o nombre → valor)] */
 const OSC = 'panel3-osc-1';
+const ENV = { mode: 2, delay: 0, attack: 4, decay: 5, sustain: 5, release: 4.5, envelopeLevel: 5, signalLevel: 8 };
 const CASOS = [
   ['oscilador-seno', 'panel-3', [OSC, 2], { 2: 0.85, 3: 0.5 }],
   ['oscilador-seno-torcido', 'panel-3', [OSC, 3], { 2: 0.93, 3: 0.64 }],
@@ -30,8 +31,17 @@ const CASOS = [
   ['paso-bajo-realce', 'panel-1', ['flp1', 'response'], { frequency: 5.1, response: 2.1 }],
   ['paso-bajo-suave', 'panel-1', ['flp1', 'frequency'], { frequency: 4.2, response: 0 }],
   ['paso-bajo-oscila', 'panel-1', ['flp1', 'response'], { frequency: 5.2, response: 9 }],
-  ['paso-bajo-fuera', 'panel-1', ['flp4', 'frequency'], { frequency: 2.2, response: 2 }]
-];
+  ['paso-bajo-fuera', 'panel-1', ['flp4', 'frequency'], { frequency: 2.2, response: 2 }],
+  ['envolvente-gated-attack', 'panel-1', ['envelopeShaper1', 'attack'], ENV],
+  ['envolvente-gated-sustain', 'panel-1', ['envelopeShaper2', 'sustain'], ENV],
+  ['envolvente-vueltas-release', 'panel-1', ['envelopeShaper3', 'release'], { ...ENV, mode: 1 }],
+  ['envolvente-puerta-vueltas-sustain', 'panel-1', ['envelopeShaper1', 'sustain'], { ...ENV, mode: 0 }],
+  ['envolvente-disparo-decay', 'panel-1', ['envelopeShaper2', 'decay'], { ...ENV, mode: 3, delay: 0.4 }],
+  ['envolvente-queda-delay', 'panel-1', ['envelopeShaper3', 'delay'], { ...ENV, mode: 4, delay: 3 }],
+  ['envolvente-larga', 'panel-1', ['envelopeShaper1', 'attack'], { ...ENV, mode: 2, delay: 9.9, attack: 9, decay: 9.5, release: 9 }],
+  ['envolvente-del-reves', 'panel-1', ['envelopeShaper2', 'envelopeLevel'], { ...ENV, mode: 2, delay: 0, envelopeLevel: -3 }],
+  ['envolvente-senal', 'panel-1', ['envelopeShaper3', 'signalLevel'], { ...ENV, mode: 2, delay: 0, signalLevel: 6 }]
+].filter(([caso]) => caso.includes(SOLO));
 let mal = 0;
 const comprobar = (si, que) => { if (!si) { mal++; console.log('  ✗', que); } };
 
@@ -51,7 +61,7 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
   await page.evaluate(() => {
     window.elMando = ([id, cual]) => {
       const app = window._synthApp;
-      const ui = app._oscillatorUIs[id] ?? app._panel1FilterUIs[`${id}-module`];
+      const ui = app._oscillatorUIs[id] ?? app._envelopeShaperUIs[id] ?? app._panel1FilterUIs[`${id}-module`];
       return ui.knobs[cual];
     };
     window.queSeVe = (cual) => {

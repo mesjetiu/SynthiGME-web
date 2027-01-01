@@ -560,13 +560,13 @@ settings.display.paramInfo.drawing:
   cs: "Obrázek toho, co ovladač dělá"
 
 settings.display.paramInfo.drawing.description:
-  en: "The wave of an oscillator, or what a low pass filter lets through"
-  es: "La onda de un oscilador, o lo que deja pasar un filtro paso bajo"
-  fr: "L'onde d'un oscillateur, ou ce que laisse passer un filtre passe-bas"
-  de: "Die Welle eines Oszillators oder was ein Tiefpassfilter durchlässt"
-  it: "L'onda di un oscillatore, o ciò che lascia passare un filtro passa-basso"
-  pt: "A onda de um oscilador, ou o que um filtro passa-baixo deixa passar"
-  cs: "Vlna oscilátoru, nebo co propouští dolní propust"
+  en: "The wave of an oscillator, what a low pass filter lets through, or the shape of an envelope with a dot that follows it as it sounds"
+  es: "La onda de un oscilador, lo que deja pasar un filtro paso bajo, o la forma de una envolvente, con un punto que la recorre mientras suena"
+  fr: "L'onde d'un oscillateur, ce que laisse passer un filtre passe-bas, ou la forme d'une enveloppe, avec un point qui la parcourt pendant qu'elle sonne"
+  de: "Die Welle eines Oszillators, was ein Tiefpassfilter durchlässt, oder die Form einer Hüllkurve mit einem Punkt, der ihr beim Klingen folgt"
+  it: "L'onda di un oscillatore, ciò che lascia passare un filtro passa-basso, o la forma di un inviluppo, con un punto che la percorre mentre suona"
+  pt: "A onda de um oscilador, o que um filtro passa-baixo deixa passar, ou a forma de uma envolvente, com um ponto que a percorre enquanto soa"
+  cs: "Vlna oscilátoru, co propouští dolní propust, nebo tvar obálky s bodem, který po ní běží, když zní"
 
 # Sección: Los dibujos del rótulo de un mando
 dibujo.onda:
@@ -658,6 +658,78 @@ dibujo.pasoBajo.oscila:
   it: "Disegno: taglia da {corte} e oscilla da solo a quella frequenza"
   pt: "Desenho: corta a partir de {corte} e oscila sozinho nessa frequência"
   cs: "Obrázek: řeže od {corte} a na této frekvenci sám kmitá"
+
+dibujo.envolvente.puerta:
+  en: "Drawing: waits {delay}, rises in {attack}, falls in {decay} to {nivel} and stays there while the gate is open; when it closes, it dies away in {release}"
+  es: "Dibujo: espera {delay}, sube en {attack}, baja en {decay} hasta {nivel} y ahí se queda mientras la puerta está abierta; al cerrarse, se apaga en {release}"
+  fr: "Dessin : attend {delay}, monte en {attack}, descend en {decay} jusqu'à {nivel} et y reste tant que la porte est ouverte ; quand elle se ferme, s'éteint en {release}"
+  de: "Zeichnung: wartet {delay}, steigt in {attack}, fällt in {decay} auf {nivel} und bleibt dort, solange das Gate offen ist; schließt es, klingt sie in {release} aus"
+  it: "Disegno: aspetta {delay}, sale in {attack}, scende in {decay} fino a {nivel} e resta lì finché il gate è aperto; quando si chiude, si spegne in {release}"
+  pt: "Desenho: espera {delay}, sobe em {attack}, desce em {decay} até {nivel} e fica aí enquanto a porta está aberta; ao fechar-se, apaga-se em {release}"
+  cs: "Obrázek: čeká {delay}, stoupá {attack}, klesá {decay} na {nivel} a tam zůstává, dokud je hradlo otevřené; po zavření doznívá {release}"
+
+dibujo.envolvente.queda:
+  en: "Drawing: waits {delay}, rises in {attack}, falls in {decay} to {nivel} and stays there until the mode is changed; then it dies away in {release}"
+  es: "Dibujo: espera {delay}, sube en {attack}, baja en {decay} hasta {nivel} y ahí se queda hasta que se cambie de modo; entonces se apaga en {release}"
+  fr: "Dessin : attend {delay}, monte en {attack}, descend en {decay} jusqu'à {nivel} et y reste jusqu'au changement de mode ; s'éteint alors en {release}"
+  de: "Zeichnung: wartet {delay}, steigt in {attack}, fällt in {decay} auf {nivel} und bleibt dort, bis der Modus gewechselt wird; dann klingt sie in {release} aus"
+  it: "Disegno: aspetta {delay}, sale in {attack}, scende in {decay} fino a {nivel} e resta lì finché non si cambia modo; allora si spegne in {release}"
+  pt: "Desenho: espera {delay}, sobe em {attack}, desce em {decay} até {nivel} e fica aí até se mudar de modo; então apaga-se em {release}"
+  cs: "Obrázek: čeká {delay}, stoupá {attack}, klesá {decay} na {nivel} a tam zůstává, dokud se nezmění režim; pak doznívá {release}"
+
+dibujo.envolvente.disparo:
+  en: "Drawing: with each trigger, waits {delay}, rises in {attack}, falls in {decay} to {nivel} and, without stopping, dies away in {release}"
+  es: "Dibujo: con cada disparo espera {delay}, sube en {attack}, baja en {decay} hasta {nivel} y, sin pararse, se apaga en {release}"
+  fr: "Dessin : à chaque déclenchement, attend {delay}, monte en {attack}, descend en {decay} jusqu'à {nivel} et, sans s'arrêter, s'éteint en {release}"
+  de: "Zeichnung: wartet bei jedem Trigger {delay}, steigt in {attack}, fällt in {decay} auf {nivel} und klingt ohne Halt in {release} aus"
+  it: "Disegno: a ogni trigger aspetta {delay}, sale in {attack}, scende in {decay} fino a {nivel} e, senza fermarsi, si spegne in {release}"
+  pt: "Desenho: a cada disparo espera {delay}, sobe em {attack}, desce em {decay} até {nivel} e, sem parar, apaga-se em {release}"
+  cs: "Obrázek: při každém spuštění čeká {delay}, stoupá {attack}, klesá {decay} na {nivel} a bez zastavení doznívá {release}"
+
+dibujo.envolvente.vueltas:
+  en: "Drawing: repeats by itself every {periodo}: waits {delay}, rises in {attack}, falls in {decay} to {nivel} and dies away in {release}"
+  es: "Dibujo: se repite sola cada {periodo}: espera {delay}, sube en {attack}, baja en {decay} hasta {nivel} y se apaga en {release}"
+  fr: "Dessin : se répète toute seule toutes les {periodo} : attend {delay}, monte en {attack}, descend en {decay} jusqu'à {nivel} et s'éteint en {release}"
+  de: "Zeichnung: wiederholt sich von selbst alle {periodo}: wartet {delay}, steigt in {attack}, fällt in {decay} auf {nivel} und klingt in {release} aus"
+  it: "Disegno: si ripete da sola ogni {periodo}: aspetta {delay}, sale in {attack}, scende in {decay} fino a {nivel} e si spegne in {release}"
+  pt: "Desenho: repete-se sozinha a cada {periodo}: espera {delay}, sobe em {attack}, desce em {decay} até {nivel} e apaga-se em {release}"
+  cs: "Obrázek: sama se opakuje každých {periodo}: čeká {delay}, stoupá {attack}, klesá {decay} na {nivel} a doznívá {release}"
+
+dibujo.envolvente.puertaVueltas:
+  en: "Drawing: while the gate is open, repeats every {periodo}: waits {delay}, rises in {attack}, falls in {decay} to {nivel} and dies away in {release}"
+  es: "Dibujo: mientras la puerta está abierta se repite cada {periodo}: espera {delay}, sube en {attack}, baja en {decay} hasta {nivel} y se apaga en {release}"
+  fr: "Dessin : tant que la porte est ouverte, se répète toutes les {periodo} : attend {delay}, monte en {attack}, descend en {decay} jusqu'à {nivel} et s'éteint en {release}"
+  de: "Zeichnung: wiederholt sich bei offenem Gate alle {periodo}: wartet {delay}, steigt in {attack}, fällt in {decay} auf {nivel} und klingt in {release} aus"
+  it: "Disegno: finché il gate è aperto si ripete ogni {periodo}: aspetta {delay}, sale in {attack}, scende in {decay} fino a {nivel} e si spegne in {release}"
+  pt: "Desenho: enquanto a porta está aberta repete-se a cada {periodo}: espera {delay}, sobe em {attack}, desce em {decay} até {nivel} e apaga-se em {release}"
+  cs: "Obrázek: dokud je hradlo otevřené, opakuje se každých {periodo}: čeká {delay}, stoupá {attack}, klesá {decay} na {nivel} a doznívá {release}"
+
+dibujo.envolvente.matriz:
+  en: "It reaches the matrix with a peak of {pico} V"
+  es: "A la matriz sale con un pico de {pico} V"
+  fr: "Elle arrive à la matrice avec une crête de {pico} V"
+  de: "Zur Matrix gelangt sie mit einer Spitze von {pico} V"
+  it: "Alla matrice esce con un picco di {pico} V"
+  pt: "À matriz sai com um pico de {pico} V"
+  cs: "Do matice vychází se špičkou {pico} V"
+
+dibujo.envolvente.senal:
+  en: "At the peak, the signal comes out at {db} dB"
+  es: "En el pico, la señal sale a {db} dB"
+  fr: "À la crête, le signal sort à {db} dB"
+  de: "An der Spitze kommt das Signal mit {db} dB heraus"
+  it: "Al picco, il segnale esce a {db} dB"
+  pt: "No pico, o sinal sai a {db} dB"
+  cs: "Ve špičce vychází signál na {db} dB"
+
+dibujo.envolvente.muda:
+  en: "With the level at zero, no signal comes out"
+  es: "Con el nivel a cero, la señal no sale"
+  fr: "Avec le niveau à zéro, aucun signal ne sort"
+  de: "Bei Pegel null kommt kein Signal heraus"
+  it: "Con il livello a zero, il segnale non esce"
+  pt: "Com o nível a zero, o sinal não sai"
+  cs: "Při nulové úrovni signál nevychází"
 
 # Sección: Respuesta de faders
 settings.display.faderResponse.description:

@@ -1,20 +1,23 @@
 /**
  * Los dibujos que salen en el rótulo de un mando: lo que hace el módulo con los mandos así. Sin DOM: cada uno da sus piezas, y
- * ui/rotuloDibujado.js las pone. Las curvas salen de las cuentas del sonido (utils/osciladorD100.js, utils/filtroD100.js); las comparan
- * con los worklets tests/ui/dibujosDeMandos.test.js.
+ * ui/rotuloDibujado.js las pone. Las curvas salen de las cuentas del sonido (utils/osciladorD100.js, filtroD100.js, envolventeD100.js);
+ * las comparan con los worklets tests/ui/dibujosDeMandos.test.js y dibujoDeEnvolvente.test.js.
  *
  * Un dibujo es `{ clase, ancho, alto, texto, piezas }`. `texto`, lo mismo con palabras, para quien no lo ve. Cada pieza,
  * `[etiqueta, clase, atributos, letra?]`, y siempre las mismas y en el mismo orden, para que al girar el mando solo cambien los
  * atributos: la que ahora no hace falta va con `d` o la letra en blanco.
  *
- * Los que vengan (envolventes, banco de octavas): otra función como estas, y `getDibujo` en las opciones de su mando.
+ * Los que vengan (banco de octavas): otra función como estas, y `getDibujo` en las opciones de su mando.
  *
  * @module ui/dibujosDeMandos
  */
 
 import { ondaDelOscilador } from '../utils/osciladorD100.js';
 import { pasoBajo } from '../utils/filtroD100.js';
-import { formatFrequencyHz } from '../utils/tooltipUtils.js';
+import { formaDeEnvolvente, tensionEn, voltiosDeEnvolvente, gananciaDeSenal } from '../utils/envolventeD100.js';
+import { envelopeShaperConfig } from '../configs/index.js';
+import { dialToLogGain } from '../utils/audioConversions.js';
+import { formatFrequencyHz, enSegundos } from '../utils/tooltipUtils.js';
 import { t } from '../i18n/index.js';
 
 const f = (v) => +v.toFixed(1);
@@ -123,6 +126,136 @@ export function dibujoDePasoBajo(banco, { frecuencia, response, fs }) {
       ['text', `cifra cifra--marca cifra--${lado}`, { x: f(x), y: y0 - 5 }, marca],
       ['text', `cifra cifra--realce cifra--${aLaDerecha ? 'izquierda' : 'derecha'}`,
         { x: f(xPico + (aLaDerecha ? 9 : -9)), y: f(entre(aLaDerecha ? (abajo + arriba) / 2 + 3 : arriba + 4, y0 + 8, y1)) }, seRealza ? cuanto : '']
+    ]
+  };
+}
+
+// ─── La envolvente ───
+
+/**
+ * El recuadro, y lo que cabe en él de alto. Según el mando: la envolvente (V), la que sale a la matriz, que puede ir del revés, o lo que
+ * gana la señal (dB). De ancho, cada tramo tiene lo suyo: `minimo`, para su cifra, y de lo que sobra, más cuanto más dura (en décadas). Por
+ * dentro de cada uno el tiempo corre igual, así que la curva es la de verdad. `meseta`, el sustain, y `cola`, lo que se ve de la caída tras
+ * lo que dice su cifra, que es el 95 %: las dos siguen al paso del tramo del que salen.
+ */
+export const ENVOLVENTE = Object.freeze({
+  ancho: 204, alto: 84, y0: 15, y1: 69, minimo: 32, meseta: 26, cola: 7,
+  voltios: [envelopeShaperConfig.circuito.tope.alto, 0],
+  conSigno: [envelopeShaperConfig.circuito.tope.alto, -envelopeShaperConfig.circuito.tope.alto],
+  db: [15, -60]
+});
+const DECADA = 1e-3;
+const TEXTO_DEL_MODO = ['puertaVueltas', 'vueltas', 'puerta', 'disparo', 'queda'];
+
+/** Las cifras, cortas, que van juntas: «49 ms», «0.1 ms», «3.9 s». */
+const corto = (s) => (s >= 0.9995 ? `${s.toFixed(1)} s` : `${(s * 1000).toFixed(s >= 0.00995 ? 0 : 1)} ms`);
+
+/**
+ * Dónde empieza y acaba cada tramo, y cuánto `sigue` tras su cifra (en veces lo que dura). `sitioDe(fase, t)`: dónde cae lo que pasa `t`
+ * segundos después de empezar; en el sustain, al final de la meseta, y si ya no cabe, nada.
+ */
+function repartir({ tramos, seQueda, periodo }) {
+  const { ancho, minimo, meseta, cola } = ENVOLVENTE;
+  const pesos = tramos.map(({ dura }) => Math.log10(1 + dura / DECADA));
+  const total = pesos.reduce((a, b) => a + b);
+  const fijo = (seQueda ? meseta : 0) + (periodo ? 0 : cola);
+  const sobra = ancho - fijo - minimo * tramos.length;
+  const sitios = {};
+  let x = 0;
+  tramos.forEach(({ fase, dura }, i) => {
+    const largo = minimo + sobra * pesos[i] / total;
+    const mas = fase === 'decay' && seQueda ? meseta : fase === 'release' && !periodo ? cola : 0;
+    sitios[fase] = { dura, x0: x, x1: x += largo, sigue: 1 + mas / largo };
+    if (fase === 'decay' && seQueda) sitios.sustain = { x0: x, x1: x += meseta };
+  });
+  const sitioDe = (fase, t) => {
+    const { x0, x1, dura, sigue } = sitios[fase];
+    const parte = Math.min(t / dura, fase === 'decay' ? sigue : Infinity);
+    return parte < sigue + 1e-9 ? x0 + (x1 - x0) * parte : null;
+  };
+  return { sitios, sitioDe };
+}
+
+/** En qué momentos de un tramo se pone un punto: seguidos, y donde la curva hace esquina por topar arriba o abajo. */
+function momentos(tramo, hasta, esquinas) {
+  const { desde, meta, tau } = tramo;
+  const pasos = Math.ceil(24 * hasta / tramo.dura);
+  const donde = Array.from({ length: pasos + 1 }, (_, i) => hasta * i / pasos);
+  for (const v of esquinas) {
+    const t = tau * Math.log((desde - meta) / (v - meta));
+    if (t > 0 && t < hasta) donde.push(t);
+  }
+  return donde.sort((a, b) => a - b);
+}
+
+/**
+ * @param {{ mode: number, delay: number, attack: number, decay: number, sustain: number, release: number, envelopeLevel: number, signalLevel: number }} mandos
+ *   como los da su perilla
+ * @param {'delay'|'attack'|'decay'|'sustain'|'release'|'envelopeLevel'|'signalLevel'} mando el que se toca
+ */
+export function dibujoDeEnvolvente(mandos, mando) {
+  const { ancho, alto, y0, y1 } = ENVOLVENTE;
+  const forma = formaDeEnvolvente(mandos);
+  const { tramos, seQueda, sinSoltar, periodo, nivel } = forma;
+  const { sitios, sitioDe } = repartir(forma);
+
+  // Lo alto que va, según lo que gobierne el mando; `atope`, lo mismo con el nivel al máximo
+  const senal = mando === 'signalLevel';
+  const matriz = mando === 'envelopeLevel';
+  const [arriba, abajo] = senal ? ENVOLVENTE.db : matriz ? ENVOLVENTE.conSigno : ENVOLVENTE.voltios;
+  const y = (cuanto) => y0 + (y1 - y0) * (arriba - entre(cuanto, abajo, arriba)) / (arriba - abajo);
+  const cuantoSenal = dialToLogGain(mandos.signalLevel, envelopeShaperConfig.signalLevelCurve.logBase);
+  const atenua = 20 * Math.log10(cuantoSenal);
+  const conNivel = senal ? (e) => gananciaDeSenal(e) + atenua : matriz ? (e) => e * mandos.envelopeLevel / 5 : (e) => e;
+  const aTope = senal ? gananciaDeSenal : (e) => e;
+  const altura = (v) => y(conNivel(voltiosDeEnvolvente(v)));
+
+  const { tope, salida, vca } = envelopeShaperConfig.circuito;
+  const esquinas = [tope.alto / salida.ganancia];
+  if (senal) for (const resta of [0, atenua]) esquinas.push((tope.alto + (abajo - resta - gananciaDeSenal(tope.alto)) / vca.dbPorVoltio) / salida.ganancia);
+
+  const curvaDe = (tramo, sube) => {
+    const { sigue } = sitios[tramo.fase];
+    return momentos(tramo, tramo.dura * sigue, esquinas).map(t => [sitioDe(tramo.fase, t), y(sube(voltiosDeEnvolvente(tensionEn(tramo, t))))]);
+  };
+  const curvas = (sube) => Object.fromEntries(tramos.map((tramo) => {
+    const curva = curvaDe(tramo, sube);
+    if (tramo.fase === 'decay' && seQueda) curva.push([sitios.sustain.x1, y(sube(voltiosDeEnvolvente(nivel)))]);
+    return [tramo.fase, curva];
+  }));
+  const suya = curvas(conNivel);
+  const seguida = (c, fases) => camino(fases.flatMap(fase => c[fase]));
+  const suenan = sinSoltar ? ['delay', 'attack', 'decay'] : ['delay', 'attack', 'decay', 'release'];
+  const muda = senal && cuantoSenal === 0;
+
+  // El tramo que se toca; con Sustain, la raya de lo alto donde se queda, o donde da la vuelta
+  const tocado = sitios[mando]?.dura === undefined ? null : sitios[mando];
+  const yNivel = f(altura(nivel));
+  const voltios = `${voltiosDeEnvolvente(nivel).toFixed(1)} V`;
+  const cifras = tramos.map(({ fase, dura }) => [
+    'text', `cifra${fase === mando ? ' cifra--marca' : ''}`, { x: f((sitios[fase].x0 + sitios[fase].x1) / 2), y: alto - 4 }, corto(dura)
+  ]);
+  const dice = Object.fromEntries(tramos.map(({ fase, dura }) => [fase, enSegundos(dura)]));
+  const vuelta = periodo ? enSegundos(periodo) : '';
+  const aparte = senal ? (muda ? t('dibujo.envolvente.muda') : t('dibujo.envolvente.senal', { db: `${conNivel(tope.alto) < 0 ? '−' : '+'}${Math.abs(conNivel(tope.alto)).toFixed(0)}` }))
+    : matriz ? t('dibujo.envolvente.matriz', { pico: conNivel(tope.alto).toFixed(1).replace('-', '−') }) : '';
+
+  return {
+    clase: 'envolvente', ancho, alto, sitioDe,
+    texto: `${t(`dibujo.envolvente.${TEXTO_DEL_MODO[mandos.mode]}`, { ...dice, nivel: voltios, periodo: vuelta })}${aparte && `. ${aparte}`}`,
+    piezas: [
+      ['path', 'tramo', { d: tocado ? `M${f(tocado.x0)} ${y0}H${f(tocado.x1)}V${y1}H${f(tocado.x0)}Z` : '' }],
+      ['path', 'eje', { d: `M0 ${f(y(senal ? abajo : 0))}H${ancho}` }],
+      ['path', 'eje eje--hz', { d: Object.values(sitios).slice(1).map(({ x0 }) => `M${f(x0)} ${y0}V${y1}`).join('') }],
+      // Detrás: con un nivel, la envolvente a tope; y en Hold, la caída, que no llega sola
+      ['path', 'trazo trazo--tope', { d: `${senal || matriz ? seguida(curvas(aTope), suenan) : ''}${sinSoltar && !muda ? camino(suya.release) : ''}` }],
+      ['path', 'trazo', { d: muda ? '' : seguida(suya, suenan) }],
+      ['path', 'tocado', { d: tocado ? camino(suya[mando].filter(([x]) => x <= tocado.x1 + 1e-6)) : '' }],
+      ['path', 'marca', { d: mando === 'sustain' ? `M0 ${yNivel}H${ancho}` : '' }],
+      ...cifras,
+      ['text', 'cifra', { x: f(sitios.sustain ? (sitios.sustain.x0 + sitios.sustain.x1) / 2 : 0), y: alto - 4 }, sinSoltar ? '∞' : ''],
+      ['text', 'cifra cifra--derecha', { x: ancho, y: 9 }, periodo ? `↻ ${vuelta}` : ''],
+      ['text', 'cifra cifra--izquierda cifra--nivel', { x: 0, y: 9 }, mando === 'sustain' ? voltios : '']
     ]
   };
 }

@@ -33,7 +33,7 @@ import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.
 import { FrequencyMeterModule }         from './modules/frequencyMeter.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
-import { dibujoDePasoBajo } from './ui/dibujosDeMandos.js';
+import { dibujoDePasoBajo, dibujoDeEnvolvente } from './ui/dibujosDeMandos.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
@@ -339,6 +339,7 @@ export function buildPanel1(app) {
       const envModuleUI = blueprint.modules?.[envId]?.ui || {};
 
       const esKnobs = {};
+      const mandosDeEnvolvente = () => Object.fromEntries(Object.entries(esKnobs).map(([k, m]) => [k, m.getValue()]));
 
       // Definiciones de knobs del envelope shaper (orden horizontal)
       const esKnobDefs = [
@@ -414,7 +415,8 @@ export function buildPanel1(app) {
             }
           },
           getTooltipInfo: def.tooltip,
-          tooltipLabel: def.label
+          tooltipLabel: def.label,
+          getDibujo: knobType === 'selector' ? null : () => dibujoDeEnvolvente(mandosDeEnvolvente(), def.key)
         });
 
         // Aplicar tamaño del blueprint

@@ -715,7 +715,8 @@ export const getRingModLevelTooltipInfo = getEnvelopeShaperSignalLevelTooltipInf
 // TOOLTIPS PARA ENVELOPE SHAPERS
 // ─────────────────────────────────────────────────────────────────────────────
 
-const enSegundos = (s) => (s >= 1 ? `${s.toFixed(s >= 10 ? 1 : 2)} s` : `${(s * 1000).toFixed(s >= 0.1 ? 0 : 1)} ms`);
+/** Un tiempo, en milisegundos o en segundos, con las cifras que dicen algo. */
+export const enSegundos = (s) => (s >= 1 ? `${s.toFixed(s >= 10 ? 1 : 2)} s` : `${(s * 1000).toFixed(s >= 0.1 ? 0 : 1)} ms`);
 const conSigno = (v, cifras = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(cifras)} V`;
 
 /**

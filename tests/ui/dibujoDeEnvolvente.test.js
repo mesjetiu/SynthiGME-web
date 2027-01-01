@@ -99,7 +99,7 @@ const puntosDe = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y])
 const pieza = (dibujo, clase) => dibujo.piezas.find(([, c]) => c === clase);
 /** Lo alto que va una línea quebrada en `x`. */
 function alturaEn(puntos, x) {
-  const i = Math.max(1, puntos.findIndex(([px]) => px >= x));
+  const i = Math.max(1, puntos.findIndex(([px]) => px >= Math.min(x, puntos.at(-1)[0])));   // el trazo va redondeado a la décima
   const [[x0, y0], [x1, y1]] = [puntos[i - 1], puntos[i]];
   return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
 }

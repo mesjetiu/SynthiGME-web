@@ -24,7 +24,7 @@ const { hideAllTooltips } = await import('../../src/assets/js/ui/tooltipManager.
 const { mandoDe } = await import('../../src/assets/js/utils/mandosAlTacto.js');
 const { getLevelTooltipInfo } = await import('../../src/assets/js/utils/tooltipUtils.js');
 
-const SUELTOS = [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS];
+const SUELTOS = [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS, K.TOOLTIP_CABLES];
 const poner = (clave, valor) => {
   localStorage.setItem(clave, String(valor));
   document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key: 'tooltips', value: valor } }));

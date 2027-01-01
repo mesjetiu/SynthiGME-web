@@ -116,7 +116,7 @@ describe('Un tutorial en marcha, y lo que se le cruza', () => {
   });
 
   describe('los rótulos de los mandos, quitados en Ajustes', () => {
-    const CLAVES = [K.TOOLTIPS, K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS];
+    const CLAVES = [K.TOOLTIPS, K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS, K.TOOLTIP_CABLES];
     const guardado = () => CLAVES.map(k => localStorage.getItem(k));
     const seVen = () => [showPositionTooltip(), showVoltageTooltip(), showAudioTooltip(), showDrawingTooltip()];
     /** Como quien toca el interruptor en Ajustes. */

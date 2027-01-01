@@ -25,6 +25,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
   que marca su mando, y el dibujo lo dice. El punto va por donde va la envolvente ahora mismo; con el sonido parado, no está. Suena igual (`utils/envolventeD100.js`, `utils/mirilla.js`).
 - **Las ocho bandas del banco de octavas y su suma, en el rótulo de sus mandos**: lo que deja pasar cada banda, tenue; las ocho juntas, en verde, con lo que se refuerzan y se quitan entre ellas; y en amarillo la del mando que se toca,
   con su frecuencia debajo. Con todos a cero, una línea abajo. Sale de los mismos números que los filtros que suenan (`utils/bancoD100.js`).
+- **Lo que hacen los cables, en el rótulo de los filtros**: si un cable mueve el corte, además de lo que marca el mando se ve, en celeste y moviéndose, por dónde anda de verdad: la curva en el dibujo del paso bajo, o una franja si va
+  deprisa, y un renglón con los hercios y los voltios (en el paso alto, solo el renglón). Sin cable, o con el sonido parado, lo de siempre. Suena igual, y sin rótulo a la vista no corre nada. Se quita en Ajustes → Pantalla → Rótulos de los
+  mandos, «Lo que hacen los cables», y en el escritorio también en su menú (`ui/rotuloConCables.js`, `utils/loDeVerdad.js`).
 - **Encender un grupo entero de la matriz** (paneles 5 y 6): tocar el rótulo que abarca varias columnas o filas («FILTERS», «(LOW PASS)», «OSCILLATOR 1») las deja encendidas todas, en una banda, y tocarlo otra vez las apaga.
   Con algo encendido en el otro eje, un solo recuadro señala el cruce entero. Antes ese rótulo no hacía nada (`ui/nivelesCabeceras.js`).
 - **Dejar encendida una fila y una columna** en las matrices de los paneles 5 y 6: se toca su número o su rótulo en la cabecera y se queda iluminada hasta tocarla otra vez; con las dos, el cruce queda señalado, que es donde va el pin.

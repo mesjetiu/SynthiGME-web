@@ -36,7 +36,7 @@ Contra el susto de película: no empieza con un golpe, sino pequeña y cerca, co
 
 ## La forma
 
-Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena. En la 2, la 3 y la 4, ya hechas, lo medido: eficaz en bruto de cada lado, en tramos de dos segundos.
+Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena. De la 2 a la 6, ya hechas, lo medido: eficaz en bruto de cada lado, en tramos de dos segundos.
 
 | | Cuándo | Bach | Qué se oye | Dinámica, y con qué |
 |---|---|---|---|---|
@@ -44,12 +44,12 @@ Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), e
 | 2 | 0:23 | 2–3 | **El montón.** El bronce no se desmonta. Las seis barras van llegando por el acorde de Bach, cada una con la mordida de la llamada, y ya no se van: respiran, se tuercen, y el metal va de lado a lado en oleadas cada vez más seguidas, hasta el rugido. Y el metal, que no era nada de nadie, resbala hasta ser los armónicos del re: lo que había dentro era re mayor, y la luz pasa de una barra a otra. Por encima, clara, **la llamada entera** | De −32 a −15 en catorce segundos, y a −26 en dos. Con densidad, con el filtro y con modulación de frecuencia |
 | 3 | 0:45 | 4–10 | **Las carreras.** Cuatro colores se pasan los tresillos: bronce golpeado, que se queda sonando; lengüeta; aire, que es una nota hecha de ruido; y el metal, que los sigue. La primera se cuenta nota a nota, se embala, cae en el gong, y la sombra, de aire, sigue sola y se va. La segunda es una cinta con las barras en bandada, que arriba se juntan en **la llamada, de bronce**. Lo que cae detrás es la caída de Bach, de lado a lado, hasta el fondo | De −25 a −17; de −17 a −15; de −17 a −29. Con velocidad: de 4 notas por segundo a 30 |
 | 4 | 1:09 | 10–15 | **Ya hay nave.** El eco vuelve al muelle y el muelle al eco: lo que entra da vueltas y tarda en irse. El sitio toma aire, y el acorde, de golpe, lejos; contesta una vez más arriba, y la rúbrica cae en re menor. La gota, que es un filtro que canta solo, llama (la sol la) y ya no para; contra ella baja la melodía, tres octavas, en bronce y aire, y cada nota vuelve una octava arriba y luego en el eco. Abajo, el do♯ y el re se frotan, y las gotas corren hasta la 5 | De −17 en el golpe a −29 abajo, y a −24 al salir (eficaz en bruto). Se aleja: menos directo y más muelle |
-| 5 | 1:39 | 16–21 | **Contestan.** Lo que se toca cerca vuelve de lejos, y cada vez vuelve otra cosa: otro timbre, otra octava, hasta que contesta antes de que le pregunten | Escalones, como los teclados de un órgano: −9 cerca, −19 lejos; los de lejos suben hasta igualarse |
-| 6 | 2:05 | 22–28 | **El temblor.** El acorde solo, en seis voces que trinan; baja al fondo, y desde abajo sube apretando hasta que los tresillos se funden en un tono. Y cuatro golpes, con toda la nave; y entre golpe y golpe, su silencio lleno | *cresc.*: −13 a 0, hacia 2:29. Densidad, velocidad, registro. Los golpes: 0, −1, −3, −6 |
-| 7 | 2:37 | 28–30 | **El pedal, solo.** La nave se apaga de una vez y queda la línea del bajo, seca, a un palmo. La cadencia: sol, fa, mi, fa. No es el re mayor de la parte 2 | *mp*: −15 a −20; de mil voces a una |
-| 8 | 2:51 | 1 | **No hay nadie.** La llamada, pero ahora es la sombra la que llama, de lejos. Se espera la otra. No viene | *ppp*: −27, y cuatro segundos de nada |
+| 5 | 1:38 | 16–21 | **Contestan.** Cerca, los acordes partidos, de bronce y caña, y los otros detrás, sobre el pedal que baja; y vuelven de lejos, cada vez de otra cosa: de aire, una octava arriba; la carrera, del revés y de agua; los acordes, sólo su metal, torcido y una octava abajo; agua y aire a la vez, uno a cada lado. Las preguntas se acortan, hasta que no se sabe quién pregunta: contesta antes. Y la carrera que se escapa, todos, con la sombra a cinco centésimas | Escalones, como los teclados de un órgano: −18 cerca, −25 lejos; los de lejos suben hasta igualarse, −17 |
+| 6 | 2:00 | 22–28 | **El temblor.** El acorde disminuido solo: cuatro barras que trinan una tercera menor con la misma onda, y el acorde cae en sí mismo; encima, la caña y el aire, con los tresillos de Bach. Baja de tercera en tercera al fondo, y desde abajo sube apretando hasta que el trino es un tono. Un hueco de una décima, y cuatro golpes (la, re menor, sol menor, la con séptima); entre uno y otro la nave aguanta sola, y de dentro contesta el acorde, una octava arriba | De −23 a −14, y el golpe a −11, a las 2:19. Los otros: −11, −13, −17; los silencios, de −16 a −22. Densidad, velocidad, registro |
+| 7 | 2:29 | 28–30 | **El pedal, solo.** La nave se apaga de una vez y queda la línea del bajo, seca, a un palmo. La cadencia: sol, fa, mi, fa. No es el re mayor de la parte 2 | *mp*: −15 a −20; de mil voces a una |
+| 8 | 2:43 | 1 | **No hay nadie.** La llamada, pero ahora es la sombra la que llama, de lejos. Se espera la otra. No viene | *ppp*: −27, y cuatro segundos de nada |
 
-**La tensión**: tres escalones en 1; la primera subida de verdad en 2, que se deshace bien; 3 acumula y se vacía; 4 descansa; 5 aprieta; 6 es arriba (2:29). 7 y 8 no resuelven: se quedan sin gente. **El silencio cambia de sentido**: en 1 es
+**La tensión**: tres escalones en 1; la primera subida de verdad en 2, que se deshace bien; 3 acumula y se vacía; 4 descansa; 5 aprieta; 6 es arriba (2:19). 7 y 8 no resuelven: se quedan sin gente. **El silencio cambia de sentido**: en 1 es
 que no hay nada; en 3, que algo sigue; en 6 está lleno; en 8 vuelve a no haber nada, y ya se oye de otra manera.
 
 **En qué no es las otras**: en ninguna hay silencios a cero ni gestos sueltos sin pulso; aquí no hay pulso hasta la parte 4, ni melodía que seguir.
@@ -128,3 +128,15 @@ De 1:09 a 1:38, tocada en Node, y **sin oírla nadie**. Las tres primeras, igual
 - **La vida de dentro**, de 1,0 a 3,2 (media, unos 2), con 13 a 22 tercios llenos. Lo más bajo entre la 3 y la 4, −42 dB un instante.
 - **No topa**: pico en bruto, 0,53. El del rugido (0,88) sigue siendo el mayor de la pieza, y el clímax tendrá que pasarle en cuerpo y en brillo, no en pico.
 - **El gasto**: 29,5 y 30,7 % de un núcleo en dos medidas; el peor segundo, 33,1. La caña se desenchufa en cuanto el filtro canta solo.
+
+### Las partes 5 y 6
+
+De 1:38 a 2:29, tocadas en Node, y **sin oírlas nadie**. Las cuatro primeras, evento por evento, las mismas.
+
+- **El clímax es lo más fuerte de la pieza**, y no por el pico, que no da más de sí, sino por sostenerse: la sonoridad mayor en cuatro décimas es de −8,7 en el primer golpe, contra −11,3 en el rugido de la 2 y en las carreras de la 3, y −12,3 en la 5. Le deja sitio el
+  principio de la 6, que está diez por debajo. Pico en bruto, 0,88; en otras tomas, hasta 0,96 antes de bajarlo medio decibelio: las fases de las barras no caen siempre igual.
+- **El trino** es una onda cuadrada para las cuatro barras, a 0,3 de nivel con el pin gris: una tercera menor. De 3 veces por segundo a 147, que ya es un tono.
+- **El silencio lleno** es el eco a 4,4, que se cierra a 3,2 en cada golpe para que no se amontonen los acordes. Al acabar la 6 se queda así: apagarlo es de la 7.
+- **La vida de dentro**: la 5, de 1,3 a 3,4 (media, 2,3); el temblor, de 0,9 a 1,6, y los golpes, de 1,1 a 1,9. El último silencio baja a 0,7. Ningún segundo por debajo de −31.
+- **Golpes por encima de 9 kHz**: el mayor, −45 dB, en la 5.
+- **El gasto**: 29,2 % de un núcleo la 5 y 30,0 la 6; el peor segundo, 33,0 (2:17); la 2, medida a la vez, 31,3. Eran 31,4 y 32,8: la caña, la gota y el aire se desenchufan mientras callan, y el azar que movía el aire, del todo. Lo demás no se ha tocado.

@@ -1,6 +1,6 @@
 /**
  * «Una nave que no existe»: música electroacústica sobre la tocata en re menor, BWV 565, sin la fuga. La forma, las dinámicas y de
- * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 5.
+ * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 6.
  *
  * Seis barras de bronce (osc/1-6, a los lados), que por dos senos ajenos (osc/7 y 8) son metal (salida/3 y 4) y por un ruido muy grave,
  * roce (salida/5); el gong de debajo (osc/9), el muelle y el eco. No se desmonta: en la 2 las barras se quedan y se hacen acorde, y en la 3
@@ -288,12 +288,12 @@ p.parte(P4 - 0.05);
 const repica = (golpes, barras, desde, dura = Infinity) => {
   const ult = new Map(barras.map(o => [o, desde])), por = new Map(barras.map(o => [o, []]));
   for (const g of [...golpes].sort((a, b) => a.s - b.s)) { const o = g.o ?? [...ult.keys()].reduce((m, k) => (ult.get(k) < ult.get(m) ? k : m)); ult.set(o, g.s + (g.guarda ?? 0)); por.get(o).push(g); }
-  for (const [o, l] of por) l.forEach(({ s, n, a, cola, sube = 0.012, roza = 0, va: gira, raspa = 0.3 }, i) => {
+  for (const [o, l] of por) l.forEach(({ s, n, a, cola, sube = 0.012, roza = 0, va: gira, raspa = 0.3, aguanta = 0.03 }, i) => {
     const z = Math.min((l[i + 1]?.s ?? dura) - 0.014, s + sube + cola), f = hz(hercios(n) + roza), k = Math.max(0, 1 - (z - s - sube) / cola);
     p.poner(s - 0.012, { [`osc/${o}/frequency`]: f, [`osc/${o}/sineLevel`]: 0, [`osc/${o}/sawtoothLevel`]: 0 });
     p.gesto(s - 0.008, s + sube, `osc/${o}/sineLevel`, niv(a), recto).gesto(s - 0.008, s + sube, `osc/${o}/sawtoothLevel`, niv(a * raspa), recto);
     if (gira) p.gesto(s + 0.3, Math.min(z, s + gira[0]), `osc/${o}/frequency`, hz(hercios(n + gira[1]) + roza));
-    p.gesto(s + sube + 0.03, z, `osc/${o}/sineLevel`, niv(a) * k, recto).gesto(s + sube + 0.03, Math.min(z, s + sube + cola * 0.45), `osc/${o}/sawtoothLevel`, 0, recto);
+    p.gesto(s + sube + aguanta, z, `osc/${o}/sineLevel`, niv(a) * k, recto).gesto(s + sube + aguanta, Math.min(z, s + sube + cola * 0.45), `osc/${o}/sawtoothLevel`, 0, recto);
   });
 };
 // El sitio se abre mientras se acaba la caída, y toma aire: el mismo acorde, al revés, creciendo desde la nada
@@ -385,6 +385,10 @@ const aqui = (s, lejos, d = 0.1, sube = 0) => {
   for (const [c, [a, b]] of Object.entries(SITIO)) p.gesto(s - d, s, `salida/${c}/level`, mezcla(a, b, lejos) + sube);
   p.gesto(s - d, s, 'salida/1/pan', lejos ? -1 : -0.45).gesto(s - d, s, 'salida/2/pan', lejos ? 1 : 0.45);
 };
+// Lo que no suena, a dormir: la voz de arriba (caña o gota) y el aire se desenchufan mientras callan
+const ARRIBA5 = [['audio', 'lp/3', 'env/1'], ['audio', 'env/1', 'salida/4'], ['audio', 'env/1', 'anillo/1/a'], ['audio', 'env/1', 'eco']], ABAJO5 = [['audio', 'anillo/3', 'env/2'], ['audio', 'osc/6/sineSaw', 'env/2', 'PURPLE'], ['audio', 'env/2', 'salida/5']];
+const duerme = (s, l) => l.forEach(([m, a, b], i) => p.quita(s + i * 0.008, m, a, b)), despierta = (s, l) => p.pines(s - 0.05, l, 0.008);
+duerme(P5 - 0.03, [['control', 'azar/voltage1', 'slew/1'], ['control', 'slew/1', 'salida/5/level']]);
 const ARPA = 're4 fa4 si-4 fa4 do4 mi4 la4 mi4 si-3 re4 sol4 re4 la3 do+4 mi4 la4 re4'.split(' ').map(midi);
 const ESCALON = [['re3', 'fa4 si-4 re5'], ['do3', 'la3 mi4 la4'], ['si-2', 'si-3 re4 sol4'], ['la2', 'la3 do+4 mi4 la4']].map(([b, l]) => [midi(b), l.split(' ').map(midi)]);
 /** Los cuatro acordes a contratiempo, y el pedal que baja: re do si♭ la */
@@ -398,12 +402,13 @@ const teclas = (lista, s, notas, d, sube = 0, liga = 1.02) => notas.forEach((n, 
 const abre = (s, d, ...puntos) => puntos.forEach((f, i) => p.gesto(s + d * i / puntos.length, s + d * (i + 1) / puntos.length - 0.01, 'lp/2/frequency', filtro(f)));
 const gira = (s, d, f) => p.gesto(s, s + d, 'osc/7/frequency', hz(f));
 
+duerme(P5, ABAJO5);
 // Una. Cerca, los acordes partidos y los otros detrás. Lejos, lo mismo una octava arriba y hecho de aire, y el bronce, que no llega a golpear
 let w = P5, neg = 0.72;
 cana(w - 0.035); aqui(w, 0, 0.06, -0.2); p.poner(w - 0.03, { 'salida/4/pan': 0.25, 'eco/level': 3.5 });
 golpea(w, ARPA, neg / 8, 0.95, 1); teclas(CANA5, w, ARPA.slice(0, 16), neg / 8); baja(w + 2 * neg, neg / 2, { a: 0.95, pedal: 0.8 }); teclas(CANA5, w + 2.25 * neg, [74, 69, 67, 69], neg / 2, 0, 0.55);
 abre(w, 4.4 * neg, 3800, 1500, 3600, 1100); gira(w + 0.1, 3, 1320); w += 4.5 * neg;
-aqui(w, 1, 0.16, -0.25); p.gesto(w - 0.1, w + 1, 'eco/level', 3.9);
+aqui(w, 1, 0.16, -0.25); despierta(w, ABAJO5); duerme(w + 0.3, ARRIBA5); p.gesto(w - 0.1, w + 1, 'eco/level', 3.9);
 teclas(AIRE5, w, ARPA, neg / 8, 12); baja(w + 2 * neg, neg / 2, { a: 0.55, sube: 12, pedal: 0.3, ataque: 0.07, raspa: 0.15, cola: 1.1 }); teclas(AIRE5, w + 2.25 * neg, [86, 81, 79, 81], neg / 2, 0, 0.9);
 [0, 4, 8, 12].forEach((i) => CINCO.push({ s: w + i * neg / 8, n: ARPA[i + 2], a: 0.5, cola: 1.3, sube: 0.12, roza: 0.4, raspa: 0.15 }));
 va('salida/5/pan', [[w - 0.1, 0], [w + 1, 0.85], [w + 2.1, -0.85], [w + 3, 0.3]]); abre(w, 3, 2200, 800, 2600); gira(w, 3, 2090);
@@ -411,10 +416,10 @@ va('salida/5/pan', [[w - 0.1, 0], [w + 1, 0.85], [w + 2.1, -0.85], [w + 3, 0.3]]
 // Otra, más corta. Cerca, la carrera, de bronce; lejos, la misma del revés, de agua, y debajo un acorde que crece hasta la pregunta siguiente
 w += 4.25 * neg; neg = 0.66;
 const VUELA = 'do+5 sol4 fa4 mi4 re4 do+4 si3 do+4 la3 si3 do+4 re4 mi4 fa4 sol4 la4 sol4 fa4 mi4 fa4 re4 fa4 la4 do+5'.split(' ').map(midi);
-aqui(w, 0, 0.1, -0.15); PEDAL.push([w, midi('la2'), 0.85, 1.4]);
+aqui(w, 0, 0.1, -0.15); despierta(w, ARRIBA5); PEDAL.push([w, midi('la2'), 0.85, 1.4]);
 golpea(w, VUELA, neg / 7, 0.95, 0.8); teclas(CANA5, w + neg * 8 / 7, VUELA.slice(8), neg / 7); [57, 64].forEach((n, j) => AIRE5.push({ b: w + 0.02 + j * 0.5, n: n + 12, d: 0.45 }));
 abre(w, 2.1, 1400, 2400, 4400); gira(w, 2.1, 1180); w += neg * 24.5 / 7;
-aqui(w, 1, 0.16, -0.15); agua(w - 0.05); p.poner(w - 0.02, { 'salida/4/pan': -0.8 }); p.gesto(w, w + 2, 'salida/4/pan', 0.8);
+aqui(w, 1, 0.16, -0.15); duerme(w, ABAJO5); agua(w - 0.05); p.poner(w - 0.02, { 'salida/4/pan': -0.8 }); p.gesto(w, w + 2, 'salida/4/pan', 0.8);
 gotea(w + 0.04, VUELA.toReversed().map(n => n + 12), neg / 7.4);
 ['la3', 'do+4', 'mi4', 'sol4'].forEach((n, j) => CINCO.push({ s: w + 0.25 + 0.12 * j, n: midi(n), a: 0.7, sube: 1.7 - 0.12 * j, cola: 0.5, roza: j % 2 ? 0.9 : -0.9, raspa: 0.5, va: [1.9, j % 2 ? 0.3 : -0.3] }));
 for (const c of [1, 2]) p.gesto(w + 0.3, w + 1.9, `salida/${c}/level`, 8.9);
@@ -426,7 +431,7 @@ const ARRANCA = 'la4 si4 do+5 re5 mi5 fa5 sol5 la5'.split(' ').map(midi);
 aqui(w, 0, 0.1, -0.1); cana(w - 0.045); p.poner(w - 0.04, { 'salida/4/pan': -0.3 });
 golpea(w, ARRANCA, 0.05, 0.85, 0.5); teclas(CANA5, w, ARRANCA, 0.05); baja(w + 0.34, neg / 2, { a: 1, sube: 12, pedal: 0.9, cola: 0.7 }); teclas(CANA5, w + 0.34 + neg / 4, [89, 88, 86, 85], neg / 2, 0, 0.5);
 abre(w, 1.7, 5200, 2600, 4200); gira(w, 1.7, 1760); w += 0.34 + 2 * neg + 0.12;
-aqui(w, 1, 0.12, -0.1); p.gesto(w + 0.01, w + 0.08, 'salida/3/level', 8.3).gesto(w + 0.01, w + 0.08, 'salida/1/level', 5.5).gesto(w + 0.01, w + 0.08, 'salida/2/level', 5.5);
+aqui(w, 1, 0.12, -0.1); despierta(w, ABAJO5); p.gesto(w + 0.01, w + 0.08, 'salida/3/level', 8.3).gesto(w + 0.01, w + 0.08, 'salida/1/level', 5.5).gesto(w + 0.01, w + 0.08, 'salida/2/level', 5.5);
 baja(w, neg / 2, { a: 0.75, sube: -12, pedal: 0.4, cola: 0.8, raspa: 0.5, ataque: 0.03 }); teclas(AIRE5, w + neg / 4, [86, 81, 79, 76], neg / 2, 0, 0.95);
 gira(w, 0.8, 2450); gira(w + 0.8, 0.7, 1560); abre(w, 1.5, 3000, 4600); w += 2 * neg + 0.1;
 
@@ -458,15 +463,89 @@ for (const c of [1, 2, 3]) p.gesto(P6 - 0.9, P6, `salida/${c}/level`, c === 3 ? 
 const teclea = (lado, l) => { l.sort((a, b) => a.b - b.b).forEach((x, i) => { if (l[i + 1]) x.d = Math.min(x.d, l[i + 1].b - x.b + 0.004); }); p.notas(lado, l, LLANO, { corta: 0.008 }); };
 teclea('upper', CANA5); teclea('lower', AIRE5);
 // El pedal es el gong, que ahora anda
-PEDAL.sort((a, b) => a[0] - b[0]).forEach(([s, n, a, d], i) => {
-  const z = Math.min(PEDAL[i + 1]?.[0] ?? P6, s + d + 1.2) - 0.016;
+const gong = (notas, hasta) => notas.sort((a, b) => a[0] - b[0]).forEach(([s, n, a, d], i) => {
+  const z = Math.min(notas[i + 1]?.[0] ?? hasta, s + d + 1.2) - 0.016;
   if (i === 0) p._lista = p._lista.filter(([ms, c]) => !(/^osc\/9\/(sine|sawtooth)Level$/.test(c) && ms > (s - 0.05) * 1000));
   p.gesto(s - 0.014, s - 0.002, 'osc/9/sineLevel', niv(a * 0.15), recto).poner(s, { 'osc/9/frequency': hz(hercios(n)) });
   p.gesto(s, s + 0.03, 'osc/9/sineLevel', niv(a), recto).gesto(s, s + 0.03, 'osc/9/sawtoothLevel', niv(a * 0.2), recto);
   p.gesto(s + 0.04, z, 'osc/9/sineLevel', niv(a * (z - s > 1 ? 0.15 : 0.5)), recto).gesto(s + 0.04, Math.min(z, s + 0.5), 'osc/9/sawtoothLevel', 0, recto);
 });
+gong(PEDAL, P6);
 repica(CINCO, [1, 2, 3, 4], P5 - 1, P6 - 0.01);
-export const FIN = P6;
-export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, FIN };
+
+// ── 6. El temblor ───────────────────────────────────────────────────────────
+// Un solo acorde, el disminuido. Las cuatro barras trinan con una sola onda cuadrada, una tercera menor: el acorde cae en sí mismo. La caña y
+// el aire tocan los tresillos de Bach. Baja al fondo, y desde abajo sube apretando hasta que el trino es un tono. Y cuatro golpes
+p.parte(P6 - 0.05);
+const P6B = P6 + 1.7, ABAJO = P6B + 6, SUBE6 = ABAJO + 1.3, G1 = SUBE6 + 9.2;
+p.poner(P6 - 0.3, { ...de('osc/10', { frequency: hz(3.1), pulseLevel: 0, pulseWidth: 0.5, triangleLevel: 0, sineLevel: 0 }) });
+p.pines(P6 - 0.25, [1, 2, 3, 4].map(o => ['control', 'osc/10/triPulse', `osc/${o}/frequency`, 'GREY']), 0.01);
+va('osc/10/pulseLevel', [[P6 + 0.5, 0], [P6B, 0.3]]);
+// A qué altura va, en semitonos: dos octavas abajo de tercera en tercera, y tres arriba, cada vez más deprisa
+const ALTO = [[P6B, 0]];
+for (let i = 1; i <= 7; i++) ALTO.push([P6B + 6 * i / 7 - 0.3, -3 * i]);
+for (let i = 1, x = 0; i <= 11; i++) { x += 1.28 * 0.885 ** (i - 1); ALTO.push([SUBE6 + x, -21 + 3 * i]); }
+const ARRIBA = ALTO.at(-1)[0];
+const altoEn = (s) => ALTO.reduce((a, [t, n]) => (t <= s ? n : a), 0), fuerte = (s) => (s < ABAJO ? mezcla(0.62, 0.5, (s - P6) / (ABAJO - P6)) : mezcla(0.5, 1, Math.min(1, (s - SUBE6) / (G1 - SUBE6))));
+['sol3', 'do+4', 'mi4', 'si-4'].map(midi).forEach((n, j) => {
+  const o = j + 1, L = [[P6, 0], [P6 + 0.04, 0.6], [P6 + 0.5, 0.35], [P6 + 1.5, 0.75]], S = [[P6, 0], [P6 + 0.04, 0.45], [P6 + 0.6, 0.08], [P6 + 1.5, 0.3]], F = [];
+  p.poner(P6 - 0.005, { [`osc/${o}/frequency`]: hz(hercios(n)) });
+  F.push([P6 + 0.5, hz(hercios(n))], [P6B, hz(hercios(n + 1.5))]);   // el trino va a los dos lados: la nota y su tercera
+  for (const [t, x] of ALTO.slice(1)) { const s = t + 0.05 * j; F.push([s, hz(hercios(n + 1.5 + altoEn(t - 0.01) + 0.25 * (dado() - 0.5)))], [s + 0.09, hz(hercios(n + 1.5 + x))]); }
+  // Oleadas: la fuerza va de una a otra
+  for (let s = P6B, i = 0; s < G1 - 1; i++) { const d = mezcla(0.5, 0.2, Math.max(0, (s - ABAJO) / (G1 - ABAJO))); s += d; const a = fuerte(s), va1 = (i + j) % 2 ? 1 : 0.45; L.push([s, a * va1]); S.push([s, a * va1 * mezcla(0.25, 0.85, Math.max(0, (s - SUBE6) / (G1 - SUBE6)))]); }
+  L.push([G1 - 0.2, 1], [G1 - 0.06, 0.25]); S.push([G1 - 0.2, 0.9], [G1 - 0.06, 0.1]);
+  va(`osc/${o}/frequency`, F); va(`osc/${o}/sineLevel`, L.map(([s, a]) => [s, niv(a)]), recto); va(`osc/${o}/sawtoothLevel`, S.map(([s, a]) => [s, niv(a)]), recto);
+});
+// El trino, de tres veces por segundo a un tono
+va('osc/10/frequency', [[P6B, 0], [ABAJO, hz(3.9)], [SUBE6 + 2, hz(5.5)], [SUBE6 + 5.5, hz(13)], [G1 - 1.2, hz(52)], [G1 - 0.15, hz(147)]], recto);
+// Los tresillos, como están escritos: do♯ mi do♯ si♭ do♯ si♭. La mano de abajo, de aire, entra media nota tarde
+const SEIS6 = [0, 3, 0, -3, 0, -3], SUBEN6 = [0, 3, 0, 3, 6, 3], ARR = [], ABJ = [];
+for (let s = P6B - 0.5, i = 0; s < G1 - 0.14; i++) {
+  const x = Math.max(0, (s - SUBE6) / (G1 - SUBE6)), d = 1 / (s < SUBE6 ? mezcla(7, 8.5, (s - P6B) / 7) : 8.5 * (24 / 8.5) ** x), f = (s < ABAJO ? SEIS6 : SUBEN6)[i % 6];
+  ARR.push({ b: s, n: midi('do+5') + altoEn(s) + f, d }); ABJ.push({ b: s + d / 2, n: midi('mi4') + altoEn(s) + f + (x > 0.3 ? 12 : 0), d }); s += d;
+}
+teclea('upper', [{ b: P6, n: midi('do+5'), d: 0.9 }, ...ARR]); teclea('lower', [{ b: P6 + 0.02, n: midi('mi5'), d: 1.1 }, ...ABJ]);
+// Cuatro golpes, con su silencio: la sobre sol, re menor sobre fa, sol menor sobre si♭, y otra vez la, con la séptima
+const GOLPE = [[G1, 'sol2', 'la3 do+4 mi4 la4', 'do+5', 'la5', 1], [G1 + 2.25, 'fa2', 'la3 re4 fa4 la4', 're5', 'la5', 0.92], [G1 + 4.4, 'si-1', 'si-3 re4 sol4 si-4', 're5', 'sol5', 0.8], [G1 + 6.8, 'la1', 'la3 do+4 mi4 sol4', 'do+5', 'mi5', 0.62]];
+const SEIS = [], P7 = G1 + 9.9;
+va('osc/10/pulseLevel', [[G1 - 0.12, 0], [G1 - 0.03, 0]], recto);
+[1, 2, 3, 4].forEach((o, i) => p.quita(G1 - 0.02 + 0.003 * i, 'control', 'osc/10/triPulse', `osc/${o}/frequency`));
+const CANTA = [], SOPLA = [], BAJO6 = [[P6, midi('sol2'), 0.75, 1.5], [P6B + 3.4, midi('sol2') - 12, 0.5, 2.5], [SUBE6, midi('do+2'), 0.6, 2.5], [SUBE6 + 2.6, midi('mi2'), 0.7, 2.4], [SUBE6 + 5, midi('sol2'), 0.85, 2.1], [SUBE6 + 7.1, midi('si-2'), 1, 1.95]];
+GOLPE.forEach(([s, b, l, c, r, a], i) => {
+  l.split(' ').forEach((n, j) => SEIS.push({ s: s + 0.017 * j, n: midi(n), a: 0.72 * a, cola: 2.3, sube: 0.012, aguanta: [0.62, 0.45, 0.4, 0.3][i] - 0.017 * j, roza: j % 2 ? 0.8 : -0.8, raspa: 1.38, va: [1.9, j % 2 ? 0.35 : -0.35] }));
+  // En el silencio, lo que queda del acorde contesta de lejos, una octava arriba, sin golpe
+  const z = (GOLPE[i + 1]?.[0] ?? P7) - s;
+  duerme(s + 1.05, ARRIBA5); duerme(s + 1.35, ABAJO5); if (i < 3) { despierta(s + z - 0.05, ARRIBA5); despierta(s + z - 0.05, ABAJO5); }
+  l.split(' ').slice(1).forEach((n, j) => SEIS.push({ s: s + z * 0.42 + 0.13 * j, n: midi(n) + 12, a: 0.5 * a, cola: z * 0.35, sube: z * 0.17, roza: j % 2 ? 1.3 : -1.1, raspa: 0.4, va: [z * 0.5, j % 2 ? -0.5 : 0.4] }));
+  CANTA.push({ b: s, n: midi(c), d: [0.66, 0.5, 0.45, 0.4][i] }); SOPLA.push({ b: s, n: midi(r), d: 0.9 }); BAJO6.push([s, midi(b), a, 1.6]);
+});
+teclea('upper', CANTA); teclea('lower', SOPLA); repica(SEIS, [1, 2, 3, 4], G1 - 1, P7);
+gong(BAJO6, P7);
+// Los canales: de flojo a todo. Antes del golpe, un hueco: no a cero, que queda la nave
+const sube6 = (c, l) => va(`salida/${c}/level`, l);
+for (const c of [1, 2]) sube6(c, [[P6 + 0.1, 0], [P6 + 1.5, 8.75], [ABAJO, 8.4], [SUBE6, 8.45], [SUBE6 + 5, 8.8], [G1 - 0.3, 9.05], [G1 - 0.08, 8.3], [G1 - 0.01, 9.14]]);
+sube6(3, [[P6, 0], [P6 + 1.5, 7.8], [P6B + 3, 7.4], [ABAJO, 7.8], [SUBE6 + 5, 8], [G1 - 0.3, 8.4], [G1 - 0.08, 7.6], [G1 - 0.01, 8.5]]);
+sube6(4, [[P6, 0], [P6B, 7.1], [ABAJO, 7.1], [SUBE6 + 5, 7.5], [G1 - 0.3, 7.9], [G1 - 0.01, 8.5]]);
+sube6(5, [[P6, 0], [P6B, 8.1], [ABAJO, 8], [SUBE6 + 5, 8.5], [G1 - 0.3, 9], [G1 - 0.01, 9.1]]);
+sube6(6, [[P6, 0], [ABAJO, 9.1], [G1 - 0.3, 9], [G1 - 0.01, 8.95]]);
+sube6(8, [[P6, 0], [P6B, 7.5], [ABAJO, 7.8], [G1 - 0.3, 7.9], [G1, 8.1]]); sube6(7, [[P6, 0], [ABAJO, 7.6], [G1 - 0.3, 7.7], [G1, 7.9]]);
+for (const [c, x] of [[1, -1], [2, 1]]) va(`salida/${c}/pan`, [[P6, 0], [P6 + 1, x * 0.3], [ABAJO, x * 0.6], [G1 - 0.3, x], [G1 - 0.02, x * 0.7]]);
+va('salida/4/pan', [[P6B, 0], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [P6B + i * 1.7, (i % 2 ? -1 : 1) * 0.7]), [G1 - 0.1, 0.1]]); va('salida/5/pan', [[P6B, 0], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [P6B + i * 1.7, (i % 2 ? 1 : -1) * 0.8]), [G1 - 0.1, -0.1]]);
+va('salida/3/pan', [[SUBE6, 0], [G1 - 1, -0.35], [G1 + 0.3, -0.25]]);
+va('lp/2/frequency', [[P6, 0], [P6 + 0.05, filtro(3200)], [P6 + 0.9, filtro(700)], [P6B, filtro(2000)], [ABAJO, filtro(650)], [SUBE6 + 3, filtro(1500)], [G1 - 0.3, filtro(6500)], [G1 - 0.02, filtro(7500)]]);
+va('osc/7/frequency', [[P6, 0], [P6B, hz(830)], [ABAJO, hz(277)], [SUBE6, hz(311)], [G1 - 0.3, hz(2217)], [G1 - 0.02, hz(1760)]]);
+// Detrás de cada golpe la nave aguanta sola: el eco se abre, y se cierra un momento para que entre el siguiente
+va('eco/level', [[P6, 0], [P6 + 0.5, 3.8], [G1 - 0.3, 3.9], ...GOLPE.flatMap(([s], i) => [[s - (i ? 0.25 : 0.05), i ? 4.3 : 3.9], [s + 0.02, 3.2], [s + 0.5, 4.4]])]);
+GOLPE.forEach(([s, , , , , a], i) => {
+  const z = GOLPE[i + 1]?.[0] ?? P7, m = s + (z - s) * 0.5, x = i % 2 ? 1 : -1, k = Math.log10(a) * 20 / 10.8;
+  if (i) for (const [c, v] of [[1, 9.28], [2, 9.28], [3, 8.7], [4, 8.35], [5, 8.9], [8, 8.1], [7, 7.9]]) p.gesto(s - 0.1, s - 0.01, `salida/${c}/level`, v + k);
+  for (const [c, v] of [[1, 8.3], [2, 8.3], [3, 8.2], [8, 8.5], [7, 8.55]]) p.gesto(s + [0.65, 0.5, 0.45, 0.35][i], m, `salida/${c}/level`, v + k * 0.6);
+  p.gesto(s + 0.2, z - 0.2, 'salida/7/pan', x * 0.9).gesto(s + 0.2, z - 0.2, 'salida/8/pan', -x * 0.6);
+  p.gesto(s + [0.4, 0.25, 0.2, 0.1][i], m, 'lp/2/frequency', filtro(900)).gesto(m + 0.01, z - 0.1, 'lp/2/frequency', filtro(2600)).gesto(z - 0.08, z - 0.01, 'lp/2/frequency', filtro(7000));
+  p.gesto(s + 0.1, z - 0.1, 'osc/7/frequency', hz([1397, 1864, 1109, 740][i]));
+});
+export const FIN = P7;
+export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, ABAJO, SUBE6, ARRIBA, G1, P7, FIN };
 
 export default p.sesion({ nombre: 'Una nave que no existe', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 1.2 });

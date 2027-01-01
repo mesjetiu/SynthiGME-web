@@ -60,7 +60,7 @@ describe('el contexto de mentira', () => {
   });
   it('lo que no está, error que dice qué es', () => {
     const { ctx, c } = nuevo(), g = ctx.createGain();
-    assert.throws(() => ctx.createOscillator(), /createOscillator/); assert.throws(() => ctx.createMediaStreamSource({}), /createMediaStreamSource/);
+    assert.throws(() => ctx.createOscillator(), /createOscillator/); assert.throws(() => ctx.createMediaStreamSource({}), /ninguna pista/);
     assert.throws(() => g.gain.linearRampToValueAtTime(1, 1), /linearRampToValueAtTime/); assert.throws(() => ctx.createBiquadFilter().detune, /detune/);
     assert.throws(() => new c.clases.OscillatorNode(ctx), /OscillatorNode/); assert.throws(() => new c.clases.GainNode(ctx, { pan: 1 }), /pan/); assert.throws(() => new c.clases.AudioContext(), /segundo contexto/);
     assert.throws(() => g.connect(ctx.destination, 3), { name: 'IndexSizeError' }); assert.throws(() => g.disconnect(ctx.destination), { name: 'InvalidAccessError' });

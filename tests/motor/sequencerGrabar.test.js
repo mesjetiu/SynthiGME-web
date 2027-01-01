@@ -61,7 +61,7 @@ const conFinal = (caso) => {
 };
 /** Lo grabado al final, octeto a octeto */
 const queda = (sale) => { const x = canal(sale, 1), m = new Uint8Array(PASOS * OCTETOS); for (let i = x.length - m.length; i < x.length; i++) m[i % m.length] = x[i]; return m; };
-/** La web, que enseñe también su memoria por el canal 1 */
+/** La web, que enseñe también su memoria por el canal 1. Da cómo quitárselo, que cuesta cuatro veces lo que ella */
 async function webEnsena() {
   const Clase = (await clasesDe(path.resolve(import.meta.dirname, '../..', MODULO.fichero))).sequencer, suyo = Clase.prototype.process;
   Clase.prototype.process = function (entran, salen, q) {
@@ -69,11 +69,12 @@ async function webEnsena() {
     for (let i = 0; i < N; i++) salen[0][1][i] = this._eventMemory[(globalThis.currentFrame + i) % (PASOS * OCTETOS)];
     return r;
   };
+  return () => { Clase.prototype.process = suyo; };
 }
 
 describe('grabar con el secuenciador en C++', { skip: salta }, () => {
-  let normal, conSonda, comoLaWeb;
-  before(async () => { normal = compilar({ asan: !!ASAN }); conSonda = compilar({ asan: !!ASAN, sabotaje: SONDA }); comoLaWeb = compilar({ asan: !!ASAN, sabotaje: COMO_LA_WEB }); await webEnsena(); });
+  let normal, conSonda, comoLaWeb, sinEnsenar;
+  before(async () => { normal = compilar({ asan: !!ASAN }); conSonda = compilar({ asan: !!ASAN, sabotaje: SONDA }); comoLaWeb = compilar({ asan: !!ASAN, sabotaje: COMO_LA_WEB }); sinEnsenar = await webEnsena(); });
   it('una palanca que no existe da error, y no se calla; las siete, puestas y quitadas, pasan', () => {
     const di = (mensaje) => enC(normal, MODULO, { fs: 48000, bloques: 1, opciones, señales: [], gestos: [{ b: 0, mensaje }] });
     for (const m of [palanca('a'), palanca('key1'), palanca('z', false), { type: 'setSwitch', value: true }]) assert.throws(() => di(m), /no entiende el mensaje/, JSON.stringify(m));
@@ -274,6 +275,7 @@ describe('grabar con el secuenciador en C++', { skip: salta }, () => {
   });
 
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {
+    sinEnsenar();
     const limpio = compilar(), banco = compilar({ sabotaje: ['sequencer.h', 'if (parado) return;', 'return;'] }), fs = 48000, señales = [[llena(960, fs, i => (i < 480 ? 1.25 : 0))], [llena(7001, fs, i => i / 4000)]];
     for (const [que, cuales] of [['sin grabar', []], ['grabándolo todo', TODAS]]) {
       const caso = { fs, bloques: 3750, opciones: { ...opciones, adcNoise: TIEMBLA }, señales, gestos: [...cuales.map(p => palanca(p)), boton('runForward')].map(mensaje => ({ b: 0, mensaje })).concat([[0, RELOJ], [1, ACE], [1, BDF], [0, KEY]].map(enchufa => ({ b: 0, enchufa }))) };

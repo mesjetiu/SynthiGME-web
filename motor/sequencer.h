@@ -1,7 +1,6 @@
-// El secuenciador, primera parte: el reloj, el transporte y el contador de sequencer.worklet.js. Qué pieza del circuito es cada cosa, allí.
-// Lo que cambia: la tensión de Clock Rate se suaviza como los demás mandos, en vez de ir a escalones; dormido sigue saliendo todo; y un mando
-// roto no para el reloj. Falta, y da error si se pide: Test O/P y las salidas de las pistas (N12b); las palancas de grabar, la memoria, seguir a otro
-// en una sala y los avisos del visor (N13).
+// El secuenciador: el reloj, el transporte, el contador y las salidas de sequencer.worklet.js. Qué pieza del circuito es cada cosa, allí.
+// Lo que cambia: los mandos (Clock Rate, los niveles y las teclas) se suavizan, en vez de ir a escalones; dormido sigue saliendo todo; y un mando
+// roto no hace nada. Falta, y da error si se pide: las palancas de grabar, seguir a otro en una sala y los avisos del visor (N13).
 #pragma once
 #include "ficha.h"
 #include "mates.h"
@@ -9,18 +8,23 @@
 namespace grafo {
 
 struct Secuenciador : Modulo {
-  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA };   // los mensajes
+  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA, MANDO, MEMORIA };   // los mensajes
   enum { QUIETA };                                              // los avisos
-  enum Marcha { PARADO, ADELANTE, ATRAS };
-  enum { RUN_FORWARD, RUN_REVERSE, STOP, RESET, STEP_FORWARD, STEP_REVERSE, MASTER_RESET, BOTONES };
+  enum Marcha { PARADO, ADELANTE, ATRAS, PROBANDO };            // PROBANDO: Test O/P, hasta Master Reset
+  enum Sale { EL_PASO, CERO, A_TOPE };                          // de dónde salen las pistas y las teclas
+  enum { RUN_FORWARD, RUN_REVERSE, STOP, RESET, STEP_FORWARD, STEP_REVERSE, MASTER_RESET, TEST_OP, BOTONES };
   enum { RELOJ, E_RESET, E_FORWARD, E_REVERSE, E_STOP, PULSOS };   // las entradas que van por flanco: columnas 51 a 55. La 5, la 6 y la 7, lo que se graba (N13)
-  static constexpr int PASOS = 1024, SALE_MANDO = 0, SALE_RELOJ = 12, CANALES_ = 13;
+  static constexpr int PASOS = 1024, OCTETOS = 8, PISTAS = 6, MANDOS = 10, SALE_MANDO = 0, SALE_RELOJ = 12, CANALES_ = 13;
   static constexpr double V_UNIDAD = 4, V_PALANCA = 12, SUAVE = 0.015;   // Stop Clock deja la entrada del reloj a 12 V (W1)
 
   /** Una entrada de pulsos: salta al pasar de `alto`, no vuelve a estar lista hasta bajar de `bajo`, y tras cada cambio no mira en un rato */
   struct Pulso { bool lista = true; int mira = 0; };   // `mira`: desde qué muestra, contando desde el principio del bloque
 
-  double minimo, razon, alto, bajo, arriba, vMando, suave; int rebote;
+  /** Una pista o una tecla: lo que le da el paso, en unidades, por lo que da su mando, `va`, que llega a `meta` poco a poco */
+  struct Voz { double base = 0, meta = 0, va = 0; };
+
+  double minimo, razon, alto, bajo, arriba, vMando; int rebote;
+  double queda[N];                         // lo que le falta a un mando por llegar, tras cada muestra
   double dial = 5, hz = 0, fase = 0;       // el reloj de dentro: alto la primera mitad de cada vuelta. No para nunca
   double tension = 0;                      // lo que da el mando, en unidades, por donde va
   int64_t hasta = -1;                      // la trama por la que va el reloj; −1, sin estrenar
@@ -28,6 +32,10 @@ struct Secuenciador : Modulo {
   bool anda = true;                        // la palanca Run Clock / Stop Clock
   int marcha = PARADO, contador = 0;
   bool desborde = false;                   // «ofof»
+  unsigned char memoria[PASOS * OCTETOS] = {};   // por paso: A a F, las teclas en los cuatro bits bajos del séptimo, y uno sin usar
+  Voz voz[MANDOS];                         // A a F, y Key 1 a 4
+  double tope = 7, justo = 9;              // V, y el nivel con el que sale lo grabado
+  int saca = CERO;
   double turno = 0;                        // la pregunta por contestar: ¿estás quieto?
   bool dormido = false, parado = false;
 
@@ -36,14 +44,25 @@ struct Secuenciador : Modulo {
     minimo = o.num("clockMinFreq", 0.1); razon = o.num("clockMaxFreq", 50) / minimo;
     alto = o.num("extClockThreshold", 1); bajo = o.num("extClockLowThreshold", 0.5); rebote = (int)floor(o.num("extClockBlankingTime", 0.0005) * g.fs + 0.5);
     arriba = o.num("keyOnVoltage", 5) / V_UNIDAD; vMando = o.num("clockRateKnobVoltage", -12) / 10 / V_UNIDAD;
-    suave = 1 - mates::exp(-1 / (SUAVE * g.fs));
-    girar(dial); tension = vMando * dial;
+    const double q = mates::exp(-1 / (SUAVE * g.fs));
+    for (int i = 0; i < N; i++) queda[i] = (i ? queda[i - 1] : 1) * q;
+    tope = o.num("analogVoltageRange", 7); justo = o.num("outputUnityDial", 9);
+    for (int n = 0; n < PISTAS; n++) voz[n].meta = 1;
+    girar(dial); llegar();
     return true;
   }
   void girar(double v) {
     if (!std::isfinite(v)) return;
     dial = fmin(10, fmax(0, v)); hz = minimo * mates::pow(razon, dial / 10);
   }
+
+  /** El nivel de una pista, de 0 a 10, o los voltios de una tecla, de −5 a 5 */
+  void mandar(int n, double v) {
+    if (!std::isfinite(v)) return;
+    voz[n].meta = n < PISTAS ? fmin(10, fmax(0, v)) / justo : fmin(5, fmax(-5, v));
+  }
+  /** Los mandos, ya en su sitio */
+  void llegar() { tension = vMando * dial; for (Voz& v : voz) v.va = v.meta; }
 
   static bool entender(const Campos& c, Mensaje& m) {
     const auto es = [&](const char* t) { return c.es("type", t); };
@@ -53,29 +72,35 @@ struct Secuenciador : Modulo {
     if (es("setDormant")) return vale(DORMIR, "value");
     if (es("avisaQuieto")) return vale(AVISA, "turno");
     if (es("stop")) { m.que = PARAR; return true; }
-    if (es("button")) {   // testOP, con las salidas (N12b)
-      static const char* const NOMBRES[BOTONES] = {"runForward", "runReverse", "stop", "resetSequence", "stepForward", "stepReverse", "masterReset"};
+    if (es("button")) {
+      static const char* const NOMBRES[BOTONES] = {"runForward", "runReverse", "stop", "resetSequence", "stepForward", "stepReverse", "masterReset", "testOP"};
       for (int i = 0; i < BOTONES; i++) if (c.es("value", NOMBRES[i])) { m.que = BOTON; m.x[0] = i; return true; }
       return false;
     }
-    // Lo que manda la ventana al abrir, que con la memoria vacía no cambia nada. Si pide más, no se entiende, y se dice
-    m.que = NADA;
-    if (es("setKnob")) return true;                    // N12b: sin nada grabado, las salidas son 0 con cualquier mando
-    if (es("setSwitch")) return !c.num("value");       // N13: grabar
-    // N13: la sala. Lo que llega al abrir, un aparato solo y la marcha por estrenar, es como nace
-    if (es("setPapel")) return c.es("papel", "solo") && !c.num("marcha.paso") && !c.num("marcha.transporte") && !c.num("marcha.desborde");
-    if (es("setMemoria")) {                            // N13: lo grabado
-      const Campo* d = c.dame("datos");
-      if (!d || !d->datos) return false;
-      for (int i = 0; i < d->octetos; i++) if (((const unsigned char*)d->datos)[i]) return false;
+    if (es("setKnob")) {
+      static const char* const NOMBRES[MANDOS] = {"voltageA", "voltageB", "voltageC", "voltageD", "voltageE", "voltageF", "key1", "key2", "key3", "key4"};
+      for (int i = 0; i < MANDOS; i++) if (c.es("knob", NOMBRES[i])) { m.que = MANDO; m.x[0] = i; m.x[1] = c.num("value"); return true; }
+      return false;
+    }
+    if (es("setMemoria")) {   // un patch que se abre ya grabado, o un trozo
+      const Campo* d = c.dame("datos"); const double paso = c.num("paso");
+      if (!d || !d->datos || d->octetos % OCTETOS || !(paso >= 0 && paso <= PASOS) || paso != floor(paso) || paso * OCTETOS + d->octetos > PASOS * OCTETOS) return false;
+      m.que = MEMORIA; m.x[0] = paso; m.datos = d->datos; m.octetos = d->octetos;
       return true;
     }
+    // Lo que manda la ventana al abrir, que no cambia nada. Si pide más, no se entiende, y se dice
+    m.que = NADA;
+    if (es("setSwitch")) return !c.num("value");       // N13: grabar
+    // N13: la sala. Lo que llega al abrir, un aparato solo y la marcha por estrenar, es como nace
+    if (es("setPapel")) return c.es("papel", "solo") && !c.num("marcha.paso") && !c.num("marcha.transporte") && !c.num("marcha.desborde") && c.num("marcha.salida", CERO) == CERO;
     return false;
   }
   void mensaje(const Mensaje& m, const Reloj& r) override {
     alDia(r);   // con el reloj de antes, que esto puede cambiarlo
     switch (m.que) {
-      case RITMO: girar(m.x[0]); if (hasta < 0) tension = vMando * dial; break;
+      case RITMO: girar(m.x[0]); if (hasta < 0) llegar(); break;
+      case MANDO: mandar((int)m.x[0], m.x[1]); if (hasta < 0) llegar(); break;
+      case MEMORIA: memcpy(memoria + (int)m.x[0] * OCTETOS, m.datos, m.octetos); if (saca == EL_PASO) sacar(EL_PASO); break;
       case PALANCA: anda = m.x[0]; break;
       case BOTON: pulsar((int)m.x[0]); break;
       case DORMIR: dormido = m.x[0]; break;
@@ -86,25 +111,36 @@ struct Secuenciador : Modulo {
 
   // --- El transporte
   void pulsar(int b) {
+    if (marcha == PROBANDO && b != MASTER_RESET) return;
     switch (b) {
       case RUN_FORWARD: marcha = ADELANTE; break;
       case RUN_REVERSE: marcha = ATRAS; break;
       case STOP: marcha = PARADO; break;
       case STEP_FORWARD: darPaso(1); break;
       case STEP_REVERSE: darPaso(-1); break;
-      case MASTER_RESET: marcha = PARADO; [[fallthrough]];   // y las salidas, a cero (N12b)
-      case RESET: contador = 0; desborde = false; break;     // y las salidas, lo que haya en el 0 (N12b)
+      case MASTER_RESET: marcha = PARADO; contador = 0; desborde = false; sacar(CERO); break;
+      case RESET: contador = 0; desborde = false; sacar(EL_PASO); break;
+      case TEST_OP: marcha = PROBANDO; sacar(A_TOPE); break;
     }
   }
   /** Un paso. Sin memoria por delante no se mueve: «ofof», hasta un Reset o cambiar de sentido */
   void darPaso(int sentido) {
     const int va = contador + sentido;
     desborde = va < 0 || va >= PASOS;
-    if (!desborde) contador = va;   // y aquí se graba (N13) y se saca lo que queda en él (N12b)
+    if (!desborde) { contador = va; sacar(EL_PASO); }   // entre lo uno y lo otro se graba (N13)
+  }
+  /** Lo que se queda en las salidas hasta el próximo cambio */
+  void sacar(int que) {
+    saca = que;
+    const unsigned char* o = memoria + contador * OCTETOS;
+    for (int n = 0; n < MANDOS; n++) {
+      const bool pista = n < PISTAS, puesta = !pista && o[PISTAS] >> (n - PISTAS) & 1;
+      voz[n].base = que == CERO ? 0 : (pista ? (que == A_TOPE ? tope : o[n] / 255.0 * tope) : que == A_TOPE || puesta) / V_UNIDAD;
+    }
   }
   void saltar(int k) {
     if (k != RELOJ) { static const int BOTON_DE[PULSOS] = {0, RESET, RUN_FORWARD, RUN_REVERSE, STOP}; pulsar(BOTON_DE[k]); }
-    else if (marcha) darPaso(marcha == ADELANTE ? 1 : -1);
+    else if (marcha == ADELANTE || marcha == ATRAS) darPaso(marcha == ADELANTE ? 1 : -1);
   }
 
   /** La primera muestra en que la entrada cambia, o N. Sin pin, `x` es nullptr y vale siempre `quieta` voltios. Un NaN no es ni alto ni bajo */
@@ -118,7 +154,7 @@ struct Secuenciador : Modulo {
   /** Lo que haya pasado sin que se le calcule, el reloj lo ha seguido andando */
   void alDia(const Reloj& r) {
     if (hasta < 0 || r.trama <= hasta) return;
-    fase = fmod(fase + (r.trama - hasta) * hz / r.fs, 1); tension = vMando * dial; hasta = r.trama;
+    fase = fmod(fase + (r.trama - hasta) * hz / r.fs, 1); llegar(); hasta = r.trama;
   }
   bool nadaQueMirar(const float* const* x) const {
     for (int k = 0; k < PULSOS; k++) {
@@ -127,8 +163,22 @@ struct Secuenciador : Modulo {
     }
     return true;
   }
-  /** Las doce salidas que dependen del paso, de la muestra `de` a la `a`: N12b. Lo de dentro lo usa la prueba para ver el contador; no quitarlo */
-  void pintar(int de, int a) { (void)de; (void)a; /*sonda*/ }
+  /** Las pistas y las teclas, de la muestra `de` a la `a`; vienen ya a cero. La marca del final la usa la prueba para ver el contador; no quitarla */
+  void pintar(int de, int a) {
+    static const int CANAL[MANDOS] = {2, 3, 5, 6, 8, 9, 4, 7, 10, 11};   // las filas 100 a 109 del panel 6: A, B, K1, C, D, K2, E, F, K3, K4
+    for (int n = 0; n < MANDOS; n++) {
+      Voz& v = voz[n]; float* s = sale[0].c[CANAL[n]];
+      if (fabs(v.meta - v.va) < 1e-7) {
+        v.va = v.meta; const float x = (float)(v.base * v.va);
+        if (x != 0) for (int i = de; i < a; i++) s[i] = x;
+      } else {
+        const double llega = v.base * v.meta, falta = v.va - v.meta, f = v.base * falta;
+        for (int i = de; i < a; i++) s[i] = (float)(llega + f * queda[i - de]);
+        v.va = v.meta + falta * queda[a - de - 1];
+      }
+    }
+    /*sonda*/
+  }
 
   void tocar(const Reloj& r) override {
     if (parado) return;
@@ -139,7 +189,11 @@ struct Secuenciador : Modulo {
     for (int i = 0; i < N; i++) { f += paso; if (f >= 1) f -= 1; ck[i] = f < 0.5 ? si : 0; }
     fase = f;
     if (fabs(meta - tension) < 1e-7) { tension = meta; for (int i = 0; i < N; i++) vm[i] = (float)meta; }
-    else for (int i = 0; i < N; i++) { tension += (meta - tension) * suave; vm[i] = (float)tension; }
+    else {
+      const double falta = tension - meta;
+      for (int i = 0; i < N; i++) vm[i] = (float)(meta + falta * queda[i]);
+      tension = meta + falta * queda[N - 1];
+    }
 
     const float* x[PULSOS]; int cambia[PULSOS];
     for (int k = 0; k < PULSOS; k++) x[k] = entra[k].unida() && !entra[k].ve->callado[0] ? entra[k].ve->c[0] : nullptr;

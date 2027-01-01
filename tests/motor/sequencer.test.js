@@ -61,7 +61,7 @@ const cambios = (x) => { const d = []; for (let i = 1; i < x.length; i++) if (x[
 
 describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, () => {
   let programa, conSonda, deGolpe;
-  before(() => { programa = compilar({ asan: !!ASAN }); conSonda = compilar({ asan: !!ASAN, sabotaje: SONDA }); deGolpe = compilar({ asan: !!ASAN, sabotaje: ['sequencer.h', 'suave = 1 - mates::exp(-1 / (SUAVE * g.fs));', 'suave = 1;'] }); });
+  before(() => { programa = compilar({ asan: !!ASAN }); conSonda = compilar({ asan: !!ASAN, sabotaje: SONDA }); deGolpe = compilar({ asan: !!ASAN, sabotaje: ['sequencer.h', 'mates::exp(-1 / (SUAVE * g.fs))', '0'] }); });
   it('sin parámetros, como en la web', () => exigirFicha(programa, MODULO));
   it('lo que aún no está da error, y no se calla; lo que no cambia nada, pasa', () => {
     const di = (mensaje) => enC(programa, MODULO, { fs: 48000, bloques: 1, opciones, señales: [], gestos: [{ b: 0, mensaje }] });
@@ -275,7 +275,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       iguales(da({ segundos: 0.5, hace: [[0, boton('stepForward')], [0.2, memoria(() => 0)]] }).en(0.4), NADA, 'vaciarla');
     });
     it('girar un mando no hace escalones; y un paso a medio giro no se retrasa', () => {
-      const gira = { segundos: 1, grabado: (p, n) => (p === 2 ? 128 : 255), hace: [[0, boton('stepForward')], [0.2, nivel(0, 0)], [0.4, nivel(0, 10)], [0.2, tecla(0, -5)], [0.3, tecla(0, 5)]] }, r = da(gira);
+      const gira = { segundos: 1, grabado: (p, n) => (p === 2 ? 128 : 255), hace: [[0, boton('stepForward')], [0.2, nivel(0, 0)], [0.4, nivel(0, 10)], [0.2, tecla(0, -5)], [0.22, tecla(0, 5)]] }, r = da(gira);
       for (const [k, ancho] of [[PISTA[0], TOPE * 10 / 9], [LLAVE[0], 2 * TECLA]]) { const x = r.c[k]; assert.ok(cambios(x).length > 1000, 'no se mueve'); for (let i = 200; i < x.length; i++) assert.ok(Math.abs(x[i] - x[i - 1]) * V <= ancho / (SUAVE * fs) + 1e-5, `el canal ${k} salta ${(x[i] - x[i - 1]) * V} V en la muestra ${i}`); }
       iguales(r.en(0.39), tocaria(gira.grabado, 1, [0, 9, 9, 9, 9, 9], TECLAS), 'llega abajo', 2e-4); iguales(r.en(0.99), tocaria(gira.grabado, 1, [10, 9, 9, 9, 9, 9], TECLAS), 'y arriba');
       const p = da({ ...gira, hace: [...gira.hace, [0.41, boton('stepForward')]] }), i = Math.round(0.41 * fs / 128) * 128, x = p.c[PISTA[0]];
@@ -284,7 +284,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
     it('dormido, las salidas siguen igual; y con «stop», todas callan', () => {
       const caso = { segundos: 2, pines: { 0: cuadrada(30, 2) }, hace: [...andando, [0.7, nivel(3, 4)]] }, a = da(caso), b = da({ ...caso, hace: [...caso.hace, [0.5, dormir(true)], [1.2, dormir(false)], [1.5, dormir(true)]] });
       assert.deepEqual(b.c, a.c);
-      const c = da({ ...caso, hace: [...caso.hace, [1, { type: 'stop' }]] }); iguales(c.en(0.99), en(29, [9, 9, 9, 4, 9, 9]), 'antes'); for (const x of c.c) assert.ok(x.subarray(Math.round(1.01 * fs)).every(v => v === 0));
+      const c = da({ ...caso, hace: [...caso.hace, [1, { type: 'stop' }]] }); iguales(c.en(0.99), en(30, [9, 9, 9, 4, 9, 9]), 'antes'); for (const x of c.c) assert.ok(x.subarray(Math.round(1.01 * fs)).every(v => v === 0));
     });
     it('todo al azar, con los mandos rotos y a tope: dentro de sus topes, y al acabar hace lo que tiene que hacer', () => {
       const malos = [NaN, Infinity, -Infinity, 1e300, -1e300, 0, 10, -5], rompe = { ...SALIDAS, mensajes: [...SALIDAS.mensajes, (a) => nivel(entero(a, 6), malos[entero(a, 8)]), (a) => tecla(entero(a, 4), malos[entero(a, 8)]), (a) => mando(malos[entero(a, 8)])] };
@@ -353,7 +353,9 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {
     const banco = compilar({ sabotaje: ['sequencer.h', 'if (parado) return;', 'return;'] }), normal = compilar(), fs = 48000;   // el banco: lo mismo, sin hacer nada
     const cuad = [llena(960, fs, i => (i < 480 ? 1.25 : 0))];
-    for (const [que, gestos] of [['suelto', []], ['contando a 50 Hz', [{ b: 0, enchufa: [0, 0] }]], ['con las cinco entradas', [0, 1, 2, 3, 4].map(k => ({ b: 0, enchufa: [0, k] }))], ['dormido', [{ b: 0, mensaje: dormir(true) }]]]) {
+    const grabado = [memoria(VARIADA), ...[0, 1, 2, 3].map(n => tecla(n, 5))].map(mensaje => ({ b: 0, mensaje })), cuenta = { b: 0, enchufa: [0, 0] };
+    const giran = Array.from({ length: 3750 }, (_, b) => (b % 10 < 6 ? nivel(b % 10, b % 97 / 10) : tecla(b % 10 - 6, b % 89 / 10 - 4))).map((mensaje, b) => ({ b, mensaje }));
+    for (const [que, gestos] of [['suelto', []], ['las diez sonando, a 50 Hz', [...grabado, cuenta]], ['y sus diez mandos girando sin parar', [...grabado, cuenta, ...giran]], ['contando a 50 Hz', [{ b: 0, enchufa: [0, 0] }]], ['con las cinco entradas', [0, 1, 2, 3, 4].map(k => ({ b: 0, enchufa: [0, k] }))], ['dormido', [{ b: 0, mensaje: dormir(true) }]]]) {
       const caso = { fs, bloques: 3750, opciones, señales: [cuad], gestos: [{ b: 0, mensaje: mando(8) }, { b: 0, mensaje: boton('runForward') }, ...gestos] };
       const g = await gasto(normal, MODULO, caso), nada = (await gasto(banco, MODULO, caso)).motor.mediana;
       console.log(que, JSON.stringify(g), 'el banco', nada);

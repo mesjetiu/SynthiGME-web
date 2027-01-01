@@ -42,7 +42,7 @@ export function compilar({ asan = false, sabotaje } = {}) {
   const casa = path.join(tmpdir(), 'synthi-modulos'), hecho = path.join(casa, huella.digest('hex').slice(0, 16));
   if (existsSync(hecho)) return path.join(hecho, que);
   mkdirSync(casa, { recursive: true });
-  for (const f of readdirSync(casa)) if (Date.now() - statSync(path.join(casa, f)).mtimeMs > 864e5) rmSync(path.join(casa, f), { recursive: true, force: true });
+  for (const f of readdirSync(casa)) if (Date.now() - statSync(path.join(casa, f), { throwIfNoEntry: false })?.mtimeMs > 864e5) rmSync(path.join(casa, f), { recursive: true, force: true });
   const aqui = mkdtempSync(path.join(casa, 'a-medias-'));
   let raiz = RAIZ;
   if (sabotaje) {

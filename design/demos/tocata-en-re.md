@@ -124,7 +124,7 @@ De 1:09 a 1:38, tocada en Node, y **sin oírla nadie**. Las tres primeras, igual
 
 - **La nave es un bucle**, y el mando que la hace grande o pequeña es el nivel del eco, con el pin morado de vuelta al muelle y casi un cuarto de segundo de retardo: hasta 4 se apaga sola; a 4,1 aguanta un acorde muchos segundos; de 4,5 para arriba
   ya no se calla, y crece. Para la parte 6, ahí está el silencio lleno; para la 7, apagarla de una vez.
-- **La gota** es el filtro cantando (resuena solo desde 4), y la envolvente detrás: sube hasta el la y se queda a menos de 40 cents. Con más envolvente en el filtro bajaba tres semitonos, y no se sabía qué nota era.
+- **La gota** es el filtro cantando (resuena solo desde 4), y la envolvente detrás: sube hasta el la, y en las seis que se han mirado acaba entre 2 y 40 cents. Con más envolvente en el filtro bajaba tres semitonos, y no se sabía qué nota era.
 - **La vida de dentro**, de 1,0 a 3,2 (media, unos 2), con 13 a 22 tercios llenos. Lo más bajo entre la 3 y la 4, −42 dB un instante.
-- **No topa**: pico en bruto, 0,51. El del rugido (0,88) sigue siendo el mayor de la pieza, y el clímax tendrá que pasarle en cuerpo y en brillo, no en pico.
+- **No topa**: pico en bruto, 0,53. El del rugido (0,88) sigue siendo el mayor de la pieza, y el clímax tendrá que pasarle en cuerpo y en brillo, no en pico.
 - **El gasto**: 29,5 y 30,7 % de un núcleo en dos medidas; el peor segundo, 33,1. La caña se desenchufa en cuanto el filtro canta solo.

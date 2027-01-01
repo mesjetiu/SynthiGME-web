@@ -1743,7 +1743,9 @@ En el panel 7, y en una del 3, casi todas salen sin causa apuntada: lo que las p
 - **Y sin las del panel 7**: entre 0,7 y 1. Haría falta que sus faders y perillas se movieran sin foto, y esa foto es también la piel del relieve: no son pocas líneas.
 - **Ojo**: la página está llena (990 ms de cada segundo), y el panel 7 pide foto siempre. Con sitio libre podría hacer hasta unas dos por segundo, y comerse lo ahorrado. Por eso callar solo lo que no se ve puede no llegar a la regla: la mitad de fotos y 200 ms menos de código por segundo.
 
-**Sin hacer:** el arreglo, su test y la tanda de seis vueltas que dice si llega a la regla.
+**El arreglo, hecho** (IMG2d, 2-ene-2027): `esSinVerse`, en `ui/instantaneasPaneles.js`. Ya no piden foto los `aria-value*`, que se siguen escribiendo igual, ni el número de un mando si está escondido; donde se ve, sí. Su test gira un mando de verdad, y fallaba antes.
+
+**Sin comprobar:** cuánto ahorra, y si llega a la regla. Lo dice la tanda de seis vueltas: entera, sin girar y sin el panel 7.
 
 ## Los guiones
 

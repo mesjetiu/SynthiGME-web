@@ -7,6 +7,7 @@
 #include "keyboard.h"
 #include "noiseGenerator.h"
 #include "outputChannel.h"
+#include "pitchToVoltageConverter.h"
 #include "ringModulator.h"
 #include "slewLimiter.h"
 #include "springReverb.h"
@@ -22,6 +23,7 @@ static const Ficha* const MODULOS[] = {
   &TECLADO,
   &RUIDO,
   &CANAL_DE_SALIDA,
+  &ALTURA_TENSION,
   &ANILLO,
   &PENDIENTE,
   &REVERBERACION,

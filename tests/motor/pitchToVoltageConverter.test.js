@@ -101,15 +101,16 @@ describe('el conversor de altura en tensión en C++', { skip: salta }, () => {
     });
 
     it('un salto de octava: la mitad en 38 ms y casi todo en 54', async (t) => {
-      // Según en qué punto del ciclo pille el salto. Las dos cifras son de cuando acaba uno justo, de 320 a 640 Hz con una sierra
+      // Según en qué punto del ciclo pille el salto, hasta 10 ms menos. Las dos cifras son las de la nota: de 320 a 640 Hz, con una sierra que
+      // salta a los 0,3 s, o sea con el ciclo al 43 %, que es donde más tarda
       const mide = {};
-      for (const [de, a] of [[320, 640], [640, 1280], [1280, 640]]) for (const parte of [0, 0.25, 0.5, 0.75]) {
+      for (const [de, a] of [[320, 640], [640, 1280], [1280, 640]]) for (const parte of [0.43, 0, 0.25, 0.75]) {
         const n = Math.round((0.5 + parte / de) * fs), antes = ONDAS.sierra(fs, de), luego = ONDAS.sierra(fs, a);
-        const y = await suena({ x: llena(fs, fs, i => (i < n ? antes[i % antes.length] : luego[(i - n) % luego.length])), segundos: 0.9 });
+        const y = await suena({ x: llena(fs, fs, i => (i < n ? antes[i % antes.length] : luego[i % luego.length])), segundos: 0.9 });
         const llega = (p) => { let i = n; while (i < y.length && !((y[i] - OCTAVAS(de)) / (OCTAVAS(a) - OCTAVAS(de)) >= p)) i++; return +((i - n) / fs * 1e3).toFixed(1); };
         (mide[`${de} → ${a}`] ??= []).push([llega(0.5), llega(0.99)]);
       }
-      t.diagnostic(`ms hasta la mitad y hasta el 99 %, con el ciclo en 0, 1/4, 1/2 y 3/4: ${JSON.stringify(mide)}`);
+      t.diagnostic(`ms hasta la mitad y hasta el 99 %, con el ciclo al 43, 0, 25 y 75 %: ${JSON.stringify(mide)}`);
       const [[m, c]] = mide['320 → 640']; cerca(m, 38, 3, 'la mitad (ms)'); cerca(c, 54, 3, 'casi todo (ms)');
       // De lo demás no hay cifra: ni antes de lo que dejan los cinco polos solos (17,7 ms, y el ciclo que falte), ni más de la mitad más
       for (const [que, l] of Object.entries(mide)) for (const [m, c] of l) assert.ok(m > 15 && m < 57 && c < 81, `${que}: ${m} y ${c} ms`);

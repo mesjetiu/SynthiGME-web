@@ -16,13 +16,13 @@ export const leerDemo = async (id) => leerSesion(await readFile(new URL(`../../s
 
 /**
  * @param {object} sesion
- * @param {{ hasta?: number, oir?: (s) => object, trozo?: number }} [opciones] - `trozo`: cada cuánto se ponen los mandos (s)
+ * @param {{ hasta?: number, oir?: (s) => object, trozo?: number }} [opciones] - `trozo`: cada cuánto se ponen los mandos (s); `oir`: qué más se escucha (ctx.pasar)
  * @returns {Promise<{ izq: Float32Array, der: Float32Array, partes: number[], desconocidas: string[] }>}
  */
-export async function sonarDemo(sesion, { hasta = sesion.duracion / 1000, trozo = 0.04 } = {}) {
+export async function sonarDemo(sesion, { hasta = sesion.duracion / 1000, trozo = 0.04, oir = null } = {}) {
   const s = await synthiQueSuena();
   const n = Math.round(hasta / trozo);
-  const izq = [], der = [], partes = [];
+  const izq = [], der = [], partes = [], canales = {};
   let i = 0;
   for (let k = 0; k < n; k++) {
     const mandos = new Map();
@@ -31,7 +31,11 @@ export async function sonarDemo(sesion, { hasta = sesion.duracion / 1000, trozo 
       const [ms, c, v] = sesion.eventos[i++];
       const clave = sesion.claves[c];
       const pin = /^(audio|control)\/(\d+)\/(\d+)$/.exec(clave);
+      const tecla = /^tecla\/(upper|lower)\/(\d+)$/.exec(clave);
       if (clave === 'parte') partes.push(ms / 1000);
+      else if (tecla) { const t = s.modulos('teclado', tecla[1]); if (v === null) t.noteOff(+tecla[2]); else t.noteOn(+tecla[2], v); }
+      else if (clave.startsWith('boton/')) s.app._sequencerModule.pressButton(clave.slice(6));
+      else if (clave.startsWith('secuenciador/memoria/')) s.app._sequencerModule.setBloque(+clave.slice(21), v);
       else if (pin) pines.push([pin[1], deMatriz[pin[1]][0].get(+pin[2]), deMatriz[pin[1]][1].get(+pin[3]), { color: v, poner: v !== null }]);
       else mandos.set(clave, /^salida\/\d\/level$/.test(clave) ? posicionDelFader(v, false) : v);
     }
@@ -39,11 +43,12 @@ export async function sonarDemo(sesion, { hasta = sesion.duracion / 1000, trozo 
     for (const p of pines) await s.pin(...p);
     // Al montar, los nodos nacen con los pines: otra vez los mandos, como hace la aplicación
     if (pines.length) for (const [clave, v] of mandos) s.poner(clave, v);
-    const r = s.ctx.pasar(trozo);
+    const r = s.ctx.pasar(trozo, oir?.(s));
     izq.push(r.izq); der.push(r.der);
+    for (const c of Object.keys(r)) if (c !== 'izq' && c !== 'der') (canales[c] ??= []).push(r[c]);
   }
   const junta = (l) => { const x = new Float32Array(l.reduce((t, a) => t + a.length, 0)); let p = 0; for (const a of l) { x.set(a, p); p += a.length; } return x; };
-  return { izq: junta(izq), der: junta(der), partes };
+  return { izq: junta(izq), der: junta(der), partes, canales: Object.fromEntries(Object.entries(canales).map(([c, l]) => [c, junta(l)])) };
 }
 
 export const pico = (x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);

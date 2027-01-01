@@ -4,6 +4,8 @@
  */
 import { Apuntador } from '../../src/assets/js/sesion/fichero.js';
 import { celdaDe } from '../../src/assets/js/tutoriales/filas.js';
+import { memoriaDe } from '../../src/assets/js/sonidos/memoria.js';
+import { MemoriaSecuenciador, leerMemoria, BLOQUES } from '../../src/assets/js/core/memoriaSecuenciador.js';
 
 /** El secuenciador, parado en el primer paso (modules/sequencerModule.js). */
 const PARADO = { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 };
@@ -16,20 +18,34 @@ export const suave = (x) => x * x * (3 - 2 * x);
 export const recto = (x) => x;
 
 export class Partitura {
-  constructor(id) {
+  /**
+   * @param {string} id
+   * @param {{ faderDelAparato?: boolean }} [o] - los niveles de los canales están escritos en la escala del aparato, 10,8 dB por
+   *   unidad, que es en la que suman las tensiones; el fichero los lleva en la otra (sonidos/montar.js, posicionDelFader)
+   */
+  constructor(id, { faderDelAparato = false } = {}) {
     this.id = id;
+    this._delAparato = faderDelAparato;
     this._lista = [];
     this._van = new Map();
     this._parte = 0;
+    this._grabado = [];
   }
 
-  _a(s, clave, valor) { this._lista.push([Math.round(s * 1000), clave, valor]); return this; }
+  _a(s, clave, valor) {
+    if (this._delAparato && valor > 0 && /^salida\/\d\/level$/.test(clave)) valor = Math.round(1e5 * 10 ** ((valor - 10) * 0.54)) / 1e4;
+    this._lista.push([Math.round(s * 1000), clave, valor]);
+    return this;
+  }
 
   /** Mandos, de golpe. */
   poner(s, mandos) {
     for (const [clave, v] of Object.entries(mandos)) { this._van.set(clave, v); this._a(s, clave, v); }
     return this;
   }
+
+  /** Dónde está un mando, por lo escrito hasta aquí. */
+  va(clave) { return this._van.get(clave); }
 
   /** Un pin, por nombre. `color` null es quitarlo; sin decir, el que pone la mano. */
   pin(s, matriz, origen, destino, color = matriz === 'audio' ? 'WHITE' : 'GREY') {
@@ -50,6 +66,46 @@ export class Partitura {
     }
     this._van.set(clave, valor);
     return this;
+  }
+
+  quita(s, matriz, origen, destino) { return this.pin(s, matriz, origen, destino, null); }
+
+  /** Un toque a un botón del secuenciador: runForward, stop, masterReset, resetSequence… */
+  boton(s, nombre) { return this._a(s, `boton/${nombre}`, true); }
+
+  /** Lo grabado en el secuenciador, por pistas (sonidos/memoria.js). Solo se escriben los trozos que cambian. */
+  grabar(s, pistas) {
+    const m = new MemoriaSecuenciador();
+    m.poner(0, leerMemoria(memoriaDe(pistas)));
+    for (let i = 0; i < BLOQUES; i++) {
+      const b = m.bloque(i);
+      if (b !== (this._grabado[i] ?? '')) this._a(s, `secuenciador/memoria/${i}`, this._grabado[i] = b);
+    }
+    return this;
+  }
+
+  /**
+   * Notas de un teclado, de una `frase`. `pulso`: { s, ppm }, dónde cae la negra 0 y a cuántas por minuto.
+   * @param {{ b: number, n: number, d: number }[]} notas
+   * @param {{ corta?: number, fuerza?: number }} [como] - `corta`: lo que se suelta antes de la siguiente (s)
+   */
+  notas(lado, notas, pulso, { corta = 0.06, fuerza = 100 } = {}) {
+    for (const { b, n, d } of notas) {
+      const s = enSegundos(pulso, b);
+      this._a(s, `tecla/${lado}/${n}`, fuerza);
+      this._a(Math.max(s + 0.03, enSegundos(pulso, b + d) - corta), `tecla/${lado}/${n}`, null);
+    }
+    return this;
+  }
+
+  /**
+   * Pone el secuenciador a andar desde el paso 1 en ese momento. Su reloj va suelto y el primer pulso caería en cualquier sitio:
+   * se acelera un instante a 50 pulsos por segundo, y así llega a 20 ms como mucho de donde se dice.
+   */
+  arrancar(s, ppm, pasosPorNegra = 4) {
+    this.poner(s - 0.1, { 'secuenciador/clockRate': 10 });
+    this.boton(s - 0.06, 'resetSequence').boton(s, 'runForward');
+    return this.poner(s + 0.02, { 'secuenciador/clockRate': reloj(ppm, pasosPorNegra) });
   }
 
   /** Empieza la siguiente parte: cambia lo que dice la ventana (demos.<id>.<n>). */
@@ -75,3 +131,31 @@ export const hz = (f) => redondo(6 + Math.log2(f / 250) / 1.6);
 export const lento = (f) => redondo(6 + Math.log2(f / 0.678) / 1.6);
 export const canal = (n, level, pan = 0) => ({ [`salida/${n}/power`]: true, [`salida/${n}/level`]: level, [`salida/${n}/pan`]: pan });
 export const de = (modulo, mandos) => Object.fromEntries(Object.entries(mandos).map(([k, v]) => [`${modulo}/${k}`, v]));
+
+/** El mando del reloj del secuenciador para esas negras por minuto. */
+export const reloj = (ppm, pasosPorNegra = 4) => redondo(10 * Math.log(ppm * pasosPorNegra / 60 / 0.1) / Math.log(500));
+/** El mando de frecuencia de un filtro: 2,4 octavas por unidad; resonando, canta a 1017 Hz en el 5 (medido). */
+export const filtro = (f) => redondo(5 + Math.log2(f / 1017) / 2.4);
+export const enSegundos = ({ s, ppm }, b) => s + b * 60 / ppm;
+
+const SEMI = { do: 0, 'do+': 1, 're-': 1, re: 2, 'mi-': 3, mi: 4, fa: 5, 'fa+': 6, sol: 7, 'la-': 8, la: 9, 'si-': 10, si: 11 };
+/** «sol4» → 67 */
+export const midi = (n) => { const m = /^(\D+)(\d)$/.exec(n); if (!(m?.[1] in SEMI)) throw new Error(`no es una nota: ${n}`); return 12 * (+m[2] + 1) + SEMI[m[1]]; };
+export const hercios = (n) => 440 * 2 ** ((n - 69) / 12);
+/** «sol4 1, do5 .5, - 1» desde la negra `b`: [{ b, n, d }]. El guion es silencio. */
+export const frase = (texto, { b = 0, sube = 0 } = {}) => texto.split(',').map((x) => {
+  const [n, d] = x.trim().split(/\s+/);
+  const nota = n === '-' ? null : { b, n: midi(n) + sube, d: +d };
+  b += +d;
+  return nota;
+}).filter(Boolean);
+
+/** Con el mando de la pista aquí, un semitono son tres peldaños justos: afinación exacta. */
+export const PISTA = 9.107;
+const PELDANO = 7 / 255;
+/** Las notas en una pista, de `pasos` por negra: cada una se queda hasta la siguiente. `cero`: la nota que da 0 V. */
+export function pistaDe(notas, { largo, cero = 36, pasos = 4 }) {
+  const t = Array(largo).fill(3 * (notas[0].n - cero) * PELDANO);
+  for (const { b, n } of notas) t.fill(3 * (n - cero) * PELDANO, Math.round(b * pasos));
+  return t;
+}

@@ -1,6 +1,7 @@
 // El limitador de pendiente: lo de slewLimiter.worklet.js. Qué pieza del circuito es cada cosa, allí.
 // Lo que cambia: dormido, el condensador se sigue descargando (allí guardaba su carga y la soltaba al despertar); una muestra rota se toma
 // por silencio (allí lo vaciaba todo); y la rampa dobla donde toca, no en la muestra siguiente (allí un triángulo agudo se corría de su sitio).
+// Y nace con IC5 ya en su tensión.
 #pragma once
 #include "ficha.h"
 #include "mates.h"

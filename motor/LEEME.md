@@ -401,11 +401,12 @@ El 1-ene-2027. `slewLimiter.h`, contra los planos D100-06 C1 y W; los tres se cr
 | Un seno que no le cabe | triángulo de la pendiente justa | a 0,011 dB, de 50 a 1.000 Hz |
 
 - **Bajar es un 1,5 % más rápido que subir**, no un 1,4: las notas redondean (0,965 y 0,979).
-- **Se aparta de la web en tres cosas:**
+- **Se aparta de la web en cuatro cosas:**
   - **La rampa da la vuelta dentro de la muestra**, donde se cruza con la entrada; en la web, en una muestra entera. Con notas agudas, allí el triángulo se corre de su sitio según caiga la frecuencia: un seno de 4 V y 1.000 Hz a 48.000 deja −240 mV de continua y uno de 3.000, −518, donde el circuito (el mismo worklet a 32 veces la frecuencia) da −41 y −35. El motor, −46 y −40. Con el ruido y las cuadradas también se nota.
   - **Dormido, el condensador se sigue descargando** con la pendiente de su mando, o se queda si está congelado. La web guarda la carga y la suelta al despertar.
   - **Una muestra rota se toma por silencio**; allí vaciaba el condensador.
-- De la web, de aviso: con entradas lentas, y el mando y el control como sean, a −65 dB en la peor de 50 semillas de 10 s. Con rápidas pasa de −60 (hasta −3 con un seno de 1.000 Hz), todo por la vuelta: quitándola, a −350.
+  - **Nace con el control en su sitio**; allí tardaba unas muestras en llegar, y una entrada ya puesta se movía hasta 3 mV aun congelado.
+- De la web, de aviso: con entradas lentas, y el mando y el control como sean, a −65 dB en la peor de 50 semillas de 10 s. Con rápidas pasa de −60 (hasta −3 con un seno de 1.000 Hz), todo por la vuelta. Quitando la vuelta y el arranque, a −347 o menos en todo lo probado.
 - Ni NaN, ni infinitos, ni pasa del tope, ni se queda mudo: a tope, a cero, con las entradas rotas y con todo al azar. Nunca hay entre dos muestras más que la pendiente: ni al girar el mando, ni al cambiar de entrada, ni al despertar. Solo despertando congelada, o a medio descargar, aparece de golpe en la tensión que guarda; en la web lo tapa el fundido de su ganancia de salida. Con AddressSanitizer y UBSan, sin avisos.
 - **El gasto**, en ns por bloque de 128, mediana. Al motor se le quita lo que tarda el banco de pruebas en repetir las señales, medido con el módulo dormido:
 

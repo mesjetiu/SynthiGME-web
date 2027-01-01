@@ -33,25 +33,30 @@ async function grabar(nombre) {
   };
 }
 
-/** Un tono por cada salida del Synthi, a la entrada de lo que la web reparte entre los canales: no dependen de cuántos haya. */
-const tonos = (page, de, a) => page.evaluate(([de, a]) => {
+/** Para ver lo que se cuela: el seno del Synthi lleva armónicos, y los que pasan de 24 kHz se doblan. Aquí ninguno cae en el tono de otro */
+const SUELTOS = []; { const cae = (a, b) => { for (let n = 2; n <= 1000; n++) { const x = n * a % HZ; if (x === b || HZ - x === b) return true; } return false; }; for (let f = 1000; SUELTOS.length < 16; f++) if (!SUELTOS.some(g => cae(f, g) || cae(g, f))) SUELTOS.push(f); }
+/** Para ver los chasquidos: graves. A MEDIAS: el seno del Synthi tiene un pico arriba y abajo que pasa del tope de `chasquidos`; falta alisarlo o tomar el tope de un rato en calma */
+const GRAVES = Array.from({ length: 16 }, (_, k) => 100 + 10 * k);
+/** Un tono por cada salida del Synthi, de su oscilador (el motor no tiene el del navegador), a la entrada de lo que la web reparte entre los canales: no dependen de cuántos haya. */
+const tonos = (page, hz) => page.evaluate((hz) => {
   const { engine } = window._synthApp, { A, B } = engine.stereoBuses, ctx = engine.audioCtx;
   const van = [A.outputL, A.outputR, B.outputL, B.outputR, ...engine.outputBuses.map(b => b.outputNode), ...engine.treatmentSendOutputs.map(s => s.input)];
   window.__tonos?.forEach(o => o.disconnect());
-  window.__tonos = van.map((nodo, k) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = de + a * k; g.gain.value = 0.25; o.connect(g).connect(nodo); o.start(); return g; });
+  const seno = (frequency) => new AudioWorkletNode(ctx, 'synth-oscillator', { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1], channelCount: 1, channelCountMode: 'explicit', processorOptions: { mode: 'multi', frequency }, parameterData: { frequency, sineLevel: 1 } });
+  window.__tonos = van.map((nodo, k) => { const g = ctx.createGain(); g.gain.value = 0.25; seno(hz[k]).connect(g).connect(nodo); return g; });
   return van.length;
-}, [de, a]);
+}, hz);
 const modo = async (page, cual) => {
   await page.evaluate((m) => window._synthApp.audioSettingsModal.setOutputMode(m), cual);
   await page.waitForFunction((si) => !!window._synthApp._multichannelActive === si, cual === 'multichannel', { timeout: 10000 }); await page.evaluate(() => window._synthApp._turnoMulticanal);
 };
 const nuestros = () => puertos('-o').filter(x => x.startsWith('SynthiGME:')).map(x => x.slice(10));
 
-/** Cada tono en su canal y en ningún otro. Un segundo justo: los demás tonos dan cero */
-function cadaUna(c, de, a, como) {
+/** Cada tono en su canal y en ningún otro. Un segundo justo: los demás tonos dan cero. */
+function cadaUna(c, hz, como) {
   const i0 = c[0].length - HZ - 4800; let cuela = 0, flojo = Infinity, fuerte = 0; const fuera = [];
   for (let k = 0; k < 16; k++) for (let j = 0; j < 16; j++) {
-    let s = 0, q = 0; const w = 2 * Math.PI * (de + a * k) / HZ; for (let i = 0; i < HZ; i++) { const x = c[j][i0 + i]; s += x * Math.sin(w * i); q += x * Math.cos(w * i); }
+    let s = 0, q = 0; const w = 2 * Math.PI * hz[k] / HZ; for (let i = 0; i < HZ; i++) { const x = c[j][i0 + i]; s += x * Math.sin(w * i); q += x * Math.cos(w * i); }
     const nivel = 2 * Math.hypot(s, q) / HZ;
     if (j === k) { flojo = Math.min(flojo, nivel); fuerte = Math.max(fuerte, nivel); if (nivel < 0.01) fuera.push(`${TOMAS.salidas[k]} no suena en la suya`); }
     else { cuela = Math.max(cuela, nivel); if (nivel > 0.01) fuera.push(`${TOMAS.salidas[k]} suena en ${TOMAS.salidas[j]}`); }
@@ -82,12 +87,12 @@ async function probar() {
     try {
       const { page } = a; console.log(JSON.stringify(await page.evaluate(() => { const { mandar, alDecir, alCaer, ...m } = window.motorAPI; return { ...m, caido: window.__motor.caido, estado: window._synthApp.engine.audioCtx.state }; })));
       mira(nuestros().length === 2, `al abrir, en estéreo: ${nuestros().join(', ')}`);
-      if (sabotaje === 'cruzadas') await page.evaluate(() => { const o = window.motorAPI.mandar; window.motorAPI.mandar = (t) => o(t.replace(/^(\+ \d+ 0 (\d+)) ([45])$/gm, (l, x, id, k) => (new RegExp(`n ${window._synthApp.engine.merger.id} `).test(`n ${id} `) ? `${x} ${9 - k}` : l))); });
-      await tonos(page, 110, 110); await modo(page, 'multichannel'); let para = await grabar('tonos.wav'); await dormir(2000); c = await para();
+      if (sabotaje === 'cruzadas') await page.evaluate(() => { const o = window.motorAPI.mandar; window.__cruzadas = 0; window.motorAPI.mandar = (t) => o(t.replace(/^(\+ \d+ 0 (\d+)) ([45])$/gm, (l, x, id, k) => (+id === window._synthApp.engine.merger.id ? (window.__cruzadas++, `${x} ${9 - k}`) : l))); });
+      await tonos(page, SUELTOS); await modo(page, 'multichannel'); let para = await grabar('tonos.wav'); await dormir(2000); c = await para();
       mira(JSON.stringify(nuestros()) === JSON.stringify(['salida_1', 'salida_2', ...TOMAS.salidas]), `con las dieciséis: ${nuestros().length} puertos, con sus nombres y por orden`);
-      cadaUna(c, 110, 110, 'desde Ajustes');
+      cadaUna(c, SUELTOS, 'desde Ajustes'); if (sabotaje) { console.log(`uniones cruzadas: ${await page.evaluate(() => window.__cruzadas)}`); return; }
 
-      await modo(page, 'stereo'); await tonos(page, 100, 10); await dormir(500);
+      await modo(page, 'stereo'); await tonos(page, GRAVES); await dormir(500);
       await page.evaluate(() => { const o = window.motorAPI.mandar, l = window.__va = []; window.motorAPI.mandar = (t) => { l.push([performance.now(), /^! tomas \w+/m.exec(t)?.[0] ?? '', t.endsWith('! ya\n')]); return o(t); }; window.motorAPI.mandar.suyo = o; });
       await a.page.evaluate(() => window.__motor.cuentas()); const antes = await a.cuentas(); para = await grabar('diez.wav');
       for (let i = 0; i < VECES; i++) { await modo(page, 'multichannel'); await dormir(700 + 37 * i); await modo(page, 'stereo'); await dormir(700 + 23 * i); }
@@ -95,8 +100,8 @@ async function probar() {
       const esperas = va.flatMap(([t, que], i) => (que === '! tomas si' ? [va.slice(i + 1).find(x => x[2])[0] - t] : que ? [0] : [])), h = huecos(c[0]);
       console.log(`lo que espera la página, en ms: ${esperas.map(x => x.toFixed(0)).join(' ')}\nlos huecos de la grabación: ${h.map(x => x.toFixed(1)).join(' ')}`);
       mira(h.length === 2 * VECES, `${h.length} huecos en ${VECES} idas y ${VECES} vueltas`);
-      const sobra = h.map((x, i) => x - (esperas[i] ?? 0)); mira(Math.max(...sobra) < DE_MAS, `quitando la espera de la página, el hueco es de ${Math.min(...sobra).toFixed(1)} a ${Math.max(...sobra).toFixed(1)} ms`);
-      const r = c.map(x => chasquidos(x, 250)); r.forEach((x, k) => { if (x.veces.length || x.pico < .01) console.log(`  ${TOMAS.salidas[k]}: pico ${x.pico}, ${x.veces.length} chasquidos: ${x.veces.slice(0, 12).join(' ')}`); });
+      const sobra = h.map((x, i) => x - (esperas[i] ?? 0)); mira(sobra.length && Math.max(...sobra) < DE_MAS, `quitando la espera de la página, el hueco es de ${Math.min(...sobra).toFixed(1)} a ${Math.max(...sobra).toFixed(1)} ms`);
+      const r = c.map((x, k) => chasquidos(x, k < 2 ? GRAVES.at(-1) : GRAVES[k])); r.forEach((x, k) => { if (x.veces.length || x.pico < .01) console.log(`  ${TOMAS.salidas[k]}: pico ${x.pico}, ${x.veces.length} chasquidos: ${x.veces.slice(0, 12).join(' ')}`); });
       mira(r.every(x => !x.veces.length && x.pico > .01), `chasquidos en ${(c[0].length / HZ).toFixed(1)} s, los dieciséis canales: ${r.reduce((s, x) => s + x.veces.length, 0)}; lo más que se dobla, ${Math.max(...r.map(x => x.peor)).toFixed(2)} de lo que puede`);
       console.log(JSON.stringify({ antes, despues }));
       await modo(page, 'multichannel'); mira(nuestros().length === 18, 'y se quedan puestas al cerrar');
@@ -104,7 +109,7 @@ async function probar() {
     a = await abrir(como);
     try {
       await a.page.waitForFunction(() => window._synthApp._multichannelActive, null, { timeout: 10000 }).catch(() => {}); mira(nuestros().length === 18, `al volver a abrir, guardado el multicanal: ${nuestros().length} puertos, y Ajustes dice ${await a.page.evaluate(() => window._synthApp.audioSettingsModal.outputMode)}`);
-      await tonos(a.page, 110, 110); const para = await grabar('reabierta.wav'); await dormir(2000); cadaUna(await para(), 110, 110, 'al volver a abrir');
+      await tonos(a.page, SUELTOS); const para = await grabar('reabierta.wav'); await dormir(2000); cadaUna(await para(), SUELTOS, 'al volver a abrir');
     } finally { console.log(`consola: ${a.consola.join(' | ')}`); await a.cerrar(); }
   } finally { corre('pw-cli', 'destroy', TARJETA); rmSync(perfil, { recursive: true, force: true, maxRetries: 5 }); }
 }

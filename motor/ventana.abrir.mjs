@@ -21,6 +21,10 @@ export function abridor(carpeta) {
       mkdirSync(en('jack'), { recursive: true }); haz('g++', '-std=c++17', '-shared', '-fPIC', '-pthread', 'tests/nativo/jackDeMentira.cpp', '-o', en('jack/libjack.so.0'));
       writeFileSync(en('acompasado.sh'), `#!/bin/sh\nLD_LIBRARY_PATH='${en('jack')}' JACK_BLOQUE=256 exec '${programa}' "$@"\n`); chmodSync(programa = en('acompasado.sh'), 0o755);
     }
+    // La aplicación le quita LD_LIBRARY_PATH al programa, y un PipeWire que no es el del sistema va por ahí
+    else if (salida === 'jack' && process.env.LD_LIBRARY_PATH) {
+      writeFileSync(en('aparte.sh'), `#!/bin/sh\nLD_LIBRARY_PATH='${process.env.LD_LIBRARY_PATH}' exec '${programa}' "$@"\n`); chmodSync(programa = en('aparte.sh'), 0o755);
+    }
     const app = await _electron.launch({ cwd: raiz, args: ['.', '--no-sandbox', `--user-data-dir=${datos}`, '--enable-unsafe-swiftshader', '--mute-audio'],
       env: { ...process.env, SYNTHIGME_MOTOR: '1', SYNTHIGME_SONIDO: programa, SYNTHIGME_SONIDO_OPCIONES: `--salida ${salida} --bloque 256 ${opciones}`, ...env } });
     const proceso = app.process();

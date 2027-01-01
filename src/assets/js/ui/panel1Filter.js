@@ -68,6 +68,7 @@ export class Panel1FilterUI {
         onChange: this.knobOptions[key]?.onChange,
         getTooltipInfo: this.knobOptions[key]?.getTooltipInfo,
         getDibujo: this.knobOptions[key]?.getDibujo,
+        cables: this.knobOptions[key]?.cables,
         tooltipLabel: KNOB_LABELS[key] || key
       });
 

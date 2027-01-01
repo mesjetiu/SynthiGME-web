@@ -79,3 +79,16 @@ describe('el margen de la prueba de carga', () => {
     assert.deepEqual(margen([e(0, 0, 0), e(2, 0, 90)]), { corta: null, aguanta: 2, mas: null });
   });
 });
+
+describe('el guion de la carga, con el aparato bloqueado', () => {
+  it('se para, lo dice, y no toca el aparato', () => {
+    const d = mkdtempSync(join(tmpdir(), 'synthi-bloqueado-'));
+    try {
+      // Un adb de mentira, que apunta lo que le piden
+      writeFileSync(join(d, 'adb'), `#!/bin/sh\necho "$*" >> '${d}/pedido'\ncase "$*" in *"dumpsys window"*) echo isKeyguardShowing=true;; esac\n`, { mode: 0o755 });
+      const r = spawnSync(process.execPath, [new URL('../../motor/android/carga.mjs', import.meta.url).pathname, 'ninguno', d, join(d, 'sale.jsonl')], { encoding: 'utf8', timeout: 60000, env: { ...process.env, ADB: join(d, 'adb'), TURNOS: 'trozo-2', GRABACION: '', CIEGA: '', DEJAR: '' } });
+      assert.equal(r.status, 1); assert.match(r.stderr, /apagada o bloqueada/); assert.match(r.stdout, /no se ha tocado/);
+      assert.deepEqual(readFileSync(join(d, 'pedido'), 'utf8').trim().split('\n').filter(l => !/^-s ninguno shell dumpsys (window|power)$/.test(l)), []);
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  });
+});

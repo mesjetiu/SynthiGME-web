@@ -90,7 +90,7 @@ std::string linea(const char* que, Cuentas& c, double t) {
 void contar() {
   n22a::Prueba& p = *prueba; Cuentas tramo, todo; int64_t marco = -1, cuando = 0, dicho = ahoraNs();
   const double fs = AAudioStream_getSampleRate(salida);
-  const double cabe = 1e6 * grafo::N / fs; int huecos = 0; bool suena = false;
+  const double cabe = 1e6 * grafo::N / fs; int huecos = 0, con = 0; bool suena = false;
   const auto poner = [&](Cuenta Cuentas::*c, double v) { (tramo.*c).poner(v); (todo.*c).poner(v); };
   while (contando) {
     timespec z{0, 100000000}; nanosleep(&z, nullptr);
@@ -99,6 +99,8 @@ void contar() {
     if (!suena && va >= 0) { suena = true; DI("{\"que\":\"suena\",\"t\":%.1f,\"bloque\":%lld,\"huecos\":%d}", (ahoraNs() - empezo) / 1e9, (long long)va, x); dicho = ahoraNs(); tramo = Cuentas(); for (auto& n : nucleo) n = 0; }
     else if (x > huecos && va >= 0) DI("{\"que\":\"hueco\",\"t\":%.1f,\"bloque\":%lld,\"cuantos\":%d,\"carga\":%d}", (ahoraNs() - empezo) / 1e9, (long long)va, x - huecos, p.cargada.load());
     huecos = x;
+    // Con más carga, tramo nuevo: que no se mezclen dos escalones
+    if (const int k = p.cargada.load(); k != con) { con = k; dicho = ahoraNs(); for (uint32_t b; p.bloques.sacar(b);) poner(&Cuentas::bloque, b / 1e3); tramo = Cuentas(); for (auto& n : nucleo) n = 0; }
     int64_t f, t;
     if (AAudioStream_getTimestamp(salida, CLOCK_MONOTONIC, &f, &t) == AAUDIO_OK) {
       marco = f; cuando = t;

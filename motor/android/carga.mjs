@@ -7,6 +7,7 @@
 //   TURNOS=…   separados por comas: `fichero`, o `<qué>-<ráfagas>`, y detrás, si se quiere, `-vista` (moviéndola) y `-pista60` (la del reloj, LEEME.md). Qué:
 //              trozo, el trozo y quieta, SEGUNDOS (60); entera, de principio a fin; carga, quieta y sumando de uno en uno; vacio, sumando sobre nada
 //   PASO=1 cuántos se suman cada vez (sobre nada, el doble)     ESCALON=20 segundos de cada uno     ADB=<ruta>     DEJAR=1 al acabar no desinstala
+//   CIEGA=1   el ensayo con el aparato bloqueado: todo menos la página. Dice si arranca y no se cae; sus cifras no valen
 import { execFile } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { moverLaVista } from '../../design/coste/vista.mjs';
 import { ALLI, APP, aparato, espera, margen } from './aparato.mjs';
 
-const { ADB, GRABACION, DESDE = '0', QUIETA = '1500', TURNOS = 'fichero,trozo-2,trozo-2-vista,trozo-4-vista,carga-4-vista,vacio-4-vista', SEGUNDOS = '60', PASO = '1', ESCALON = '20', DEJAR } = process.env;
+const { ADB, GRABACION, DESDE = '0', QUIETA = '1500', TURNOS = 'fichero,trozo-2,trozo-2-vista,trozo-4-vista,carga-4-vista,vacio-4-vista', SEGUNDOS = '60', PASO = '1', ESCALON = '20', DEJAR, CIEGA } = process.env;
 const N = 128, leido = (f) => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const redondo = (x) => Math.round(x);
 
@@ -24,8 +25,8 @@ function tabla(l) {
   fila('Turno', 'huecos', 'bloque, µs (mediana, p99, peor)', 'no caben', 'de la orden a la salida, ms (mediana, peor)', 'reloj, MHz', '°C'); fila(...Array(7).fill('---'));
   for (const { turno, r } of l.filter(r => r.r)) {
     const a = r.aparato ?? {};
-    fila(turno, r.huecos, [r.bloqueUs[0], r.p99Us, r.bloqueUs[1]].join(', '), `${r.noCaben} de ${r.bloqueUs[2]}`, r.ordenMs.slice(0, 2).join(', '), (a.mhz ?? []).join(' y '), (a.grados ?? []).join('–'));
-    if (r.donde?.length) console.log(`  dónde: ${r.donde.map(h => `${h.bloque}${h.cuantos > 1 ? `×${h.cuantos}` : ''}`).join(' ')}`);
+    fila(turno, r.huecos, [r.bloqueUs[0], r.p99Us, r.bloqueUs[1]].join(', '), `${r.noCaben} de ${r.bloqueUs[2]}`, turno.startsWith('vacio') ? '' : r.ordenMs.slice(0, 2).join(', '), (a.mhz ?? []).join(' y '), (a.grados ?? []).join('–'));
+    if (r.donde?.length) console.log(`  dónde: ${r.donde.slice(0, 40).map(h => `${h.bloque}${h.cuantos > 1 ? `×${h.cuantos}` : ''}`).join(' ')}${r.donde.length > 40 ? ` y ${r.donde.length - 40} más` : ''}`);
     if (r.escalones) { for (const e of r.escalones) fila(`+${e.carga}`, e.huecos, [e.bloqueUs, e.p99Us, e.peor].join(', '), e.noCaben, '', '', ''); const m = margen(r.escalones); console.log(`  aguanta ${m.aguanta ?? 'ni la base'}${m.mas === null ? '' : ` (${m.mas} % más de cálculo)`}; corta con ${m.corta ?? 'más'}`); }
   }
 }
@@ -38,14 +39,15 @@ const texto = GRABACION ? readFileSync(GRABACION, 'utf8') : gunzipSync(readFileS
 const [, , fs, bloques] = texto.slice(0, texto.indexOf('\n')).split(' ').map(Number), caben = redondo(1e6 * N / fs);
 
 /** Cada 5 s, el reloj de cada grupo de núcleos y la temperatura de la batería */
-function mirarElAparato() {
-  const mhz = [], grados = [];
-  const ya = () => execFile(ADB ?? 'adb', ['-s', SERIE, 'shell', 'cat /sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq; dumpsys battery | grep temperature'], { timeout: 4000 }, (e, s) => {
+function mirarElAparato(p) {
+  const mhz = [], grados = []; let tapada; const tapan = new Promise((_, mal) => { tapada = mal; }); tapan.catch(() => {});
+  const ya = () => { if (!CIEGA) p.evaluar(() => document.hidden).then(si => si && tapada(Object.assign(new Error('han tapado la página, o han cogido el aparato: este turno no vale'), { loUsan: true })), () => {}); aparatoYa(); };
+  const aparatoYa = () => execFile(ADB ?? 'adb', ['-s', SERIE, 'shell', 'cat /sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq; dumpsys battery | grep temperature'], { timeout: 4000 }, (e, s) => {
     const n = String(s).match(/\d+/g)?.map(Number); if (e || !n || n.length < 2) return;
     grados.push(n.pop() / 10); n.forEach((x, i) => (mhz[i] ??= []).push(x / 1000));
   });
   ya(); const reloj = setInterval(ya, 5000);
-  return () => { clearInterval(reloj); return { mhz: mhz.map(v => redondo(v.sort((a, b) => a - b)[v.length >> 1])), mhzMenos: mhz.map(v => redondo(v[0])), grados: [grados[0], grados.at(-1)] }; };
+  return { tapan, dejar: () => clearInterval(reloj), cuentas: () => ({ mhz: mhz.map(v => redondo(v.sort((a, b) => a - b)[v.length >> 1])), mhzMenos: mhz.map(v => redondo(v[0])), grados: [grados[0], grados.at(-1)] }) };
 }
 
 /** El lector del motor, solo, en un núcleo de los grandes: lo que tarda cada bloque y lo que gasta cada pieza */
@@ -62,7 +64,8 @@ function aFichero() {
 
 const abierta = async () => {
   const p = alli(`pidof ${APP} || true`) ? await pagina() : (alli(`am start -n ${APP}/com.synthigme.prueba.MainActivity`), await espera(8000), await pagina());
-  await lista(p); return p;
+  if (!CIEGA) await lista(p);
+  return p;
 };
 
 /** Un turno en directo */
@@ -70,15 +73,15 @@ async function directo(turno) {
   const [que, rafagas, ...mas] = turno.split('-'), vista = mas.includes('vista'), pista = +(mas.find(m => m.startsWith('pista'))?.slice(5) ?? 0);
   const vacio = que === 'vacio', sube = vacio || que === 'carga', entera = que === 'entera', paso = PASO * (vacio ? 2 : 1);
   const desde = vacio || entera ? 0 : sube ? +QUIETA : +DESDE;
-  const p = await abierta();
+  const p = await abierta(); let mirado;
   try {
     writeFileSync(`${CARPETA}/suena.gz`, gzipSync(vacio ? 'motor 1 48000 100000000\n@ 0\nn 1 GainNode\n@ 1\n' : texto));
     adb('push', `${CARPETA}/suena.gz`, `${ALLI}-suena`); alli(`run-as ${APP} sh -c 'mkdir -p files; cat > files/suena' < ${ALLI}-suena; rm ${ALLI}-suena`);
     const t0 = hora(), desdeQue = (q) => cuentas(t0).filter(c => c.que === q);
     alli(`am broadcast -n ${APP}/com.synthigme.prueba.MotorOrden --es graba suena --ei veces 1 --ei desde ${desde} ${entera ? '--ei una 1' : `--ei quieta ${vacio ? 1 : QUIETA}`} --ei rafagas ${rafagas} --ei pista ${pista}`);
     for (const fin = Date.now() + 400000; !desdeQue('suena').length;) { const mal = cuentas(t0).find(c => c.error); if (mal || Date.now() > fin) throw new Error(`el motor no suena: ${mal?.error ?? 'no acaba de calcular lo de antes'}`); await espera(1000); }
-    const mirado = mirarElAparato(), dura = entera ? (bloques - desde) * N / fs : +SEGUNDOS; let gestos;
-    const mover = (s) => vista ? moverLaVista(p, s).then(({ gestos: g, anchos }) => { gestos = { gestos: g, anchos }; }) : espera(1000 * s);
+    mirado = mirarElAparato(p); const dura = entera ? (bloques - desde) * N / fs : +SEGUNDOS; let gestos;
+    const mover = (s) => Promise.race([mirado.tapan, vista && !CIEGA ? moverLaVista(p, s).then(({ gestos: g, anchos }) => { gestos = { gestos: g, anchos }; }) : espera(1000 * s)]);
     let escalones;
     if (sube) {
       escalones = []; let malos = 0;
@@ -91,21 +94,20 @@ async function directo(turno) {
         console.log(`  +${k}: ${huecos} huecos, ${z.bloqueUs[0]} µs`);
       }
     } else await mover(dura);
-    if (await p.evaluar(() => document.hidden)) throw new Error('han tapado la página: no vale');
-    const aparato = mirado(); manda(0); await espera(1000);
+    const aparato = mirado.cuentas(); manda(0); await espera(1000);
     const c = cuentas(t0), fin = c.find(x => x.que === 'fin'), mal = c.find(x => x.error); if (!fin || mal) throw new Error(`el motor: ${mal?.error ?? 'no ha dicho el final'}`);
     return { ...fin, huecos: fin.huecos - c.find(x => x.que === 'suena').huecos, donde: c.filter(x => x.que === 'hueco'), tramos: c.filter(x => x.que === 'tramo').map(x => [x.bloque, x.bloqueUs[0], x.p99Us, x.huecos]), pista: c.find(x => 'pista' in x), ...gestos, escalones, aparato };
-  } finally { p.cerrar(); }
+  } finally { mirado?.dejar(); p.cerrar(); }
 }
 
-let mal = 0;
+let mal = 0, loUsan = false;
 try {
   const hechos = leido(SALIDA), turnos = TURNOS.split(',').filter(t => !hechos.some(h => h.turno === t));
-  if (turnos.some(t => t !== 'fichero')) { empezar(); if (!alli(`pm list packages ${APP}`)) adb('install', '-r', `${CARPETA}/synthigme-motor.apk`); }
+  if (turnos.some(t => t !== 'fichero')) { empezar(!!CIEGA); if (!alli(`pm list packages ${APP}`)) adb('install', '-r', `${CARPETA}/synthigme-motor.apk`); }
   for (const turno of turnos) {
     console.log(`${new Date().toLocaleTimeString('es', { timeZone: 'Europe/Madrid' })} ${turno}`);
     const linea = { turno, cuando: new Date().toISOString(), ...(turno === 'fichero' ? { fichero: aFichero() } : { r: await directo(turno) }) };
     appendFileSync(SALIDA, `${JSON.stringify(linea)}\n`); tabla([linea]);
   }
-} catch (e) { console.error(`SE PARA: ${e.stderr?.toString().trim().split('\n').at(-1) || e.message}. Lo medido está en ${SALIDA}; la misma orden sigue por donde iba.`); mal = 1; }
-if (DEJAR || TURNOS === 'fichero') { if (TURNOS === 'fichero') alli(`rm -rf ${ALLI}`); process.exit(mal); } else await acabar(mal);
+} catch (e) { console.error(`SE PARA: ${e.stderr?.toString().trim().split('\n').at(-1) || e.message}. Lo medido está en ${SALIDA}; la misma orden sigue por donde iba.`); mal = 1; loUsan = !!e.loUsan; }
+if (DEJAR || TURNOS === 'fichero') { if (TURNOS === 'fichero') alli(`rm -rf ${ALLI}`); process.exit(mal); } else await acabar(mal, loUsan);

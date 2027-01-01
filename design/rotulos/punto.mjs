@@ -41,6 +41,9 @@ const tocar = async (mando) => {
 };
 const soltar = async () => { if (!conDedo) await page.mouse.move(5, 5); await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:dismissTooltips'))); await page.waitForTimeout(400); };
 
+/** Con el dedo, el rótulo se va solo a los pocos segundos: se vuelve a tocar. */
+const otraVez = async (mando) => { if (conDedo) { await soltar(); await tocar(mando); await page.waitForTimeout(600); } };
+
 // El primer gesto enciende el sonido
 await page.evaluate(async () => {
   await window._synthApp.ensureAudio?.();
@@ -54,7 +57,6 @@ await page.evaluate(() => window._synthApp.engine.audioCtx.resume());
 await page.waitForFunction(() => window._synthApp.engine.audioCtx.state === 'running', null, { timeout: 15000 }).catch(() => comprobar(false, 'el sonido no arranca'));
 
 const poner = (valores) => page.evaluate((v) => { for (const [k, x] of Object.entries(v)) window._synthApp._envelopeShaperUIs.envelopeShaper1.knobs[k].setValue(x); }, valores);
-/** Medio minuto largo no hace falta: dos segundos de fotogramas. */
 const mirar = (ms) => page.evaluate(async (ms) => {
   window.fotogramas.clear();
   const [antes, sitios, hasta] = [window.avisos, [], performance.now() + ms];
@@ -93,6 +95,7 @@ comprobar(r.mediana <= 1, 'más de 1 ms por fotograma');
 await page.screenshot({ path: `${carpeta}/${NAVEGADOR}-${pantalla}-punto.png` });
 
 // Girando a la vez
+await otraVez('attack');
 await page.evaluate(() => { const m = window._synthApp._envelopeShaperUIs.envelopeShaper1.knobs.attack; let i = 0; window.gira = setInterval(() => m.setValue(5 + 2 * Math.sin(i++ / 20)), 16); });
 r = await mirar(3000);
 decir('Free Run, girando', r);
@@ -102,11 +105,13 @@ await page.evaluate(() => clearInterval(window.gira));
 // El sonido parado: ni punto ni avisos; y al volver, otra vez
 await page.evaluate(() => window._synthApp.engine.audioCtx.suspend());
 await page.waitForTimeout(500);
+await otraVez('attack');
 r = await mirar(800);
 decir('parado', r);
 comprobar(r.avisos === 0 && r.sin === r.de && r.de > 0, 'parado, el punto sigue ahí');
 await page.evaluate(() => window._synthApp.engine.audioCtx.resume());
 await page.waitForTimeout(500);
+await otraVez('attack');
 r = await mirar(1500);
 decir('otra vez en marcha', r);
 comprobar(r.distintos > 5 && r.sin === 0, 'no vuelve');
@@ -127,10 +132,12 @@ const reposo = await punto();
 await gate(true);
 await page.waitForTimeout(2500);
 const meseta = await punto();
+await otraVez('release');
 const quieta = await mirar(1000);
 await page.screenshot({ path: `${carpeta}/${NAVEGADOR}-${pantalla}-meseta.png` });
 await gate(false);
 await page.waitForTimeout(4000);
+await otraVez('release');
 const final = await punto();
 console.log(`${NAVEGADOR} ${pantalla} Gated: reposo ${reposo}, meseta ${meseta} (${quieta.avisos} avisos), final ${final}`);
 comprobar(reposo?.[0] === 0 && meseta?.[0] > 100 && meseta[1] < 40 && final?.[0] === 0, 'el pulsador no lo lleva');

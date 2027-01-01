@@ -200,7 +200,7 @@ p.pines(t + 0.055, [['audio', 'anillo/2', 'salida/5'], ['audio', 'env/3', 'salid
   ['control', 'secuenciador/voltageF', 'lp/3/frequency'], ['audio', 'lp/3', 'salida/6'], ['audio', 'lp/3', 'reverb', 'CYAN']], 0.004);
 p.arrancar(S5, P5.p0);
 p.gesto(S5 + 0.02, P5.fin, 'secuenciador/clockRate', reloj(P5.p1), recto);
-p.poner(S5 - 0.01, { ...canal(1, 9.5, 1), ...canal(2, 9.4, -0.2), ...canal(3, 8.35, -1), ...canal(4, 8.35, 1), ...canal(5, 4.55, -1), ...canal(6, 8.7, 0.3), ...canal(7, 3.9, -0.7), ...canal(8, 9, 0) });
+p.poner(S5 - 0.01, { ...canal(1, 9.45, 1), ...canal(2, 9.3, -0.2), ...canal(3, 8.35, -1), ...canal(4, 8.35, 1), ...canal(5, 4.55, -1), ...canal(6, 8.7, 0.3), ...canal(7, 3.9, -0.7), ...canal(8, 9, 0) });
 // La boca, a gritos: una vocal por nota del tema
 GRITO.forEach(({ b }, i) => BOCA['aeoaieaoaieaoea'[i % 15]].forEach((x, k) => { const s = P5(b); if (i) p.gesto(s, s + 0.08, `octava/${k + 1}`, Math.min(10, x + (b >= 24 ? 1 : 0))); }));
 // De dónde a dónde: el filtro se abre, el ruido se ensancha, el gruñido se hace chirrido, todo gira más deprisa
@@ -212,7 +212,7 @@ p.gesto(P5(14), P5(40), 'osc/6/frequency', hz(5.5 * DO2)).gesto(P5(30), P5(60), 
 p.gesto(P5(55), P5(59), 'seguidor/1/level', 4.7);
 // Sobre la sensible, el silbido sube dos octavas, y todo con él
 p.gesto(P5(56), P5(63.6), 'lp/3/frequency', filtro(DO2 * 16), recto);
-for (const [c, n] of [[1, 9.7], [2, 9.6], [3, 8.2], [4, 8.2], [6, 8.3], [7, 3.5], [8, 9]]) p.gesto(P5(50), P5(62), `salida/${c}/level`, n);
+for (const [c, n] of [[1, 9.6], [2, 9.45], [3, 8.2], [4, 8.2], [6, 8.3], [7, 3.5], [8, 9]]) p.gesto(P5(50), P5(62), `salida/${c}/level`, n);
 
 // ── 6. Nada ─────────────────────────────────────────────────────────────────
 const S6 = P5(64);
@@ -250,7 +250,7 @@ p.pines(t + 0.15, [
 const h = (x) => S7 + x;
 p.gesto(h(-2), h(-0.5), 'salida/6/level', 8.8);
 // Entran como se hiela un charco: primero el borde
-p.gesto(h(-0.6), h(4), 'salida/1/level', 9.1).gesto(h(0.6), h(5), 'salida/2/level', 8.9).gesto(h(1), h(6.5), 'salida/3/level', 9.1).gesto(h(2), h(8), 'salida/4/level', 9).gesto(h(0), h(1.5), 'salida/7/level', 9.6).gesto(h(0), h(1.5), 'salida/8/level', 9.6);
+p.gesto(h(-1.6), h(1.4), 'salida/1/level', 9.1).gesto(h(0.6), h(5), 'salida/2/level', 8.9).gesto(h(1), h(6.5), 'salida/3/level', 9.1).gesto(h(2), h(8), 'salida/4/level', 9).gesto(h(0), h(1.5), 'salida/7/level', 9.6).gesto(h(0), h(1.5), 'salida/8/level', 9.6);
 p.gesto(h(4), h(16), 'lp/1/frequency', filtro(900)).gesto(h(3), h(13), 'lp/2/frequency', filtro(450)).gesto(h(13), h(23), 'lp/2/frequency', filtro(1700)).gesto(h(17), h(25), 'lp/1/frequency', filtro(1300));
 // Y se sueltan, una a una. La tercera, la última: del menor al mayor
 const SUELTA = [[7, 11, 'osc/2', 'mi5'], [9.5, 13.5, 'osc/5', 'sol3'], [12, 16.5, 'osc/3', 'sol5'], [13.5, 17, 'osc/4', 'mi3'], [15, 19, 'osc/8', 'do4'], [18.5, 22, 'osc/6', 'do4'], [20.5, 24.5, 'osc/7', 'mi4']];

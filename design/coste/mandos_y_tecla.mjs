@@ -8,7 +8,7 @@ import { calentado, VIGIA } from './calor.mjs';
 const [web = '../../src', freno = '4', vueltas = '2'] = process.argv.slice(2);
 const DEMO = 'ich-ruf-zu-dir', DESDE = 108000, CADA = 500;
 
-const contesta = `if (!this.__oye) { this.__oye = true; this.port.addEventListener('message', (e) => { if (e.data.type === '__dime') { this.port.postMessage({ __van: this.__van ?? [] }); this.__van = []; } }); }`;
+const contesta = `if (!this.__oye) { this.__oye = true; this.port.addEventListener('message', (e) => { if (e.data.type === '__dime') { this.port.postMessage({ __van: this.__van ?? [] }); this.__van = []; } }); this.port.start(); }`;
 /** Un procesador que apunta en qué bloque cambia cada uno de sus parámetros. */
 const miraParametros = (s) => s.replace(/registerProcessor\(('[^']+'),\s*(\w+)\)/, (todo, n, clase) => `
 ;{ const P = ${clase}.prototype.process; ${clase}.prototype.process = function (e, s, p) { ${contesta}
@@ -38,7 +38,8 @@ const tocar = async ({ DEMO, DESDE, CADA }) => {
   const claves = [...s.claves], k = (x) => { if (!claves.includes(x)) claves.push(x); return claves.indexOf(x); }, eventos = [...antes].map(([q, v]) => [0, q, v]);
   for (const [clave, a] of pares) eventos.push([100, k(clave), a]);
   eventos.push([100, k('salida/1/power'), true]);
-  let t = 3000; const pasos = [];
+  // Las teclas, cuando ya se ha vaciado lo de antes: eso puede tardar cuatro segundos
+  let t = 6000; const pasos = [];
   for (const [clave, , b] of pares) { eventos.push([t, k(clave), b], [t, k('tecla/upper/60'), 100], [t + 100, k('tecla/upper/60'), null]); pasos.push(clave); t += CADA; }
   // El que duerme no contesta: se le deja, que si no se espera para siempre
   const dime = (n) => new Promise(ok => { setTimeout(ok, 2000, null); n.port.addEventListener('message', function oye(e) { if (e.data.__van) { n.port.removeEventListener('message', oye); ok(e.data.__van); } }); n.port.start(); n.port.postMessage({ type: '__dime' }); });
@@ -52,7 +53,7 @@ const tocar = async ({ DEMO, DESDE, CADA }) => {
   }
   const teclado = app._keyboardModules.upper.workletNode, todos = Object.entries(nodos).map(([n, f]) => [n, f()]);
   const faltan = todos.filter(([, n]) => !n).map(([n]) => n); await new Promise(ok => setTimeout(ok, 500));
-  for (const [, n] of todos) if (n) await dime(n);
+  await Promise.all(todos.map(([, n]) => n && dime(n)));
   await dime(teclado);
   while (r.estado === 'sonando') await new Promise(ok => setTimeout(ok, 50));
   const teclas = await dime(teclado) ?? [], van = {}, callan = [];
@@ -73,7 +74,8 @@ try {
     if (d.teclas.length !== d.pasos.length) throw new Error(`llegan ${d.teclas.length} teclas y tocaban ${d.pasos.length}`);
     const sale = d.pasos.map((clave, i) => {
       const de = clave.startsWith('octava') ? 'octava' : clave.split('/').slice(0, 2).join('/'), F = d.teclas[i], cerca = (d.van[de] ?? []).filter(([f]) => Math.abs(f - F) < 200 * d.kHz);
-      const llega = cerca[0]?.[0], antes = llega === undefined ? null : F - llega;
+      const llega = cerca[0]?.[0]; if (!d.van[de]) return `${clave} sin mirar`;
+      const antes = llega === undefined ? null : F - llega;
       if (antes === null || antes < 0 || antes > 127) mal = 1;
       return `${clave} ${antes === null ? 'NO LLEGA' : antes}`;
     });

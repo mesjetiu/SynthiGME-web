@@ -73,6 +73,7 @@ import { crearPintorMueble } from './pintorMueble.js';
 import { getCabecerasFijas, cabecerasEnTextura } from './cabecerasMatriz.js';
 import { crearInstantaneas, INTERVALO_MIN_MS, REINTENTOS } from './instantaneasPaneles.js';
 import { crearCapasVivas, enLaEscena } from './capasVivas.js';
+import { LAMINA_MANDOS, crearMandosQueGiran } from './mandosQueGiran.js';
 import { luces } from '../utils/corriente.js';
 import { aplicarVelos } from './velosPaneles.js';
 import { crearFotografo } from '../utils/instantaneaPanel.js';
@@ -304,6 +305,7 @@ export function iniciarVistaHibrida({
       if (oyentes.trozo.size) loDeAntes ??= pintor.marcar();
       pintor.subirTrozo(id, foto, x, y);
       if (id === PANEL_EN_RELIEVE) ponerMandos(mandosConTrozo(mandos, leido, trozo));
+      else girando?.puesta(id, leido, trozo);
     },
     puesto: (id, cuentas) => {
       pintar();
@@ -332,11 +334,22 @@ export function iniciarVistaHibrida({
   const capas = foto.fotografiarLamina ? crearCapasVivas({
     panel, fotografo: foto, doc, alCambiar: pintarLoVivo, alFallar: () => inst.rehacerTodas()
   }) : null;
+  const girando = capas && crearMandosQueGiran({
+    panel, fotografo: foto, doc, escala: ESCALA_TEXTURA, alGirar: pintarLoVivo,
+    deLejos: (id) => activa() && inst.enSitio(id) && pintor.tiene(id) && !vivos.has(id),
+    rehacer: (id, mandos) => inst.rehacerEsos(id, mandos)
+  });
+  /** Lo que no va en la foto: lo que luce o se mueve solo, y los mandos mientras giran. */
+  const aparte = capas && {
+    esSuyo: (m) => capas.esSuyo(m) || girando.esSuyo(m),
+    cambio: (id, cambios) => { capas.cambio(id, cambios); girando.cambio(id, cambios); },
+    limpiar: (clon) => { capas.limpiar(clon); girando.limpiar(clon); }
+  };
 
   const inst = crearInstantaneas({
-    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo: foto, doc, aparte: capas,
+    ids: PANELES, inner, activo: activa, escala: ESCALA_TEXTURA, fotografo: foto, doc, aparte,
     paraTextura: true, esLeve: esCambioLeve, trozos,
-    leer: (id) => (id === PANEL_EN_RELIEVE ? leerMandos(panel(id)) : null),
+    leer: (id) => (id === PANEL_EN_RELIEVE ? leerMandos(panel(id)) : girando?.leer(id) ?? null),
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
     alCambiar: (id, leve) => {
       if (leve) return;
@@ -404,7 +417,7 @@ export function iniciarVistaHibrida({
       try {
         pintor.subir(id, lienzoPanel);
         const { deCuando, leido } = tomadas.get(id);
-        if (id === PANEL_EN_RELIEVE) ponerMandos(leido);
+        if (id === PANEL_EN_RELIEVE) ponerMandos(leido); else girando?.puesta(id, leido);
         inst.yaSeEnsena(id, deCuando);
       } catch (err) {
         // Sin textura se ve vivo: no se rompe nada, pero se dice
@@ -449,14 +462,16 @@ export function iniciarVistaHibrida({
 
   /** Lo que se mueve solo, encima de la pieza de su panel. */
   function conLoVivo(p) {
-    if (!capas?.ids().includes(p.id) || !seVe(p.id)) return [p];
+    const queGiran = girando?.loDe(p.id) || [];
+    if (!(queGiran.length || capas?.ids().includes(p.id)) || !seVe(p.id)) return [p];
+    if (queGiran.length && !pintor.tiene(LAMINA_MANDOS)) pintor.subir(LAMINA_MANDOS, girando.lamina);
     if (capas.lamina && !pintor.tiene('lamina')) pintor.subir('lamina', capas.lamina);
     for (const tubo of capas.tubos(p.id)) {
       if (!pintor.tiene(tubo.id)) pintor.subir(tubo.id, tubo.el);
       else if (tubo.sucio) pintor.subirTrozo(tubo.id, tubo.el, 0, 0);
       tubo.sucio = false;
     }
-    return [p, ...enLaEscena(p, capas.loDe(p.id))];
+    return [p, ...enLaEscena(p, [...queGiran, ...capas.loDe(p.id)])];
   }
 
   function pintar() {
@@ -1160,7 +1175,7 @@ export function iniciarVistaHibrida({
         // Con los paneles ya montados, que al arrancar todavía no lo están
         setTimeout(() => {
           if (!activa()) return;
-          Promise.resolve(capas?.preparar([...PANELES_ARMARIO, ...PANELES_REGLETA])).then(() => { capasAcabadas = true; });
+          Promise.resolve(capas?.preparar([...PANELES_ARMARIO, ...PANELES_REGLETA])).then(() => { capasAcabadas = true; return girando?.preparar(PANELES_ARMARIO); });
         }, 0);
         if (!moviendo) {
           inst.reanudar();
@@ -1225,6 +1240,7 @@ export function iniciarVistaHibrida({
       soltar();
       inst.destruir();
       capas?.destruir();
+      girando?.destruir();
       ponerOido(null);
       avisarAlEncender(null);
       ventana.removeEventListener('pointerdown', abajo, true);

@@ -49,19 +49,18 @@ async function grabar(nombre) {
 /** Para ver lo que se cuela: el seno del Synthi lleva armónicos, y los que pasan de 24 kHz se doblan. Aquí ninguno cae en el tono de otro */
 const SUELTOS = []; { const cae = (a, b) => { for (let n = 2; n <= 1000; n++) { const x = n * a % HZ; if (x === b || HZ - x === b) return true; } return false; }; for (let f = 1000; SUELTOS.length < 16; f++) if (!SUELTOS.some(g => cae(f, g) || cae(g, f))) SUELTOS.push(f); }
 /** Para ver los chasquidos: graves, y todos dan vueltas enteras en `VUELTA` muestras: en calma, cada una es igual a la de una vuelta antes, también en la mezcla de estéreo */
+// A MEDIAS: tras cada cambio el nivel vuelve con una constante de unos 30 ms, con un filtro u otro en el tono, y `saltos` lo cuenta; y lo que cae a menos de 110 ms de un cambio no lo mira
 const VUELTA = HZ / 10, GRAVES = Array.from({ length: 16 }, (_, k) => 100 + 10 * k);
 /** Un tono por cada salida del Synthi, de su oscilador (el motor no tiene el del navegador) y con dos filtros que le quitan los armónicos, a la entrada de lo que la web reparte entre los canales: no dependen de cuántos haya. */
-const tonos = (page, hz) => page.evaluate((hz) => {
+const tonos = (page, hz) => page.evaluate(([hz, q]) => {
   const { engine } = window._synthApp, { A, B } = engine.stereoBuses, ctx = engine.audioCtx;
   const van = [A.outputL, A.outputR, B.outputL, B.outputR, ...engine.outputBuses.map(b => b.outputNode), ...engine.treatmentSendOutputs.map(s => s.input)];
   window.__tonos?.forEach(o => o.disconnect());
-  // Una unión que no suena, para que no se paren cuando la web suelta sus canales: si no, al volver, el filtro arranca de cero
-  const nadie = ctx.createGain(); nadie.gain.value = 0; nadie.connect(ctx.destination);
   const seno = (frequency) => new AudioWorkletNode(ctx, 'synth-oscillator', { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1], channelCount: 1, channelCountMode: 'explicit', processorOptions: { mode: 'multi', frequency }, parameterData: { frequency, sineLevel: 1 } });
-  window.__tonos = van.map((nodo, k) => { const g = ctx.createGain(); g.gain.value = 0.25; const filtro = () => { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz[k]; f.Q.value = 10; return f; };
-    seno(hz[k]).connect(filtro()).connect(filtro()).connect(g).connect(nodo); g.connect(nadie); return g; });
+  window.__tonos = van.map((nodo, k) => { const g = ctx.createGain(); g.gain.value = 0.25; const filtro = () => { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz[k]; f.Q.value = q; return f; };
+    seno(hz[k]).connect(filtro()).connect(filtro()).connect(g).connect(nodo); return g; });
   return van.length;
-}, hz);
+}, [hz, +process.env.Q || 10]);
 const modo = async (page, cual) => {
   await page.evaluate((m) => window._synthApp.audioSettingsModal.setOutputMode(m), cual);
   await page.waitForFunction((si) => !!window._synthApp._multichannelActive === si, cual === 'multichannel', { timeout: 10000 }); await page.evaluate(() => window._synthApp._turnoMulticanal);

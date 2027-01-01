@@ -501,6 +501,8 @@ export function crearInstantaneas({
     continuar() {
       if ([...estado.values()].some(e => e.sucio || e.borrador)) { programar(0); programarTrozos(0); }
     },
+    /** Esas cosas de un panel han dejado de pintarse aparte: a su foto. */
+    rehacerEsos: (id, cosas) => marcar(id, false, cosas),
     /** La de ese instante ya se enseña: lo que cambió antes sale en ella. */
     yaSeEnsena(id, cuando) {
       const { cambiado, leves } = estado.get(id);

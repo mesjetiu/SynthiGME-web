@@ -15,7 +15,7 @@ import { leer } from './formato.js';
 import { comparar, estropear } from './grabacion.js';
 import { deBase64, repetir } from './repetir.mjs';
 
-/** Lo más que se pueden separar, en dB del pico. */
+/** Lo más que se pueden separar, en dB del pico. Si la web no se repite a sí misma (un filtro casi oscilando agranda el último bit), lo que ella se separe y 6 dB más. */
 export const REGLA = -100;
 
 const nota = (t, teclado, n, dura, fuerza = 100) => [[t, 'tecla', teclado, n, fuerza], [t + dura, 'tecla', teclado, n, 0]];
@@ -40,7 +40,7 @@ export const GUIONES = {
     ...pin(7600, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...nota(7800, 'upper', 60, 900, 30), ...pin(8900, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...giro(9000, 'env/2/attack', 5), ...nota(9400, 'lower', 50, 1400, 110),
     ...pin(9900, 'audio', 'osc/7/triPulse', 'env/2'), ...pin(10300, 'audio', 'osc/7/triPulse', 'env/2'), ...giro(10900, 'teclado/upper/velocityLevel', 3), ...nota(11300, 'upper', 76, 700, 120), ...nota(11600, 'lower', 45, 900, 70)
   ] },
-  // Suenan solos: las notas, por un pin del teclado que se pone sonando, mueven el corte del viento y disparan la envolvente de la batalla
+  // Suenan solos: las notas, por un pin del teclado que se pone sonando, mueven el corte del viento, y disparan la envolvente de la batalla, que deja un rato de repetirse sola
   viento: { segundos: 18, gestos: [
     [300, 'sonido', 'viento'], ...pin(1400, 'control', 'teclado/upper/pitch', 'lp/1/frequency'), ...nota(2000, 'upper', 60, 900), ...nota(3200, 'upper', 72, 700), ...nota(4200, 'upper', 55, 1400), ...nota(5000, 'upper', 79, 1200),
     ...giro(2600, 'ruido/1/colour', 8), ...giro(3600, 'lp/1/response', 7.5, 600), ...giro(4600, 'osc/10/frequency', 5.5, 600), ...giro(5600, 'lp/2/frequency', 6, 800), ...giro(6600, 'salida/1/pan', 0.3),
@@ -50,9 +50,9 @@ export const GUIONES = {
   ] },
   batalla: { segundos: 18, gestos: [
     [300, 'sonido', 'batalla'], ...giro(1700, 'joystick/left/y', 0.7, 600), ...giro(2500, 'joystick/left/x', -0.6, 600), ...giro(3300, 'env/1/decay', 3, 500), ...giro(4000, 'osc/10/frequency', 6.5, 500), ...giro(4700, 'lp/1/response', 6.5, 500),
-    ...pin(5400, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(5450, 'teclado/upper/gateLevel', 5, 50), ...nota(5800, 'upper', 60, 500), ...nota(6500, 'upper', 64, 300), ...nota(7000, 'upper', 55, 900), ...nota(7500, 'upper', 67, 800),
-    ...giro(7800, 'reverb/mix', 4), ...pin(8600, 'audio', 'env/1', 'reverb'), ...giro(9000, 'joystick/left/y', -0.8, 700), ...pin(9700, 'audio', 'env/1', 'reverb'), ...giro(10100, 'ruido/1/colour', 1.5), ...nota(10600, 'upper', 48, 400), ...nota(11200, 'upper', 72, 1200),
-    ...pin(11600, 'audio', 'ruido/1', 'lp/1'), ...pin(12100, 'audio', 'ruido/1', 'lp/1'), ...giro(12500, 'env/1/signalLevel', 7), ...pin(13000, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...nota(13300, 'upper', 60, 700), ...giro(13700, 'salida/2/pan', -0.4),
+    ...pin(5400, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(5450, 'teclado/upper/gateLevel', 5, 1), ...giro(5500, 'env/1/mode', 2, 1), ...nota(5800, 'upper', 60, 500), ...nota(6500, 'upper', 64, 300), ...nota(7000, 'upper', 55, 400), ...nota(7600, 'upper', 67, 800),
+    ...giro(7800, 'reverb/mix', 4), ...pin(8600, 'audio', 'env/1', 'reverb'), ...giro(9000, 'joystick/left/y', -0.8, 700), ...pin(9700, 'audio', 'env/1', 'reverb'), ...giro(10100, 'ruido/1/colour', 1.5), ...nota(10600, 'upper', 48, 400), ...nota(11200, 'upper', 72, 300),
+    ...giro(11600, 'env/1/mode', 1, 1), ...pin(11600, 'audio', 'ruido/1', 'lp/1'), ...pin(12100, 'audio', 'ruido/1', 'lp/1'), ...giro(12500, 'env/1/signalLevel', 7), ...pin(13000, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...nota(13300, 'upper', 60, 700), ...giro(13700, 'salida/2/pan', -0.4),
     ...pin(14300, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...giro(14700, 'lp/1/frequency', 5.5, 600), ...giro(15300, 'reverb/level', 8.5), ...pin(15900, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(16300, 'salida/1/level', 7)
   ] },
   // Los lazos que hace el Synthi, montados desde cero: un pin que devuelve la salida de un módulo a su propia entrada, directo o dando la vuelta
@@ -138,15 +138,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(con.hechos.join('\n')); console.log(`otros: ${JSON.stringify(con.otros)}`);
   const g = leer(con.texto), gz = gzipSync(con.texto, { level: 9 });
   console.log(`${g.tandas.reduce((n, t) => n + t.ordenes.length, 0)} órdenes en ${g.tandas.length} tandas, ${con.texto.length} bytes (${gz.length} comprimidos)`);
-  const navegador = await chromium.launch(), bien = [];
+  const sin = await tocar(cual, false); deja('sin', sin.canales);
+  const regla = Math.max(REGLA, 6 + dice('la web sin apuntador, dos veces', comparar(sin.canales, (await tocar(cual, false)).canales))), bien = [];
+  if (regla > REGLA) console.log(`la web no se repite: la regla, a ${regla.toFixed(1)} dB`);
+  bien.push(dice('la web sin apuntador, contra con él', comparar(sin.canales, con.canales)) <= regla);
+  const navegador = await chromium.launch();
   try {
     const otra = await repetir(con.texto, { navegador }); deja('repetida', otra);
-    bien.push(dice('repetida, contra la web', comparar(con.canales, otra)) <= REGLA);
-    for (const como of ['quitar', 'mover']) bien.push(dice(`estropeada (${como} una orden)`, comparar(con.canales, await repetir(estropear(con.texto, como), { navegador }))) > REGLA);
+    bien.push(dice('repetida, contra la web', comparar(con.canales, otra)) <= regla);
+    for (const como of ['quitar', 'mover']) bien.push(dice(`estropeada (${como} una orden)`, comparar(con.canales, await repetir(estropear(con.texto, como), { navegador }))) > regla + 10);
   } finally { await navegador.close(); }
-  const sin = await tocar(cual, false); deja('sin', sin.canales);
-  bien.push(dice('la web sin apuntador, contra con él', comparar(sin.canales, con.canales)) <= REGLA);
-  dice('la web sin apuntador, dos veces', comparar(sin.canales, (await tocar(cual, false)).canales));
   if (!bien.every(Boolean)) { console.error('NO PASA'); process.exit(1); }
   if (guardar === '--guardar') writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'grabaciones', `${cual}.txt.gz`), gz);
 }

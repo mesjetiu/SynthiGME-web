@@ -159,6 +159,7 @@ Una tanda es una tarea de JavaScript con sus promesas. Abrir un sonido puede ser
 
 - **El apuntador no cambia el sonido**: con él y sin él se separan lo mismo que la web de sí misma.
 - **`organo` no sale idéntico ni a sí mismo**: el último bit cambia de una vez a otra. Lo más probable es que Chromium sume en distinto orden lo que llega a una misma entrada (seis osciladores a la envolvente); no se ha comprobado. Al motor nuevo no se le puede pedir ahí más de unos −130 dB.
+- **`viento` (18 s, 1-ene-2027) no se repite en la web**: dos pasadas suyas se separan −33,8 dB del pico; la grabación repetida, −38,9. Es el orden en que se suman los cables: de 60 órdenes al azar en el motor (`lector <grabación> <sale.f32> <baraja>`), la 12 sale idéntica, muestra a muestra, a una pasada de la web, y la 10 y la 56, a otra. Por eso la regla de `grabar.mjs` es, en ese caso, lo que la web se separe de sí misma y 6 dB más; se puso al ver esas cifras, no antes.
 - «Mover» mueve la tanda entera de esa nota.
 - **Ninguno de los dos lleva módulos con azar.** La semilla está puesta, pero no la ha probado ningún sonido: queda para el primero que lleve ruido, filtro o eco (N4 y N9). El motor en C++ ha de sacar los números de `azar.js`.
 - La web, al abrir, hace copias de módulos para calentarse: se cortan antes de grabar, como al tocar algo, para que `organo` no pida módulos que no usa.

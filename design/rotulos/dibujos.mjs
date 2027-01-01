@@ -176,8 +176,10 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
         const modulo = new OctaveFilterBankModule({ audioCtx: ctx }, 'prueba');
         diales.forEach((v, i) => { modulo.values.bands[i] = v; });
         modulo.start();
-        const golpe = new AudioBufferSourceNode(ctx, { buffer: new AudioBuffer({ length: 1, sampleRate: fs }) });
-        golpe.buffer.getChannelData(0)[0] = 0.01;
+        // Relleno antes de dárselo: Firefox se queda con lo que lleve en ese momento
+        const buffer = new AudioBuffer({ length: 1, sampleRate: fs });
+        buffer.getChannelData(0)[0] = 0.01;
+        const golpe = new AudioBufferSourceNode(ctx, { buffer });
         golpe.connect(modulo.getInputNode());
         modulo.getOutputNode().connect(ctx.destination);
         golpe.start();

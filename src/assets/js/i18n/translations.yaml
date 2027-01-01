@@ -560,13 +560,13 @@ settings.display.paramInfo.drawing:
   cs: "Obrázek toho, co ovladač dělá"
 
 settings.display.paramInfo.drawing.description:
-  en: "The wave of an oscillator, what a low pass filter lets through, or the shape of an envelope with a dot that follows it as it sounds"
-  es: "La onda de un oscilador, lo que deja pasar un filtro paso bajo, o la forma de una envolvente, con un punto que la recorre mientras suena"
-  fr: "L'onde d'un oscillateur, ce que laisse passer un filtre passe-bas, ou la forme d'une enveloppe, avec un point qui la parcourt pendant qu'elle sonne"
-  de: "Die Welle eines Oszillators, was ein Tiefpassfilter durchlässt, oder die Form einer Hüllkurve mit einem Punkt, der ihr beim Klingen folgt"
-  it: "L'onda di un oscillatore, ciò che lascia passare un filtro passa-basso, o la forma di un inviluppo, con un punto che la percorre mentre suona"
-  pt: "A onda de um oscilador, o que um filtro passa-baixo deixa passar, ou a forma de uma envolvente, com um ponto que a percorre enquanto soa"
-  cs: "Vlna oscilátoru, co propouští dolní propust, nebo tvar obálky s bodem, který po ní běží, když zní"
+  en: "The wave of an oscillator, what a low pass filter or the octave filter bank lets through, or the shape of an envelope with a dot that follows it as it sounds"
+  es: "La onda de un oscilador, lo que deja pasar un filtro paso bajo o el banco de octavas, o la forma de una envolvente, con un punto que la recorre mientras suena"
+  fr: "L'onde d'un oscillateur, ce que laisse passer un filtre passe-bas ou le banc de filtres par octaves, ou la forme d'une enveloppe, avec un point qui la parcourt pendant qu'elle sonne"
+  de: "Die Welle eines Oszillators, was ein Tiefpassfilter oder die Oktavfilterbank durchlässt, oder die Form einer Hüllkurve mit einem Punkt, der ihr beim Klingen folgt"
+  it: "L'onda di un oscillatore, ciò che lascia passare un filtro passa-basso o il banco di filtri a ottave, o la forma di un inviluppo, con un punto che la percorre mentre suona"
+  pt: "A onda de um oscilador, o que um filtro passa-baixo ou o banco de filtros de oitava deixa passar, ou a forma de uma envolvente, com um ponto que a percorre enquanto soa"
+  cs: "Vlna oscilátoru, co propouští dolní propust nebo oktávová banka filtrů, nebo tvar obálky s bodem, který po ní běží, když zní"
 
 # Sección: Los dibujos del rótulo de un mando
 dibujo.onda:
@@ -658,6 +658,33 @@ dibujo.pasoBajo.oscila:
   it: "Disegno: taglia da {corte} e oscilla da solo a quella frequenza"
   pt: "Desenho: corta a partir de {corte} e oscila sozinho nessa frequência"
   cs: "Obrázek: řeže od {corte} a na této frekvenci sám kmitá"
+
+dibujo.octavas:
+  en: "Drawing: the {centro} band peaks at {nivel}. All eight together let most through at {donde}: {pico}"
+  es: "Dibujo: la banda de {centro} llega a {nivel}. Las ocho juntas, donde más dejan pasar es en {donde}: {pico}"
+  fr: "Dessin : la bande de {centro} atteint {nivel}. Les huit ensemble laissent passer le plus à {donde} : {pico}"
+  de: "Zeichnung: Das Band bei {centro} erreicht {nivel}. Alle acht zusammen lassen bei {donde} am meisten durch: {pico}"
+  it: "Disegno: la banda di {centro} arriva a {nivel}. Le otto insieme lasciano passare di più a {donde}: {pico}"
+  pt: "Desenho: a banda de {centro} chega a {nivel}. As oito juntas deixam passar mais em {donde}: {pico}"
+  cs: "Obrázek: pásmo {centro} dosahuje {nivel}. Všech osm dohromady propouští nejvíc na {donde}: {pico}"
+
+dibujo.octavas.cerrada:
+  en: "Drawing: the {centro} band is closed. The others together let most through at {donde}: {pico}"
+  es: "Dibujo: la banda de {centro} está cerrada. Las demás juntas, donde más dejan pasar es en {donde}: {pico}"
+  fr: "Dessin : la bande de {centro} est fermée. Les autres ensemble laissent passer le plus à {donde} : {pico}"
+  de: "Zeichnung: Das Band bei {centro} ist geschlossen. Die anderen zusammen lassen bei {donde} am meisten durch: {pico}"
+  it: "Disegno: la banda di {centro} è chiusa. Le altre insieme lasciano passare di più a {donde}: {pico}"
+  pt: "Desenho: a banda de {centro} está fechada. As outras juntas deixam passar mais em {donde}: {pico}"
+  cs: "Obrázek: pásmo {centro} je zavřené. Ostatní dohromady propouštějí nejvíc na {donde}: {pico}"
+
+dibujo.octavas.nada:
+  en: "Drawing: a line at the bottom. With all eight controls at zero nothing gets through"
+  es: "Dibujo: una línea abajo. Con los ocho mandos a cero no pasa nada"
+  fr: "Dessin : une ligne en bas. Avec les huit commandes à zéro, rien ne passe"
+  de: "Zeichnung: eine Linie ganz unten. Stehen alle acht Regler auf null, kommt nichts durch"
+  it: "Disegno: una linea in basso. Con gli otto comandi a zero non passa niente"
+  pt: "Desenho: uma linha em baixo. Com os oito comandos a zero não passa nada"
+  cs: "Obrázek: čára dole. Když je všech osm ovladačů na nule, neprojde nic"
 
 dibujo.envolvente.puerta:
   en: "Drawing: waits {delay}, rises in {attack}, falls in {decay} to {nivel} and stays there while the gate is open; when it closes, it dies away in {release}"

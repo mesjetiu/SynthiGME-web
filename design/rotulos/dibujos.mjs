@@ -22,6 +22,7 @@ const PANTALLAS = {
 /** [nombre, panel, el mando, los demás mandos del módulo (índice o nombre → valor)] */
 const OSC = 'panel3-osc-1';
 const ENV = { mode: 2, delay: 0, attack: 4, decay: 5, sustain: 5, release: 4.5, envelopeLevel: 5, signalLevel: 8 };
+const TODAS = (v) => ({ ...Array(8).fill(v) });
 const CASOS = [
   ['oscilador-seno', 'panel-3', [OSC, 2], { 2: 0.85, 3: 0.5 }],
   ['oscilador-seno-torcido', 'panel-3', [OSC, 3], { 2: 0.93, 3: 0.64 }],
@@ -40,7 +41,12 @@ const CASOS = [
   ['envolvente-queda-delay', 'panel-1', ['envelopeShaper3', 'delay'], { ...ENV, mode: 4, delay: 3 }],
   ['envolvente-larga', 'panel-1', ['envelopeShaper1', 'attack'], { ...ENV, mode: 2, delay: 9.9, attack: 9, decay: 9.5, release: 9 }],
   ['envolvente-del-reves', 'panel-1', ['envelopeShaper2', 'envelopeLevel'], { ...ENV, mode: 2, delay: 0, envelopeLevel: -3 }],
-  ['envolvente-senal', 'panel-1', ['envelopeShaper3', 'signalLevel'], { ...ENV, mode: 2, delay: 0, signalLevel: 6 }]
+  ['envolvente-senal', 'panel-1', ['envelopeShaper3', 'signalLevel'], { ...ENV, mode: 2, delay: 0, signalLevel: 6 }],
+  ['octavas-a-tope', 'panel-2', ['octavas', 3], TODAS(10)],
+  ['octavas-en-cuesta', 'panel-2', ['octavas', 7], { ...[10, 9, 8, 7, 6, 5, 4, 3] }],
+  ['octavas-salteadas', 'panel-2', ['octavas', 0], { ...[9, 0, 10, 0, 8, 0, 10, 0] }],
+  ['octavas-una', 'panel-2', ['octavas', 4], { ...TODAS(0), 4: 9 }],
+  ['octavas-a-cero', 'panel-2', ['octavas', 5], TODAS(0)]
 ].filter(([caso]) => caso.includes(SOLO));
 let mal = 0;
 const comprobar = (si, que) => { if (!si) { mal++; console.log('  ✗', que); } };
@@ -61,7 +67,7 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
   await page.evaluate(() => {
     window.elMando = ([id, cual]) => {
       const app = window._synthApp;
-      const ui = app._oscillatorUIs[id] ?? app._envelopeShaperUIs[id] ?? app._panel1FilterUIs[`${id}-module`];
+      const ui = app._oscillatorUIs[id] ?? app._envelopeShaperUIs[id] ?? (id === 'octavas' ? app._octaveFilterBankUI : app._panel1FilterUIs[`${id}-module`]);
       return ui.knobs[cual];
     };
     window.queSeVe = (cual) => {
@@ -120,9 +126,10 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
 
     // Por MIDI, con el rótulo a la vista
     const mueve = (k) => page.evaluate(([c, k]) => { const m = window.elMando(c); m.setValue(m.getValue() + k * (m.max - m.min)); }, [cual, k]);
-    await mueve(-0.1);
+    const baja = caso === 'octavas-a-cero' ? -1 : 1;   // en cero no hay adónde bajar
+    await mueve(-0.1 * baja);
     comprobar((await verHasta(v => v.trazo !== quieto.trazo)).trazo !== quieto.trazo || caso === 'paso-bajo-oscila', 'no se mueve con MIDI');
-    await mueve(0.1);
+    await mueve(0.1 * baja);
     await verHasta(v => v.trazo === quieto.trazo);
 
     // Arrastrando
@@ -130,22 +137,22 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
     let girado;
     if (!conDedo) {
       await page.mouse.down();
-      await page.mouse.move(x, y + 60, { steps: 6 });
+      await page.mouse.move(x, y + 60 * baja, { steps: 6 });
       girado = await verHasta(v => v.trazo !== quieto.trazo);
       await page.mouse.up();
       await page.mouse.move(5, 5);
     } else if (NAVEGADOR === 'chromium') {
       const cdp = await ctx.newCDPSession(page);
-      const dedo = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
+      const dedo = (type, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy * baja }] });
       await dedo('touchStart', 0);
       for (let dy = 10; dy <= 60; dy += 10) { await dedo('touchMove', dy); await page.waitForTimeout(20); }
       girado = await verHasta(v => v.trazo !== quieto.trazo);
       await dedo('touchEnd');
       await page.evaluate(() => document.dispatchEvent(new CustomEvent('synth:dismissTooltips')));
     } else {
-      girado = await page.evaluate(async ([c, x, y]) => {
+      girado = await page.evaluate(async ([c, x, y, baja]) => {
         const el = window.elMando(c).rootEl;
-        const ev = (tipo, dy) => el.dispatchEvent(new PointerEvent(tipo, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: x, clientY: y + dy }));
+        const ev = (tipo, dy) => el.dispatchEvent(new PointerEvent(tipo, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: x, clientY: y + dy * baja }));
         ev('pointerdown', 0);
         for (let dy = 10; dy <= 60; dy += 10) { ev('pointermove', dy); await new Promise(requestAnimationFrame); }
         for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
@@ -153,11 +160,39 @@ for (const nombre of cuales.length ? cuales : Object.keys(PANTALLAS)) {
         ev('pointerup', 60);
         document.dispatchEvent(new CustomEvent('synth:dismissTooltips'));
         return v;
-      }, [cual, x, y]);
+      }, [cual, x, y, baja]);
     }
     comprobar(girado.hay && (girado.trazo !== quieto.trazo || caso === 'paso-bajo-oscila'), 'no se mueve al girarlo');
     comprobar(!girado.fuera && !girado.tapa, 'girando, se sale o tapa');
     comprobar(!(await verHasta(v => !v.hay)).hay, 'no se quita');
+  }
+  // Lo que dice la cuenta del banco, contra los filtros de este navegador: el módulo, en un contexto aparte
+  if ('octavas'.includes(SOLO) || SOLO.startsWith('octavas')) {
+    const peor = await page.evaluate(async () => {
+      const [{ OctaveFilterBankModule }, { bancoDeOctavas }] = await Promise.all(['modules/octaveFilterBank.js', 'utils/bancoD100.js'].map(f => import(new URL(`assets/js/${f}`, location.href).href)));
+      let peor = 0;
+      for (const fs of [44100, 48000]) for (const diales of [Array(8).fill(10), [10, 0, 10, 0, 10, 0, 10, 0], [3.2, 8.8, 0.7, 6.1, 9.4, 0, 7.7, 5.3]]) {
+        const ctx = new OfflineAudioContext(1, fs, fs);
+        const modulo = new OctaveFilterBankModule({ audioCtx: ctx }, 'prueba');
+        diales.forEach((v, i) => { modulo.values.bands[i] = v; });
+        modulo.start();
+        const golpe = new AudioBufferSourceNode(ctx, { buffer: new AudioBuffer({ length: 1, sampleRate: fs }) });
+        golpe.buffer.getChannelData(0)[0] = 0.01;
+        golpe.connect(modulo.getInputNode());
+        modulo.getOutputNode().connect(ctx.destination);
+        golpe.start();
+        const sale = (await ctx.startRendering()).getChannelData(0);
+        for (let n = 0; n <= 54; n++) {
+          const hz = 30 * (16000 / 30) ** (n / 54), w = 2 * Math.PI * hz / fs;
+          let [c, s] = [0, 0];
+          sale.forEach((y, k) => { c += y * Math.cos(w * k); s += y * Math.sin(w * k); });
+          peor = Math.max(peor, Math.abs(20 * Math.log10(Math.hypot(c, s) / 0.01) - bancoDeOctavas(diales, fs).suma(hz)));
+        }
+      }
+      return peor;
+    });
+    console.log(`${NAVEGADOR} ${nombre}: la cuenta del banco, a ${peor.toFixed(3)} dB de sus filtros como mucho`);
+    comprobar(peor < 0.5, 'la cuenta no es la de los filtros');
   }
   await ctx.close();
 }

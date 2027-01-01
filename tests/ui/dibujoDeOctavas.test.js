@@ -4,11 +4,18 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
 
 import '../mocks/localStorage.mock.js';
 import { Contexto, FS } from '../mocks/motorDeAudio.js';
 import { OctaveFilterBankModule } from '../../src/assets/js/modules/octaveFilterBank.js';
 import { bancoDeOctavas } from '../../src/assets/js/utils/bancoD100.js';
+import { setLocale } from '../../src/assets/js/i18n/index.js';
+import { dibujoDeOctavas, OCTAVAS_JUNTAS } from '../../src/assets/js/ui/dibujosDeMandos.js';
+import { octaveFilterBankConfig } from '../../src/assets/js/configs/index.js';
+
+globalThis.document = new JSDOM('').window.document;
+await setLocale('es', false);
 
 /** Posturas de los ocho mandos: todos, uno, salteados (donde las fases se quitan), de lado y a voleo. */
 const POSTURAS = {
@@ -62,4 +69,71 @@ describe('las cuentas del banco son las de los filtros que suenan', () => {
       });
     });
   }
+});
+
+const { x0, x1, y0, y1, ancho, alto, hz: [grave, agudo], db: [arriba, abajo] } = OCTAVAS_JUNTAS;
+const de = ({ piezas }, clase) => piezas.filter(([, c]) => c.split(' ').at(-1) === clase).map(([, , { d }, letra]) => letra ?? d);
+const puntosDe = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [+x, +y]);
+const deX = (x) => grave * (agudo / grave) ** ((x - x0) / (x1 - x0));
+const deY = (y) => arriba - (y - y0) / (y1 - y0) * (arriba - abajo);
+/** Los decibelios pintados en `hz`, entre los dos puntos que lo cogen en medio; null si ahí no hay línea. */
+function pintado(puntos, hz) {
+  const i = puntos.findIndex(([x]) => deX(x) >= hz * (1 - 1e-9));
+  if (i < 0 || (i === 0 && deX(puntos[0][0]) > hz * 1.001)) return null;
+  const [[xa, ya], [xb, yb]] = [puntos[Math.max(0, i - 1)], puntos[i]];
+  const parte = xb === xa ? 0 : (x0 + (x1 - x0) * Math.log(hz / grave) / Math.log(agudo / grave) - xa) / (xb - xa);
+  return deY(ya + (yb - ya) * parte);
+}
+
+describe('lo pintado es lo que suena', () => {
+  for (const [nombre, diales] of Object.entries(POSTURAS)) {
+    it(nombre, () => {
+      const dibujo = dibujoDeOctavas({ diales, banda: 3, fs: FS });
+      const suma = puntosDe(de(dibujo, 'trazo')[0]);
+      const bandas = de(dibujo, 'banda').map(puntosDe);
+      let miradas = 0;
+      HERCIOS.forEach((hz, k) => {
+        const suena = suenan[nombre].todo[k];
+        const dice = pintado(suma, hz);
+        assert.ok(Math.abs(dice - Math.max(abajo, suena)) < 0.5, `la suma, a ${hz.toFixed(0)} Hz: pintado ${dice.toFixed(2)} dB, suena ${suena.toFixed(2)} dB`);
+        if (suena > abajo) miradas++;
+        bandas.forEach((puntos, i) => {
+          const suya = suenan[nombre].bandas[i][k];
+          if (suya < abajo + 0.5) return suya < abajo - 0.5 && assert.ok((pintado(puntos, hz) ?? abajo) <= abajo + 0.5);
+          const una = pintado(puntos, hz);
+          assert.ok(una !== null && Math.abs(una - suya) < 0.5, `banda ${i}, a ${hz.toFixed(0)} Hz: pintado ${una}, suena ${suya.toFixed(2)} dB`);
+        });
+      });
+      assert.ok(miradas > 50, `solo ${miradas}`);
+    });
+  }
+
+  it('resaltada va la del mando que se toca, con su centro debajo, que es el del rótulo', () => {
+    octaveFilterBankConfig.circuito.centros.forEach((centro, banda) => {
+      const dibujo = dibujoDeOctavas({ diales: POSTURAS['en cuesta'], banda, fs: FS });
+      assert.equal(de(dibujo, 'tocado')[0], de(dibujo, 'banda')[banda]);
+      const puntos = puntosDe(de(dibujo, 'tocado')[0]);
+      const cima = puntos.reduce((a, b) => (b[1] < a[1] ? b : a));
+      assert.ok(Math.abs(Math.log2(deX(cima[0]) / centro)) < 0.15, `la cima, en ${deX(cima[0])}`);
+      const cifra = de(dibujo, 'cifra--marca')[0];
+      assert.ok(Math.abs(parseFloat(cifra) * (cifra.includes('k') ? 1000 : 1) / centro - 1) < 0.01, cifra);
+      assert.ok(dibujo.texto.includes(cifra));
+    });
+  });
+
+  it('con todos a cero, una línea abajo; y en cualquier postura las mismas piezas, sin números rotos y dentro del recuadro', () => {
+    const nada = dibujoDeOctavas({ diales: Array(8).fill(0), banda: 0 });
+    assert.ok(puntosDe(de(nada, 'trazo')[0]).every(([, y]) => y === y1));
+    assert.deepEqual([...new Set([...de(nada, 'banda'), ...de(nada, 'tocado')])], ['']);
+    const molde = nada.piezas.map(([e, c]) => e + c).join();
+    for (const diales of [...Object.values(POSTURAS), Array(8).fill(0), Array(8).fill(0.01), [0, 0, 0, 0, 0, 0, 0, 1e-9]]) for (let banda = 0; banda < 8; banda++) {
+      for (const fs of [44100, 48000, 96000]) {
+        const { piezas, texto } = dibujoDeOctavas({ diales, banda, fs });
+        assert.equal(piezas.map(([e, c]) => e + c).join(), molde);
+        assert.doesNotMatch(JSON.stringify(piezas), /NaN|Infinity|null|undefined/);
+        assert.doesNotMatch(texto, /NaN|Infinity|undefined|\{/);
+        for (const [x, y] of piezas.flatMap(([, , { d }]) => puntosDe(d ?? ''))) assert.ok(x >= 0 && x <= ancho && y >= 0 && y <= alto, `${x} ${y}`);
+      }
+    }
+  });
 });

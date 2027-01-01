@@ -65,6 +65,8 @@ export class InputAmplifierUI {
     this.knobLabels = Array.isArray(options.knobLabels) ? options.knobLabels : null;
     this.tooltipLabels = Array.isArray(options.tooltipLabels) ? options.tooltipLabels : null;
     this.getTooltipInfo = typeof options.getTooltipInfo === 'function' ? options.getTooltipInfo : null;
+    /** El dibujo para el rótulo de un canal (ui/dibujosDeMandos.js) */
+    this.getDibujo = options.getDibujo ?? null;
     this.onLevelChange = options.onLevelChange || null;
     
     /**
@@ -205,6 +207,7 @@ export class InputAmplifierUI {
     if (this.getTooltipInfo) {
       knobOpts.getTooltipInfo = (value, scaleValue) => this.getTooltipInfo(channel, value, scaleValue);
     }
+    if (this.getDibujo) knobOpts.getDibujo = () => this.getDibujo(channel);
     const knobInstance = new Knob(knobEl, knobOpts);
     
     this.knobs.push(knobInstance);

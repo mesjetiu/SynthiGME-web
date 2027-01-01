@@ -1,7 +1,7 @@
 /**
  * Los dibujos que salen en el rótulo de un mando: lo que hace el módulo con los mandos así. Sin DOM: cada uno da sus piezas, y
- * ui/rotuloDibujado.js las pone. Las curvas salen de las cuentas del sonido (utils/osciladorD100.js, filtroD100.js, envolventeD100.js);
- * las comparan con los worklets tests/ui/dibujosDeMandos.test.js y dibujoDeEnvolvente.test.js.
+ * ui/rotuloDibujado.js las pone. Las curvas salen de las cuentas del sonido (utils/osciladorD100.js, filtroD100.js, envolventeD100.js,
+ * bancoD100.js); las comparan con lo que suena tests/ui/dibujosDeMandos.test.js, dibujoDeEnvolvente.test.js y dibujoDeOctavas.test.js.
  *
  * Un dibujo es `{ clase, ancho, alto, texto, piezas }`. `texto`, lo mismo con palabras, para quien no lo ve. Cada pieza,
  * `[etiqueta, clase, atributos, letra?]`, y siempre las mismas y en el mismo orden, para que al girar el mando solo cambien los
@@ -9,7 +9,7 @@
  *
  * Si lo que se dibuja se mueve, `punto(lo)`: dónde va ahora, `{ x, y }`, según lo que cuente su worklet (utils/mirilla.js).
  *
- * Los que vengan (banco de octavas): otra función como estas, y `getDibujo` en las opciones de su mando.
+ * Los que vengan: otra función como estas, y `getDibujo` en las opciones de su mando.
  *
  * @module ui/dibujosDeMandos
  */
@@ -17,7 +17,8 @@
 import { ondaDelOscilador } from '../utils/osciladorD100.js';
 import { pasoBajo } from '../utils/filtroD100.js';
 import { formaDeEnvolvente, tensionEn, voltiosDeEnvolvente, gananciaDeSenal } from '../utils/envolventeD100.js';
-import { envelopeShaperConfig } from '../configs/index.js';
+import { bancoDeOctavas } from '../utils/bancoD100.js';
+import { envelopeShaperConfig, octaveFilterBankConfig } from '../configs/index.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
 import { formatFrequencyHz, enSegundos } from '../utils/tooltipUtils.js';
 import { t } from '../i18n/index.js';
@@ -128,6 +129,90 @@ export function dibujoDePasoBajo(banco, { frecuencia, response, fs }) {
       ['text', `cifra cifra--marca cifra--${lado}`, { x: f(x), y: y0 - 5 }, marca],
       ['text', `cifra cifra--realce cifra--${aLaDerecha ? 'izquierda' : 'derecha'}`,
         { x: f(xPico + (aLaDerecha ? 9 : -9)), y: f(entre(aLaDerecha ? (abajo + arriba) / 2 + 3 : arriba + 4, y0 + 8, y1)) }, seRealza ? cuanto : '']
+    ]
+  };
+}
+
+// ─── El banco de octavas ───
+
+/** Como el del paso bajo, con menos de lo de abajo: así se ven las ondas de la suma. Cada octava, lo mismo de ancho. */
+export const OCTAVAS_JUNTAS = Object.freeze({ ancho: 204, alto: 98, x0: 24, x1: 200, y0: 6, y1: 82, hz: [30, 16000], db: [18, -36] });
+
+const sitioEnOctavas = (hz) => {
+  const { x0, x1, hz: [grave, agudo] } = OCTAVAS_JUNTAS;
+  return x0 + (x1 - x0) * Math.log2(hz / grave) / Math.log2(agudo / grave);
+};
+const alturaEnOctavas = (db) => {
+  const { y0, y1, db: [arriba, abajo] } = OCTAVAS_JUNTAS;
+  return y0 + (y1 - y0) * (arriba - entre(db, abajo, arriba)) / (arriba - abajo);
+};
+
+/** Donde se mira: un punto por píxel, que donde dos bandas se quitan la suma hace un pico hacia abajo muy estrecho. */
+const REJA_OCTAVAS = (({ x0, x1, hz: [grave, agudo] }) =>
+  Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, grave * (agudo / grave) ** (i / (x1 - x0))]))(OCTAVAS_JUNTAS);
+
+const ROTULOS_DE_OCTAVA = octaveFilterBankConfig.centerFrequencies.map(hz => [sitioEnOctavas(hz), hz < 1000 ? `${hz}` : `${hz / 1000}k`]);
+const EJES_OCTAVAS = [
+  ['path', 'eje', { d: [0, -12, -24, -36].map(db => `M${OCTAVAS_JUNTAS.x0} ${f(alturaEnOctavas(db))}H${OCTAVAS_JUNTAS.x1}`).join('') }],
+  ['path', 'eje eje--hz', { d: ROTULOS_DE_OCTAVA.map(([x]) => `M${f(x)} ${OCTAVAS_JUNTAS.y0}V${OCTAVAS_JUNTAS.y1}`).join('') }],
+  ...[0, -12, -24, -36].map(db => ['text', 'cifra cifra--db', { x: OCTAVAS_JUNTAS.x0 - 3, y: f(alturaEnOctavas(db) + 3) }, db ? `−${-db}` : '0']),
+  ['text', 'cifra cifra--db', { x: OCTAVAS_JUNTAS.x0 - 3, y: OCTAVAS_JUNTAS.y0 + 4 }, 'dB']
+];
+/** Lo que ocupa a cada lado la cifra de la banda que se toca: las que caen debajo se callan. */
+const MEDIA_CIFRA = 24;
+
+const conSigno = (db) => `${db < 0 ? '−' : '+'}${Math.abs(db).toFixed(1)} dB`;
+
+/** Lo que una curva asoma por encima del suelo del dibujo; por debajo no se pinta, que se amontonarían las ocho en la misma raya. */
+function loQueAsoma(enDb) {
+  const suelo = OCTAVAS_JUNTAS.db[1];
+  const sale = [];
+  let antes = null;
+  for (const [x, hz] of REJA_OCTAVAS) {
+    const db = enDb(hz);
+    if (antes && (db > suelo) !== (antes[1] > suelo)) sale.push([antes[0] + (x - antes[0]) * (suelo - antes[1]) / (db - antes[1]), OCTAVAS_JUNTAS.y1]);
+    if (db > suelo) sale.push([x, alturaEnOctavas(db)]);
+    antes = [x, db];
+  }
+  return sale;
+}
+
+/**
+ * Las ocho bandas, tenues; todas juntas, con sus fases; y resaltada la del mando que se toca, con su centro debajo.
+ *
+ * @param {{ diales: number[], banda: number, fs?: number }} mandos los ocho, de 0 a 10, y cuál se toca
+ */
+export function dibujoDeOctavas({ diales, banda, fs }) {
+  const { ancho, alto, x0, y0, y1 } = OCTAVAS_JUNTAS;
+  const banco = bancoDeOctavas(diales, fs);
+  const centro = octaveFilterBankConfig.circuito.centros[banda];
+  const cifra = formatFrequencyHz(centro);
+  const x = sitioEnOctavas(centro);
+  const xCifra = entre(x, MEDIA_CIFRA, ancho - MEDIA_CIFRA);
+
+  let pico = { db: -Infinity };
+  const juntas = REJA_OCTAVAS.map(([donde, hz]) => {
+    const db = banco.suma(hz);
+    if (db > pico.db) pico = { db, hz };
+    return [donde, alturaEnOctavas(db)];
+  });
+  // Con su mando a cero una banda no asoma, así que ni se mira
+  const suyas = diales.map((dial, i) => (dial > 0 ? camino(loQueAsoma(hz => banco.banda(i, hz))) : ''));
+  const muda = pico.db === -Infinity;
+  const clave = muda ? 'dibujo.octavas.nada' : diales[banda] > 0 ? 'dibujo.octavas' : 'dibujo.octavas.cerrada';
+
+  return {
+    clase: 'octavas', ancho, alto,
+    texto: t(clave, { centro: cifra, nivel: conSigno(banco.banda(banda, centro)), pico: conSigno(pico.db), donde: muda ? '' : formatFrequencyHz(+pico.hz.toPrecision(2)) }),
+    piezas: [
+      ...EJES_OCTAVAS,
+      ['path', 'relleno', { d: muda ? '' : `${camino(juntas)}V${y1}H${x0}Z` }],
+      ...suyas.map(d => ['path', 'banda', { d }]),
+      ['path', 'marca', { d: `M${f(x)} ${y0}V${y1}` }],
+      ['path', 'trazo', { d: camino(juntas) }],
+      ['path', 'tocado', { d: suyas[banda] }],
+      ...ROTULOS_DE_OCTAVA.map(([suyo, letra]) => ['text', 'cifra', { x: f(suyo), y: alto - 4 }, Math.abs(suyo - xCifra) < MEDIA_CIFRA + 9 ? '' : letra]),
+      ['text', 'cifra cifra--marca', { x: f(xCifra), y: alto - 4 }, cifra]
     ]
   };
 }

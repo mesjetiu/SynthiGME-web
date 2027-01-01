@@ -33,7 +33,7 @@ import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.
 import { FrequencyMeterModule }         from './modules/frequencyMeter.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
-import { dibujoDePasoBajo, dibujoDeEnvolvente } from './ui/dibujosDeMandos.js';
+import { dibujoDePasoBajo, dibujoDeEnvolvente, dibujoDeOctavas } from './ui/dibujosDeMandos.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
@@ -944,6 +944,7 @@ export function buildPanel2(app) {
       tooltipLabels: ofbLabels.map(l => `${l} Hz`),
       knobConfig: octaveFilterBankConfig.knobs.bandLevel,
       getTooltipInfo: ofbBandTooltip,
+      getDibujo: (banda) => dibujoDeOctavas({ diales: ofbUI.knobs.map(k => k.getValue()), banda, fs: app.engine?.audioCtx?.sampleRate }),
       layout: {
         knobGap: ofbUIConfig.knobGap,
         knobSize: ofbUIConfig.knobSize,

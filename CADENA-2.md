@@ -678,6 +678,9 @@ Lo que gasta, en Chromium en casa, sin tarjeta gráfica (`design/demos/gasto.mjs
 gasta entre un 14,5 y un 15,9 % de un núcleo en las partes cargadas, y con el procesador frenado a la cuarta parte no se corta. Tocada hasta el final en Chromium, Firefox y WebKit de pie; en el escritorio, que abre y empieza. Sin probar: un móvil de verdad y Windows. La forma y lo medido, en
 `design/demos/ich-ruf-zu-dir.md`.
 
+**TO1 a TO5 (1-ene-2027): «Una nave que no existe»**, sobre la tocata en re menor de Bach, sin la fuga, publicada (0.10.0-20270101.181523). Tres minutos en ocho partes: la nave la va haciendo la música, y luego se va. Medida entera: −19,4 LUFS, pico −2,5 dB, sin silencios por dentro;
+gasta en torno al 30 % de un núcleo, el doble que «Te llamo», y con el procesador frenado a la cuarta parte se corta: lo dice el `CHANGELOG`. Tocada hasta el final en Chromium, Firefox y WebKit de pie; en el escritorio, que abre y empieza. Sin probar: un móvil de verdad (MV1) y Windows. La forma y lo medido, en `design/demos/`.
+
 ## S2. La pantalla de carga y el diseño
 
 Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descriptivo incluso de lo que está pasando», y «no sé si hay más cosas que sean mejorables a nivel de diseño que quieras retocar».
@@ -1182,6 +1185,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«Una nave que no existe»** (☰ → Demos): en su móvil, si va sin cortes.
 - **«Te llamo»** (☰ → Demos), sobre todo desde 2:04, que nadie ha oído: si la voz que se queda sola y la respuesta del final dicen lo que tienen que decir, y si en el móvil va sin cortes.
 - **La luz para el público** (PUB1, ☰ → Ajustes → Pantalla → Brillo al mover algo → Para el público), en una pantalla grande y desde lejos, tocando desde otro aparato: si se sigue lo que pasa, y si cansa.
 - **El banco de octavas en su rótulo** (DIB2b): girar sus mandos uno a uno. ¿Se entiende la suma? ¿Confunde que debajo diga 433 Hz y en el panel ponga 500?

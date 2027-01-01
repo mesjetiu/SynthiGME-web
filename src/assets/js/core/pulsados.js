@@ -97,6 +97,9 @@ export class Pulsados {
 
   esta(clave) { return this._manos.has(clave); }
 
+  /** ¿La tiene pulsada alguien que no sea este? */
+  deOtroQue(clave, quien) { return [...this._manos.get(clave)?.keys() ?? []].some(q => q !== quien); }
+
   /** ¿La tiene pulsada alguien que no es de aquí? */
   deOtros(clave) {
     const manos = this._manos.get(clave);
@@ -135,7 +138,7 @@ export class Pulsados {
 
   _contar(clave, accion, valor, quien) {
     if (quien === AQUI || quien === SESION) for (const fn of this._alGesto) fn(clave, accion, valor, quien);
-    if (quien !== AQUI) for (const fn of this._alCambiar) fn(clave, accion);
+    if (quien !== AQUI) for (const fn of this._alCambiar) fn(clave, accion, quien);
   }
 }
 

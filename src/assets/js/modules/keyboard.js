@@ -248,8 +248,15 @@ export class KeyboardModule extends Module {
     sendWorkletMessage(this.workletNode, velocity === null ? { type: 'noteOff', note } : { type: 'noteOn', note, velocity });
   }
 
-  /** El worklet, con las teclas y la nota de aquí: tras anular lo que se le había entregado. */
-  ponerAlDia() { this._enviarMemoria(); }
+  /**
+   * El worklet, con las teclas y la nota de aquí: tras anular lo que se le había entregado. De una tecla sola, además lo anula, y las
+   * demás siguen como vayan.
+   * @param {number} [note]
+   */
+  ponerAlDia(note) {
+    if (note === undefined) this._enviarMemoria();
+    else if (!this._programa) sendWorkletMessage(this.workletNode, { type: 'anular', note, pulsada: this._teclas.has(note), velocity: this._velocidad });
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // DESVÍO AL PROGRAMA QUE SUENA (sonidoNativo.js)

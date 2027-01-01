@@ -199,7 +199,9 @@ class KeyboardProcessor extends AudioWorkletProcessor {
         this._nota(data);
         break;
       case 'anular':
-        this._cola = [];
+        this._cola = data.note === undefined ? [] : this._cola.filter(m => m.note !== data.note);
+        // La página va detrás: esa tecla queda como la tenga ella
+        if (data.note !== undefined && data.pulsada !== this._keysPressed.has(data.note)) this._nota({ ...data, type: data.pulsada ? 'noteOn' : 'noteOff' });
         break;
       case 'setMemoria':
         this._ponerMemoria(data);

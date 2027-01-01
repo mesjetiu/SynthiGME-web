@@ -387,6 +387,13 @@ describe('Sesión con hora, y el teclado de verdad', () => {
     });
   });
 
+  test('la nota retenida que pone la página, atrasada, no corta la que ya suena', async () => {
+    await toca(sesion([[500, DO, 100], [600, DO, null], [600, 'teclado/upper/retenida', '48/70'], [700, 'tecla/upper/64', 90], [1100, 'tecla/upper/64', null]]));
+    await correr(450); parada(350); await correr(800);
+    cerca(flancos, [[500, 1], [600, 0], [700, 1], [1100, 0]]);
+    callado();
+  });
+
   test('grabar mientras suena una pieza guarda lo mismo con adelanto que sin él', async () => {
     const pieza = sesion([[200, 'osc/1/sineLevel', 0.3], [300, DO, 100], [400, DO, null], [400, 'osc/1/sineLevel', 0.6], [500, 'audio/2/2', 'WHITE'], [700, DO, 80], [900, DO, null]], 1000);
     const graba = async () => {

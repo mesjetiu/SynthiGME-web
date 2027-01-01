@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Un mando y una tecla en el mismo momento de una sesión: ¿en qué muestra le llega cada uno al sonido? El mando ha de estar antes que la tecla, y no más de un bloque. Callado.
+//   PUERTO=9791 node design/coste/mandos_y_tecla.mjs [web=../../src] [freno=4] [vueltas=2]
+// Se monta con los pines de «Ich ruf zu dir». Se mira dentro del hilo del sonido: el parámetro, en el primer bloque en que cambia; lo que va por mensaje, cuando lo atiende; la ganancia de una octava, por lo que deja pasar. Sale con 1 si alguno llega detrás.
+import { abrir } from '../tutoriales/servir.mjs';
+import { calentado, VIGIA } from './calor.mjs';
+
+const [web = '../../src', freno = '4', vueltas = '2'] = process.argv.slice(2);
+const DEMO = 'ich-ruf-zu-dir', DESDE = 108000, CADA = 500;
+
+const contesta = `if (!this.__oye) { this.__oye = true; this.port.addEventListener('message', (e) => { if (e.data.type === '__dime') { this.port.postMessage({ __van: this.__van ?? [] }); this.__van = []; } }); }`;
+/** Un procesador que apunta en qué bloque cambia cada uno de sus parámetros. */
+const miraParametros = (s) => s.replace(/registerProcessor\(('[^']+'),\s*(\w+)\)/, (todo, n, clase) => `
+;{ const P = ${clase}.prototype.process; ${clase}.prototype.process = function (e, s, p) { ${contesta}
+  const ve = (this.__ve ??= {}); for (const k in p) { const v = p[k][0]; if (k in ve && Math.abs(v - ve[k]) > 1e-6) (this.__van ??= []).push([currentFrame, k]); ve[k] = v; }
+  return P.call(this, e, s, p); }; }
+${todo}`);
+const miraMetodo = (s, clase, metodo) => s.replace(/registerProcessor\(/, `
+;{ const de = ${clase}.prototype, era = de.${metodo}, P = de.process; de.${metodo} = function (...a) { (this.__van ??= []).push([currentFrame + (this.enMuestra ?? 0), String(a[0]?.type ?? a[0])]); return era.apply(this, a); };
+  de.process = function (...a) { ${contesta} return P.apply(this, a); }; }
+registerProcessor(`);
+const MIRA = `registerProcessor('__mira', class extends AudioWorkletProcessor { process(e) { ${contesta} const v = e[0][0]?.[0] ?? 0; if (Math.abs(v - (this.ve ?? v)) > 1e-3) (this.__van ??= []).push([currentFrame, 'pasa']); this.ve = v; return true; } });\n`;
+const parches = {
+  'keyboard.worklet.js': (s) => MIRA + miraMetodo(s, 'KeyboardProcessor', '_handleNoteOn'),
+  'envelopeShaper.worklet.js': (s) => miraMetodo(s, 'EnvelopeShaperProcessor', 'mensaje'),
+  ...Object.fromEntries(['synthOscillator', 'noiseGenerator', 'synthiFilter', 'ringModulator', 'outputChannel'].map(n => [`${n}.worklet.js`, miraParametros]))
+};
+
+const tocar = async ({ DEMO, DESDE, CADA }) => {
+  const s = await (await fetch(`./assets/demos/${DEMO}.sesion.json`)).json(), app = window._synthApp, r = app.sesiones.reproductor, c = app.engine.audioCtx;
+  const antes = new Map();
+  for (const [t, k, v] of s.eventos) if (t < DESDE && !/^(tecla|gate|boton)\//.test(s.claves[k])) { antes.delete(k); antes.set(k, v); }
+  const P1 = app._panel1FilterModules, panel = app._panel3LayoutData.noiseAudioModules;
+  const nodos = { 'osc/1': () => app._panelAudios[3].nodes[0]?.multiOsc, 'ruido/1': () => panel.noise1.workletNode, 'lp/1': () => P1.flp1.workletNode ?? P1.flp1.filterNode, 'hp/1': () => P1.fhp1.workletNode ?? P1.fhp1.filterNode,
+    'anillo/1': () => app._panel1RingModModules[0].workletNode, 'salida/1': () => app.engine.outputBuses[0].channelNode, 'env/1': () => app._envelopeShaperModules[0].workletNode, octava: () => window.__octava };
+  const pares = [['osc/1/frequency', 3, 6], ['osc/1/sineLevel', 3, 7], ['osc/1/sawtoothLevel', 3, 7], ['osc/1/sineSymmetry', 3, 7], ['ruido/1/level', 3, 7], ['ruido/1/colour', 3, 7], ['lp/1/frequency', 3, 7], ['lp/1/response', 2, 5], ['lp/1/level', 3, 7],
+    ['hp/1/frequency', 3, 7], ['hp/1/level', 3, 7], ['anillo/1/level', 3, 7], ['salida/1/level', 4, 8], ['salida/1/pan', -3, 3], ['env/1/attack', 3, 7], ['env/1/release', 3, 7], ['env/1/signalLevel', 3, 7], ['octava/3', 2, 9]];
+  const claves = [...s.claves], k = (x) => { if (!claves.includes(x)) claves.push(x); return claves.indexOf(x); }, eventos = [...antes].map(([q, v]) => [0, q, v]);
+  for (const [clave, a] of pares) eventos.push([100, k(clave), a]);
+  eventos.push([100, k('salida/1/power'), true]);
+  let t = 3000; const pasos = [];
+  for (const [clave, , b] of pares) { eventos.push([t, k(clave), b], [t, k('tecla/upper/60'), 100], [t + 100, k('tecla/upper/60'), null]); pasos.push(clave); t += CADA; }
+  const dime = (n) => new Promise(ok => { n.port.addEventListener('message', function oye(e) { if (e.data.__van) { n.port.removeEventListener('message', oye); ok(e.data.__van); } }); n.port.start(); n.port.postMessage({ type: '__dime' }); });
+  r.cargar({ ...s, claves, duracion: t + 200, eventos }); r.ponerEspera(Infinity);
+  const suena = r.tocar(); await suena;
+  await new Promise(ok => setTimeout(ok, 1500));
+  // Una octava no es un worklet: se mira lo que deja pasar
+  if (!window.__octava) {
+    const banda = app.octaveFilterBank.bandGains?.[2];
+    if (banda) { const uno = new ConstantSourceNode(c), calla = new GainNode(c, { gain: 0 }); uno.connect(banda); uno.start(); window.__octava = new AudioWorkletNode(c, '__mira'); banda.connect(window.__octava).connect(calla).connect(c.destination); }
+  }
+  const teclado = app._keyboardModules.upper.workletNode, todos = Object.entries(nodos).map(([n, f]) => [n, f()]);
+  const faltan = todos.filter(([, n]) => !n).map(([n]) => n); await new Promise(ok => setTimeout(ok, 500));
+  for (const [, n] of todos) if (n) await dime(n);
+  await dime(teclado);
+  while (r.estado === 'sonando') await new Promise(ok => setTimeout(ok, 50));
+  const teclas = await dime(teclado), van = {};
+  for (const [q, n] of todos) if (n) van[q] = await dime(n);
+  return { pasos, teclas: teclas.map(x => x[0]), van, faltan, kHz: c.sampleRate / 1000 };
+};
+
+const { page, cerrar, errores } = await abrir({ web, parches, antes: { content: VIGIA } });
+let mal = 0;
+try {
+  await page.waitForFunction(() => window._synthApp.engine.audioCtx?.state === 'running', null, { timeout: 30000 });
+  console.log(`${web}, freno ${freno} · ${await calentado(page)}`);
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +freno });
+  for (let v = 1; v <= +vueltas; v++) {
+    const d = await page.evaluate(tocar, { DEMO, DESDE, CADA });
+    if (d.faltan.length) console.log(`  sin mirar, que no están: ${d.faltan.join(', ')}`);
+    if (d.teclas.length !== d.pasos.length) throw new Error(`llegan ${d.teclas.length} teclas y tocaban ${d.pasos.length}`);
+    const sale = d.pasos.map((clave, i) => {
+      const de = clave.startsWith('octava') ? 'octava' : clave.split('/').slice(0, 2).join('/'), F = d.teclas[i], cerca = (d.van[de] ?? []).filter(([f]) => Math.abs(f - F) < 200 * d.kHz);
+      const llega = cerca[0]?.[0], antes = llega === undefined ? null : F - llega;
+      if (antes === null || antes < 0 || antes > 127) mal = 1;
+      return `${clave} ${antes === null ? 'NO LLEGA' : antes}`;
+    });
+    console.log(`  ${v}: muestras que el mando le lleva a su tecla (de 0 a 127, bien): ${sale.join(' · ')}`);
+  }
+  const nuestros = errores.filter(e => !/404/.test(e));
+  if (nuestros.length) console.log(`  errores de la página: ${nuestros.length} · ${nuestros[0].slice(0, 200)}`);
+} catch (e) { console.error(`FALLO: ${e.stack}`); mal = 1; } finally { await cerrar(); }
+process.exit(mal);

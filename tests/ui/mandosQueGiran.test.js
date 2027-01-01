@@ -10,12 +10,12 @@ const dom = new JSDOM('<!DOCTYPE html><body></body>');
 for (const q of ['window', 'document', 'MutationObserver', 'getComputedStyle', 'CustomEvent']) global[q] = q === 'window' ? dom.window : dom.window[q];
 global.localStorage = { getItem: () => null, setItem() {} };
 const { crearInstantaneas } = await import('../../src/assets/js/ui/instantaneasPaneles.js');
-const { crearMandosQueGiran, REPOSO_MS, LAMINA_MANDOS } = await import('../../src/assets/js/ui/mandosQueGiran.js');
+const { crearMandosQueGiran, REPOSO_MS, LAMINA_MANDOS, COMPUESTOS } = await import('../../src/assets/js/ui/mandosQueGiran.js');
 
 const medir = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }); };
 const pausa = (ms) => new Promise(r => setTimeout(r, ms));
-const MANDO = '<div><div class="knob knob--svg"><div class="knob-inner" style="transform: rotate(150deg)"><svg id="n"></svg></div><div class="knob-center"></div></div></div>';
-let inst, girando, fotos, fotogramas, lejos, desfase;
+const MANDO = '<div class="gould-knob"><div class="knob knob--svg"><div class="knob-inner" style="transform: rotate(150deg)"><svg id="n"></svg></div><div class="knob-center"></div></div></div>';
+let inst, girando, fotos, fotogramas, lejos, desfase, copias, hechos, pintor;
 const girar = async (n, grados, cual = '.knob-inner') => { document.querySelectorAll(cual)[n].style.transform = `rotate(${grados}deg)`; await pausa(0); };
 const escondidos = (clon) => [...clon.querySelectorAll('.knob-inner')].filter(q => q.style.visibility === 'hidden').length;
 /** Pasa ese rato, sin esperarlo. */
@@ -27,11 +27,16 @@ beforeEach(async () => {
   for (const q of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, q, { value: 760 });
   medir(p, 0, 0, 380, 380);
   [...p.children].forEach((d, i) => { for (const el of [d, ...d.querySelectorAll('*')]) medir(el, 10 + 30 * i, 20, 20, 20); });
-  [fotos, fotogramas, lejos, desfase] = [[], 0, true, 0];
+  [fotos, fotogramas, lejos, desfase, hechos] = [[], 0, true, 0, []];
+  const tiene = new Set(['panel-1']);
+  pintor = {
+    tiene: (id) => tiene.has(id), subir: (id) => tiene.add(id), borrar: (id) => tiene.delete(id),
+    componer: (id, medidas, lista) => { tiene.add(id); hechos.push({ id, medidas, lista }); }
+  };
   const fotografo = {
     async fotografiar(panel, _, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ entera: true, sin: escondidos(c) }); return { width: 1 }; },
     async fotografiarTrozo(panel, _, trozo, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ trozo, sin: escondidos(c) }); return { lienzo: { width: 1 }, x: 0, y: 0, pasos: [1] }; },
-    fotografiarLamina: async (piezas, { ancho, alto }) => ({ width: ancho, height: alto })
+    fotografiarLamina: async (piezas, { ancho, alto }) => { copias = piezas; return { width: ancho, height: alto }; }
   };
   girando = crearMandosQueGiran({
     panel: (id) => document.getElementById(id), fotografo, escala: 2, deLejos: () => lejos, alGirar: () => fotogramas++,
@@ -57,10 +62,54 @@ describe('Los mandos que giran', () => {
     await pausa(200);
     assert.equal(fotos.length, 1, 'girar ha vuelto a rehacer la foto');
     assert.equal(fotogramas, 20, 'un fotograma por giro');
-    const [gira, fijo] = girando.loDe('panel-1');
-    assert.equal(gira.de, LAMINA_MANDOS);
-    assert.deepEqual(gira.giro, { grados: 173, x: 40, y: 60 }, 'sobre su centro, en px del panel');
+    girando.componer(pintor);
+    const [chapa, gira, fijo] = hechos[0].lista;
+    assert.deepEqual([chapa.de, gira.de, fijo.de], ['panel-1', LAMINA_MANDOS, LAMINA_MANDOS]);
+    const dx = chapa.trozo.x * 760 - chapa.x, dy = chapa.trozo.y * 760 - chapa.y;
+    assert.deepEqual({ grados: gira.giro.grados, x: gira.giro.x + dx, y: gira.giro.y + dy }, { grados: 173, x: 40, y: 60 }, 'sobre su centro, en px del panel');
     assert.equal(fijo.giro, undefined, 'el capuchón no gira');
+  });
+
+  it('se compone en la rejilla de la foto, para que al reducirse salgan los mismos bordes', async () => {
+    for (const a of [151, 152, 153]) for (const n of [0, 3, 7]) await girar(n, a);
+    await pausa(200);
+    girando.componer(pintor);
+    const { medidas, lista } = hechos[0];
+    const chapas = lista.filter(q => q.fondo);
+    assert.equal(chapas.length, 3);
+    const entero = (v) => Math.abs(v - Math.round(v)) < 1e-9;
+    for (const q of chapas) {
+      for (const v of [q.x, q.y, q.trozo.x * 760, q.trozo.y * 760]) assert.ok(entero(v / 8), `${v} se sale de la rejilla`);
+      assert.ok(entero(q.trozo.w * 760 - q.ancho) && q.ancho === q.alto, 'a su tamaño');
+    }
+    for (const v of [medidas.ancho, medidas.alto]) assert.ok(entero(v / 8), 'las medidas también, o las reducciones se corren');
+    const puestos = girando.loDe('panel-1');
+    assert.equal(puestos.length, 3);
+    for (const q of puestos) {
+      assert.equal(q.de, COMPUESTOS);
+      assert.equal(q.giro, undefined, 'el giro ya va dentro');
+      const suya = chapas.find(k => Math.abs(k.trozo.x * 760 - k.x - (q.x - q.trozo.x * medidas.ancho)) < 1e-6);
+      assert.ok(suya, 'se pone donde estaba su chapa');
+    }
+  });
+
+  it('sin girar no se vuelve a componer; con otra chapa, sí; y al acabar se suelta', async () => {
+    for (const a of [151, 152, 153]) await girar(0, a);
+    await pausa(200);
+    for (let i = 0; i < 3; i++) girando.componer(pintor);
+    assert.equal(hechos.length, 1);
+    girando.puesta('panel-1', girando.leer('panel-1'));
+    girando.componer(pintor);
+    assert.equal(hechos.length, 2);
+    pasar(REPOSO_MS);
+    await pausa(REPOSO_MS / 3 + 250);
+    girando.componer(pintor);
+    assert.equal(pintor.tiene(COMPUESTOS), false);
+  });
+
+  it('cada copia va dentro de los suyos: el capuchón del osciloscopio salía verde', () => {
+    assert.ok(copias.length);
+    for (const { nodo } of copias) assert.ok(nodo.querySelector('.gould-knob .knob'), nodo.outerHTML);
   });
 
   it('cuando para, una foto con él, y deja de pintarse aparte', async () => {

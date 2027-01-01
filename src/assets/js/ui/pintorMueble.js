@@ -221,6 +221,60 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       return true;
     },
     /**
+     * Pinta trozos de otras texturas en una suya, a su tamaño, y luego la reduce (ui/mandosQueGiran.js). Lo que
+     * no esté en la lista se queda como estaba; si cambia de medidas, empieza vacía.
+     * @param {{ancho: number, alto: number, escala: number}} medidas en px de la web, y píxeles por px
+     * @param {{de: string, x: number, y: number, ancho: number, alto: number, trozo: Object, giro?: {grados: number, x: number, y: number}, fondo?: boolean}[]} lista
+     *   en orden; `fondo`: sustituye a lo que hubiera, en vez de ir encima
+     */
+    componer(id, { ancho, alto, escala }, lista) {
+      if (perdido) return false;
+      const [w, h] = [Math.round(ancho * escala), Math.round(alto * escala)];
+      let suya = texturas.get(id);
+      const nueva = !suya || suya.w !== w || suya.h !== h;
+      if (nueva) {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const eje of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, eje, gl.CLAMP_TO_EDGE);
+        const conReducciones = version === 2;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, conReducciones ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+        if (aniso) gl.texParameterf(gl.TEXTURE_2D, extAniso.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+        if (suya) { gl.deleteTexture(suya.t); gl.deleteFramebuffer(suya.marco); }
+        suya = { t, w, h, conReducciones, marco: gl.createFramebuffer() };
+        texturas.set(id, suya);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, suya.marco);
+      if (nueva) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, suya.t, 0);
+      gl.viewport(0, 0, w, h);
+      // De frente y a su tamaño; con el alto al revés, la primera fila queda arriba, como en las subidas
+      gl.uniform2f(u.uOrigen, 0, 0);
+      gl.uniform4f(u.uPlano, 0, 1, 1, 0);
+      gl.uniform3f(u.uVista, 0, -alto, 1);
+      gl.uniform2f(u.uTam, ancho, -alto);
+      gl.uniform2f(u.uLuzAlfa, 1, 1);
+      for (const { de, x, y, ancho: a, alto: b, trozo, giro, fondo } of lista) {
+        const otra = texturas.get(de);
+        if (!otra) continue;
+        const rad = giro ? giro.grados * Math.PI / 180 : 0;
+        gl.uniform4f(u.uGiro, Math.cos(rad), Math.sin(rad), giro?.x ?? 0, giro?.y ?? 0);
+        gl.uniform4f(u.uTrozo, trozo.x, trozo.y, trozo.w, trozo.h);
+        gl.uniform4f(u.uCaja, x, y, a, b);
+        gl.bindTexture(gl.TEXTURE_2D, otra.t);
+        if (fondo) gl.blendFunc(gl.ONE, gl.ZERO);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (fondo) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, lienzo.width, lienzo.height);
+      if (suya.conReducciones) {
+        gl.bindTexture(gl.TEXTURE_2D, suya.t);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      }
+      return true;
+    },
+    /**
      * Cómo están los mandos en relieve: con cada textura nueva de su panel, y leídos cuando se
      * fotografió (utils/relievePanel7.leerMandos). Rehace sus triángulos, si algo se ha movido.
      */
@@ -231,7 +285,9 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       const de = texturas.get(id);
       if (!de) return;
       texturas.delete(id);
-      if (!perdido) gl.deleteTexture(de.t);
+      if (perdido) return;
+      gl.deleteTexture(de.t);
+      if (de.marco) gl.deleteFramebuffer(de.marco);
     },
     /**
      * Un fotograma entero.

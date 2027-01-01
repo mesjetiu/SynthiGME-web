@@ -1,14 +1,15 @@
 """Nota por nota, a cuántos cents suena el tema y si se puede seguir: python afinacion-partitura.py <canales de sonar-partitura.mjs> <json> [wav]
-json: [[parte, s0, s1, hercios, canal]…]. Por cada parte y canal, en la segunda mitad de cada nota: cents×octava del parcial que da la altura.
+json: [[parte, s0, s1, hercios, canal]…]. Por cada parte y canal, en la segunda mitad de cada nota (en la campana, en la primera: la cola se tuerce adrede): cents×octava del parcial que da la altura.
 Con el wav, en mono y por encima de 300 Hz: qué armónico de la nota (del 1 al 6, el 8 o el 16) es el parcial más fuerte de la mezcla (·, si no es de ella, y cuál manda)."""
 import sys, json, numpy as np
 C = np.fromfile(sys.argv[1], '<f4').reshape(-1, 8); FS = 48000; N = 2 ** 18; por = {}; seg = {}
 W = np.frombuffer(open(sys.argv[3], 'rb').read()[44:], '<f4').reshape(-1, 2).mean(1) if len(sys.argv) > 3 else None
-def espectro(m): return np.abs(np.fft.rfft(m * np.hanning(len(m)), N))
+def espectro(m):   # alisado unos 12 cents: un filtro cantando con ruido tiene la cima rota
+    return np.sqrt(np.convolve(np.abs(np.fft.rfft(m * np.hanning(len(m)), N)) ** 2, np.hanning(33), 'same'))
 def afina(e, k):
     y = np.log(e[k - 1:k + 2] + 1e-12); return (k + (y[0] - y[2]) / (2 * (y[0] - 2 * y[1] + y[2]) or 1)) * FS / N
 for parte, s0, s1, f0, c in json.load(open(sys.argv[2])):
-    a, z = int((s0 + (s1 - s0) * .45) * FS), int((s1 - .02) * FS); e = espectro(C[a:z, c - 1]); mejor = (0, 0, 0)
+    u, v = (.06, .48) if 'campana' in parte else (.45, .98); a, z = int((s0 + (s1 - s0) * u) * FS), int((s0 + (s1 - s0) * v) * FS); e = espectro(C[a:z, c - 1]); mejor = (0, 0, 0)
     for o in (.5, 1, 2, 4, 8):
         i, j = (int(f0 * o * 2 ** (q / 1200) * N / FS) for q in (-70, 70)); k = i + int(e[i:j].argmax()); mejor = max(mejor, (float(e[k]), 1200 * np.log2(afina(e, k) / (f0 * o)), o))
     por.setdefault(f'{parte} c{c}', []).append((round(mejor[1]), mejor[2]))

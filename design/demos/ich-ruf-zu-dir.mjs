@@ -1,6 +1,6 @@
 /**
  * «Te llamo»: música electroacústica sobre «Ich ruf zu dir, Herr Jesu Christ», BWV 639. La forma, las dinámicas y de dónde son las
- * notas, en ich-ruf-zu-dir.md. De momento, las seis primeras partes.
+ * notas, en ich-ruf-zu-dir.md.
  *
  * Tres voces: el canto, un diente de sierra y un soplo que dicen vocales por el banco de octavas (teclado de arriba, env/1);
  * el hilo, gotas (teclado de abajo, env/2); el paso, un corazón (el pulsador de env/3 y el mando de su oscilador).
@@ -232,7 +232,82 @@ p.gesto(ROTO + 0.3, ROTO + 1, 'osc/2/sawtoothLevel', 0).gesto(ROTO + 0.6, ROTO +
 p.gesto(ROTO, ROTO + 0.12, 'salida/3/level', 0);
 p.poner(ROTO - 0.5, { 'env/1/sustain': 9, 'env/1/release': 4.6 }); boca(ROTO + 0.5, 'o', 1, ARRIBA); boca(ROTO + 1.6, 'u', 0.9, ARRIBA);
 p.gesto(ROTO + 1, ROTO + 2.6, 'ruido/1/level', 0);
-export const FIN = ROTO + 2.7;
+// ── 7. Sin peso ─────────────────────────────────────────────────────────────
+// El último verso, lejísimos: solo llega lo que devuelve la reverberación. Aquí el tiempo ya no es de negras: cada una dura lo suyo
+const FLOTA = [[62, 126.4], [63, 129.8], [64, 133.1], [65, 136.2], [66, 139.5], [67, 143], [67.75, 145.8], [68, 147], [69, 151], [70, 156.2]];
+const F = (b) => { const i = Math.max(1, FLOTA.findIndex(([x]) => x >= b)), [x0, y0] = FLOTA[i - 1], [x1, y1] = FLOTA[i]; return y0 + (y1 - y0) * (b - x0) / (x1 - x0); };
+const flotando = (notas) => notas.map(({ b, n, d }) => ({ b: F(b), n, d: F(b + d) - F(b) }));
+const CALLA = ROTO + 3.5;
+p.parte(CALLA);
+// Nadie suena: se desmonta la garganta, y vuelve la sala
+p.despejaDe(CALLA, ['octava', 'lp/1', 'osc/2', 'osc/6', 'osc/11']);
+p.poner(CALLA + 0.2, {
+  'salida/1/level': 0, 'salida/4/pan': 0.25, 'salida/4/level': 0, 'osc/1/frequency': voz(12), 'osc/2/frequency': voz(12.012), 'osc/1/sineLevel': 0, 'osc/2/sineLevel': 0, 'slew/1/rate': 9.47, 'teclado/upper/retrigger': 0,
+  ...de('env/1', { attack: 6.2, decay: 6, sustain: 8, release: 6.6 }), ...de('env/2', { attack: 5.4, decay: 7, sustain: 4, release: 7 }), 'osc/3/sawtoothLevel': 0, 'osc/3/sineLevel': 0.6,
+  ...de('osc/5', { frequency: hz(hercios(75)), sineLevel: 0 }), ...de('osc/6', { frequency: hz(hercios(69)), sineLevel: 0, sawtoothLevel: 0 })
+});
+p.quita(CALLA + 0.25, 'control', 'teclado/upper/pitch', 'osc/1/frequency');
+p.pines(CALLA + 0.27, [
+  ['control', 'teclado/upper/pitch', 'slew/1'], ['control', 'slew/1', 'osc/1/frequency'], ['control', 'slew/1', 'osc/2/frequency'], ['audio', 'osc/1/sineSaw', 'env/1'], ['audio', 'osc/2/sineSaw', 'env/1'], ['audio', 'env/1', 'reverb', 'CYAN'],
+  ['audio', 'env/2', 'salida/3'], ['audio', 'env/2', 'reverb', 'CYAN'], ['audio', 'osc/5/sineSaw', 'reverb', 'CYAN'], ['audio', 'osc/6/sineSaw', 'reverb', 'CYAN'], ['audio', 'reverb', 'salida/4']
+]);
+p.gesto(CALLA + 0.6, CALLA + 1.6, 'salida/4/level', 8.75);
+// La nube: dos senos que van de acorde en acorde resbalando, uno antes que otro, y se recogen mientras resbalan. Las voces de dentro
+// de Bach; las dos últimas, mi y si♭, son la pregunta que se queda sin contestar
+const NUBE = [[62, 75, 69], [63, 73, 70], [64, 76, 67], [65, 73, 65], [66, 72, 63], [67, 70, 65], [68, 71, 65], [69, 70, 64]];
+const ALTO = 0.5;
+NUBE.forEach(([b, alta, baja], i) => [['osc/5', alta, 0], ['osc/6', baja, 0.9]].forEach(([o, n, tarde]) => {
+  const s = F(b) + tarde - 0.35;
+  if (i) p.gesto(s - 0.5, s, `${o}/sineLevel`, ALTO * 0.45).gesto(s, s + 0.7, `${o}/frequency`, hz(hercios(n)));
+  p.gesto(s + 0.7, s + 1.5, `${o}/sineLevel`, ALTO);
+}));
+// El hilo: las mismas semicorcheas, tan despacio que ya no corren. En la cadencia se van parando
+const HILO_FIN = grupos('la4 mi-4 fa+4 la3,si-3 sol4 la-3 fa4,sol3 mi4 fa4 mi-4,fa3 re-4 mi-4 re-4,mi-3 do4 re-4 do4,si-3 fa4 sol4 fa4,re4 fa4 sol4 fa4,mi4 re-4 si-3 sol3', 62);
+const PARADAS = [['mi4', 156.6, 1.9], ['si-3', 158.5, 2.1]].map(([n, b, d]) => ({ b, n: midi(n), d }));
+const QUIETO = [...flotando(HILO_FIN), ...PARADAS];
+p.notas('lower', QUIETO, LLANO, { corta: 0.25 });
+QUIETO.forEach(({ b }, i) => p.poner(b - 0.1, { 'salida/3/pan': [-0.8, 0.5, -0.3, 0.9][i % 4] }));
+p.gesto(CALLA + 1, CALLA + 3, 'salida/3/level', 8.1);
+// El canto: un hilo de seno, dos octavas por encima de la voz, que resbala de nota en nota sin volver a empezar. El sol es la penúltima nota, y no hay última: se parte en dos y se va
+const LEJOS = frase('re-5 1,do5 1,si-4 1,la-4 1,fa4 .75,sol4 .25,la-4 1,sol4 1', { b: 63 });
+const VERSO = flotando(LEJOS); VERSO.at(-1).d = 7;
+p.notas('upper', VERSO, LLANO, { corta: -0.04 });
+p.gesto(F(63) - 1, F(63) - 0.2, 'osc/1/sineLevel', 0.7).gesto(F(63) - 1, F(63) - 0.2, 'osc/2/sineLevel', 0.5);
+p.gesto(F(69) + 1, F(69) + 6, 'osc/2/frequency', voz(11.88)).gesto(F(69) + 3, F(69) + 7, 'osc/1/sineLevel', 0).gesto(F(69) + 4, F(69) + 7.6, 'osc/2/sineLevel', 0);
+const SUSPENSO = F(69) + 9.2;
+['osc/5', 'osc/6'].forEach((o, i) => p.gesto(F(69) + 5 + i, SUSPENSO - 0.6 + 0.4 * i, `${o}/sineLevel`, 0));
+
+// ── 8. La respuesta ─────────────────────────────────────────────────────────
+const OTRO = SUSPENSO + 2.6, LA = OTRO + 2.4;
+p.parte(OTRO - 1.2);
+// Otra garganta: más grande, de pulsos, y solo se le oye el eco
+p.quita(OTRO - 1.2, 'audio', 'osc/1/sineSaw', 'env/1').quita(OTRO - 1.18, 'audio', 'osc/2/sineSaw', 'env/1').quita(OTRO - 1.16, 'control', 'slew/1', 'osc/1/frequency');
+p.poner(OTRO - 1.1, { 'osc/2/frequency': voz(-24.09), ...de('osc/2', { pulseLevel: 0, pulseWidth: 0.3 }), 'slew/1/rate': 2.8, ...de('env/1', { attack: 6, decay: 5, sustain: 9, release: 6.8 }), 'salida/3/level': 0, 'salida/3/pan': 0.3 });
+p.pines(OTRO - 1, [['audio', 'osc/2/triPulse', 'octava'], ['audio', 'octava', 'env/1'], ['audio', 'ruido/1', 'octava'], ['audio', 'env/1', 'reverb', 'PURPLE']]);
+boca(OTRO - 0.9, 'u', 0.3);
+p.notas('upper', [{ b: OTRO, n: midi('do5'), d: 2.4 }, { b: LA, n: midi('la4'), d: 4.2 }], LLANO, { corta: -0.04 }).poner(OTRO + 0.6, { 'slew/1/rate': 9.38 });
+p.gesto(OTRO - 0.3, OTRO + 0.6, 'osc/2/pulseLevel', 0.9); boca(OTRO + 0.2, 'o', 1); boca(LA - 0.1, 'a', 0.9); boca(LA + 2.6, 'o', 1.6);
+p.gesto(LA + 3, LA + 4.4, 'osc/2/pulseLevel', 0);
+// Mi y si♭ caen por fin donde tenían que caer: fa y la
+p.poner(OTRO - 1, { 'osc/5/frequency': hz(hercios(69)), 'osc/6/frequency': hz(hercios(65)) });
+p.gesto(LA + 0.4, LA + 2, 'osc/5/sineLevel', ALTO).gesto(LA + 0.9, LA + 2.4, 'osc/6/sineLevel', ALTO).gesto(LA + 4, LA + 7, 'osc/5/sineLevel', 0).gesto(LA + 3.6, LA + 6.4, 'osc/6/sineLevel', 0);
+// Dos latidos, fuerte y flojo, en fa
+const LATIDOS = [LA + 3.4, LA + 4.15];
+p.poner(OTRO, { ...de('env/3', { decay: 5.5, release: 5.3 }), 'osc/4/frequency': hz(hercios(41 - 0.38)) });
+LATIDOS.forEach((s, i) => p.poner(s - 0.035, { 'salida/5/level': i ? 7.6 : 7.9 }).puerta(s, 3, 0.1));
+// Una gota, cerca: el mismo la
+const GOTA = LA + 7.2;
+p.poner(LA + 1, { 'osc/3/frequency': voz(13.55), 'osc/3/sineLevel': 1, ...de('env/2', { attack: 2.4, decay: 6.4, sustain: 0, release: 6.4, envelopeLevel: 0.6 }) });
+p.pines(LA + 1.1, [['control', 'env/2', 'invertor'], ['control', 'invertor', 'osc/3/frequency', 'PURPLE']]).poner(LA + 1.2, { 'salida/3/level': 7.7 });
+p.gesto(LA + 6.4, LA + 7, 'salida/4/level', 7.6);
+gota(GOTA, 'la4');
+// Y alguien, aquí al lado, suelta el aire
+const SUELTA = GOTA + 2;
+p.quita(SUELTA - 0.5, 'audio', 'env/1', 'reverb').poner(SUELTA - 0.4, { ...de('env/1', { attack: 5, sustain: 9, release: 5 }), 'salida/1/level': 8.3, 'salida/1/pan': 0 });
+boca(SUELTA - 0.3, 'a', 0.2); p.puerta(SUELTA, 1, 4);
+p.gesto(SUELTA, SUELTA + 0.5, 'ruido/1/level', 8).gesto(SUELTA + 0.6, SUELTA + 3.4, 'ruido/1/level', 0); boca(SUELTA + 0.5, 'o', 1.2); boca(SUELTA + 1.9, 'u', 1.2);
+p.gesto(SUELTA + 3.5, SUELTA + 4.5, 'salida/4/level', 0).gesto(SUELTA + 3.5, SUELTA + 4, 'salida/1/level', 0);
+export const FIN = SUELTA + 5;
 
 /** Lo que tiene que sonar, para medir la afinación: [parte, s0, s1, hercios, canal] (afinacion-partitura.py) */
 export const SUENA = [
@@ -242,7 +317,9 @@ export const SUENA = [
   ...alReloj(entre(HILO_SIGUE, 32, 47)).map(({ b, n, d }) => ['4 hilo', b, b + d, hercios(n + 12), 3]), ...alReloj(COLGADAS).map(({ b, n, d }) => ['5 hilo', b, b + Math.min(d, 0.6), hercios(n + 12), 3]),
   ...CORRIENTE.filter((x, i) => i < 24).map(({ b, n }) => ['6 hilo', b, b + 0.12, hercios(n + 12), 3]),
   ...entre(PASO_SIGUE, 32, 47).map(({ b, n }) => ['4 paso', T(b + 0.25), T(b + 0.7), hercios(n - (n > 50 ? 12 : 0)), 5]), ...entre(PASO_SIGUE, 47, 55).filter((_, i) => LATE[i]).map(({ b, n }) => ['5 paso', T(b), T(b) + 0.62, hercios(n), 5]),
+  ...VERSO.map(({ b, n, d }) => ['7 canto', b + 0.4, b + Math.min(d, 4), hercios(n + 12), 4]), ...QUIETO.map(({ b, n, d }) => ['7 hilo', b, b + d - 0.25, hercios(n + 12), 3]),
+  ['8 otro', OTRO + 0.5, LA, hercios(48), 4], ['8 otro', LA + 0.5, LA + 3, hercios(45), 4], ...LATIDOS.map(s => ['8 paso', s, s + 0.6, hercios(41), 5]), ['8 gota', GOTA, GOTA + 0.4, hercios(81), 3],
   ...PASO.map(({ b, n }) => [b < 15 ? '2 paso' : '3 paso', T(b), T(b + 0.5), hercios(n - (b >= 15 && n > 50 ? 12 : 0)), 5])
 ];
 
-export default p.sesion({ nombre: 'Te llamo', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 3.2 });
+export default p.sesion({ nombre: 'Te llamo', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN });

@@ -68,10 +68,10 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
   it('sin parámetros, como en la web', () => exigirFicha(programa, MODULO));
   it('lo que aún no está da error, y no se calla; lo que no cambia nada, pasa', () => {
     const di = (mensaje) => enC(programa, MODULO, { fs: 48000, bloques: 1, opciones, señales: [], gestos: [{ b: 0, mensaje }] });
-    for (const m of [boton('otro'), { type: 'setSwitch', switch: 'b', value: true }, { type: 'setMemoria', paso: 0 }, { type: 'setMemoria', paso: 1023, datos: new Uint8Array(16) }, { type: 'setMemoria', paso: -1, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0.5, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: NaN, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0, datos: new Uint8Array(12) },
+    for (const m of [boton('otro'), { type: 'setMemoria', paso: 0 }, { type: 'setMemoria', paso: 1023, datos: new Uint8Array(16) }, { type: 'setMemoria', paso: -1, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0.5, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: NaN, datos: new Uint8Array(8) }, { type: 'setMemoria', paso: 0, datos: new Uint8Array(12) },
       { type: 'setKnob', knob: 'voltageG', value: 3 }, { type: 'setKnob', knob: 'key5', value: 3 }, { type: 'setKnob', value: 3 }, ...[{ paso: 1024 }, { paso: -1 }, { paso: 1.5 }, { transporte: 4 }, { salida: 3 }, { paso: NaN }].map(x => solo({ paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0, ...x })), { type: 'setPapel', papel: 'maestro' }, { type: 'seguir' }, { type: 'nada' }])
       assert.throws(() => di(m), /no entiende el mensaje/, JSON.stringify(m));
-    for (const m of [{ type: 'setSwitch', switch: 'b', value: false }, boton('testOP'), nivel(0, 3), tecla(3, -2), memoria(VARIADA), memoria(VARIADA, 1, 1023), { type: 'setPapel', papel: 'solo' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 }, hora: undefined }, solo({ paso: 3, transporte: 1, desborde: false, salida: 0, vista: 0 }, 2)]) di(m);
+    for (const m of [boton('testOP'), nivel(0, 3), tecla(3, -2), memoria(VARIADA), memoria(VARIADA, 1, 1023), { type: 'setPapel', papel: 'solo' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 }, hora: undefined }, solo({ paso: 3, transporte: 1, desborde: false, salida: 0, vista: 0 }, 2)]) di(m);
   });
 
   for (const fs of FRECUENCIAS) describe(`a ${fs}`, () => {

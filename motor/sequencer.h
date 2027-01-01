@@ -1,19 +1,22 @@
-// El secuenciador: el reloj, el transporte, el contador y las salidas de sequencer.worklet.js. Qué pieza del circuito es cada cosa, allí.
+// El secuenciador: el reloj, el transporte, el contador, las salidas y las palancas de grabar de sequencer.worklet.js. Qué pieza del circuito es cada cosa, allí.
 // Lo que cambia: los mandos (Clock Rate, los niveles y las teclas) se suavizan, en vez de ir a escalones; dormido sigue saliendo todo; y un mando
-// roto no hace nada. Falta, y da error si se pide: las palancas de grabar, seguir a otro en una sala y los avisos del visor (N13).
+// roto no hace nada. Y se graba lo que hay en la muestra del paso; la web, lo del final de su bloque, hasta 2,7 ms después.
+// Falta, y da error si se pide, seguir a otro en una sala; y sin error, los avisos a la ventana: lo grabado y el visor (N13).
 #pragma once
+#include "azar.h"
 #include "ficha.h"
 #include "mates.h"
 
 namespace grafo {
 
 struct Secuenciador : Modulo {
-  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA, MANDO, MEMORIA, COLOCAR };   // los mensajes
+  enum { RITMO, PALANCA, BOTON, DORMIR, AVISA, PARAR, NADA, MANDO, MEMORIA, COLOCAR, GRABAR };   // los mensajes
   enum { QUIETA };                                              // los avisos
   enum Marcha { PARADO, ADELANTE, ATRAS, PROBANDO };            // PROBANDO: Test O/P, hasta Master Reset
   enum Sale { EL_PASO, CERO, A_TOPE };                          // de dónde salen las pistas y las teclas
   enum { RUN_FORWARD, RUN_REVERSE, STOP, RESET, STEP_FORWARD, STEP_REVERSE, MASTER_RESET, TEST_OP, BOTONES };
-  enum { RELOJ, E_RESET, E_FORWARD, E_REVERSE, E_STOP, PULSOS };   // las entradas que van por flanco: columnas 51 a 55. La 5, la 6 y la 7, lo que se graba (N13)
+  enum { RELOJ, E_RESET, E_FORWARD, E_REVERSE, E_STOP, PULSOS };   // las entradas que van por flanco: columnas 51 a 55
+  enum { ACE = PULSOS, BDF, KEY, PALANCAS = 7 };                // lo que se graba, columnas 60 a 62; y con qué
   static constexpr int PASOS = 1024, OCTETOS = 8, PISTAS = 6, MANDOS = 10, SALE_MANDO = 0, SALE_RELOJ = 12, CANALES_ = 13;
   static constexpr double V_UNIDAD = 4, V_PALANCA = 12, SUAVE = 0.015;   // Stop Clock deja la entrada del reloj a 12 V (W1)
 
@@ -36,6 +39,10 @@ struct Secuenciador : Modulo {
   Voz voz[MANDOS];                         // A a F, y Key 1 a 4
   double tope = 7, justo = 9;              // V, y el nivel con el que sale lo grabado
   int saca = CERO;
+  Azar azar; double tiembla, tecla;        // lo que se mueve lo que llega al conversor, a cada lado, y desde dónde es una llave, en V
+  int palancas = 0;                        // las que graban, un bit cada una
+  unsigned char porGrabar[PASOS] = {};     // con qué palancas ha pasado por cada paso un botón, hasta que empiece el bloque y se sepa qué entra
+  bool apuntados = false;
   double turno = 0;                        // la pregunta por contestar: ¿estás quieto?
   bool dormido = false, parado = false;
 
@@ -47,6 +54,7 @@ struct Secuenciador : Modulo {
     const double q = mates::exp(-1 / (SUAVE * g.fs));
     for (int i = 0; i < N; i++) queda[i] = (i ? queda[i - 1] : 1) * q;
     tope = o.num("analogVoltageRange", 7); justo = o.num("outputUnityDial", 9);
+    azar.sembrar(o.num("azar")); tiembla = o.num("adcNoise", 0.2) * tope / 255; tecla = o.num("keyThreshold", 0.6);
     for (int n = 0; n < PISTAS; n++) voz[n].meta = 1;
     girar(dial); llegar();
     return true;
@@ -88,9 +96,13 @@ struct Secuenciador : Modulo {
       m.que = MEMORIA; m.x[0] = paso; m.datos = d->datos; m.octetos = d->octetos;
       return true;
     }
-    // N13: grabar, y la sala, donde uno lo lleva y los demás le siguen. Si se pide, no se entiende, y se dice
+    if (es("setSwitch")) {
+      static const char* const NOMBRES[PALANCAS] = {"abKey1", "b", "cdKey2", "d", "efKey3", "f", "key4"};
+      for (int i = 0; i < PALANCAS; i++) if (c.es("switch", NOMBRES[i])) { m.que = GRABAR; m.x[0] = i; m.x[1] = c.num("value"); return true; }
+      return false;
+    }
+    // N13: la sala, donde uno lo lleva y los demás le siguen. Si se pide, no se entiende, y se dice
     m.que = NADA;
-    if (es("setSwitch")) return !c.num("value");
     if (es("setPapel") && c.es("papel", "solo")) {   // al abrir un patch, o al volver al principio
       if (!c.dame("marcha.paso")) return true;
       const double paso = c.num("marcha.paso"), va = c.num("marcha.transporte"), de = c.num("marcha.salida");
@@ -106,7 +118,8 @@ struct Secuenciador : Modulo {
       case RITMO: girar(m.x[0]); if (hasta < 0) llegar(); break;
       case MANDO: mandar((int)m.x[0], m.x[1]); if (hasta < 0) llegar(); break;
       case COLOCAR: colocar(m.x, r); break;
-      case MEMORIA: memcpy(memoria + (int)m.x[0] * OCTETOS, m.datos, m.octetos); if (saca == EL_PASO) sacar(EL_PASO); break;
+      case MEMORIA: memcpy(memoria + (int)m.x[0] * OCTETOS, m.datos, m.octetos); memset(porGrabar + (int)m.x[0], 0, m.octetos / OCTETOS); if (saca == EL_PASO) sacar(EL_PASO); break;
+      case GRABAR: { const int bit = 1 << (int)m.x[0]; palancas = m.x[1] ? palancas | bit : palancas & ~bit; break; }
       case PALANCA: anda = m.x[0]; break;
       case BOTON: pulsar((int)m.x[0]); break;
       case DORMIR: dormido = m.x[0]; break;
@@ -137,11 +150,38 @@ struct Secuenciador : Modulo {
       case TEST_OP: marcha = PROBANDO; sacar(A_TOPE); break;
     }
   }
-  /** Un paso. Sin memoria por delante no se mueve: «ofof», hasta un Reset o cambiar de sentido */
-  void darPaso(int sentido) {
+  /** Un paso, en la muestra `i`, o de un botón: se llega, se graba y sale. Sin memoria por delante no se mueve ni graba: «ofof», hasta un Reset o cambiar de sentido */
+  void darPaso(int sentido, int i = -1) {
     const int va = contador + sentido;
     desborde = va < 0 || va >= PASOS;
-    if (!desborde) { contador = va; sacar(EL_PASO); }   // entre lo uno y lo otro se graba (N13)
+    if (desborde) return;
+    contador = va;
+    if (palancas && i >= 0) grabar(va, palancas, i);
+    else if (palancas) { porGrabar[va] |= palancas; apuntados = true; }
+    sacar(EL_PASO);
+  }
+
+  // --- Grabar
+  /** Lo que hay en una entrada en esa muestra, en V. Sin pin, 0: se borra */
+  double entraEn(int k, int i) const { const Entrada& e = entra[k]; return e.unida() && !e.ve->callado[0] ? e.ve->c[0][i] * V_UNIDAD : 0; }
+  /** De 0 a 7 V, al más cercano de los 256 escalones. Lo que llega nunca está quieto del todo: una nota que cae en el borde, baila (HB 83) */
+  unsigned char convertir(double v) {
+    v += (2 * azar.tirar() - 1) * tiembla;
+    return !(v > 0) ? 0 : v >= tope ? 255 : (unsigned char)floor(v / tope * 255 + 0.5);   // un NaN, 0
+  }
+  /** Un conversor para A, C y E, y otro para B, D y F; las cuatro llaves, de la misma entrada */
+  void grabar(int paso, int con, int i) {
+    static const struct { unsigned char pistas, llave; } GRABA[PALANCAS] = {{3, 1}, {2, 0}, {4, 2}, {8, 0}, {16, 4}, {32, 0}, {0, 8}};   // A y B, B, C, D, E, F
+    int pistas = 0, llaves = 0;
+    for (int n = 0; n < PALANCAS; n++) if (con >> n & 1) { pistas |= GRABA[n].pistas; llaves |= GRABA[n].llave; }
+    unsigned char* o = memoria + paso * OCTETOS; const unsigned char dos[2] = {convertir(entraEn(ACE, i)), convertir(entraEn(BDF, i))};
+    for (int n = 0; n < PISTAS; n++) if (pistas >> n & 1) o[n] = dos[n & 1];
+    o[PISTAS] = (unsigned char)(entraEn(KEY, i) > tecla ? o[PISTAS] | llaves : o[PISTAS] & ~llaves);
+  }
+  /** Los pasos dados con un botón, con lo que entra al empezar el bloque */
+  void grabarApuntados() {
+    for (int p = 0; p < PASOS; p++) if (porGrabar[p]) { grabar(p, porGrabar[p], 0); porGrabar[p] = 0; }
+    apuntados = false; if (saca == EL_PASO) sacar(EL_PASO);
   }
   /** Lo que se queda en las salidas hasta el próximo cambio */
   void sacar(int que) {
@@ -152,9 +192,9 @@ struct Secuenciador : Modulo {
       voz[n].base = que == CERO ? 0 : (pista ? (que == A_TOPE ? tope : o[n] / 255.0 * tope) : que == A_TOPE || puesta) / V_UNIDAD;
     }
   }
-  void saltar(int k) {
+  void saltar(int k, int i) {
     if (k != RELOJ) { static const int BOTON_DE[PULSOS] = {0, RESET, RUN_FORWARD, RUN_REVERSE, STOP}; pulsar(BOTON_DE[k]); }
-    else if (marcha == ADELANTE || marcha == ATRAS) darPaso(marcha == ADELANTE ? 1 : -1);
+    else if (marcha == ADELANTE || marcha == ATRAS) darPaso(marcha == ADELANTE ? 1 : -1, i);
   }
 
   /** La primera muestra en que la entrada cambia, o N. Sin pin, `x` es nullptr y vale siempre `quieta` voltios. Un NaN no es ni alto ni bajo */
@@ -197,6 +237,7 @@ struct Secuenciador : Modulo {
   void tocar(const Reloj& r) override {
     if (parado) return;
     alDia(r); hasta = r.trama + N;
+    if (apuntados) grabarApuntados();
     float *ck = sale[0].c[SALE_RELOJ], *vm = sale[0].c[SALE_MANDO];
     const double paso = hz / r.fs, meta = vMando * dial; const float si = (float)arriba;
     double f = fase;
@@ -221,7 +262,7 @@ struct Secuenciador : Modulo {
       if (a > de) pintar(de, a);
       if (a == N) break;
       for (int k = 0; k < PULSOS; k++) if (cambia[k] == a) {   // a la vez, en este orden: el reloj el primero
-        if (pulso[k].lista) saltar(k);
+        if (pulso[k].lista) saltar(k, a);
         pulso[k].lista = !pulso[k].lista; pulso[k].mira = a + 1 + rebote;
         cambia[k] = buscar(pulso[k], x[k], k ? 0 : quieta);
       }

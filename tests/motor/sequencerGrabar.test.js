@@ -93,7 +93,7 @@ describe('grabar con el secuenciador en C++', { skip: salta }, () => {
     const CADA = 200;   // muestras entre pulsos: cada uno cae en otro sitio del bloque
     const largo = (pulsos) => Math.ceil((pulsos + 1) * CADA / N) * N, señal = (pulsos, f) => llena(largo(pulsos), fs, f);
     /** El pulso n, de 1 a `pulsos`, sube en la muestra n·CADA */
-    const reloj = (pulsos) => señal(pulsos, i => (i >= CADA && i % CADA < 60 ? 5 : 0));
+    const reloj = (pulsos) => señal(pulsos, i => (i >= CADA && i < (pulsos + 1) * CADA && i % CADA < 60 ? 5 : 0));
     /** f(n) volts alrededor del pulso n */
     const escalera = (pulsos, f) => señal(pulsos, i => f(Math.floor((i + CADA / 2) / CADA)));
     const andando = [0, boton('runForward')], puestas = (cuales = TODAS) => cuales.map(p => [0, palanca(p)]);
@@ -241,6 +241,7 @@ describe('grabar con el secuenciador en C++', { skip: salta }, () => {
     const casoAlAzar = (que, n, segundos) => {
       const caso = alAzar(que, n, fs, segundos), a = azar(n * 131), x = new Float32Array(caso.bloques * N);
       for (let i = 50; i < x.length; i += 80 + entero(a, 1500)) x.fill(1.25, i, i + 40);
+      for (let b = 0; b < caso.bloques; b += entero(a, 12)) caso.gestos.push({ b, mensaje: que.mensajes[entero(a, que.mensajes.length)](a) });   // alAzar manda uno por segundo: aquí, treinta
       caso.señales.push([x]); caso.gestos.unshift({ b: 0, mensaje: memoria(HABIA) }, { b: 0, mensaje: boton('runForward') }, { b: 0, enchufa: [caso.señales.length - 1, RELOJ] });
       return conFinal(caso);
     };
@@ -267,7 +268,7 @@ describe('grabar con el secuenciador en C++', { skip: salta }, () => {
         const a = queda(js), b = new Uint8Array(mio.slice(-8192)), c = new Uint8Array(suyo.slice(-8192)); let distintos = 0, peor = 0, grabados = 0;
         for (let i = 0; i < 8192; i++) { grabados += a[i] !== HABIA(i >> 3, i & 7); if (b[i] !== c[i]) { distintos++; if (i % 8 < 6) peor = Math.max(peor, Math.abs(b[i] - c[i])); } }
         t.diagnostic(`semilla ${n}: ${grabados} octetos cambiados; distintos, ${distintos}, hasta ${(peor * ESCALON).toFixed(2)} V; mirando cuando mira la web, ${mal}`);
-        assert.ok(grabados > 100, `semilla ${n}: no se ha grabado nada`); assert.equal(mal, 0, `semilla ${n}: queda algo que no es cuándo se mira`);
+        assert.ok(grabados > 500, `semilla ${n}: no se ha grabado casi nada`); assert.equal(mal, 0, `semilla ${n}: queda algo que no es cuándo se mira`);
       }
     });
   });

@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Una demo nueva, «Sobre un bajo de Bach»** (☰ → Demos): dos minutos y medio de música electroacústica sobre el tema de la Passacaglia en do menor, en ocho partes, que va diciendo qué se oye en cada una.
 - **Qué dicen los rótulos de los mandos, o que no digan nada** (☰ → Ajustes → Pantalla → Rótulos de los mandos; en el escritorio, también en su menú): un interruptor general, «Mostrar rótulos», y cuatro sueltos: la posición del mando
   (0 a 10), voltajes y resistencias, frecuencias y ganancias, y el dibujo. De fábrica, todo puesto. Sin rótulos se toca a ciegas, como en el Synthi original: los mandos se encienden, giran y se apagan igual, también con el dedo. El
   rótulo de los pines obedece ahora a voltajes y ganancias, que antes no (`utils/tooltipUtils.js`).

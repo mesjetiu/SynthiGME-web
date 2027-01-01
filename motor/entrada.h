@@ -38,8 +38,10 @@ struct ColaDeEntrada {
   ~ColaDeEntrada() { free(m); }
 
   // --- En el hilo de la tarjeta
-  /** `n` muestras de cada canal, entrelazadas. Si no caben no entra ninguna, ni las siguientes hasta que haya media cola libre */
-  void meter(const float* x, int n) {
+  /** `n` muestras de cada canal, entrelazadas */
+  void meter(const float* x, int n) { const float* c[CANALES]; for (int k = 0; k < canales; k++) c[k] = x + k; meter(c, n, canales); }
+  /** O cada canal por su lado, y el que no venga (nullptr), en silencio. Si no caben no entra ninguna, ni las siguientes hasta que haya media cola libre */
+  void meter(const float* const* x, int n, int salto = 1) {
     if (n <= 0) return;
     const int64_t va = escrito, libres = caben - (va - leer(leido));
     if (n > libres || (perdiendo && libres < caben / 2)) { perdiendo = rompe = true; dejar(perdidas, perdidas + (uint32_t)n); return; }
@@ -48,8 +50,9 @@ struct ColaDeEntrada {
     if (sin) dejar(sin, false);
     uint32_t malas = 0;
     for (int k = 0; k < canales; k++) {
-      float* c = canal(k); const float* e = x + k;
-      for (int i = 0; i < n; i++, e += canales) {
+      static constexpr float CERO = 0;
+      float* c = canal(k); const float* e = x[k] ? x[k] : &CERO; const int paso = x[k] ? salto : 0;
+      for (int i = 0; i < n; i++, e += paso) {
         const float y = *e; const bool bien = fabsf(y) <= 1e6f; malas += !bien;   // un NaN tampoco lo cumple
         const int64_t j = (va + i) & (caben - 1);
         c[j] = bien ? y : 0; if (j < MAS_TOMAS) c[caben + j] = c[j];   // repetido al final, para leer siempre seguido

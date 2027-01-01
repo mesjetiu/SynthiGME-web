@@ -19,6 +19,7 @@
 #endif
 #include "nucleo.h"
 #include "../motor/lector.h"
+#include "tomas.h"
 
 #ifdef VIGILAR   // para los tests: que el hilo del sonido no pida memoria ni la suelte
 static thread_local bool sonando = false;
@@ -49,6 +50,7 @@ class Vivo final : public Fuente {
 public:
   struct Fuera { void (*di)(const std::string&); void (*avisa)(const std::string&); void (*cuenta)(const std::string&); };   // cómo se habla, que es cosa del programa
   Vivo(Nucleo& nucleo, Fuera fuera) : n_(nucleo), f_(fuera) {}
+  Tomas* tomas = nullptr;                                  // si la tarjeta las tiene; antes de `atiende`
 
   /** Antes de abrir la tarjeta. Vacío si va bien. */
   std::string abre(int canales, const std::string& apunta, const std::string& guarda) {
@@ -59,7 +61,8 @@ public:
     return "";
   }
   void prepara(double hz) override {
-    g_.reloj.fs = hz; t_ = std::make_unique<grafo::Taller>(g_); l_ = std::make_unique<grafo::Lector>(*t_, canales_);
+    for (int i = 0, n = int(0.005 * hz); i <= n; i++) rampa_.push_back(float(0.5 - 0.5 * std::cos(M_PI * i / n)));
+    alto_ = int(rampa_.size()) - 1; g_.reloj.fs = hz; t_ = std::make_unique<grafo::Taller>(g_); l_ = std::make_unique<grafo::Lector>(*t_, canales_);
     l_->enviar();                                          // la primera tanda, solo la salida: desde aquí ya se puede calcular
     if (apunta_) cabecera(0);
   }
@@ -70,16 +73,22 @@ public:
 #ifdef VIGILAR
     sonando = true;
 #endif
+    const bool baja = g_.vistas < sube_.load();   // mirado antes de calcular: la tanda del cambio se estrena con el volumen a cero
     for (int i = 0; i < n;) {
       if (!queda_) calcula(t0);
       const int m = std::min(queda_, n - i); const grafo::Bus& b = *g_.destino->entra[0].ve;
       for (int c = 0; c < canales; c++) if (c < b.canales) std::memcpy(sale[c] + i, b.c[c] + N - queda_, m * sizeof(float)); else std::memset(sale[c] + i, 0, m * sizeof(float));
       queda_ -= m; i += m;
     }
+    const int lleno = int(rampa_.size()) - 1;
+    if (baja || alto_ < lleno) {
+      for (int i = 0; i < n; i++) { alto_ = baja ? std::max(0, alto_ - 1) : std::min(lleno, alto_ + 1); for (int c = 0; c < canales; c++) sale[c][i] *= rampa_[alto_]; }
+      callada_ = baja && !alto_;
+    }
     if (guarda_) {
       const uint32_t p = puestas_.load(std::memory_order_relaxed);
       if (ANILLO - (p - sacadas_.load(std::memory_order_acquire)) < uint32_t(n)) sinGuardar_ += n;
-      else { for (int i = 0; i < n; i++) for (int c = 0; c < canales; c++) anillo_[size_t((p + i) % ANILLO) * canales + c] = sale[c][i]; puestas_.store(p + n, std::memory_order_release); }
+      else { for (int i = 0; i < n; i++) for (int c = 0; c < canales_; c++) anillo_[size_t((p + i) % ANILLO) * canales_ + c] = c < canales ? sale[c][i] : 0; puestas_.store(p + n, std::memory_order_release); }
     }
 #ifdef VIGILAR
     sonando = false;
@@ -139,6 +148,8 @@ private:
   FILE *apunta_ = nullptr, *guarda_ = nullptr;
   // del sonido, y lo que deja dicho
   struct Entrada { int64_t bloque, cuando; };
+  std::vector<float> rampa_; int alto_ = 0;                // el volumen de todo, solo para pasar de dos salidas a dieciséis y al revés
+  std::atomic<bool> callada_{false}; std::atomic<uint64_t> sube_{0};   // hasta que entre esa tanda, callado
   int queda_ = 0; Entrada entro_[ENTRADAS]{}; std::atomic<uint64_t> vistas_{0};
   std::vector<float> anillo_; std::atomic<uint32_t> puestas_{0}, sacadas_{0}, sinGuardar_{0};
   // de la tubería
@@ -146,6 +157,8 @@ private:
   // del taller. abierta_: hay órdenes leídas de una tanda que puede no estar entera
   struct Tanda { uint64_t cual; int64_t llego; std::string texto; };
   std::string media_, faltan_; bool abierta_ = false; std::deque<Tanda> van_; size_t sinMandar_ = 0; Reloj::time_point ultima_{};
+  bool cadaUna_ = false; int cambiando_ = 0;   // 1, se ha callado para cambiar y no ha llegado nada detrás; 2, está llegando
+  std::unique_ptr<grafo::ColaDeEntrada> cola_;
   int64_t llega_ = 0, hora_ = -1, peor_ = 0; uint32_t citas_ = 0, perdidos_ = 0, noGuardadas_ = 0;
 
   void calcula(int64_t t0) {
@@ -166,8 +179,12 @@ private:
       else if (s == "! cero") { peor_ = 0; n_.cola.pon({Que::cero, 0, 0, ahora()}); }
       else if (s == "! cuentas") {
         char x[200]; std::snprintf(x, sizeof x, ",\"espera_peor_ms\":%.2f,\"piezas\":%d,\"memoria\":%zu,\"avisos_perdidos\":%u,\"hojas_tiradas\":%u", peor_ / 1e6, t_->piezas, t_->enUso, grafo::leer(g_.avisos.perdidos), grafo::leer(g_.avisos.hojasTiradas));
-        f_.cuenta(x);
-      } else f_.avisa("no entiendo: " + s);
+        std::string mas = x;
+        if (cola_) { auto& q = *cola_; std::snprintf(x, sizeof x, ",\"entradas\":{\"canales\":%d,\"cortes\":%u,\"mudas\":%u,\"saltos\":%u,\"tiradas\":%u,\"perdidas\":%u,\"rotas\":%u}", q.canales, grafo::leer(q.cortes), grafo::leer(q.mudas), grafo::leer(q.saltos), grafo::leer(q.tiradas), grafo::leer(q.perdidas), grafo::leer(q.rotas)); mas += x; }
+        f_.cuenta(mas);
+      } else if (s == "! tomas si" || s == "! tomas no") reparte(s == "! tomas si");
+      else if (int n = 0, k = 0; std::sscanf(s.c_str(), "! entradas %d%n", &n, &k) == 1 && (n == 0 || n == 1 || n == 2 || n == ENTRAN) && (!s[k] || s[k] == ' ')) mete(n, s[k] ? s.substr(k + 1) : "");
+      else f_.avisa("no entiendo: " + s);
       return false;
     }
     if (!s.compare(0, 6, "motor ")) {                      // la cabecera de una grabación: aquí solo se mira que sea de esta frecuencia
@@ -176,7 +193,8 @@ private:
       else if (fs != g_.reloj.fs) f_.avisa("esas órdenes son de otra frecuencia: " + s);
       return false;
     }
-    if (s[0] == '@') manda();                              // empieza otra: la de antes está entera
+    if (s[0] == '@' && cambiando_ != 1) manda();           // empieza otra: la de antes está entera
+    if (cambiando_) cambiando_ = 2;
     const auto que = l_->linea(s.data(), s.size());
     if (que == grafo::Lector::MAL) { f_.avisa(l_->fallo); return false; }
     if (que == grafo::Lector::TANDA) { van_.push_back({0, llega_, ""}); sinMandar_++; }
@@ -186,11 +204,40 @@ private:
     }
     abierta_ = true; return false;
   }
+  template <class F> static bool espera(F f, ms cuanto) { for (const auto t = Reloj::now(); !f();) { if (Reloj::now() - t > cuanto) return false; std::this_thread::sleep_for(std::chrono::microseconds(200)); } return true; }
+  /** De dos salidas a dieciséis, o al revés, sonando: todo baja a cero en 5 ms, cambia, y sube en cuanto haya entrado lo que venía detrás en la misma tanda */
+  void reparte(bool si) {
+    manda();
+    std::string mal = tomas ? "" : "esta salida de sonido no tiene tomas sueltas";
+    if (mal.empty() && si != cadaUna_) {
+      if (si) mal = tomas->crea();
+      if (mal.empty()) {
+        callada_ = false; sube_ = UINT64_MAX; espera([this] { return callada_.load(); }, ms(1000));
+        tomas->reparte(si); cadaUna_ = si; cambiando_ = 1; abierta_ = true; ultima_ = Reloj::now();
+      }
+    }
+    if (!mal.empty()) f_.avisa(mal);
+    f_.di(std::string("{\"tomas\":") + (cadaUna_ ? "true" : "false") + "}");
+  }
+  /** Abre tantas entradas, o las cierra con 0. La cola de antes no se suelta hasta que no la mira nadie */
+  void mete(int n, const std::string& de) {
+    manda();
+    if (!tomas) { if (n) f_.avisa("esta salida de sonido no tiene entradas"); return; }
+    std::unique_ptr<grafo::ColaDeEntrada> nueva; std::string mal;
+    if (n) { nueva = std::make_unique<grafo::ColaDeEntrada>(); if (!nueva->abrir(g_.reloj.fs, n, 4096, true)) mal = "no hay memoria para las entradas"; }
+    if (mal.empty()) mal = tomas->mete(nueva.get(), de);
+    if (!mal.empty()) { f_.avisa(mal); return; }
+    l_->ponerTarjeta(nueva.get());
+    const bool visto = espera([this] { return l_->enviar(); }, ms(1000)) && espera([this] { return vistas_.load() >= g_.escritas; }, ms(1000));
+    if (!visto) (void)cola_.release();                     // el sonido está parado y puede volver: mejor perderla que quitársela de las manos
+    cola_ = std::move(nueva); f_.di("{\"entradas\":" + std::to_string(n) + "}");
+  }
   /** Lo pedido, a la cola. Si no cabe se queda, y entra con lo siguiente. */
   void manda() {
     abierta_ = false;
     const bool cabe = l_->enviar();
     if (t_->fallo) { f_.avisa(t_->fallo); t_->fallo = nullptr; }
+    if (cabe && cambiando_) { cambiando_ = 0; sube_ = g_.escritas; if (!cadaUna_) tomas->quita(); }
     if (cabe) for (; sinMandar_; sinMandar_--) van_[van_.size() - sinMandar_].cual = g_.escritas - 1;
     recoge();
   }

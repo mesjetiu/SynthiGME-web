@@ -1,0 +1,120 @@
+// Las dieciséis salidas y las catorce entradas del programa, con un JACK de mentira (jackDeMentira.cpp) que da un tono a cada entrada y apunta cada salida.
+// Con un PipeWire de verdad: node nativo/tomas.mjs. Compilado con VIGILAR: si el hilo del sonido pide memoria, aborta.
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CONTEXTO } from '../../motor/contexto.js';
+import { TOMAS } from '../../src/assets/js/multicanal.js';
+
+const salta = process.platform !== 'linux' ? 'solo en Linux' : spawnSync('g++', ['--version']).status !== 0 ? 'no hay g++ en este ordenador' : false;
+const ms = (x) => new Promise(r => setTimeout(r, x));
+const NIVELES = TOMAS.salidas.map((_, i) => 1 / (1 + i % 4));
+const tono = (k, t, hz) => Math.fround(0.5 * Math.fround(Math.sin(2 * Math.PI * (110 * (k + 1) * t / hz % 1))));
+const db = (x) => 20 * Math.log10(x);
+
+describe('las tomas', { skip: salta }, () => {
+  let d, programa;
+  before(() => {
+    d = mkdtempSync(join(tmpdir(), 'synthi-tomas-')); programa = join(d, 'synthigme-sonido');
+    const sin = process.env.ASAN ? '-fsanitize=address,undefined -g' : process.env.TSAN ? '-fsanitize=thread -g' : '-DVIGILAR';
+    execFileSync('bash', ['nativo/compilar.sh', 'linux', d], { env: { ...process.env, OPCIONES: sin } });
+    execFileSync('g++', ['-std=c++17', '-shared', '-fPIC', '-pthread', 'tests/nativo/jackDeMentira.cpp', '-o', join(d, 'libjack.so.0')]);
+  });
+  after(() => rmSync(d, { recursive: true, force: true }));
+
+  /** El programa en marcha y la ventana de mentira delante. `manda(hacer, ...antes)`: lo que se haga en el grafo, en una tanda, con esas órdenes del programa delante */
+  async function abrir({ hz = 48000, canales = 2, ...env } = {}) {
+    const g = mkdtempSync(join(d, 'g-')), l = []; let resto = '';
+    const p = spawn(programa, ['--grafo', '--salida', 'jack', '--canales', String(canales)], { env: { ...process.env, LD_LIBRARY_PATH: d, JACK_GRABA: g, JACK_HZ: String(hz), ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
+    p.stdout.on('data', (x) => { const t = (resto + x).split('\n'); resto = t.pop(); l.push(...t.map(y => JSON.parse(y))); });
+    const cerrado = new Promise(r => { p.on('close', r); });
+    const llega = async (f) => { for (let i = 0; i < 500; i++) { const x = l.findLast(f); if (x) return x; await ms(10); } throw new Error(`no llega: ${JSON.stringify(l.filter(x => x.hora === undefined).slice(-5))}`); };
+    await llega(x => x.listo);
+    let lineas = []; const c = CONTEXTO({ frecuencia: hz, canales, hora: () => 0, mandar: (x) => lineas.push(...x) }), ctx = new c.clases.AudioContext();
+    return {
+      ctx, l, llega, caja: c.clases,
+      manda(hacer, ...antes) { hacer(); c.vaciar(); p.stdin.write(`${[...antes, ...lineas].join('\n')}\n! ya\n`); lineas = []; },
+      fuente: (n) => ctx.createMediaStreamSource({ getAudioTracks: () => [{ getSettings: () => ({ channelCount: n }) }] }),
+      async cuentas() { const n = l.length; p.stdin.write('! cuentas\n'); return (await llega(x => x.cuentas && l.indexOf(x) >= n)).cuentas; },
+      async cierra() { p.stdin.write('! fin\n'); assert.equal(await cerrado, 0); assert.deepEqual(l.filter(x => x.aviso), []); },
+      sale(nombre) { const f = join(g, `${nombre}.f32`); if (!existsSync(f)) return null; const b = readFileSync(f); return new Float32Array(b.buffer, b.byteOffset, b.length >> 2); },
+      cables: () => readFileSync(join(g, 'cables'), 'utf8').trim().split('\n')
+    };
+  }
+  /** Las catorce entradas, cada una a su salida con su nivel; «Send 3», una continua de 0,25, y «Send 4», una de 2 */
+  const todas = (v) => {
+    const { ctx } = v; ctx.destination.channelCount = 16; ctx.destination.channelInterpretation = 'discrete';
+    const juntas = ctx.createChannelMerger(16), sueltas = ctx.createChannelSplitter(14); v.fuente(14).connect(sueltas); juntas.connect(ctx.destination);
+    for (let k = 0; k < 14; k++) { const a = ctx.createGain(); a.gain.value = NIVELES[k]; sueltas.connect(a, k); a.connect(juntas, 0, k); }
+    for (const [k, x] of [[14, 0.25], [15, 2]]) { const f = ctx.createConstantSource(); f.offset.value = x; f.connect(juntas, 0, k); f.start(); }
+  };
+  /** A qué retraso va el tono `k` en `x`, y lo más que se aparta, desde `de` */
+  const busca = (x, k, nivel, hz, de, cuantas = 4800) => {
+    let mejor = { peor: Infinity };
+    for (let r = 0; r <= 8192 && mejor.peor > 1e-6; r++) {
+      let peor = 0; for (let i = de; i < de + cuantas && peor < mejor.peor; i++) peor = Math.max(peor, Math.abs(x[i] - nivel * tono(k, i - r, hz)));
+      if (peor < mejor.peor) mejor = { retraso: r, peor };
+    }
+    return mejor;
+  };
+
+  it('se llaman como en la ventana, y en su orden; el micrófono, a los primeros amplificadores; y quitarlas las quita', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256' });
+    v.manda(() => todas(v), '! tomas si', '! entradas 14'); await v.llega(x => x.tomas === true); await v.llega(x => x.entradas === 14);
+    v.manda(() => {}, '! entradas 0', '! tomas no'); await v.llega(x => x.tomas === false); await ms(200); await v.cierra();
+    const c = v.cables(), con = (que) => c.filter(x => x.startsWith(`${que} `)).map(x => x.replace(`${que} SynthiGME:`, ''));
+    assert.deepEqual(con('sale'), ['salida_1', 'salida_2', ...TOMAS.salidas]); assert.deepEqual(con('entra'), TOMAS.entradas);
+    assert.deepEqual(con('quita').sort(), [...TOMAS.salidas, ...TOMAS.entradas].sort());
+    assert.deepEqual(c.filter(x => x.startsWith('une')).slice(2), ['une SynthiGME:Pan 1-4 L > Tarjeta:playback_1', 'une SynthiGME:Pan 1-4 R > Tarjeta:playback_2', 'une Micro:capture_1 > SynthiGME:input_amp_1', 'une Micro:capture_2 > SynthiGME:input_amp_2']);
+  });
+
+  for (const [bloque, hz] of [['64', 48000], ['128', 44100], ['256', 48000], ['441', 48000], ['1024', 44100], ['2048', 48000]]) it(`cada una en la suya y nada en las demás, en la misma muestra, con bloque de ${bloque} a ${hz}`, async () => {
+    const v = await abrir({ hz, JACK_BLOQUE: bloque });
+    v.manda(() => todas(v), '! tomas si', '! entradas 14'); await v.llega(x => x.entradas === 14); await ms(900);
+    const { entradas } = await v.cuentas(); await v.cierra();
+    const canales = TOMAS.salidas.map(n => v.sale(n)), de = canales[0].length - 9600, retrasos = new Set();
+    for (let k = 0; k < 14; k++) { const r = busca(canales[k], k, NIVELES[k], hz, de); assert.ok(r.peor < 1e-7, `${TOMAS.salidas[k]}: se aparta ${db(r.peor)} dB`); retrasos.add(r.retraso); }
+    assert.equal(retrasos.size, 1, `van a distinto paso: ${[...retrasos]}`);
+    const r = [...retrasos][0], n = +bloque;   // entra y sale en el mismo bloque; si no es múltiplo de 128, lo que el grafo tenga que esperar para juntar los suyos
+    if (n % 128) assert.ok(r > 0 && r < 255, `retraso de ${r} muestras`); else assert.equal(r, 0);
+    assert.ok(canales[14].subarray(de).every(x => x === 0.25) && canales[15].subarray(de).every(x => x === 2), 'las continuas no salen exactas');   // un 2 sale 2: no se recorta
+    assert.ok(v.sale('salida_1').subarray(de).every(x => x === 0) && v.sale('salida_2').subarray(de).every(x => x === 0), 'con las dieciséis, las dos de siempre callan');
+    assert.deepEqual([entradas.cortes, entradas.saltos, entradas.perdidas, entradas.rotas], [0, 0, 0, 0]);
+  });
+
+  it('de estéreo a las dieciséis y vuelta, sonando: baja y sube en rampa, y no se pierde', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256' }); let juntas; const { ctx } = v;
+    v.manda(() => { const f = ctx.createConstantSource(); f.offset.value = 0.5; v.f = f; f.connect(ctx.destination); f.start(); }); await ms(300);
+    for (let vez = 0; vez < 2; vez++) {
+      v.manda(() => { v.f.disconnect(); ctx.destination.channelCount = 16; ctx.destination.channelInterpretation = 'discrete'; juntas = ctx.createChannelMerger(16); juntas.connect(ctx.destination); v.f.connect(juntas, 0, 4); }, '! tomas si'); await ms(300);
+      v.manda(() => { v.f.disconnect(); juntas.disconnect(); ctx.destination.channelCount = 2; ctx.destination.channelInterpretation = 'speakers'; v.f.connect(ctx.destination); }, '! tomas no'); await ms(300);
+    }
+    await v.cierra();
+    const a = v.sale('salida_1'), b = v.sale('Out 1'), n = Math.min(a.length, b.length), suma = a.map((x, i) => x + (b[i] ?? 0));
+    let salto = 0, callado = 0, peor = 0; const nace = a.findIndex(x => x !== 0);
+    for (let i = nace + 1; i < suma.length; i++) { salto = Math.max(salto, Math.abs(suma[i] - suma[i - 1])); callado = suma[i] === 0 ? callado + 1 : 0; peor = Math.max(peor, callado); }
+    assert.ok(salto <= 0.5 * Math.PI / 2 / 240 * 1.01, `un salto de ${salto}`);
+    assert.ok(peor < 48000 * 0.06, `callado ${peor / 48} ms`); assert.equal(suma.at(-1), 0.5); assert.ok(b.subarray(0, n).some(x => x === 0.5), 'por Out 1 no ha llegado a salir');
+  });
+
+  it('el micrófono sin las tomas: dos entradas, que se abren y se cierran; y el bloque cambiando a mitad no lo deja mudo', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256,441' }), { ctx } = v;
+    v.manda(() => { const s = ctx.createChannelSplitter(2), j = ctx.createChannelMerger(2); v.fuente(2).connect(s); s.connect(j, 0, 1); s.connect(j, 1, 0); j.connect(ctx.destination); }, '! entradas 2 Micro'); await v.llega(x => x.entradas === 2); await ms(1500);
+    const { entradas } = await v.cuentas(); v.manda(() => {}, '! entradas 0'); await v.llega(x => x.entradas === 0); await ms(200); await v.cierra();
+    const a = v.sale('salida_1'), b = v.sale('salida_2'); let salto = 0; for (let i = 1; i < a.length; i++) salto = Math.max(salto, Math.abs(a[i] - a[i - 1]));
+    assert.ok(salto < 0.5 * 2 * Math.PI * 220 / 48000 + 0.5 * Math.PI / 2 / 240 + 1e-3, `un salto de ${salto}`); assert.ok(Math.max(...b.subarray(0, 40000)) > 0.49);
+    assert.equal(a.at(-1), 0, 'cerrada, calla'); assert.equal(entradas.canales, 2); assert.ok(entradas.cortes > 0 && entradas.cortes < 10, `${entradas.cortes} cortes`);   // uno, con su rampa, cada vez que la tarjeta cambia de bloque
+    assert.ok(Math.max(...a.subarray(-28000, -24000)) > 0.49, 'se ha quedado mudo');
+    assert.ok(v.cables().includes('une Micro:capture_2 > SynthiGME:entrada_2'));
+  });
+
+  it('por Out 1 y de vuelta por input_amp_1, un bloque justo', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_VUELTA: '1' }), { ctx } = v; let f;
+    v.manda(() => { ctx.destination.channelCount = 16; ctx.destination.channelInterpretation = 'discrete'; const j = ctx.createChannelMerger(16), s = ctx.createChannelSplitter(14); f = ctx.createConstantSource(); f.offset.value = 0; f.start(); f.connect(j, 0, 4); v.fuente(14).connect(s); s.connect(j, 0, 5); j.connect(ctx.destination); }, '! tomas si', '! entradas 14');
+    await v.llega(x => x.entradas === 14); await ms(300); v.manda(() => { f.offset.value = 0.5; }); await ms(300); await v.cierra();
+    const sale = v.sale('Out 1').findIndex(x => x === 0.5), vuelve = v.sale('Out 2').findIndex(x => x === 0.5); assert.equal(vuelve - sale, 256);
+  });
+});

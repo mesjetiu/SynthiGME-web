@@ -3,6 +3,8 @@
 //   PUERTO=9791 node design/coste/demo_entera.mjs <demo> [web=../../src] [salida.json]
 //   node design/coste/demo_entera.mjs --comparar <antes.json> <después.json>
 //   DESDE, HASTA (ms)   un trozo; lo de antes se pone de una vez al empezar    FRENO=4   frena la página, no el sonido (Chromium)
+//   DONDE=1             a qué segundo cae cada hueco, y qué hacía entonces el hilo del sonido (calcular, o esperar turno de CPU): va a la salida, y lo lee huecos_donde.mjs
+//   APARTE=10           baja esa prioridad a lo demás del navegador: el sonido pasa delante de lo que dibuja
 //   NAVEGADOR=firefox | webkit (con WEBKIT=<su pw_run.sh>)    ESPERA=<ms>   lo que se deja acabar tras la última nota
 // «retraso»: cuándo le llega la tecla al sonido menos cuándo le tocaba, sobre la más puntual. El nivel, en tres bandas (graves, medios y agudos), cada décima: el ruido y las fases no se repiten, así que la onda no se compara.
 // Sale con 1 si falta o sobra una tecla, o si queda alguna puesta.
@@ -11,8 +13,9 @@ import { homedir } from 'node:os';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { calentado, VIGIA } from './calor.mjs';
+import { apartarse, vigilarHilos } from './hilos.mjs';
 
-const { DESDE = 0, HASTA = 1e9, FRENO = 1, NAVEGADOR = 'chromium', ESPERA = 1000 } = process.env;
+const { DESDE = 0, HASTA = 1e9, FRENO = 1, NAVEGADOR = 'chromium', ESPERA = 1000, DONDE = '', APARTE = 0 } = process.env;
 const pct = (v, p) => { const o = [...v].sort((a, b) => a - b); return o.length ? o[Math.min(o.length - 1, Math.floor(p * o.length))] : NaN; };
 const tres = (v) => `${pct(v, 0.5).toFixed(1)} / ${pct(v, 0.95).toFixed(1)} / ${Math.max(...v).toFixed(1)}`;
 
@@ -45,8 +48,9 @@ const chivato = (clase, metodos, queda) => `
   de.process = function (...a) { if (!this.__oye) { this.__oye = true; this.port.addEventListener('message', (e) => { if (e.data.type === '__dime') this.port.postMessage({ __llegan: this.__llegan ?? [], __queda: (${queda})(this) }); }); } return P.apply(this, a); }; }
 `;
 const NIVEL = `registerProcessor('__nivel', class extends AudioWorkletProcessor {
-  constructor() { super(); this.van = []; this.s = [0, 0, 0]; this.n = 0; this.port.onmessage = () => this.port.postMessage(this.van); }
-  process(e) { for (let k = 0; k < 3; k++) for (const c of e[k] ?? []) for (let i = 0; i < c.length; i++) this.s[k] += c[i] * c[i];
+  constructor() { super(); this.van = []; this.tandas = []; this.ya = 0; this.s = [0, 0, 0]; this.n = 0; this.port.onmessage = () => this.port.postMessage([this.van, this.tandas]); }
+  process(e) { const ya = Date.now(); if (ya - this.ya >= 2) this.tandas.push([currentTime * 1000, ya, ya - this.ya]); this.ya = ya;
+    for (let k = 0; k < 3; k++) for (const c of e[k] ?? []) for (let i = 0; i < c.length; i++) this.s[k] += c[i] * c[i];
     this.n += 128; if (this.n >= sampleRate / 10) { this.van.push([currentFrame / sampleRate, ...this.s.map(x => x / this.n)]); this.s = [0, 0, 0]; this.n = 0; } return true; } });
 `;
 const parches = {
@@ -55,7 +59,7 @@ const parches = {
 };
 
 // ── En la página ────────────────────────────────────────────────────────────
-const tocar = async ({ demo, DESDE, HASTA, ESPERA }) => {
+const tocar = async ({ demo, DESDE, HASTA, ESPERA, DONDE }) => {
   const s = await (await fetch(`./assets/demos/${demo}.sesion.json`)).json(), app = window._synthApp, r = app.sesiones.reproductor, c = app.engine.audioCtx;
   const antes = new Map(), eventos = [], pulsa = (k) => /^(tecla|gate|boton)\//.test(s.claves[k]), acaba = Math.min(HASTA, s.duracion);
   for (const [t, k, v] of s.eventos) {
@@ -73,6 +77,15 @@ const tocar = async ({ demo, DESDE, HASTA, ESPERA }) => {
     cronometra(Espera.prototype, 'pin', (t) => { gasto.cables += t; gasto.pines++; });
   }
 
+  // Qué se le pide al sonido en cada décima: automatizaciones, conexiones, desconexiones y mensajes; y lo que tarda cada paso
+  const pide = {}, pasos = [], anota = (k) => { (pide[Math.floor(Date.now() / 100)] ??= [0, 0, 0, 0])[k]++; };
+  if (DONDE) {
+    const cuenta1 = (de, m, k) => { const era = de[m]; de[m] = function (...x) { anota(k); return era.apply(this, x); }; };
+    for (const m of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'setTargetAtTime', 'cancelScheduledValues', 'cancelAndHoldAtTime', 'setValueCurveAtTime']) cuenta1(AudioParam.prototype, m, 0);
+    cuenta1(AudioNode.prototype, 'connect', 1); cuenta1(AudioNode.prototype, 'disconnect', 2); cuenta1(MessagePort.prototype, 'postMessage', 3);
+    for (const m of ['_avanzar', '_entregar', '_poner']) if (r[m]) { const era = r[m]; r[m] = function (...x) { const t = performance.now(), n = this._entregados?.size ?? 0; try { return era.apply(this, x); } finally { pasos.push([Date.now(), m, +(performance.now() - t).toFixed(2), (this._entregados?.size ?? 0) - n]); } }; }
+  }
+
   const { AudioWorkletNode: N } = window, nivel = new N(c, '__nivel', { numberOfInputs: 3, numberOfOutputs: 1 }), calla = new GainNode(c, { gain: 0 });
   for (const [k, [type, f]] of [['lowpass', 250], ['bandpass', 900], ['highpass', 3000]].entries()) app.engine.merger.connect(new BiquadFilterNode(c, { type, frequency: f })).connect(nivel, 0, k);
   nivel.connect(calla).connect(c.destination);
@@ -84,13 +97,14 @@ const tocar = async ({ demo, DESDE, HASTA, ESPERA }) => {
   r.cargar(trozo); r.ponerEspera(Infinity); await r.tocar();
   // A qué hora del sonido (ms) cae el cero de la demo
   const cero = c.currentTime * 1000 - r.posicion, a = cuenta();
-  while (r.estado === 'sonando') await espera(100);
+  const huecos = []; let van = a.huecos;
+  while (r.estado === 'sonando') { await espera(DONDE ? 50 : 100); const h = DONDE && c.playbackStats?.underrunEvents; if (h && h !== van) { huecos.push([Date.now(), h - van]); van = h; } }
   const b = cuenta(); await espera(ESPERA);
   const llegan = {}, queda = {};
   for (const [q, n] of Object.entries(nodos())) { const d = await dime(n); llegan[q] = d?.__llegan ?? []; queda[q] = d?.__queda ?? 0; }
-  const niveles = await new Promise(ok => { nivel.port.onmessage = (e) => ok(e.data); nivel.port.postMessage(0); });
+  const [niveles, tandas] = await new Promise(ok => { nivel.port.onmessage = (e) => ok(e.data); nivel.port.postMessage(0); });
   const pedidos = trozo.eventos.map(([t, k, v]) => [t, trozo.claves[k], v]).filter(([, k]) => /^(tecla|gate)\//.test(k));
-  return { llegan, queda, pedidos, gasto, a, b, cero, kHz: c.sampleRate / 1000, niveles: niveles.map(([t, ...v]) => [t * 1000 - cero, ...v]) };
+  return { ...(DONDE && { huecos, tandas, pide, pasos }), llegan, queda, pedidos, gasto, a, b, cero, kHz: c.sampleRate / 1000, niveles: niveles.map(([t, ...v]) => [t * 1000 - cero, ...v]) };
 };
 
 const { page, cerrar, errores } = await abrir({ web, parches, antes: { content: VIGIA } });
@@ -99,7 +113,10 @@ try {
   await page.waitForFunction(() => window._synthApp.engine.audioCtx?.state === 'running', null, { timeout: 30000 });
   console.log(`${demo}, ${web}, ${NAVEGADOR}, freno ${FRENO} · ${await calentado(page)}`);
   if (FRENO > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +FRENO });
-  const d = await page.evaluate(tocar, { demo, DESDE: +DESDE, HASTA: +HASTA, ESPERA: +ESPERA }), dura = d.b.t - d.a.t, sueltos = [];
+  if (+APARTE) console.log(`  ${apartarse(+APARTE)}`);
+  const hilos = DONDE ? vigilarHilos() : null;
+  const d = await page.evaluate(tocar, { demo, DESDE: +DESDE, HASTA: +HASTA, ESPERA: +ESPERA, DONDE }); if (hilos) d.hilos = hilos();
+  const dura = d.b.t - d.a.t, sueltos = [];
   for (const [de, llegan] of Object.entries(d.llegan)) {
     const tocan = d.pedidos.filter(([, k]) => k.startsWith(de)).map(([t, k, v]) => [t, +(k.split('/')[2] ?? 0), v === null ? 0 : 1]);
     if (!tocan.length && !llegan.length) continue;

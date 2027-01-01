@@ -64,6 +64,8 @@ const CASOS = [
     salen: [contador(1023, '03ff'), grabado(1023, YA), marcha(1023), ofof, marcha(1023, PARADO, { desborde: true, vista: OFOF }), ofof] }],
   ['la tanda, la última que ha escrito la ventana en esos 16 pasos', estado(14, ADELANTE), { antes: [memoria(7), memoria(8, 16, 16), memoria(9, 16, 32)], pines: { [RELOJ]: pulsos(3), ...ENTRAN }, hace: [...TODAS.map(p => [0, palanca(p)]), [4, memoria(12, 16, 16)]],
     salen: [tick, contador(15, '000f'), grabado(15, YA, 7), marcha(15, ADELANTE), tick, contador(16, '0010'), grabado(16, YA, 8), marcha(16, ADELANTE), tick, contador(17, '0011'), grabado(17, YA, 12), marcha(17, ADELANTE)] }],
+  ['grabar con el botón, y la ventana escribe ahí en el mismo bloque: lo grabado ya no vale; en otros pasos, sí', estado(14), { pines: ENTRAN, hace: [...TODAS.map(p => [0, palanca(p)]), [3, boton('stepForward')], [3, boton('stepForward')], [3, memoria(2, 16, 16)]],
+    salen: [contador(15, '000f'), grabado(15, YA), marcha(15), contador(16, '0010'), marcha(16)], tira: 1 }],
   ['abrir un patch: por dónde va, una vez, con lo que enseña el visor', estado(0), { hace: [[2, memoria(2)], [2, colocar(estado(1023, ATRAS, { desborde: true, salida: CERO, vista: OFOF }))]], salen: [marcha(1023, ATRAS, { desborde: true, salida: CERO, vista: OFOF })] }],
   ['y en Test O/P', estado(0), { hace: [[2, colocar(estado(40, PROBANDO, { salida: A_TOPE, vista: CALL }))]], salen: [marcha(40, PROBANDO, { salida: A_TOPE, vista: CALL })] }],
   ['y aunque ya estuviera ahí; y sin decir dónde', estado(5), { hace: [[2, colocar(estado(5))], [3, { type: 'setPapel', papel: 'solo' }]], salen: [marcha(5), marcha(5)] }],
@@ -77,6 +79,11 @@ function caso([nombre, desde, { pines = {}, hace = [], antes = [memoria()], suel
   return { nombre, fs, bloques: 40, opciones, señales: n.map(k => [pines[k]]), gestos: [...[...antes, colocar(desde)].map(mensaje => ({ b: 0, mensaje })), ...n.map((k, i) => ({ b: 0, enchufa: [i, k] })),
     ...hace.map(([b, mensaje]) => ({ b, mensaje })), ...(sueltaEn ? n.map((k, i) => ({ b: sueltaEn, suelta: [i, k] })) : [])] };
 }
+/** La tanda de cada 16 pasos al acabar cada bloque. Lo grabado con otra, la ventana lo tira (`sequencerModule.js`, «grabado»): la web lo manda, si en el mismo bloque se graba con un botón y detrás la ventana escribe ahí; el motor, no */
+const viejo = (c) => {
+  const escribe = c.gestos.filter(g => g.mensaje?.type === 'setMemoria').sort((x, y) => x.b - y.b);   // en la lista no van en orden; los de un bloque, sí
+  return (a) => a.type === 'grabado' && a.tanda !== escribe.findLast(({ b, mensaje: m }) => b <= a.b && m.paso <= a.paso && a.paso < m.paso + m.datos.length / OCTETOS)?.mensaje.tanda;
+};
 const cuenta = (r) => r.avisos.filter(a => a.b > 0).map(({ b, ...a }) => (a.bytes ? { ...a, bytes: [...a.bytes] } : a));
 
 // Todo al azar: lo que se le puede mandar
@@ -97,7 +104,8 @@ describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
 
   for (const fs of FRECUENCIAS) describe(`a ${fs}`, () => {
     for (const c of CASOS) it(c[0], async () => {
-      assert.deepEqual(cuenta(await enJs(MODULO, caso(c, fs))), c[2].salen, 'la web');
+      const k = caso(c, fs), web = await enJs(MODULO, k), tira = web.avisos.filter(viejo(k)); assert.equal(tira.length, c[2].tira ?? 0, 'lo que la ventana tira');
+      assert.deepEqual(cuenta({ avisos: web.avisos.filter(a => !tira.includes(a)) }), c[2].salen, 'la web');
       assert.deepEqual(cuenta(enC(normal, MODULO, caso(c, fs))), c[2].salen, 'el motor');
     });
     it('lo primero que pase, sea lo que sea, cuenta por dónde va', async () => {
@@ -120,15 +128,19 @@ describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
     };
     it('contra la web, de aviso: todo al azar, lo mismo, en el mismo bloque y en el mismo orden; lo grabado, mirando las entradas cuando las mira ella', async (t) => {
       const llano = (a) => (a.bytes ? { ...a, bytes: [...a.bytes] } : a), sin = (l) => l.filter(a => a.type !== 'grabado');
+      let tirados = 0, grabados = 0;
       for (let n = 1; n <= SEMILLAS; n++) {
-        const c = alAzarDelTodo(n), web = (await enJs(MODULO, c)).avisos.map(llano), mio = enC(normal, MODULO, c).avisos, igual = enC(comoLaWeb, MODULO, c).avisos, hay = {};
+        const c = alAzarDelTodo(n), todo = (await enJs(MODULO, c)).avisos.map(llano), tira = todo.filter(viejo(c)), web = todo.filter(a => !tira.includes(a)), mio = enC(normal, MODULO, c).avisos, igual = enC(comoLaWeb, MODULO, c).avisos, hay = {};
         for (const a of web) hay[a.type] = (hay[a.type] ?? 0) + 1;
-        t.diagnostic(`semilla ${n}: ${JSON.stringify(hay)}; grabados, mirando en la muestra, ${mio.length - sin(mio).length}`);
+        for (const { b, paso } of tira) assert.ok(c.gestos.some(g => g.b === b && g.mensaje?.type === 'button') && c.gestos.some(g => g.b === b && g.mensaje?.type === 'setMemoria' && g.mensaje.paso === paso - paso % 16), `semilla ${n}: en el bloque ${b} no se ha escrito ahí tras un botón`);
+        tirados += tira.length; grabados += hay.grabado ?? 0;
+        t.diagnostic(`semilla ${n}: ${JSON.stringify(hay)}; que la ventana tira, ${tira.length}; grabados, mirando en la muestra, ${mio.length - sin(mio).length}`);
         for (const [x, y, que] of [[sin(mio), sin(web), 'sin lo grabado'], [igual, web, 'y con ello']]) {
           for (let i = 0; i < Math.max(x.length, y.length); i++) assert.deepEqual(x[i], y[i], `semilla ${n}, ${que}, el aviso ${i}`);
         }
         for (const q of ['tick', 'counter', 'overflow', 'reset', 'testMode', 'grabado', 'marcha', 'quieto']) assert.ok(n > 1 || SEMILLAS < 9 && q === 'quieto' || hay[q], `no ha salido ningún ${q}`);
       }
+      t.diagnostic(`de la web, ${grabados} grabados que valen y ${tirados} que la ventana tira`); assert.ok(tirados * 20 < grabados, 'demasiados para ser casualidad');
     });
 
     // --- La cola

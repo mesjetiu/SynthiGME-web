@@ -1186,7 +1186,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
-- **«Una nave que no existe»** (☰ → Demos): en su móvil, si va sin cortes.
+- **«Una nave que no existe»** (☰ → Demos): oírla en un ordenador. En su móvil está medida, y se corta: 21 s mudos de 182 (`design/demos/tocata-en-re.md`); espera al motor en C++.
 - **«Te llamo»** (☰ → Demos), sobre todo desde 2:04, que nadie ha oído: si la voz que se queda sola y la respuesta del final dicen lo que tienen que decir, y si en el móvil va sin cortes.
 - **La luz para el público** (PUB1, ☰ → Ajustes → Pantalla → Brillo al mover algo → Para el público), en una pantalla grande y desde lejos, tocando desde otro aparato: si se sigue lo que pasa, y si cansa.
 - **El banco de octavas en su rótulo** (DIB2b): girar sus mandos uno a uno. ¿Se entiende la suma? ¿Confunde que debajo diga 433 Hz y en el panel ponga 500?

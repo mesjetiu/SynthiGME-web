@@ -103,6 +103,8 @@ Las tres primeras partes (69 s), tocadas en Node. **Sin oírlas nadie todavía.*
 - **Parciales**: el re mayor, 146, 220 y 293 Hz, y todo lo demás 40 dB por debajo y armónico del re de 36,7. Golpes por encima de 9 kHz: el mayor, −42 dB, en los ataques de la lengüeta (1:01).
 
 **El gasto, el doble de lo que se pedía, y no cabe en un móvil.** Con `freno.mjs` en Chromium, y otros trabajos en la máquina: 29,8, 31,2 y 31,2 % de un núcleo; el peor segundo, 34,4 (0:34). Las partes 2 y 3 pasan punto y medio del bronce. **Con el procesador
+
+**En un móvil de verdad se corta** (1-ene-2027; Android 16, Chrome 159, la web publicada y con los ajustes de fábrica, con `design/coste/demo_en_movil.mjs`): en 182 s, 209 huecos y 21,2 s mudos; el reloj del sonido, al 89 %. Por partes, en huecos: 38, 31, 42, 46, 18, 1, 7 y 26. Solo la sexta va limpia. De calor no es: de 27,3 a 29,1 °C. No se aligera la pieza; espera al motor en C++. Una sola pasada.
 frenado 4 veces, el reloj del sonido va al 69, 65 y 61 %: cortes desde el segundo 0 y en las tres partes**; lo peor, 53 %, en la 3.
 
 Quitando piezas de una en una, en el bronce (30,1 entero; la medida baila medio punto):

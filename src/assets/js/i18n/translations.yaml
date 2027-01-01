@@ -7847,13 +7847,13 @@ demos.sobreUnBajoDeBach.name:
   cs: "Na Bachův bas"
 
 demos.sobreUnBajoDeBach.hear:
-  en: "The eight bars of Bach's Passacaglia in C minor, always there and never twice in the same sound: wind, bells, a heartbeat, a roar, ice."
-  es: "Los ocho compases de la Passacaglia en do menor de Bach, siempre presentes y nunca dos veces con el mismo sonido: viento, campanas, un latido, un rugido, hielo."
-  fr: "Les huit mesures de la Passacaille en do mineur de Bach, toujours là et jamais deux fois avec le même son : vent, cloches, un battement, un rugissement, de la glace."
-  de: "Die acht Takte aus Bachs Passacaglia in c-Moll, immer da und nie zweimal im selben Klang: Wind, Glocken, ein Herzschlag, ein Brüllen, Eis."
-  it: "Le otto battute della Passacaglia in do minore di Bach, sempre presenti e mai due volte con lo stesso suono: vento, campane, un battito, un ruggito, ghiaccio."
-  pt: "Os oito compassos da Passacaglia em dó menor de Bach, sempre presentes e nunca duas vezes com o mesmo som: vento, sinos, um pulsar, um rugido, gelo."
-  cs: "Osm taktů Bachovy Passacaglie c moll, stále přítomných a nikdy dvakrát se stejným zvukem: vítr, zvony, tlukot srdce, řev, led."
+  en: "The eight bars of Bach's Passacaglia in C minor, always there and never twice in the same sound: wind, bells, a heartbeat, a roar, ice. It needs a powerful device: on a phone it may drop out."
+  es: "Los ocho compases de la Passacaglia en do menor de Bach, siempre presentes y nunca dos veces con el mismo sonido: viento, campanas, un latido, un rugido, hielo. Pide un aparato potente: en un móvil puede cortarse."
+  fr: "Les huit mesures de la Passacaille en do mineur de Bach, toujours là et jamais deux fois avec le même son : vent, cloches, un battement, un rugissement, de la glace. Elle demande un appareil puissant : sur un téléphone, le son peut se couper."
+  de: "Die acht Takte aus Bachs Passacaglia in c-Moll, immer da und nie zweimal im selben Klang: Wind, Glocken, ein Herzschlag, ein Brüllen, Eis. Sie braucht ein starkes Gerät: Auf einem Handy kann der Ton aussetzen."
+  it: "Le otto battute della Passacaglia in do minore di Bach, sempre presenti e mai due volte con lo stesso suono: vento, campane, un battito, un ruggito, ghiaccio. Richiede un dispositivo potente: su un telefono il suono può interrompersi."
+  pt: "Os oito compassos da Passacaglia em dó menor de Bach, sempre presentes e nunca duas vezes com o mesmo som: vento, sinos, um pulsar, um rugido, gelo. Pede um aparelho potente: num telemóvel o som pode falhar."
+  cs: "Osm taktů Bachovy Passacaglie c moll, stále přítomných a nikdy dvakrát se stejným zvukem: vítr, zvony, tlukot srdce, řev, led. Potřebuje výkonné zařízení: na telefonu může zvuk vypadávat."
 
 demos.sobreUnBajoDeBach.1:
   en: "The breath: noise through two filters that ring. It starts as air and ends up whistling the theme."

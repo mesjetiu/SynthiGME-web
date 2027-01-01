@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay e Release alongam-se outra vez: a nota desfaz-se em golpes.",
   "demos.delPulsoALaNota.6": "O pulso do princípio, que se vai.",
   "demos.sobreUnBajoDeBach.name": "Sobre um baixo de Bach",
-  "demos.sobreUnBajoDeBach.hear": "Os oito compassos da Passacaglia em dó menor de Bach, sempre presentes e nunca duas vezes com o mesmo som: vento, sinos, um pulsar, um rugido, gelo.",
+  "demos.sobreUnBajoDeBach.hear": "Os oito compassos da Passacaglia em dó menor de Bach, sempre presentes e nunca duas vezes com o mesmo som: vento, sinos, um pulsar, um rugido, gelo. Pede um aparelho potente: num telemóvel o som pode falhar.",
   "demos.sobreUnBajoDeBach.1": "O sopro: ruído por dois filtros que ressoam. Começa por ser ar e acaba a assobiar o tema.",
   "demos.sobreUnBajoDeBach.2": "O sino: o modulador em anel dá a cada nota do tema um metal diferente.",
   "demos.sobreUnBajoDeBach.3": "O pulsar: o baixo fala como uma boca, ao abrir e fechar o banco de oitavas.",

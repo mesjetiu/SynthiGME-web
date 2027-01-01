@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay et Release s'allongent de nouveau : la note se défait en coups.",
   "demos.delPulsoALaNota.6": "Le battement du début, qui s'éloigne.",
   "demos.sobreUnBajoDeBach.name": "Sur une basse de Bach",
-  "demos.sobreUnBajoDeBach.hear": "Les huit mesures de la Passacaille en do mineur de Bach, toujours là et jamais deux fois avec le même son : vent, cloches, un battement, un rugissement, de la glace.",
+  "demos.sobreUnBajoDeBach.hear": "Les huit mesures de la Passacaille en do mineur de Bach, toujours là et jamais deux fois avec le même son : vent, cloches, un battement, un rugissement, de la glace. Elle demande un appareil puissant : sur un téléphone, le son peut se couper.",
   "demos.sobreUnBajoDeBach.1": "Le souffle : du bruit dans deux filtres qui résonnent. C'est d'abord de l'air, puis il siffle le thème.",
   "demos.sobreUnBajoDeBach.2": "La cloche : le modulateur en anneau donne à chaque note du thème un métal différent.",
   "demos.sobreUnBajoDeBach.3": "Le battement : la basse parle comme une bouche, quand le banc de filtres d'octaves s'ouvre et se ferme.",

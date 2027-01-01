@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay e Release si allungano di nuovo: la nota si disfa in colpi.",
   "demos.delPulsoALaNota.6": "Il battito dell'inizio, che se ne va.",
   "demos.sobreUnBajoDeBach.name": "Su un basso di Bach",
-  "demos.sobreUnBajoDeBach.hear": "Le otto battute della Passacaglia in do minore di Bach, sempre presenti e mai due volte con lo stesso suono: vento, campane, un battito, un ruggito, ghiaccio.",
+  "demos.sobreUnBajoDeBach.hear": "Le otto battute della Passacaglia in do minore di Bach, sempre presenti e mai due volte con lo stesso suono: vento, campane, un battito, un ruggito, ghiaccio. Richiede un dispositivo potente: su un telefono il suono può interrompersi.",
   "demos.sobreUnBajoDeBach.1": "Il soffio: rumore in due filtri che risuonano. Comincia come aria e finisce fischiando il tema.",
   "demos.sobreUnBajoDeBach.2": "La campana: il modulatore ad anello dà a ogni nota del tema un metallo diverso.",
   "demos.sobreUnBajoDeBach.3": "Il battito: il basso parla come una bocca, mentre il banco di ottave si apre e si chiude.",

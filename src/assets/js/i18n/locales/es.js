@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay y Release se alargan otra vez: la nota se deshace en golpes.",
   "demos.delPulsoALaNota.6": "El latido del principio, que se va.",
   "demos.sobreUnBajoDeBach.name": "Sobre un bajo de Bach",
-  "demos.sobreUnBajoDeBach.hear": "Los ocho compases de la Passacaglia en do menor de Bach, siempre presentes y nunca dos veces con el mismo sonido: viento, campanas, un latido, un rugido, hielo.",
+  "demos.sobreUnBajoDeBach.hear": "Los ocho compases de la Passacaglia en do menor de Bach, siempre presentes y nunca dos veces con el mismo sonido: viento, campanas, un latido, un rugido, hielo. Pide un aparato potente: en un móvil puede cortarse.",
   "demos.sobreUnBajoDeBach.1": "El soplo: ruido por dos filtros que resuenan. Empieza siendo aire y acaba silbando el tema.",
   "demos.sobreUnBajoDeBach.2": "La campana: el modulador de anillo da a cada nota del tema un metal distinto.",
   "demos.sobreUnBajoDeBach.3": "El latido: el bajo habla como una boca, al abrirse y cerrarse el banco de octavas.",

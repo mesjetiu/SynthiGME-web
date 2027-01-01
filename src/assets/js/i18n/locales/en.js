@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay and Release get longer again: the note breaks up into beats.",
   "demos.delPulsoALaNota.6": "The beat from the beginning, fading away.",
   "demos.sobreUnBajoDeBach.name": "On a Bass by Bach",
-  "demos.sobreUnBajoDeBach.hear": "The eight bars of Bach's Passacaglia in C minor, always there and never twice in the same sound: wind, bells, a heartbeat, a roar, ice.",
+  "demos.sobreUnBajoDeBach.hear": "The eight bars of Bach's Passacaglia in C minor, always there and never twice in the same sound: wind, bells, a heartbeat, a roar, ice. It needs a powerful device: on a phone it may drop out.",
   "demos.sobreUnBajoDeBach.1": "The breath: noise through two filters that ring. It starts as air and ends up whistling the theme.",
   "demos.sobreUnBajoDeBach.2": "The bell: the ring modulator gives each note of the theme a different metal.",
   "demos.sobreUnBajoDeBach.3": "The heartbeat: the bass speaks like a mouth, as the octave filter bank opens and closes.",

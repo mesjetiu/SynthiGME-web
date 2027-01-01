@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay a Release se znovu prodlužují: tón se rozpadá na údery.",
   "demos.delPulsoALaNota.6": "Tep ze začátku, který odeznívá.",
   "demos.sobreUnBajoDeBach.name": "Na Bachův bas",
-  "demos.sobreUnBajoDeBach.hear": "Osm taktů Bachovy Passacaglie c moll, stále přítomných a nikdy dvakrát se stejným zvukem: vítr, zvony, tlukot srdce, řev, led.",
+  "demos.sobreUnBajoDeBach.hear": "Osm taktů Bachovy Passacaglie c moll, stále přítomných a nikdy dvakrát se stejným zvukem: vítr, zvony, tlukot srdce, řev, led. Potřebuje výkonné zařízení: na telefonu může zvuk vypadávat.",
   "demos.sobreUnBajoDeBach.1": "Dech: šum ve dvou rezonujících filtrech. Začíná jako vzduch a nakonec píská téma.",
   "demos.sobreUnBajoDeBach.2": "Zvon: kruhový modulátor dává každému tónu tématu jiný kov.",
   "demos.sobreUnBajoDeBach.3": "Tlukot: bas mluví jako ústa, jak se otevírá a zavírá oktávová banka filtrů.",

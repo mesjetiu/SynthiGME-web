@@ -860,7 +860,7 @@ export default {
   "demos.delPulsoALaNota.5": "Decay und Release werden wieder länger: Der Ton zerfällt in Schläge.",
   "demos.delPulsoALaNota.6": "Der Puls vom Anfang, der verklingt.",
   "demos.sobreUnBajoDeBach.name": "Über einen Bass von Bach",
-  "demos.sobreUnBajoDeBach.hear": "Die acht Takte aus Bachs Passacaglia in c-Moll, immer da und nie zweimal im selben Klang: Wind, Glocken, ein Herzschlag, ein Brüllen, Eis.",
+  "demos.sobreUnBajoDeBach.hear": "Die acht Takte aus Bachs Passacaglia in c-Moll, immer da und nie zweimal im selben Klang: Wind, Glocken, ein Herzschlag, ein Brüllen, Eis. Sie braucht ein starkes Gerät: Auf einem Handy kann der Ton aussetzen.",
   "demos.sobreUnBajoDeBach.1": "Der Hauch: Rauschen durch zwei klingende Filter. Erst ist es Luft, am Ende pfeift es das Thema.",
   "demos.sobreUnBajoDeBach.2": "Die Glocke: Der Ringmodulator gibt jeder Note des Themas ein anderes Metall.",
   "demos.sobreUnBajoDeBach.3": "Der Herzschlag: Der Bass spricht wie ein Mund, während die Oktavfilterbank auf- und zugeht.",

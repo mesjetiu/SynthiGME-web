@@ -30,26 +30,26 @@ El Synthi no tiene nave. Tocada en él, la llamada cae en nada. Así que **la na
 - Las dos manos en octavas son dos voces distintas, una a cada lado. Al principio, juntas, una sola. Después **la de abajo llega tarde**: 50 milésimas, 130, medio segundo, tres. Esa octava que se retrasa es el eco, y es la nave. Lo que
   le reprocharon a la pieza es de lo que está hecha esta.
 - Donde las dos se pisan, el modulador en anillo las multiplica, y suena algo que no toca ninguna: la piedra. Cuando van juntas no se nota; cuanto más tarde llega la sombra, más suena.
-- Ni muelle ni eco de aparato hasta la parte 4. Hasta ahí, **el silencio es silencio**.
+- (Cambiado con el bronce: hay muelle y eco desde el principio, y el silencio está habitado. La parte 4 tendrá que abrir la nave de otra manera.)
 
 Contra el susto de película: no empieza con un golpe, sino pequeña y cerca, como quien prueba a ver si hay alguien. Lo que asusta de la pieza son los acordes; aquí, el acorde es lo que se abre y dentro está claro. Ningún timbre de órgano.
 
 ## La forma
 
-Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena.
+Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena. En la 2 y la 3, ya hechas, lo medido: eficaz en bruto de cada lado, en tramos de dos segundos.
 
 | | Cuándo | Bach | Qué se oye | Dinámica, y con qué |
 |---|---|---|---|---|
 | 1 | 0:00 | 1–2 | **Hay alguien.** El bronce: un arco sobre el borde de una campana. Tres llamadas, cada una más abajo y más grande; lo que cae se queda en el aire hecho acorde, con el metal torciéndose a los dos lados. En la última, el do♯ y el re se pelean hasta que son uno. Debajo queda un re | *mp*, *mf*, *f*. Con el arco, que aprieta, y con el filtro, que abre el metal. Entre una y otra no hay silencio: queda el bronce |
-| 2 | 0:23 | 2–3 | **El montón.** Debajo del silencio hay un re. Encima entran seis voces, una a una, cada una resbalando hasta su nota. No paran de llegar cosas: las notas se tuercen, se hacen campana y luego rugido. Y el rugido se vacía, y lo que había dentro era re mayor, liso, muy quieto | *ppp* a *ff* a *pp*: −30 a −4 en catorce segundos, y a −19 en tres. Con densidad, no con fader: una voz más, más diente de sierra, y más modulación de frecuencia. Al final, otra vez nada |
-| 3 | 0:45 | 4–10 | **Las carreras.** Tres. La primera arranca contándose las notas y acaba sin poderse contar; se corta, y **la sombra sigue sola** y se corta también. La segunda, más arriba, ya no son notas: una cinta que tiembla. La tercera es la caída: toda la altura del instrumento, hasta el fondo | *cresc.*: −18 a −8; −13 a −6; *dim.*: −7 a −22. Con velocidad: de 5 notas por segundo a 25 |
-| 4 | 1:12 | 10–15 | **Ya hay nave.** El acorde, de golpe, lejísimos: ahora el sitio contesta. Un la que no para, como una gotera, y la melodía que baja contra él tres octavas, y cada nota vuelve varias veces | *mp* a *pp*: −14 a −24. Se aleja: menos directo y más muelle |
-| 5 | 1:42 | 16–21 | **Contestan.** Lo que se toca cerca vuelve de lejos, y cada vez vuelve otra cosa: otro timbre, otra octava, hasta que contesta antes de que le pregunten | Escalones, como los teclados de un órgano: −9 cerca, −19 lejos; los de lejos suben hasta igualarse |
-| 6 | 2:08 | 22–28 | **El temblor.** El acorde solo, en seis voces que trinan; baja al fondo, y desde abajo sube apretando hasta que los tresillos se funden en un tono. Y cuatro golpes, con toda la nave; y entre golpe y golpe, su silencio lleno | *cresc.*: −13 a 0, hacia 2:32. Densidad, velocidad, registro. Los golpes: 0, −1, −3, −6 |
-| 7 | 2:40 | 28–30 | **El pedal, solo.** La nave se apaga de una vez y queda la línea del bajo, seca, a un palmo. La cadencia: sol, fa, mi, fa. No es el re mayor de la parte 2 | *mp*: −15 a −20; de mil voces a una |
-| 8 | 2:54 | 1 | **No hay nadie.** La llamada, pero ahora es la sombra la que llama, de lejos. Se espera la otra. No viene | *ppp*: −27, y cuatro segundos de nada |
+| 2 | 0:23 | 2–3 | **El montón.** El bronce no se desmonta. Las seis barras van llegando por el acorde de Bach, cada una con la mordida de la llamada, y ya no se van: respiran, se tuercen, y el metal va de lado a lado en oleadas cada vez más seguidas, hasta el rugido. Y el metal, que no era nada de nadie, resbala hasta ser los armónicos del re: lo que había dentro era re mayor, y la luz pasa de una barra a otra. Por encima, clara, **la llamada entera** | De −32 a −15 en catorce segundos, y a −26 en dos. Con densidad, con el filtro y con modulación de frecuencia |
+| 3 | 0:45 | 4–10 | **Las carreras.** Cuatro colores se pasan los tresillos: bronce golpeado, que se queda sonando; lengüeta; aire, que es una nota hecha de ruido; y el metal, que los sigue. La primera se cuenta nota a nota, se embala, cae en el gong, y la sombra, de aire, sigue sola y se va. La segunda es una cinta con las barras en bandada, que arriba se juntan en **la llamada, de bronce**. Lo que cae detrás es la caída de Bach, de lado a lado, hasta el fondo | De −25 a −17; de −17 a −15; de −17 a −29. Con velocidad: de 4 notas por segundo a 30 |
+| 4 | 1:09 | 10–15 | **Ya hay nave.** El acorde, de golpe, lejísimos: ahora el sitio contesta. Un la que no para, como una gotera, y la melodía que baja contra él tres octavas, y cada nota vuelve varias veces | *mp* a *pp*: −14 a −24. Se aleja: menos directo y más muelle |
+| 5 | 1:39 | 16–21 | **Contestan.** Lo que se toca cerca vuelve de lejos, y cada vez vuelve otra cosa: otro timbre, otra octava, hasta que contesta antes de que le pregunten | Escalones, como los teclados de un órgano: −9 cerca, −19 lejos; los de lejos suben hasta igualarse |
+| 6 | 2:05 | 22–28 | **El temblor.** El acorde solo, en seis voces que trinan; baja al fondo, y desde abajo sube apretando hasta que los tresillos se funden en un tono. Y cuatro golpes, con toda la nave; y entre golpe y golpe, su silencio lleno | *cresc.*: −13 a 0, hacia 2:29. Densidad, velocidad, registro. Los golpes: 0, −1, −3, −6 |
+| 7 | 2:37 | 28–30 | **El pedal, solo.** La nave se apaga de una vez y queda la línea del bajo, seca, a un palmo. La cadencia: sol, fa, mi, fa. No es el re mayor de la parte 2 | *mp*: −15 a −20; de mil voces a una |
+| 8 | 2:51 | 1 | **No hay nadie.** La llamada, pero ahora es la sombra la que llama, de lejos. Se espera la otra. No viene | *ppp*: −27, y cuatro segundos de nada |
 
-**La tensión**: tres escalones en 1; la primera subida de verdad en 2, que se deshace bien; 3 acumula y se vacía; 4 descansa; 5 aprieta; 6 es arriba (2:32). 7 y 8 no resuelven: se quedan sin gente. **El silencio cambia de sentido**: en 1 es
+**La tensión**: tres escalones en 1; la primera subida de verdad en 2, que se deshace bien; 3 acumula y se vacía; 4 descansa; 5 aprieta; 6 es arriba (2:29). 7 y 8 no resuelven: se quedan sin gente. **El silencio cambia de sentido**: en 1 es
 que no hay nada; en 3, que algo sigue; en 6 está lleno; en 8 vuelve a no haber nada, y ya se oye de otra manera.
 
 **En qué no es las otras**: en ninguna hay silencios a cero ni gestos sueltos sin pulso; aquí no hay pulso hasta la parte 4, ni melodía que seguir.
@@ -92,24 +92,28 @@ vez y se pelean hasta que son uno. Como de él se entiende menos qué tocata es,
 
 Medido, sin oírlo: no topa (pico en bruto, 0,81); el la largo, a menos de 10 cents, y el do♯ que se va al re, a 26, adrede. Sin chasquidos, y sin parciales que no sean de la nota o de su metal.
 
-**El gasto, el doble de lo que se pedía**, con `freno.mjs` en Chromium: el enjambre, 29,7 % de un núcleo; la caña, 30,8; el bronce, 29,5; el peor segundo, 35,1, el primero. La primera versión gastaba 12,8. No se ha recortado nada: se aligera el
-que se elija. Las partes 2 y 3 siguen en 15,0 y 14,2. Sin medir con el procesador frenado.
-
-**Con la misma vara, lo que sigue** (sin tocar todavía):
-
-- **La parte 2 es pobre hasta la mitad.** En los diez primeros segundos no se mueve casi nada (de 0,2 a 0,8) y hay de tres a diez tercios llenos: son senos que entran uno a uno y se quedan quietos. El rugido sí tiene cuerpo (26, 1,7). Y el re
-  mayor de después está **parado del todo** tres segundos: 0,0. Se pensó liso; suena a órgano eléctrico.
-- **La parte 3 tiene cuerpo, pero es un teclado.** 23 tercios llenos y lo único que cambia son las notas: un solo timbre de punta a punta, seco, con los cortes a cero. Las carreras piden lo que ahora tiene el principio: que la escalera se deshaga
-  en bandada, en soplo o en metal, según lo que se elija, y que los cortes caigan en algo.
-
 ## Lo medido
 
-De la primera versión. Las tres primeras partes (62 s), tocadas en Node con `OBRA=tocata-en-re` y `sonar-partitura.mjs`. **Sin oírlas nadie todavía**:
+Las tres primeras partes (69 s), tocadas en Node. **Sin oírlas nadie todavía.** De las versiones de antes, en la historia de git.
 
-- **Dinámicas**, con el cero en −10,5 dB, que es el sitio que se le guarda a la parte 6: las llamadas, −18, −12 y −7; el montón, de −32 a −5,5, y el re mayor, a −18; las carreras, de −18 a −8, de −12 a −5, y de −7 a −20.
-- **Los silencios**: entre llamada y llamada, 1,8 s; detrás de la tercera, 3,6 hasta que se oye el re; detrás del re mayor, 2,1; entre carreras, 1,8 y 1,5. Todos por debajo de −100 dB.
-- **Afinación**, a menos de 10 cents: 116 de las 118 notas que duran lo bastante para medirlas; las otras dos, a 10 y a 17. La sombra se va de tono a mitad del calderón en la segunda y la tercera llamada, adrede, y vuelve. Las notas
-  rápidas de las carreras (menos de una décima) no se pueden medir así.
-- No topa (pico, 0,87). Por encima de 9 kHz, tres golpes sueltos que no son el diente de la propia onda, el mayor a −43 dB, todos en el ataque o el corte de una nota.
-- **El gasto**, con `freno.mjs` en Chromium y otros trabajos en la máquina: 12,8, 13,6 y 14,7 % de un núcleo; el peor segundo, 15,8 (0:49). La parte 2 gastaba 23 con las dos manos enchufadas y calladas: se desenchufan. Sin medir con el procesador frenado.
-- Un filtro con la resonancia a 4,5 o más silbaba por su cuenta, doce decibelios por encima de la nota y fuera de ella. No se ve en los niveles: hay que mirar los parciales. Aquí va a 3 como mucho.
+- **La vida de dentro** (`vivo-partitura.py`), donde la parte 2 se quedaba entre 0,2 y 0,8 y el re mayor en 0,0: la 2, de 0,9 a 2,3, con 15 a 25 tercios llenos, y el re mayor, de 1,0 a 1,5; la 3, de 0,9 a 2,6, con 11 a 25. El bronce, de 0,9 a 1,9. El silencio, del
+  26 % al 2 %.
+- **No topa**: pico en bruto, 0,88, en el rugido (0:36).
+- **Afinación**, a menos de 10 cents en las notas largas, menos el do♯ que se va al re (26, adrede) y una de aire, justo en 10. El aire es ruido a los lados de la nota: sin un hilo del propio seno no se sabía cuál era.
+- **Parciales**: el re mayor, 146, 220 y 293 Hz, y todo lo demás 40 dB por debajo y armónico del re de 36,7. Golpes por encima de 9 kHz: el mayor, −42 dB, en los ataques de la lengüeta (1:01).
+
+**El gasto, el doble de lo que se pedía, y no cabe en un móvil.** Con `freno.mjs` en Chromium, y otros trabajos en la máquina: 29,8, 31,2 y 31,2 % de un núcleo; el peor segundo, 34,4 (0:34). Las partes 2 y 3 pasan punto y medio del bronce. **Con el procesador
+frenado 4 veces, el reloj del sonido va al 69, 65 y 61 %: cortes desde el segundo 0 y en las tres partes**; lo peor, 53 %, en la 3.
+
+Quitando piezas de una en una, en el bronce (30,1 entero; la medida baila medio punto):
+
+| Sin | Queda en |
+|---|---|
+| Los dos filtros del metal | 26,0 |
+| El muelle | 27,3 |
+| El eco | 28,7 |
+| El filtro del roce | 29,0 |
+| Doce pines, llevando a los anillos los dos canales y no las seis barras | 30,0 |
+
+No se ha aligerado nada: **todo lo que ahorra se oye**, y lo que no se oye (los pines) no ahorra. Las cuatro piezas juntas serían unos nueve puntos, y quedaría en 20 o 21, sin su metal ni su espacio. «Te llamo», que sí cabe con el freno, gasta 14. En Node los módulos
+suman un 15 %: la otra mitad es lo que pone el navegador alrededor, y está fuera de la partitura.

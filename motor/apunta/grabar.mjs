@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Graba las órdenes de un sonido tocado en la web y comprueba que repetirlas da el mismo sonido.
-//   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla|secuencia> <carpeta> [--guardar]
-// Compara la web sin apuntador (dos veces), con él, la grabación repetida y el motor; y luego estropea la grabación, que se ha de ver. Con --guardar, y si no suspende, la deja en grabaciones/.
+//   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla|secuencia|demo:<id>> <carpeta> [--guardar|--solo]
+// Compara la web sin apuntador (dos veces), con él, la grabación repetida y el motor; y luego estropea la grabación, que se ha de ver. Con --guardar, y si no suspende, la deja en grabaciones/. Con --solo, graba y nada más.
+// `demo:sobre-un-bajo-de-bach`, una demo entera, con su cola: WEB=<src de una web que la tenga>, si la de aquí no la tiene. Deja además en qué bloque empieza cada parte.
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
@@ -101,6 +102,12 @@ export const GUIONES = {
   ] }
 };
 
+/** Una demo, de punta a cabo: la toca el reproductor de sesiones. Lo que dura lo dice ella, y cuatro segundos para abrirse y para la cola. */
+function demo(id) {
+  const web = process.env.WEB ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src'), { duracion } = JSON.parse(readFileSync(path.join(web, `assets/demos/${id}.sesion.json`), 'utf8'));
+  return { segundos: Math.ceil(duracion / 1000) + 4, suReloj: true, gestos: [[300, 'demo', id]] };
+}
+
 /** Dentro de la página: toca el guion, con el sonido a compás. */
 export async function TOCAR({ gestos, bloques, cada }) {
   const L = window.__lleva, app = window._synthApp, espera = (ms) => L.calma(ms), avisa = (t, detail) => document.dispatchEvent(new CustomEvent(t, { detail }));
@@ -108,9 +115,11 @@ export async function TOCAR({ gestos, bloques, cada }) {
   await app.engine.ensureWorkletReady();
   L.parar();
   for (let i = 0; i < 150; i++) await L.paso({ sonido: false });   // tres segundos de página, que acabe lo de abrir
-  const mandos = mandosDe(app), girando = [], ms = () => L.b * 128000 / L.ctx.sampleRate, hechos = [];
+  const mandos = mandosDe(app), girando = [], partes = [], ms = () => L.b * 128000 / L.ctx.sampleRate, hechos = [];
+  let empieza = false;   // una demo que se está abriendo
   const HACE = {
     async sonido(id) { avisa('synth:sonidos', { id }); await espera(500); },
+    async demo(id) { avisa('synth:demos', { id }); await espera(3000); empieza = true; },
     tecla(cual, note, velocity) { avisa('synth:keyboardMIDI', { keyboardId: `keyboard-${cual}`, type: velocity ? 'noteon' : 'noteoff', note, velocity }); },
     gira(clave, hasta, dura) { const m = mandos.get(clave); if (!m) throw new Error(`no hay mando ${clave}`); girando.push({ m, clave, de: m.leer(), hasta, t0: ms(), dura }); },
     boton(cual) { pulsados.toque(`boton/${cual}`); hechos.push(`${cual}: por el paso ${app._sequencerModule.marcha.paso}`); },
@@ -122,9 +131,10 @@ export async function TOCAR({ gestos, bloques, cada }) {
     while (quedan.length && quedan[0][0] <= ms()) { const [, que, ...a] = quedan.shift(); await HACE[que](...a); }
     for (const g of [...girando]) { const x = Math.min(1, (ms() - g.t0) / g.dura); g.m.poner(typeof g.hasta === 'number' ? g.de + (g.hasta - g.de) * x : g.hasta); avisa('synth:userInteraction'); if (x === 1) { girando.splice(girando.indexOf(g), 1); hechos.push(`${g.clave}: ${g.de} → ${g.m.leer()}`); } }
     // Al abrir un sonido la página lee de su base de datos, que no va con los relojes: se le deja sitio
-    await L.paso({ ms: ms() < 2000 ? 15 : 4 });
+    await L.paso({ ms: ms() < 2000 || empieza ? 15 : 4 });
+    const parte = app.sesiones?.estado.parte ?? 0; if (parte !== (partes.at(-1)?.[0] ?? 0)) { partes.push([parte, L.b]); empieza = false; }
   }
-  return { hechos, errores: L.errores, canales: [L.canal(0), L.canal(1)], ordenes: window.__ordenes ?? window.__apunta?.ordenes, otros: window.__apunta?.otros };
+  return { hechos, partes, errores: L.errores, canales: [L.canal(0), L.canal(1)], ordenes: window.__ordenes ?? window.__apunta?.ordenes, otros: window.__apunta?.otros };
 }
 
 /** Con `antes` y `conPagina`, lo que se mete antes de la web y lo que se hace al abrirla lo pone otro: motor/contexto.probar.mjs. */
@@ -132,7 +142,7 @@ export async function tocar(cual, conApuntador) {
   const { segundos, gestos } = GUIONES[cual], cada = 8, bloques = Math.ceil(segundos * 48000 / 128 / cada) * cada;
   const otro = conApuntador?.antes;
   const antes = { content: otro ? otro({ bloques, cada }) : `(${LLEVAR})(${JSON.stringify({ bloques, cada, azar: AZAR })});${conApuntador ? `(${APUNTAR})();` : ''}` };
-  const { page, errores, cerrar } = await abrir({ antes, ancho: 1000, alto: 600, almacen: { 'synthigme-efectos-forzados': 'performance', 'synthigme-ask-before-restore': 'false' } });
+  const { page, errores, cerrar } = await abrir({ antes, ...process.env.WEB && { web: path.resolve(process.env.WEB) }, ancho: 1000, alto: 600, almacen: { 'synthigme-efectos-forzados': 'performance', 'synthigme-ask-before-restore': 'false' } });
   try {
     await conApuntador?.conPagina?.(page, { bloques });
     const r = await page.evaluate(TOCAR, { gestos, bloques, cada });
@@ -167,15 +177,18 @@ async function porNiveles(cual, carpeta, con, deja) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [, , cual, carpeta, guardar] = process.argv;
+  const [, , pide, carpeta, guardar] = process.argv, cual = pide?.replace(/^demo:/, '');
+  if (cual !== pide) GUIONES[cual] = demo(cual);
   if (!GUIONES[cual] || !carpeta) { console.error(`node motor/apunta/grabar.mjs <${Object.keys(GUIONES).join('|')}> <carpeta> [--guardar]`); process.exit(2); }
   mkdirSync(carpeta, { recursive: true });
   const deja = (n, canales) => writeFileSync(path.join(carpeta, `${cual}-${n}.f32`), Buffer.concat(canales.map(c => Buffer.from(c.buffer))));
   const dice = (que, r) => { console.log(`${que}: ${r.dB.toFixed(1)} dB (pico ${r.pico.toFixed(4)}, ${r.distintas} muestras distintas${r.distintas ? `, desde el bloque ${r.desde}; la peor, en el ${r.bloque}` : ''})`); return r.dB; };
   const con = await tocar(cual, true); deja('con', con.canales); writeFileSync(path.join(carpeta, `${cual}.txt`), con.texto);
   console.log(con.hechos.join('\n')); console.log(`otros: ${JSON.stringify(con.otros)}`);
+  if (con.partes.length) { console.log(`partes: ${JSON.stringify(con.partes)}`); writeFileSync(path.join(carpeta, `${cual}-partes.json`), JSON.stringify(con.partes)); }
   const g = leer(con.texto), gz = gzipSync(con.texto, { level: 9 });
   console.log(`${g.tandas.reduce((n, t) => n + t.ordenes.length, 0)} órdenes en ${g.tandas.length} tandas, ${con.texto.length} bytes (${gz.length} comprimidos)`);
+  if (guardar === '--solo') process.exit();
   const guarda = () => { if (guardar === '--guardar') writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'grabaciones', `${cual}.txt.gz`), gz); };
   if (GUIONES[cual].suReloj) { if (await porNiveles(cual, carpeta, con, deja)) guarda(); else { console.error('NO PASA'); process.exitCode = 1; } process.exit(); }
   const sin = await tocar(cual, false); deja('sin', sin.canales);

@@ -674,6 +674,10 @@ una que no exista, abre la lista. Tocar una enciende el Synthi si está apagado.
 Lo que gasta, en Chromium en casa, sin tarjeta gráfica (`design/demos/gasto.mjs`, segundos de procesador por segundo): 0,24 en reposo; 0,33 a 0,49 con la demo. Probada en Chromium (ordenador, tumbado y de pie), Firefox (ordenador), WebKit (ordenador y tumbado) y Electron sin empaquetar.
 **Para Carlos:** si le parece bien dónde han quedado la llave y Ajustes en ☰.
 
+**IR1 a IR3 (1-ene-2027): «Te llamo»**, sobre el coral «Ich ruf zu dir» de Bach (BWV 639), publicada. Tres minutos en ocho partes: una voz que llama, agua y un corazón. Medida entera, sin oírla: no topa (0,94), sin chasquidos en el final y acaba a cero;
+gasta entre un 14,5 y un 15,9 % de un núcleo en las partes cargadas, y con el procesador frenado a la cuarta parte no se corta. Tocada hasta el final en Chromium, Firefox y WebKit de pie; en el escritorio, que abre y empieza. Sin probar: un móvil de verdad y Windows. La forma y lo medido, en
+`design/demos/ich-ruf-zu-dir.md`.
+
 ## S2. La pantalla de carga y el diseño
 
 Carlos, 25-dic-2026: «el splash es antiguo y quizás podría ser más descriptivo incluso de lo que está pasando», y «no sé si hay más cosas que sean mejorables a nivel de diseño que quieras retocar».
@@ -1178,6 +1182,7 @@ Si no cabe en una conversación, se parte por libros (L1b, L1c), como los demás
 
 *(Lo va llenando cada eslabón.)*
 
+- **«Te llamo»** (☰ → Demos), sobre todo desde 2:04, que nadie ha oído: si la voz que se queda sola y la respuesta del final dicen lo que tienen que decir, y si en el móvil va sin cortes.
 - **La luz para el público** (PUB1, ☰ → Ajustes → Pantalla → Brillo al mover algo → Para el público), en una pantalla grande y desde lejos, tocando desde otro aparato: si se sigue lo que pasa, y si cansa.
 - **El banco de octavas en su rótulo** (DIB2b): girar sus mandos uno a uno. ¿Se entiende la suma? ¿Confunde que debajo diga 433 Hz y en el panel ponga 500?
 - **La envolvente en su rótulo** (DIB2a): tocar Attack, Decay o Release de una envolvente en Free Run, o de una que esté tocando el teclado o el secuenciador. ¿Se entiende la forma? ¿Se sigue el punto en el móvil? ¿Confunde que arriba diga lo que marca el mando y en el dibujo lo que dura de verdad?

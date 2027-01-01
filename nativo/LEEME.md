@@ -56,6 +56,14 @@ Los 15 son del ordenador, que estaba lleno (10 tareas para 6 núcleos) y aquí e
 
 ThreadSanitizer y AddressSanitizer, 128 s de `organo` cada uno, sin una queja (`OPCIONES="-g -fsanitize=thread" nativo/compilar.sh linux <carpeta>`; el de hilos, si no arranca, con `setarch -R` delante). **Sin comprobar**: ninguna tarjeta, Windows (ni compilado), más de dos canales, ni otra frecuencia que 48000.
 
+## Lo que PipeWire hace distinto de un JACK (N16, 1-ene-2027)
+
+Leído en su `pipewire-jack.c`, de la 1.0.5 a la 1.4.2, y medido con la 1.0.5 y tarjetas nulas; con una tarjeta de verdad y con un JACK de verdad, no.
+
+- **Un cable de una salida nuestra a una entrada nuestra** (`Out 1` → `input_amp_1`) da silencio si en esa vuelta se lee la entrada antes de pedir el búfer de la salida. Por eso `salida_jack.h` pide primero la salida, deja en ella lo del bloque anterior y lee después. Llega una sola vez, igual, y un bloque más tarde: 256 muestras a 48.000, 5,3 ms; 1.024 a 44.100, 23,2.
+- **La frecuencia**, preguntada antes de activarse, es la que se le pidió en `PIPEWIRE_LATENCY`, no la que lleva. Se pregunta cuando la tarjeta ya está pidiendo. Si cambia mientras suena, el programa acaba con 3 y lo dice.
+- **La hora** cambia de reloj al cambiar de tarjeta, y una vuelta puede repetirse. Eso va en `otro_reloj`; `saltos` y `muestras_perdidas` son solo huecos que caben en el tiempo que ha pasado. Lo que se pierda justo en ese cambio no se sabe.
+
 ## Comprobado, el 29-dic-2026
 
 - Compila para Linux (g++ 13) y para Windows (zig 0.17.1; sin repetir desde que `principal.cpp` dejó `<iostream>`, en W2b2b1). **El de Windows no se ha abierto nunca**, tampoco en Wine.

@@ -137,3 +137,15 @@ describe('lo pintado es lo que suena', () => {
     }
   });
 });
+
+it('al girar un mando, el dibujo es el mismo que haciéndolo entero de nuevo', () => {
+  const piezas = (diales, banda, fs) => JSON.stringify(dibujoDeOctavas({ diales, banda, fs }).piezas);
+  const antes = [5, 6, 7, 8, 4, 3, 2, 9];
+  const despues = [5, 6, 0.4, 8, 4, 3, 2, 9];
+  piezas(antes, 2, 48000);
+  const girado = piezas(despues, 2, 48000);
+  piezas(Array(8).fill(1), 0, 44100);
+  assert.equal(piezas(despues, 2, 48000), girado);
+  assert.notEqual(piezas(antes, 2, 48000), girado);
+  assert.notEqual(piezas(despues, 2, 44100), girado);
+});

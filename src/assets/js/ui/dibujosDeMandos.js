@@ -180,6 +180,17 @@ function loQueAsoma(enDb) {
   return sale;
 }
 
+/** Las ocho curvas de la última vez: al girar un mando solo cambia la suya. */
+const bandasHechas = [];
+function curvaDeBanda(banco, i, dial, fs) {
+  const hecha = bandasHechas[i];
+  if (hecha?.dial === dial && hecha.fs === fs) return hecha.d;
+  // Con su mando a cero una banda no asoma, así que ni se mira
+  const d = dial > 0 ? camino(loQueAsoma(hz => banco.banda(i, hz))) : '';
+  bandasHechas[i] = { dial, fs, d };
+  return d;
+}
+
 /**
  * Las ocho bandas, tenues; todas juntas, con sus fases; y resaltada la del mando que se toca, con su centro debajo.
  *
@@ -199,8 +210,8 @@ export function dibujoDeOctavas({ diales, banda, fs }) {
     if (db > pico.db) pico = { db, hz };
     return [donde, alturaEnOctavas(db)];
   });
-  // Con su mando a cero una banda no asoma, así que ni se mira
-  const suyas = diales.map((dial, i) => (dial > 0 ? camino(loQueAsoma(hz => banco.banda(i, hz))) : ''));
+  const todas = camino(juntas);
+  const suyas = diales.map((dial, i) => curvaDeBanda(banco, i, dial, fs));
   const muda = pico.db === -Infinity;
   const clave = muda ? 'dibujo.octavas.nada' : diales[banda] > 0 ? 'dibujo.octavas' : 'dibujo.octavas.cerrada';
 
@@ -209,10 +220,10 @@ export function dibujoDeOctavas({ diales, banda, fs }) {
     texto: t(clave, { centro: cifra, nivel: conSigno(banco.banda(banda, centro)), pico: conSigno(pico.db), donde: muda ? '' : formatFrequencyHz(+pico.hz.toPrecision(2)) }),
     piezas: [
       ...EJES_OCTAVAS,
-      ['path', 'relleno', { d: muda ? '' : `${camino(juntas)}V${y1}H${x0}Z` }],
+      ['path', 'relleno', { d: muda ? '' : `${todas}V${y1}H${x0}Z` }],
       ...suyas.map(d => ['path', 'banda', { d }]),
       ['path', 'marca', { d: `M${f(x)} ${y0}V${y1}` }],
-      ['path', 'trazo', { d: camino(juntas) }],
+      ['path', 'trazo', { d: todas }],
       ['path', 'tocado', { d: suyas[banda] }],
       ...ROTULOS_DE_OCTAVA.map(([suyo, letra]) => ['text', 'cifra', { x: f(suyo), y: alto - 4 }, Math.abs(suyo - xCifra) < MEDIA_CIFRA + 9 ? '' : letra]),
       ['text', 'cifra cifra--marca', { x: f(xCifra), y: alto - 4 }, cifra]

@@ -27,7 +27,7 @@ for (let n = 0; n < vueltas; n++) for (const [nombre, url, quiere] of CASOS) {
   await cdp.send('Performance.enable');
   const trabajado = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'TaskDuration').value * 1000;
 
-  for (const [cual, panel] of [['seno', 'panel-3'], ['paso bajo', 'panel-1']]) {
+  for (const [cual, panel] of [['seno', 'panel-3'], ['paso bajo', 'panel-1'], ['octavas', 'panel-2']]) {
     await page.evaluate(p => window.__synthAnimateToPanel(p), panel);
     await page.waitForTimeout(2500);
     let a = await trabajado();
@@ -36,7 +36,11 @@ for (let n = 0; n < vueltas; n++) for (const [nombre, url, quiere] of CASOS) {
     a = await trabajado();
     const [tiempos, rotulo] = await page.evaluate(async (cual) => {
       const app = window._synthApp;
-      const mando = cual === 'seno' ? app._oscillatorUIs['panel3-osc-1'].knobs[3] : app._panel1FilterUIs['flp1-module'].knobs.frequency;
+      const mando = {
+        seno: () => app._oscillatorUIs['panel3-osc-1'].knobs[3],
+        'paso bajo': () => app._panel1FilterUIs['flp1-module'].knobs.frequency,
+        octavas: () => app._octaveFilterBankUI.knobs[3]
+      }[cual]();
       mando._showTooltip();
       const [t, rotulo] = [[], []];
       for (let i = 0; i < 300; i++) {

@@ -62,7 +62,8 @@ struct Secuenciador : Modulo {
     m.que = NADA;
     if (es("setKnob")) return true;                    // N12b: sin nada grabado, las salidas son 0 con cualquier mando
     if (es("setSwitch")) return !c.num("value");       // N13: grabar
-    if (es("setPapel")) return c.es("papel", "solo") && !c.dame("marcha.paso");   // N13: la sala
+    // N13: la sala. Lo que llega al abrir, un aparato solo y la marcha por estrenar, es como nace
+    if (es("setPapel")) return c.es("papel", "solo") && !c.num("marcha.paso") && !c.num("marcha.transporte") && !c.num("marcha.desborde");
     if (es("setMemoria")) {                            // N13: lo grabado
       const Campo* d = c.dame("datos");
       if (!d || !d->datos) return false;

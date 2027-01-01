@@ -14,10 +14,17 @@ namespace grafo {
 /** Lo que mide cada módulo. Con otras entradas o salidas leería fuera de su memoria: no se crea. Al añadir uno a modulos.h, su línea aquí. */
 struct Forma { const char* nombre; int entradas, salidas; int canales[4]; };
 static const Forma FORMAS[] = {
+  {"echo-adl", 1, 1, {1, 0, 0}},
+  {"envelope-follower", 1, 1, {1, 0, 0}},
   {"envelope-shaper", 8, 2, {1, 1, 0}},
   {"keyboard", 0, 1, {3, 0, 0}},
   {"noise-generator", 0, 1, {1, 0, 0}},
   {"output-channel", 2, 4, {1, 1, 1, 1}},
+  {"pitch-to-voltage-converter", 1, 1, {1, 0, 0}},
+  {"random-cv", 0, 3, {1, 1, 1}},
+  {"ring-modulator", 2, 1, {1, 0, 0}},
+  {"sequencer", 8, 1, {13, 0, 0}},
+  {"slew-limiter", 1, 1, {1, 0, 0}},
   {"spring-reverb", 1, 1, {1, 0, 0}},
   {"synth-oscillator", 1, 2, {1, 1, 0}},
   {"synthi-filter", 1, 1, {1, 0, 0}},

@@ -4,7 +4,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,8 +31,14 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     return { ...JSON.parse(stdout), dice: stderr.split('\n').filter(Boolean) };
   };
 
+  it('sabe lo que mide cada módulo que hay: sin eso no lo crea, y un sonido que lo use se queda a medias', () => {
+    const lee = (f) => readFileSync(new URL(`../../motor/${f}`, import.meta.url), 'utf8'), fichas = new Map(readdirSync(new URL('../../motor/', import.meta.url)).filter(f => f.endsWith('.h')).flatMap(f => [...lee(f).matchAll(/static const Ficha (\w+) = \{"([^"]+)"/g)].map(m => [m[1], m[2]])));
+    const puestos = [...lee('modulos.h').matchAll(/^ {2}&(\w+),/gm)].map(m => fichas.get(m[1])), formas = [...lee('lector.h').matchAll(/^ {2}\{"([^"]+)", \d/gm)].map(m => m[1]);
+    assert.ok(puestos.length > 13 && !puestos.includes(undefined)); assert.deepEqual(formas.sort(), puestos.sort());
+  });
+
   // Al añadir un módulo a modulos.h, se quita de aquí
-  const FALTAN = { organo: ['sequencer'], 'dos-voces': ['sequencer'], viento: ['sequencer'], batalla: ['sequencer'] };
+  const FALTAN = { organo: [], 'dos-voces': [], viento: [], batalla: [] };
   for (const cual of Object.keys(FALTAN)) it(`entiende entera la grabación de ${cual}, y dice qué módulos faltan`, () => {
     const texto = grabacion(cual), r = tocar(texto);
     const datos = texto.split('\n').filter(l => l.startsWith('d ')).length;

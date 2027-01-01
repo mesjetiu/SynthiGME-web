@@ -45,9 +45,9 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
   it('sin parámetros, como en la web', () => exigirFicha(programa, MODULO));
   it('lo que aún no está da error, y no se calla; lo que no cambia nada, pasa', () => {
     const di = (mensaje) => enC(programa, MODULO, { fs: 48000, bloques: 1, opciones, señales: [], gestos: [{ b: 0, mensaje }] });
-    for (const m of [boton('testOP'), boton('otro'), { type: 'setSwitch', switch: 'b', value: true }, { type: 'setMemoria', paso: 0, datos: new Uint8Array([0, 0, 9, 0, 0, 0, 0, 0]), tanda: 1 }, { type: 'setPapel', papel: 'maestro' }, { type: 'seguir' }, { type: 'nada' }])
+    for (const m of [boton('testOP'), boton('otro'), { type: 'setSwitch', switch: 'b', value: true }, { type: 'setMemoria', paso: 0, datos: new Uint8Array([0, 0, 9, 0, 0, 0, 0, 0]), tanda: 1 }, { type: 'setPapel', papel: 'maestro' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 3, transporte: 0, desborde: false, salida: 1, vista: 0 } }, { type: 'seguir' }, { type: 'nada' }])
       assert.throws(() => di(m), /no entiende el mensaje/, JSON.stringify(m));
-    for (const m of [{ type: 'setSwitch', switch: 'b', value: false }, { type: 'setKnob', knob: 'voltageA', value: 3 }, { type: 'setMemoria', paso: 0, datos: new Uint8Array(8), tanda: 1 }, { type: 'setPapel', papel: 'solo' }]) di(m);
+    for (const m of [{ type: 'setSwitch', switch: 'b', value: false }, { type: 'setKnob', knob: 'voltageA', value: 3 }, { type: 'setMemoria', paso: 0, datos: new Uint8Array(8), tanda: 1 }, { type: 'setPapel', papel: 'solo' }, { type: 'setPapel', papel: 'solo', marcha: { paso: 0, transporte: 0, desborde: false, salida: 1, vista: 0 }, hora: undefined }]) di(m);
   });
 
   for (const fs of FRECUENCIAS) describe(`a ${fs}`, () => {

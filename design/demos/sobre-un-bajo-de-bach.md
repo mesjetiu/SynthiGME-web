@@ -9,12 +9,12 @@ siempre, y nunca dos veces de la misma materia. Las variaciones no son de notas,
 | 2 | 0:20 | **La campana.** Cada nota es un golpe de metal distinto: madera, campana, gong. Un cristal contesta con los suspiros de la primera variación | En el modulador en anillo, con muelle; la proporción entre los dos senos cambia de golpe en golpe | De lo claro a lo torcido; las últimas se derriten. Un segundo de silencio |
 | 3 | 0:36 | **El latido.** Un corazón; encima el bajo, a golpes, que habla como una boca | Pulso por el banco de octavas, que abren y cierran las manos; la modulación de frecuencia pasa de temblor a gruñido | Aprieta hasta que el reloj del secuenciador se funde en un tono |
 | 4 | 0:53 | **La nube.** Los arpegios de la variación 15, de cristal, perdiéndose en el eco | Largo y grave, debajo | Se espesa, sube, y el sonido empieza a girar |
-| 5 | 1:10 | **El rugido.** El clímax: todo. El tema, el doble de deprisa, en tres octavas; los arpegios, por el anillo con el ruido; el eco, al borde de desbocarse | A gritos | Hasta un corte en seco, en la sensible |
-| 6 | 1:32 | **Nada.** La cola del muelle, y nada | Falta la última nota | Lo más callado, detrás de lo más fuerte |
-| 7 | 1:37 | **El hielo.** Las notas del tema a la vez, quietas; se deslizan una a una, cada una por su lado, hasta juntarse | Congelado en un acorde | De la nube de alturas a un do mayor, el final que Bach guarda para la fuga |
-| 8 | 2:05 | **El soplo, otra vez.** El silbido lo canta entero, despacio, y se le va el aire; la última nota es el golpe del principio | El de la 1, al revés: de la nota al ruido | Vuelve a donde empezó |
+| 5 | 1:08 | **El rugido.** El clímax: todo. El tema en tres octavas, dos veces, acelerándose de 138 a 206; la tercera, a la mitad, se queda gritando en la sensible; los arpegios, por el anillo con el ruido; el eco, al borde de desbocarse | A gritos | Hasta un corte en seco, en la sensible |
+| 6 | 1:30 | **Nada.** La cola del muelle, y nada | Falta la última nota: el do llega en el hielo | Lo más callado, detrás de lo más fuerte |
+| 7 | 1:35 | **El hielo.** Las notas del tema a la vez, quietas; se deslizan una a una, cada una por su lado, hasta juntarse | Congelado en un acorde | De la nube de alturas a un do mayor, el final que Bach guarda para la fuga |
+| 8 | 2:03 | **El soplo, otra vez.** El silbido lo canta entero, despacio, y se le va el aire; la última nota es el golpe del principio | El de la 1, al revés: de la nota al ruido | Vuelve a donde empezó |
 
-**La tensión**: sube de 1 a 3, respira en 4, llega arriba en 5 (1:28), se cae de golpe en 6 y no vuelve a subir.
+**La tensión**: sube de 1 a 3, respira en 4, llega arriba en 5 (1:29), se cae de golpe en 6 y no vuelve a subir.
 
 **Los contrastes**: 1 es agudo y de aire; 2, metal con silencio entre golpes; 3, grave, seco y a compás; 4, agudo y sin suelo; 5, todo el
 registro; 6, nada; 7, quieto. Ninguna empieza poniendo una capa encima de la anterior: lo de antes se ha ido, o se convierte en lo que viene.

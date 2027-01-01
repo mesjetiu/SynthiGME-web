@@ -542,13 +542,22 @@ Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cam
 
 - Sin comprobar: en WebAssembly, en un móvil y de oído.
 
-## Estado: N12, el reloj y el transporte del secuenciador
+## Estado: N12, el secuenciador: el reloj, el transporte y las salidas
 
-Hecho el 1-ene-2027: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
+Hecho el 1-ene-2027, en dos partes: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
 
-- **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y la tensión de Clock Rate. Contra la web, 50 semillas: los pasos y el reloj, en la misma muestra.
-- **Lo que no**: las doce salidas que dependen del paso dan 0, y Test O/P, grabar, la memoria con algo dentro y la sala se rechazan con error (N12b y N13). `setKnob` se acepta y **no se guarda**: N12b ha de guardarlo. La marca `/*sonda*/` de `pintar()` la usa la prueba.
-- **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley del mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms que se suaviza la tensión de Clock Rate.
-- **El gasto**, en ns por bloque, sin el del banco: suelto, 173 frente a 968 de la web; contando a 50 Hz, 281 frente a 1.173; con las cinco entradas, 691 frente a 2.148.
-- Saboteado de cinco maneras (el reloj un 1 % rápido, sin rebote, el pulso al 40 %, el umbral un 10 % alto y el Reset sin borrar): avisa en todas.
-- Hasta hoy los módulos de N10 y N11 no estaban en `FORMAS` (`lector.h`), y el lector no los habría creado en un sonido entero. Ya están, y lo vigila `lector.test.js`.
+- **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y las doce salidas: Clock Rate, las seis pistas (de 0 a 7 V, 256 escalones), las cuatro teclas (de −5 a +5 V) y el reloj. Y Test O/P, los dos Reset, los mandos y la memoria de un patch ya grabado, entera o a trozos.
+- **Lo que no, y da error**: grabar (`setSwitch`) y llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Los avisos del visor no salen, sin error. Todo ello, N13. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
+- **Contra la web**, 50 semillas con la memoria al azar: los pasos, el reloj y las doce salidas, idénticos, menos lo que tarda en llegar un mando (15 ms; en la web salta). Mientras llega se aparta hasta −1,2 dB del pico; quitado eso, ni una muestra distinta.
+- **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley de su mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms de los mandos; que el nivel sea recto y a 9 dé lo grabado justo (el Handbook solo dice «alrededor de 9»); que las teclas nazcan a 0 V; que al encender todo esté a 0 V hasta el primer paso; que con «ofof» se quede lo último; y que Test O/P pase por los mandos.
+- **El gasto**, en ns por bloque, sin el del banco: suelto, 270 frente a 957 de la web; las diez salidas sonando a 50 Hz, 671 frente a 1.285; y con sus diez mandos girando sin parar, 1.196 frente a 1.379; con las cinco entradas, 674 frente a 2.131; dormido, 272 frente a 496.
+- Saboteado de dieciocho maneras (cinco en la primera parte), de un escalón mal medido a la hora de arranque sin tope: avisa en todas. Con ASAN y 50 semillas, limpio.
+
+### «secuencia», entero
+
+El primer sonido con secuenciador: 18 s en la web girando el reloj, los niveles y las teclas, parando, hacia atrás, sin su vuelta al principio, con el reloj cortado, con Test O/P y a pasos.
+
+- **La onda no se puede restar**: el reloj nace con otra fase en cada pasada y los pasos caen hasta 19 ms antes o después, también entre dos de la web con las mismas órdenes. Comprobado: corriéndole la fase 0,22 de vuelta al motor, los 17 segundos caen encima de los de la web. Por eso se compara lo que suena cada segundo: el motor, a 0,21 dB; la web consigo misma, a 0,52.
+- Golpes bruscos, 3 por canal; en la web, de 2 a 5. Con el mono, vuelve a su nivel.
+- **El gasto entero**: 69,9 µs por bloque, y la web, 269,7: 0,26 veces.
+- Sin comprobar: de oído, y que la web mande a la hora justa la vuelta al principio (`volverAlPrincipio`), que en esta grabación no salió; está probado en el módulo solo.

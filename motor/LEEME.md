@@ -42,6 +42,7 @@ static const Ficha ECO = {"echo-adl", PARAMS, 1, VUELTAS, 2, nacer<Eco>, Eco::en
 - **En `tocar`**, como en `process`: `entra[i].unida()` (si no, allí llega vacía) y `entra[i].ve->c[canal]`, con `ve->canales`; `sale[i].c[canal]`, ya a cero; `param[i].v`, siempre con sus 128 valores, y `param[i].largo`, 1 si en el bloque no cambia. Las señales, en `float`; dentro, `double`.
 - **`mensaje` y `tocar` van en el hilo del sonido**: ni pedir memoria, ni esperar, ni escribir. La memoria, toda en `montar`. Un mensaje llega antes del bloque en que entra su tanda, en su orden; lleva hasta cuatro números (`x`) y un bloque de datos (`datos`, `octetos`) que solo vive lo que dura la llamada. `deGolpe` lo pone quien lee.
 - **Avisar**: `avisar(número, …)`, hasta seis números. Va por una cola que la ventana vacía; si nadie la vacía se pierde, `avisar` da falso y se cuenta (`avisos.perdidos`). Un campo es un número; si la ventana espera otra cosa, la ficha lo dice, `{"value", Ficha::SI_NO}`: sí o no, `HEXA` (un texto de cuatro cifras) u `OCHO` (ocho octetos, en una lista, que gastan dos números). Lo compone fuera del sonido `AvisoEnJson`, el único que los escribe.
+- **Enseñar algo grande** (una imagen, un tramo de onda): en hojas. En `montar`, `g.hojas(this, cuántas, números, enteros)`: dos más que las que puedan esperar. En `tocar` se llena `hojas->hoja[hojas->escribe]` (`simples`, `enteros` y cuántos van de cada) y se manda con `entregarHoja()`. Si la ventana se retrasa se tira la más vieja y se cuenta (`avisos.hojasTiradas`); una a medias no se ve nunca. En la ficha, `{"traces","vertices","strokes"}`: el tipo del mensaje y el nombre de las dos listas, que a la ventana le llegan como `Float32Array` e `Int32Array`. Si solo hay una, la otra se pide de 0.
 - **El azar**: donde el worklet llama a `Math.random`, un `Azar` propio (`azar.h`), sembrado en `montar` con `azar.sembrar(o.num("azar"))`. Quien crea el módulo le da esa opción, distinta a cada uno.
 - **Compararlo** con su worklet, abajo: «Cómo se compara un módulo».
 
@@ -240,13 +241,13 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 | | `organo` | `dos-voces` |
 |---|---|---|
 | Órdenes | 1.410 | 1.219 |
-| Hechas | 1.341 | 1.150 |
-| Entendidas, para un módulo que falta | 69 | 69 |
+| Hechas | 1.410 | 1.219 |
+| Entendidas, para un módulo que falta | 0 | 0 |
 | Rechazadas | 0 | 0 |
 | Faltan y llegan a la salida | ninguno: del `sequencer` ya hay reloj y transporte (N12a) | ninguno |
-| Faltan y no llegan | `scope-capture` (1) | `scope-capture` (1) |
+| Faltan y no llegan | ninguno: `scope-capture`, hecho en N14 | ninguno |
 
-- Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14. Salen también en `faltas`.
+- Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14b. Salen también en `faltas`.
 - **Mil grabaciones estropeadas** (500 de cada una, con hasta 60 octetos cambiados, y una de cada tres además cortada), con AddressSanitizer y UBSan: ni un aviso, y 74.700 órdenes rechazadas. Las esperas se acortan a dos bloques. En `npm test`, veinte, vigilando que al sonar no se pida memoria.
 - **Saboteado**: un valor torcido en una parte de 10.000 se ve.
 - Arreglado de paso, en `ficha.h`: un módulo que no podía montarse se quedaba en el grafo a medio hacer, y se calculaba.
@@ -603,6 +604,20 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerSal
 - **El gasto**: en ns por bloque, al motor quitado lo que cuesta el banco y a la web no: siguiendo parado, 110 frente a 2.860; a 50 pasos por segundo, 145 frente a 3.060; a 900, 280 frente a 5.100. El bloque más caro, a 900, 470 frente a 6.110. Una pasada.
 - **Saboteado** de 27 maneras: avisan 26. Calla una: que quien sigue, al ponerse al día con la cola de avisos llena, diga también por dónde va. Sin prueba: no se ha mirado si llega a cambiar algo.
 - Sin comprobar: entre dos aparatos de verdad, y un aviso repetido o desordenado dado al motor sin la sesión delante, que sí lo haría volver atrás.
+
+## Estado: N14, primera parte: el osciloscopio
+
+Hecho el 1-ene-2027, en `scopeCapture.h`; las pruebas, en `tests/motor/scopeCapture.test.js` y `hojas.prueba.cpp`, a 48.000 y a 44.100.
+
+- **Contra lo que dice el aparato**, no contra la web: forma, nivel y tiempo por cada canal; VOLTS/CM, TIME/CM, VAR, posiciones, ×10, acoplos, INV, ADD, los dos canales, X-Y, LEVEL, la pendiente y las fuentes, en todo su recorrido. Lo que no dicen los manuales es decisión nuestra, y la prueba lo pone.
+- **Mejora a la web**: la imagen de TV no baila (0,03 cm en línea y de 0,05 a 0,17 en cuadro; la web, 0,7 y de 0,5 a 0,9), un agudo en un barrido lento sale entero (la web, al 70 %), cada pico va en su instante, X-Y tiene tope a los lados, y al encender o despertar no sale nada de antes. Los fallos de la web, en `TODO.md`.
+- **Hasta la ventana**: con `oscilloscope.js`, el contexto de mentira y el motor detrás, los mismos campos y los trazos en su altura y su canal.
+- **Las hojas**, con dos hilos a toda prisa: enteras, en orden y cuadrando las leídas y las tiradas, también con ThreadSanitizer y AddressSanitizer. Para la ventana caben cuatro imágenes esperando.
+- **No se rompe**: 50 semillas de 10 s con ASAN, todo a tope y a cero de 3.000 a 192.000 Hz, muestras rotas y ajustes imposibles.
+- **Contra la web** (`MIRA=1`), 50 semillas, unas 6.300 imágenes en cada frecuencia: a más de 0,03 cm, el 1,1 % de los puntos a 48.000 y el 0,9 % a 44.100, en 12 semillas. Casi todo es la línea libre, que no engancha con nada y corre: sin ella (`MIRA=2`), el 0,3 %. Lo demás que se ha mirado es lo que mejora: TV, los barridos lentos y el flanco falso de la web al nacer.
+- **El gasto**, en ns por bloque y quitado el banco: un canal a 1 ms/cm, 8.700 frente a 26.500 de la web; dos troceados, 11.900 frente a 37.700; X-Y, 7.200 frente a 27.900; 0,5 µs/cm, 1.900 frente a 10.200. Apagado o dormido, 350 frente a 120: sigue la continua, para que al volver la altura sea la buena. Siete pasadas, con otros trabajos en la máquina.
+- **Saboteado** de 13 maneras: avisan las 13; una callaba (tirar la hoja más nueva y no la más vieja) y ya tiene prueba.
+- Sin comprobar: en la ventana de Electron de verdad, y en WebAssembly. Lo que se tira es lo que no cabe en el motor: si la página se queda parada mucho rato, lo que ya ha salido de él se le acumula a Electron.
 
 ## Estado: una pieza entera, como prueba de carga
 

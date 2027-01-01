@@ -45,6 +45,14 @@ Están hechos, pero solo se han probado desde un ordenador, y sin las manos.
   avisos de un paso a la vez, los da tan seguidos que de la fila 88 salen 2 pulsos; si el otro para con pasos por dar, los da de golpe (8 pasos,
   3 pulsos); y un «Master Reset» que espera turno saca lo grabado en el paso 0 en vez de callar.
 
+- [ ] **El osciloscopio, seis fallos** (reproducidos el 1-ene-2027 con `WEB=1 node --test tests/motor/scopeCapture.test.js`; en el motor en C++ ya no están):
+  - en los barridos lentos, un agudo sale bajo: 12.000 Hz, a 1,41 cm en vez de 2;
+  - en los mismos, cada pico va a una x fija y no a la suya: hasta 0,024 cm;
+  - con el disparo de TV la imagen baila, 0,7 cm en TV LINE y de 0,5 a 0,9 en TV FIELD, porque no mira entre muestra y muestra;
+  - en X-Y el haz no tiene tope a lo ancho;
+  - al encenderlo o despertarlo sale un trozo de la señal de antes, y con AC la altura entra torcida;
+  - con continua en la entrada, al crearse se dispara con un flanco que no ha habido.
+
 ## La vista
 
 El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del modo de ventanas y de los equipos sin WebGL:

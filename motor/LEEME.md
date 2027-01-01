@@ -615,5 +615,6 @@ La segunda deja la tabla y `gasto.json` (versión, procesador y huella de la gra
 | 7, el hielo | 342,3 | 1.009,6 | 0,34 | 371,0 | 10.504, entera |
 | 8, el soplo | 237,5 | 749,1 | 0,32 | 378,2 | 4.512 |
 
-- **En el móvil, estimado y sin medir**: `organo` cuesta aquí 74,5 y allí 525 con la vista moviéndose, 7 veces más; con dos y tres copias salió entre 8 y 10. A 7 veces, el rugido pide unos 3.250 µs de 2.667 y **no cabe**, sus 22,6 s seguidos, que ningún búfer tapa; la nube se pasa a ratos, y el hielo (unos 2.430) va casi sin margen. A 8,3, tampoco cabe el hielo. Haría falta bajar el rugido a la mitad para ir holgado.
-- Sin comprobar: los chasquidos, el mono, otros dados y de oído.
+- **En el móvil, estimado y sin medir: en el rugido, entre ir justísimo y no caber.** Dos varas que no dan lo mismo. `organo` cuesta aquí 74,5 y allí 525 con la vista moviéndose, 7 veces más (con dos y tres copias, entre 8 y 10): a 7, el rugido pide unos 3.250 µs de 2.667 y no cabe, sus 22,6 s seguidos, que ningún búfer tapa; la nube se pasa a ratos y el hielo, unos 2.430, va casi sin margen. Con la web, en cambio, el reloj fue en el rugido al 46 %, o sea unos 5.800 µs de lo que aquí son 1.131: 5 veces más, y a 5 el rugido pide unos 2.300 y cabe sin margen. Lo dirá medirlo. Para ir holgado haría falta bajarlo a la mitad.
+- **Los chasquidos**, con la cuenta de `sonidos.test.js`: 1.403 y 1.594 golpes por canal, y en la web 1.539 y 1.628; casi todos, los crujidos del hielo, que van al azar.
+- Sin comprobar: el mono, otros dados y de oído.

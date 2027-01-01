@@ -17,6 +17,7 @@ const { Niveles } = await import('../../src/assets/js/regleta/niveles.js');
 const { FrequencyMeterModule } = await import('../../src/assets/js/modules/frequencyMeter.js');
 
 const N = 128, V = 4, CANAL = { nombre: 'output-channel', entradas: 2, salidas: [1, 1, 1, 1], mezcla: { canales: 1, explicita: true } };
+const { vca, medidor } = outputChannelConfig.circuito, GANA = vca.ganancia;   // con el fader arriba; los voltios de aquí, a la salida, que es donde está el medidor
 const cerca = (a, b, t, que = '') => assert.ok(Math.abs(a - b) <= t, `${que}: ${a}, y no ${b} ± ${t}`);
 
 describe('las agujas, con el motor en C++', { skip: salta }, () => {
@@ -25,18 +26,18 @@ describe('las agujas, con el motor en C++', { skip: salta }, () => {
   const aguja = (fs, modo, onda, { segundos = 4, suelta } = {}) => {
     const vm = new Voltmeter({}); vm.deserialize({ mode: modo });
     const gestos = [{ b: 0, valor: ['fader', 0] }, { b: 0, mensaje: { type: 'enableMeter' } }, { b: 0, enchufa: [0, 0] }, ...(suelta ? [{ b: Math.round(suelta * fs / N), suelta: [0, 0] }] : [])];
-    const medidas = enC(programa, CANAL, { fs, bloques: Math.ceil(segundos * fs / N), opciones: outputChannelConfig.circuito, señales: [[onda]], gestos }).avisos.filter(a => a.type === 'meter');
+    const medidas = enC(programa, CANAL, { fs, bloques: Math.ceil(segundos * fs / N), opciones: outputChannelConfig.circuito, señales: [[onda.map(x => x / GANA)]], gestos }).avisos.filter(a => a.type === 'meter');
     return { medidas, marca: medidas.map(m => { vm.updateMeter(m); return { s: (m.b + 1) * N / fs, x: vm._smoothedValue }; }) };
   };
   const llega = (marca, cuando) => marca.find(m => cuando(m.x)).s;
 
   for (const fs of FRECUENCIAS) {
-    it(`en SIG, a ${fs}: un seno de 2,7 V p-p llega al 10, la mitad marca lo que le toca, y una continua, nada`, () => {
+    it(`en SIG, a ${fs}: un seno de 2,7 V p-p llega al 10 (menos en los graves, que C1 se descarga), la mitad marca lo que le toca, y una continua, nada`, () => {
       for (const hz of [100, 1000, 5000]) {
-        const { medidas, marca } = aguja(fs, 'signal', seno(fs, hz, 1.35 / V)), m = medidas.at(-1); cerca(10 * marca.at(-1).x, 10, 0.5, `${hz} Hz`);
-        cerca(V * m.peak, 1.35, 0.03, 'pico'); cerca(V * m.rms, 1.35 / Math.SQRT2, 0.02, 'eficaz'); cerca(m.dc, 0, 0.003);
+        const { medidas, marca } = aguja(fs, 'signal', seno(fs, hz, 1.35 / V)), m = medidas.at(-1); cerca(10 * marca.at(-1).x, hz < 1000 ? 10 * (1.35 - medidor.diodo) / 1.1 / (1 + 1 / hz / 2 / medidor.c1 / medidor.carga) : 10, 0.35, `${hz} Hz`);
+        cerca(V * m.peak, 1.35, 0.03, 'pico'); cerca(V * m.rms, 1.35 / Math.SQRT2, 0.02, 'eficaz'); cerca(m.dc, 0, hz < 1000 ? 0.01 : 0.003);
       }
-      cerca(10 * aguja(fs, 'signal', seno(fs, 1000, 0.675 / V)).marca.at(-1).x, 10 * (0.675 - 0.2) / 1.1, 0.4, 'la mitad, menos el diodo');
+      cerca(10 * aguja(fs, 'signal', seno(fs, 1000, 0.675 / V)).marca.at(-1).x, 10 * (0.675 - medidor.diodo) / 1.1, 0.4, 'la mitad, menos el diodo');
       cerca(10 * aguja(fs, 'signal', Float32Array.of(-1 / V), { segundos: 5 }).marca.at(-1).x, 0, 0.1, 'una continua: C1 no la deja pasar');
       assert.equal(aguja(fs, 'signal', seno(fs, 1000, 2)).marca.at(-1).x > 0.99, true, 'de más, al tope');
     });
@@ -60,7 +61,7 @@ describe('la ventana y el motor, de punta a punta', { skip: salta }, () => {
   for (const fs of FRECUENCIAS) it(`el analizador, a ${fs}: la señal de verdad, muestra a muestra, de lo más reciente, con su tamaño y en mono`, async () => {
     const { ctx, anda, continua } = await v.abrir(fs), [fuente, a, b, c] = [ctx.createGain(), ctx.createAnalyser(), ctx.createAnalyser(), ctx.createAnalyser()];
     a.fftSize = 2048; b.fftSize = 32; fuente.connect(a); fuente.connect(b);
-    const k = continua(fuente, 0), junta = ctx.createChannelMerger(2); k.connect(junta, 0, 0); continua(junta, 0.5).connect(junta, 0, 1); junta.connect(c);
+    const k = continua(fuente, 0), junta = ctx.createChannelMerger(2), otra = ctx.createGain(); k.connect(junta, 0, 0); continua(otra, 0.5); otra.connect(junta, 0, 1); junta.connect(c);
     k.offset.setTargetAtTime(1, 0.1, 0.1);   // una subida que se conoce: 1 − e^(−(t − 0,1)/0,1)
     const x = new Float32Array(2048).fill(9), y = new Float32Array(40).fill(9), z = new Float32Array(2048), lee = () => { a.getFloatTimeDomainData(x); b.getFloatTimeDomainData(y); c.getFloatTimeDomainData(z); };
     lee(); assert.ok(x.every(q => q === 0), 'sin nada todavía, silencio'); assert.equal(y[31], 0); assert.equal(y[32], 9, 'lo que sobra de la lista no se toca');

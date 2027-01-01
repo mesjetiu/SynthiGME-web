@@ -152,10 +152,6 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     start(t = 0) { if (this.#ha) throw new DOMException('ya se había arrancado', 'InvalidStateError'); this.#ha = 'start'; di(`s ${this.id} start ${num(t)}`); }
     stop(t = 0) { if (!this.#ha) throw new DOMException('no se había arrancado', 'InvalidStateError'); this.#ha = 'stop'; di(`s ${this.id} stop ${num(t)}`); }
   }
-  // Medir es de N14: hasta entonces, silencio
-  class AnalyserNode extends pieza('AnalyserNode', { cualidades: { fftSize: 2048, smoothingTimeConstant: 0.8 } }) { getFloatTimeDomainData(x) { x.fill(0); } }
-
-  // --- Los módulos
   class Puerto extends EventTarget {
     #oye = null;
     constructor(nodo) { super(); this.nodo = nodo; }
@@ -164,6 +160,21 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     set onmessage(f) { if (this.#oye) this.removeEventListener('message', this.#oye); this.#oye = f; if (f) this.addEventListener('message', f); }
     start() {} close() {}
   }
+
+  // Mirar lo que pasa. El motor solo junta muestras si se le piden, y entre mirada y mirada tienen que ir y volver: cada una da lo que llegó de la de antes, y
+  // pide lo de la siguiente para justo antes de que toque, contando con que será al mismo paso. La primera da silencio, como en el navegador
+  const DE_SOBRA = 0.03;   // s, para que llegue
+  class AnalyserNode extends pieza('AnalyserNode', { cualidades: { fftSize: [2048, (x) => { if (!(x >= 32 && x <= 32768 && Number.isInteger(Math.log2(x)))) throw new DOMException(`fftSize no puede ser ${x}`, 'IndexSizeError'); return x; }], smoothingTimeConstant: 0.8 } }) {
+    #visto = null; #miro = null;
+    constructor(...a) { super(...a); const p = new Puerto(this); p.onmessage = (e) => { this.#visto = e.data.muestras; }; this.puertoDe(p); this.puerto = p; }
+    getFloatTimeDomainData(x) {
+      const t = hora(), cada = this.#miro === null ? 0 : t - this.#miro;
+      if (this.#miro === null || cada > 0) { this.#miro = t; this.puerto.postMessage({ type: 'mirar', tras: cada < 1 ? Math.max(0, cada - DE_SOBRA) : 0 }); }
+      const v = this.#visto; if (v) x.set(x.length < v.length ? v.subarray(0, x.length) : v); else x.fill(0, 0, this.fftSize);
+    }
+  }
+
+  // --- Los módulos
   class AudioWorkletNode extends AudioNode {
     constructor(contexto, nombre, o = {}) {
       const { numberOfInputs = 1, numberOfOutputs = 1, outputChannelCount, parameterData = {}, processorOptions, ...mas } = o ?? {}, ficha = fichas.get(nombre);

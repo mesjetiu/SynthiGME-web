@@ -3,6 +3,7 @@
 // instante; en TV el disparo se afina entre muestras, y la imagen no baila; X-Y tiene tope también a lo ancho; y al encender o despertar no queda nada de antes.
 // Lo que cambia por dentro: va de bloque en bloque y no de muestra en muestra, y los trazos salen en hojas (Hojas, en grafo.h).
 #pragma once
+#include "entreMuestras.h"
 #include "ficha.h"
 #include "mates.h"
 
@@ -12,7 +13,7 @@ struct Osciloscopio : Modulo {
   enum { AJUSTES, DORMIR, PARAR };
   enum { X_Y, CH1, DUAL, CH2, ADD };                         // MODE
   enum { AC, GND, DC };
-  static constexpr int TOMAS = 16, MEDIAS = TOMAS / 2, FASES = 256, DETRAS = MEDIAS + 1;   // el seno cardinal, y lo que va por detrás de la señal
+  static constexpr int FASES = 256, DETRAS = MEDIAS + 1;   // las del seno cardinal (entreMuestras.h), y lo que va por detrás de la señal
   static constexpr int ANTES = 32, FINO = 4;                 // muestras que se guardan del bloque anterior; y puntos por muestra en los barridos lentos
   static constexpr double VISIBLE = 5.2, TOPE = 12;          // cm a cada lado, y a donde llega el amplificador
   static constexpr int POR_IMAGEN = 6;                       // barridos de cada canal que se dibujan en cada imagen, si son más cortos que ella
@@ -31,7 +32,6 @@ struct Osciloscopio : Modulo {
     bool hay = false; int64_t acaba = 0; double tBajo = 0, tAlto = 0; float bajo = 0, alto = 0;   // la centésima que se está mirando: su mínimo y su máximo, y cuándo
     void empezar(int c) { canal = c; vivo = true; cuantos = 0; hay = false; }
   };
-  typedef float F4 __attribute__((vector_size(16)));
 
   // De fábrica
   double fs, barre, h, tvCorte, tvCae, tvCaeBloque, tvCuadro, lineaTras, imagen, aDc, aDcBloque, aDisparo, aDisparoBloque;
@@ -65,14 +65,7 @@ struct Osciloscopio : Modulo {
     seno = (float(*)[TOMAS])g.para(this, (FASES + 1) * sizeof *seno);
     for (Trazo& t : trazo) if (!(t.p = (float*)g.para(this, caben * 3 * sizeof(float)))) return false;
     if (!seno || !g.hojas(this, ESPERAN + 2, 3 * caben, 3 * cabenTrazos)) return false;
-    for (int p = 0; p <= FASES; p++) {   // con ventana de Blackman, y exacto con la continua
-      double f[TOMAS], suma = 0;
-      for (int k = 0; k < TOMAS; k++) {
-        const double x = k - (MEDIAS - 1) - (double)p / FASES, w = 0.42 + 0.5 * cos(M_PI * x / MEDIAS) + 0.08 * cos(2 * M_PI * x / MEDIAS);
-        suma += f[k] = fabs(x) < 1e-9 ? 1 : fabs(x) >= MEDIAS ? 0 : w * sin(M_PI * x) / (M_PI * x);
-      }
-      for (int k = 0; k < TOMAS; k++) seno[p][k] = (float)(f[k] / suma);
-    }
+    for (int p = 0; p <= FASES; p++) cardinal((double)p / FASES, seno[p]);
     Ajustes a; if (o.dame("settings.power")) { leerAjustes(o, a); poner(a); }
     return true;
   }
@@ -122,7 +115,16 @@ struct Osciloscopio : Modulo {
   // --- Los amplificadores: de las entradas a `v` y `d`
   static double sano(float x) { return x == x ? (x < -100 ? -100 : (x > 100 ? 100 : x)) : 0; }   // una muestra rota, silencio: decisión nuestra
   const float* deEntrada(int k) const { return entra[k].unida() ? entra[k].ve->c[0] : nullptr; }
-  static double media(const float* x) { double s = 0; if (x) for (int i = 0; i < N; i++) s += sano(x[i]); return s / N; }
+  /** La de un bloque, con las muestras rotas y el tope de `sano`, de cuatro en cuatro */
+  static double media(const float* x) {
+    if (!x) return 0;
+    F4 s = {}; const F4 tope = s + 100;
+    for (int i = 0; i < N; i += 4) {
+      const F4 v = carga(x + i); const I4 arriba = v > tope, abajo = v < -tope, entre = (v == v) & ~arriba & ~abajo;
+      s += (F4)(((I4)v & entre) | ((I4)tope & arriba) | ((I4)-tope & abajo));
+    }
+    return ((double)s[0] + s[1] + s[2] + s[3]) / N;
+  }
   void amplificar() {
     for (int k = 0; k < 2; k++) {
       memmove(v[k], v[k] + N, ANTES * sizeof(float));
@@ -158,7 +160,6 @@ struct Osciloscopio : Modulo {
   }
 
   // --- Entre muestra y muestra
-  static F4 carga(const float* p) { F4 x; memcpy(&x, p, sizeof x); return x; }
   /** Lo que vale `q` (v o d) en el instante `t` */
   float entreMedias(const float* q, double t) const {
     const double n = floor(t); const float *c = seno[(int)((t - n) * FASES + 0.5)], *p = q + ((int64_t)n - (va - ANTES)) - MEDIAS + 1;

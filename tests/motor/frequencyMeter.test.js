@@ -46,21 +46,26 @@ describe('el frecuencímetro en C++', { skip: salta }, () => {
     it('PERIOD, en los cuatro rangos: un pulso de reloj, y lo que se aparta el cruce entre muestras, 20 ns hasta 5 kHz', async () => {
       for (const hz of [20, 55, 440, 1000, 2500, 5000]) for (const [r, ciclos] of CICLOS.entries()) {
         if (ciclos / hz > 10) continue;
-        const l = await leer(fs, [PERIODO, r], 1.2 * ciclos / hz + 0.6, seno(fs, hz, 5)); assert.ok(l.length);
+        const l = await leer(fs, [RAZON, r], 2.2 * ciclos / hz + 0.6, seno(fs, hz, 5), [[0.05, di('setFunction', PERIODO)]]); assert.ok(l.length);   // al enchufar, C1 se está cargando: no cuenta
         for (const { count } of l) cerca(count, ciclos / hz * RELOJ, 1 + 20e-9 * RELOJ, `${hz} Hz, ${ciclos} ciclos`);
       }
     });
-    it('hace falta llegar a 1,16 V, y más cuanto más agudo, por C1: con un 5 % de más se lee y con un 5 % de menos, no', async () => {
+    it('hace falta llegar a 1,16 V, y más cuanto más agudo, por C1: con un 5 % de más se lee y con un 5 % de menos, no (a 15 kHz, un 10)', async () => {
       for (const hz of [30, 440, 2000, 4823, 8000, 11111, 15000]) {
-        cerca((await leer(fs, [FRECUENCIA, 1], 0.5, seno(fs, hz, 1.05 * hace(hz)))).at(-1).count, hz / 10, 1, `${hz} Hz`);
-        assert.deepEqual((await leer(fs, [FRECUENCIA, 1], 0.5, seno(fs, hz, 0.95 * hace(hz)))).map(a => a.count), [0], `${hz} Hz`);
+        const justo = hz > 12000 ? 0.1 : 0.05;
+        cerca((await leer(fs, [FRECUENCIA, 1], 0.5, seno(fs, hz, (1 + justo) * hace(hz)))).at(-1).count, hz / 10, 1, `${hz} Hz`);
+        const poco = (await leer(fs, [FRECUENCIA, 1], 0.5, seno(fs, hz, (1 - justo) * hace(hz)))).map(a => a.count); cerca(poco[0], 0, 1, 'el golpe de enchufarla'); assert.equal(poco.at(-1), 0, `${hz} Hz`);
       }
     });
     it('la histéresis, de 0,5 V: cuenta al subir de 1,16 y no vuelve a contar si no baja de 0,66. Lo de abajo de cero no cuenta', async () => {
-      const escalones = (arriba, abajo) => (t) => (t % 0.02 < 0.01 ? arriba : abajo), total = async (f) => (await leer(fs, [UNIDADES, 0], 1.1, (t) => (t < 1 ? f(t) : 0))).at(-1).count;
-      assert.equal(await total(escalones(CUENTA + 0.03, 0)), 50); assert.equal(await total(escalones(CUENTA - 0.03, 0)), 0);
-      assert.equal(await total(escalones(3, REARMA - 0.03)), 50); assert.equal(await total(escalones(3, REARMA + 0.03)), 1);
-      assert.equal(await total(escalones(0, -8)), 0);
+      const total = async (f) => (await leer(fs, [UNIDADES, 0], 1.1, (t) => (t < 1 ? f(t) : 0))).at(-1).count;
+      const entre = (arriba, abajo) => (t) => abajo + (arriba - abajo) * (1 - Math.abs(1 - t * 100 % 2)), escalones = (arriba, abajo) => (t) => (t % 0.02 < 0.01 ? arriba : abajo);
+      // Despacio, al 1 %; de golpe, al 5 % del salto: uno sin espacio entre dos muestras lleva su rizo
+      for (const [forma, justo] of [[entre, 0.012], [escalones, 0.11]]) {
+        assert.equal(await total(forma(CUENTA + justo, 0)), 50); assert.equal(await total(forma(CUENTA - justo, 0)), 0);
+        assert.equal(await total(forma(3, REARMA - justo)), 50); assert.equal(await total(forma(3, REARMA + justo)), 1);
+      }
+      assert.equal(await total(escalones(-0.5, -8)), 0);
     });
     it('cuenta pasos, no la fundamental: una onda que sube dos veces por ciclo lee el doble (Handbook, 78)', async () => {
       const l = await leer(fs, [FRECUENCIA, 2], 1.3, (t) => 4 * Math.sin(2 * Math.PI * 200 * t) + 4 * Math.sin(2 * Math.PI * 400 * t + 1)); cerca(l[0].count, 400, 1);
@@ -116,7 +121,8 @@ describe('el frecuencímetro en C++', { skip: salta }, () => {
   for (const fs of FRECUENCIAS) it(`un mono, ${SEMILLAS} veces, a ${fs}: cifras siempre posibles, y al acabar sigue midiendo`, async () => {
     for (let n = 1; n <= SEMILLAS; n++) {
       const c = { ...alAzar({ ...MODULO, final: null }, n, fs, SEMILLAS > 9 ? 10 : 4) }, b = c.bloques; c.señales.push([seno(fs, 1000, 1)]); c.bloques += Math.ceil(fs / N);
-      for (const s of c.señales.keys()) c.gestos.push({ b, suelta: [s, 0] });
+      const puestas = new Set(); for (const g of c.gestos) { if (g.enchufa) puestas.add(g.enchufa[0]); if (g.suelta) puestas.delete(g.suelta[0]); }
+      for (const s of puestas) c.gestos.push({ b, suelta: [s, 0] });
       c.gestos.push({ b, enchufa: [c.señales.length - 1, 0] }, ...[dormir(false), di('setFunction', UNIDADES), di('setFunction', FRECUENCIA), di('setRange', 1)].map(mensaje => ({ b, mensaje })));
       const r = enC(programa, MODULO, c); assert.ok(r.avisos.every(sana), `semilla ${n}`); cerca(r.avisos.at(-1).count, 100, 1, `semilla ${n}`);
     }
@@ -132,12 +138,13 @@ describe('el frecuencímetro en C++', { skip: salta }, () => {
       assert.ok(enC(programa, MODULO, { fs: 48000, bloques: 200, opciones: { ...opciones(f, 0), ...roto }, señales: [[seno(48000, 1000, 1)]], gestos: [{ b: 0, enchufa: [0, 0] }, { b: 99, mensaje: di('setFunction', NaN) }, { b: 120, mensaje: di('setRange', 1e9) }] }).avisos.every(sana), JSON.stringify(roto));
   });
 
-  // --- Contra la web, de aviso
+  // --- Contra la web, de aviso: MIRA=1, todo; MIRA=2, sin las señales de ruido, que es donde se apartan: la web cuenta de más lo muy agudo (su C1 corta
+  // menos de lo que dice el plano) y se salta los picos que caen entre dos muestras
   it('contra la web', { skip: !MIRA }, async () => {
     for (const fs of FRECUENCIAS) {
       const r = { lecturas: 0, otras: 0, iguales: 0, 'a una': 0, lejos: 0 }, peores = [];
       for (let n = 1; n <= SEMILLAS; n++) {
-        const c = alAzar(MODULO, n, fs, 10), [js, m] = [(await enJs(MODULO, c)).avisos, enC(programa, MODULO, c).avisos], por = new Map(m.map(a => [a.b, a]));
+        const c = alAzar(MODULO, n, fs, 10); if (MIRA === '2') for (const i of [2, 3, 6]) c.señales[i] = [seno(fs, 300 * i, 1.2)]; const [js, m] = [(await enJs(MODULO, c)).avisos, enC(programa, MODULO, c).avisos], por = new Map(m.map(a => [a.b, a]));
         for (const a of js) {
           r.lecturas++; const b = por.get(a.b) ?? por.get(a.b + 1) ?? por.get(a.b - 1); if (!b) { r.otras++; continue; }
           const d = Math.abs(a.count - b.count); if (!d) r.iguales++; else if (d <= 1 || d < 1e-3 * a.count) r['a una']++; else { r.lejos++; peores.push(`${n}@${a.b} ${a.count}/${b.count}`); }

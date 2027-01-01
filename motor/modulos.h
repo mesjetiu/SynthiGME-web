@@ -1,9 +1,11 @@
 // Los módulos que hay, por el nombre de su worklet. Al añadir uno: su #include y su ficha, una línea cada cosa.
 #pragma once
 #include "ficha.h"
+#include "analizador.h"
 #include "echoADL.h"
 #include "envelopeFollower.h"
 #include "envelopeShaper.h"
+#include "frequencyMeter.h"
 #include "keyboard.h"
 #include "noiseGenerator.h"
 #include "outputChannel.h"
@@ -23,6 +25,7 @@ static const Ficha* const MODULOS[] = {
   &ECO,
   &SEGUIDOR,
   &ENVOLVENTE,
+  &FRECUENCIMETRO,
   &TECLADO,
   &RUIDO,
   &CANAL_DE_SALIDA,

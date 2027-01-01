@@ -17,6 +17,7 @@ static const Forma FORMAS[] = {
   {"echo-adl", 1, 1, {1, 0, 0}},
   {"envelope-follower", 1, 1, {1, 0, 0}},
   {"envelope-shaper", 8, 2, {1, 1, 0}},
+  {"frequency-meter", 1, 1, {1, 0, 0}},
   {"keyboard", 0, 1, {3, 0, 0}},
   {"noise-generator", 0, 1, {1, 0, 0}},
   {"output-channel", 2, 4, {1, 1, 1, 1}},
@@ -344,9 +345,9 @@ struct Lector {
       case RETARDO: x.p = retardo(t, numeros[1]); break;
       case REPARTIR: x.p = repartir(t, n); x.canales = n; x.explicita = x.discreta = true; break;
       case JUNTAR: x.p = juntar(t, n); x.canales = 1; x.explicita = true; break;
-      default: x.p = ganancia(t);   // y el analizador, que deja pasar lo que le llega; lo que mide, en N14
+      case ANALIZADOR: x.p = analizador(t); x.ficha = &ANALIZADOR_FICHA; break;
+      default: x.p = ganancia(t);
     }
-    if (x.clase == ANALIZADOR && !(x.falta = apuntarFalta(nombre))) return false;
     return guardar(id, x);
   }
   bool nacerModulo(int id, Nudo& x) {
@@ -450,7 +451,13 @@ struct Lector {
       n->tipo = true;
       return true;
     }
-    if ((es("fftSize") || es("smoothingTimeConstant")) && n->clase == ANALIZADOR) return (!c.texto && !c.datos && c.num >= 0) || no("un valor mal escrito");   // N14
+    if (es("smoothingTimeConstant") && n->clase == ANALIZADOR) return (!c.texto && !c.datos && c.num >= 0) || no("un valor mal escrito");   // es de los espectros, que no están
+    if (es("fftSize") && n->clase == ANALIZADOR) {
+      const int largo = !c.texto && c.num >= Analizador::MENOS && c.num <= Analizador::MAS ? (int)c.num : 0;
+      if (!largo || largo != c.num || largo & (largo - 1)) return no("un tamaño que no puede ser");
+      if (n->nacio != t.g.escritas) return largo == ((Analizador*)n->p)->largo || no("cambiar de tamaño un analizador que ya suena no está");
+      return ((Analizador*)n->p)->medida(t, largo);   // el sonido aún no lo ha visto
+    }
     return no("una propiedad que no tiene");
   }
   const Dato* datoDe(const Campo& c) { for (int i = 0; i < datos.caben; i++) if (datos.a[i].id >= 0 && datos.a[i].m == c.datos) return datos.a + i; return nullptr; }

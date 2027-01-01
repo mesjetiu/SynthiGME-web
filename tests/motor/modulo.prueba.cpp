@@ -113,7 +113,8 @@ int main(int argc, char** argv) {
       }
     }
     if (t->fallo) mal(t->fallo);
-    if (g.citasPerdidas || g.avisos.perdidos || g.avisos.hojasTiradas) mal("citas, avisos u hojas perdidos");
+    if (g.citasPerdidas || g.avisos.perdidos) mal("citas o avisos perdidos");
+    if (g.avisos.hojasTiradas) mal("hojas tiradas");
   };
   const auto param = [&](const char* nombre) {
     for (int i = 0; i < ficha->cuantosParams; i++) if (!strcmp(ficha->params[i].nombre, nombre)) return i;

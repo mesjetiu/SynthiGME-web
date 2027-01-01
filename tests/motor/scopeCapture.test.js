@@ -239,6 +239,35 @@ describe('el osciloscopio en C++', { skip: salta }, () => {
     });
   });
 
+  // --- Contra la web, de aviso: MIRA=1 la compara; MIRA=2, sin la línea libre. Lo que se aparta, todo a propósito: la línea
+  // libre, que no engancha con nada y corre (la web la echa a andar con un flanco que no hubo); TV, afinado entre muestras;
+  // los barridos con más de 10 muestras/cm, con cada pico en su sitio; y el primer barrido de la web, cuando nace disparado
+  /** De cada punto de la web, lo que le falta para caer en el trazo del motor de la misma imagen, en cm */
+  const seApartan = (web, motor) => {
+    const l = [], [u, w] = [web, motor].map(x => trazos([x])); let sueltos = Math.abs(u.length - w.length);
+    for (let i = 0; i < Math.min(u.length, w.length); i++) {
+      const a = u[i].p, b = w[i].p; if (u[i].canal !== w[i].canal) { sueltos++; continue; }
+      const xy = a.some(([x], k) => k > 9 && x <= a[k - 9][0]);   // en X-Y se busca por el orden, que la x va y viene
+      for (let k = 0, de = 0; k < a.length; k++) {
+        const [x, y] = a[k]; if (xy) de = Math.max(0, Math.min(k, b.length - 1) - 20); else while (de < b.length - 2 && b[de + 1][0] < x - 0.06) de++;
+        let d = Infinity; for (let j = de; j < b.length - 1 && (xy ? j < de + 40 : b[j][0] <= x + 0.06 || j === de); j++) { const [x0, y0] = b[j], vx = b[j + 1][0] - x0, vy = b[j + 1][1] - y0, t = Math.max(0, Math.min(1, ((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy || 1))); d = Math.min(d, Math.hypot(x - x0 - t * vx, y - y0 - t * vy)); }
+        l.push(d);
+      }
+    }
+    return { l, sueltos };
+  };
+  it('contra la web', { skip: !process.env.MIRA }, async () => {
+    for (const fs of FRECUENCIAS) { let lejos = 0, todos = 0, imagenes = 0, otras = 0, sueltos = 0; const peores = [];
+      for (let n = 1; n <= SEMILLAS; n++) {
+        const c = mono(n, fs, 4); if (process.env.MIRA === '2') for (const a of [c.opciones.settings, ...c.gestos.map(g => g.mensaje?.settings)]) if (a) a.brightLine = false;
+        const js = (await enJs(MODULO, c)).avisos, m = enC(programa, MODULO, c).avisos, por = new Map(m.map(a => [a.b, a])); let mal = 0;
+        for (const a of js) { imagenes++; const b = por.get(a.b); if (!b) { otras++; continue; } const r = seApartan(a, b); sueltos += r.sueltos; todos += r.l.length; const q = r.l.filter(d => d > 0.03).length; lejos += q; if (q > 3) { mal++;
+          if (!peores[n]) peores[n] = `${n}@${a.b} ${(100 * q / r.l.length).toFixed(0)}% ${mayor(r.l).toFixed(2)}`; } }
+        otras += Math.max(0, m.length - js.length);
+      }
+      console.log(fs, { imagenes, otras, sueltos, todos, lejos }, peores.filter(Boolean).join(' | '));
+    }
+  });
   it('las hojas: con dos hilos, cada una entera, en orden, y las que no da tiempo a leer, contadas', () => {
     const d = mkdtempSync(path.join(tmpdir(), 'synthi-hojas-'));
     try {

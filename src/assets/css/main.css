@@ -2232,6 +2232,57 @@ body.render-performance .flujo-halo {
   animation: none;
 }
 
+/* ── La luz de lo que se toca, para verla de lejos (ui/luzEscenario.js) ── */
+
+.luces-escenario {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.luz-escenario {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.luz-escenario[hidden] {
+  display: none;
+}
+
+.luz-escenario > i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--luz-radio);
+  will-change: opacity, transform;
+}
+
+/* Sombras hacia fuera: el mando se queda a la vista, en medio */
+.luz-escenario > .luz-escenario__foco {
+  box-shadow:
+    0 0 3px 2px rgba(255, 250, 228, 0.95),
+    0 0 calc(var(--luz-sale) * 0.5) calc(var(--luz-sale) * 0.55) rgba(255, 226, 150, 0.9),
+    0 0 calc(var(--luz-sale) * 0.9) var(--luz-sale) rgba(255, 176, 48, 0.75);
+}
+
+/* Los aros de los pines: el que se abre, cálido; el que se cierra, frío */
+.luz-escenario > .luz-escenario__onda,
+.luz-escenario > .luz-escenario__aro {
+  --grosor: max(3px, calc(var(--luz-sale) * 0.16));
+  inset: calc(var(--luz-sale) * -1);
+  border: var(--grosor) solid rgb(255, 244, 205);
+  border-radius: 50%;
+  box-shadow: 0 0 calc(var(--grosor) * 2) var(--grosor) rgba(255, 186, 64, 0.8);
+}
+
+.luz-escenario > .luz-escenario__aro {
+  border-color: rgb(225, 244, 255);
+  box-shadow: 0 0 calc(var(--grosor) * 2) var(--grosor) rgba(70, 165, 255, 0.85),
+    inset 0 0 calc(var(--grosor) * 2) rgba(70, 165, 255, 0.6);
+}
+
 /* ── Animación pulsante sutil para el glow de módulos ──────────────────── */
 
 @keyframes signal-flow-pulse {

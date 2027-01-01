@@ -97,6 +97,7 @@ export default {
   "settings.display.knobStyle.css": "Simples",
   "settings.display.glow": "Lueur quand on bouge quelque chose",
   "settings.display.glow.description": "Pour que le public voie ce que l'on touche",
+  "settings.display.glow.audience": "Pour le public (grand écran)",
   "settings.display.glow.performance": "Sur scène",
   "settings.display.glow.standard": "Normale",
   "settings.display.glow.subtle": "Discrète",

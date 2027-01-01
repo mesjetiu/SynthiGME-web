@@ -627,7 +627,8 @@ Componentes de interfaz reutilizables:
 | `knob.js` | `Knob` | Control rotativo SVG con eventos de arrastre, curvas de respuesta configurable; soporte de modificadores (Ctrl/Cmd 10× más rápido, Shift 10× más preciso) |
 | `knobFactory.js` | `createKnobElements()`, `createKnob()` | Factory para crear DOM de knobs. Evita duplicación del markup HTML |
 | `toggle.js` | `Toggle` | Interruptor de dos estados con etiquetas personalizables |
-| `glowManager.js` | `flashGlow()`, `flashPinGlow()` | Sistema centralizado de halo brillante pulsante en controles. 4 presets configurables (performance/standard/subtle/off), CSS variables dinámicas, persistencia en localStorage. Ver [sección 19](#19-sistema-de-efecto-glow) |
+| `glowManager.js` | `flashGlow()`, `flashPinGlow()` | Sistema centralizado de halo brillante pulsante en controles. 5 presets configurables (audience/performance/standard/subtle/off), CSS variables dinámicas, persistencia en localStorage. Ver [sección 19](#19-sistema-de-efecto-glow) |
+| `luzEscenario.js` | `iniciarLuzEscenario()`, `LuzEscenario` | La luz de lo que se toca, encima de la vista y en px de la ventana, para que se vea de lejos. Ver [19.9](#199-la-luz-de-lejos) |
 | `toast.js` | `showToast()` | Notificaciones toast temporales con animación fade-out |
 | `layoutHelpers.js` | `labelPanelSlot()`, `getOscillatorUIDefaults()`, `resolveOscillatorUI()`, `getNoiseUIDefaults()`, `getRandomCVUIDefaults()`, `resolveModuleUI()` | Posición de los paneles en la cuadrícula y defaults de UI interior de los módulos del panel 3 (con overrides por módulo) |
 | `moduleFrame.js` | `ModuleFrame` | Contenedor visual para módulos con título y controles |
@@ -2996,7 +2997,7 @@ Sistema centralizado de halo brillante pulsante para retroalimentación visual e
 
 ### 19.2 Presets
 
-Cada preset define 7 propiedades que controlan el efecto visual:
+Cada preset define 8 propiedades que controlan el efecto visual:
 
 | Propiedad | Tipo | Descripción |
 |-----------|------|-------------|
@@ -3007,11 +3008,13 @@ Cada preset define 7 propiedades que controlan el efecto visual:
 | `color` | `[R, G, B]` | Color base del glow (ámbar dorado: `[255, 215, 128]`) |
 | `opacity` | `number` (0-1) | Opacidad máxima |
 | `pulseOnChange` | `boolean` | Activar pulso en cambios programáticos |
+| `luz` | `{lado, dura, siempre}` | La luz de lejos (19.9): lo menos que mide, en partes del alto de la ventana; lo que tarda en apagarse; y si se pone también de cerca |
 
 Presets disponibles:
 
 | Preset | Intensity | Spread | Duration | Opacity | Uso |
 |--------|-----------|--------|----------|---------|-----|
+| **audience** | 2.5 | 18px | 600ms | 0.95 | El Synthi entero en una pantalla grande, para el público |
 | **performance** | 2.5 | 18px | 600ms | 0.95 | Shows en directo, máxima visibilidad |
 | **standard** | 1.6 | 14px | 500ms | 0.80 | Uso general (preset por defecto) |
 | **subtle** | 0.8 | 8px | 400ms | 0.55 | Uso personal, efecto mínimo |
@@ -3102,7 +3105,7 @@ import { initGlowManager, flashGlow, flashPinGlow,
 initGlowManager();
 
 // Cambiar preset
-setGlowPreset('performance');  // 'performance' | 'standard' | 'subtle' | 'off'
+setGlowPreset('performance');  // 'audience' | 'performance' | 'standard' | 'subtle' | 'off'
 
 // Flash en un control (cambio programático)
 flashGlow(knobElement);        // Knobs, sliders, switches, toggles, pads
@@ -3110,7 +3113,7 @@ flashPinGlow(pinButton);       // Pines de matriz (usa scale() en la animación)
 
 // Consultas
 getGlowPreset();               // → 'standard'
-getGlowPresetIds();            // → ['performance', 'standard', 'subtle', 'off']
+getGlowPresetIds();            // → ['audience', 'performance', 'standard', 'subtle', 'off']
 isGlowEnabled();               // → true (false solo si preset === 'off')
 ```
 
@@ -3124,6 +3127,18 @@ Cubierto en `tests/ui/glowManager.test.js` (90 tests):
 - **CSS variables**: generación de `--glow-*`, formato `rgba()`, toggle de `glow-disabled`
 - **CSS estático**: presencia de 8 `@keyframes`, 5 selectores de activación, 6 reglas de desactivación, 7 variables CSS, `overflow: visible`
 - **Integración JS**: 10 archivos importan y llaman `flashGlow`/`flashPinGlow`, 8 puntos de activación verificados (click handlers + deserialize + reset/patch)
+
+### 19.9 La luz de lejos
+
+El brillo es una sombra del mando en px de su panel: con el Synthi entero en una pantalla grande encoge con él, y en la vista general los paneles van en un lienzo, que no lo enseña. `ui/luzEscenario.js` pone una luz encima de la vista, colocada con `ui/proyeccionPanel.js` y con un **tamaño mínimo que es una parte del alto de la ventana** (`luz.lado`). Es la que se ve en un concierto.
+
+- **Se entera** por `alBrillar(f)` de glowManager, que cuenta cada mando que cambia (`'mueve'`) y cada pin que se pone (`'pone'`) o se quita (`'quita'`), venga de la mano, de la sala, de una demo, de MIDI o de OSC. `flashGlow()` y `flashPinGlow()` ya avisan; lo que se arrastra con la mano, que no destella, avisa con `seMueve(el)`. Quien quiera enseñar otra cosa de lo que se toca (su valor en grande) se engancha ahí.
+- **Sigue encendida** mientras el mando se mueve, y se apaga despacio desde el último cambio. El pin puesto es un fogonazo con un aro que se abre; el quitado, un aro frío que se cierra. Va alrededor del mando, sin taparlo.
+- **Con muchos a la vez**, las ocho últimas. Si en un fotograma cambian más de doce, es un patch y no se enciende nada.
+- **De cerca** no sale, porque ya se ve el brillo del mando; con «Para el público», sí.
+- **No cuesta en reposo**: se animan opacidad y escala, y al apagarse la última se quita la capa.
+
+La intensidad es un ajuste de cada aparato: no viaja por la sala. Se mide con `design/publico/medir.mjs` (lo que se ve, a 1920×1080) y `design/publico/gasto.mjs` (lo que cuesta). Tests: `tests/ui/luzEscenario.test.js`.
 
 ---
 

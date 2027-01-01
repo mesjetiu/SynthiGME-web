@@ -97,6 +97,7 @@ export default {
   "settings.display.knobStyle.css": "Einfach",
   "settings.display.glow": "Leuchten bei Bewegung",
   "settings.display.glow.description": "Damit das Publikum sieht, was bedient wird",
+  "settings.display.glow.audience": "Fürs Publikum (große Leinwand)",
   "settings.display.glow.performance": "Auf der Bühne",
   "settings.display.glow.standard": "Normal",
   "settings.display.glow.subtle": "Dezent",

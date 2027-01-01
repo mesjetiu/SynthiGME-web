@@ -273,7 +273,7 @@ function plantillaMenu({ t: traducir, estado, idiomas, mac = false, enviar, sist
       opciones('knobStyle', 'settings.display.knobStyle',
         ['svg', 'css'].map(v => [v, t(`settings.display.knobStyle.${v}`)])),
       opciones('glowPreset', 'settings.display.glow',
-        ['performance', 'standard', 'subtle', 'off'].map(v => [v, t(`settings.display.glow.${v}`)])),
+        ['audience', 'performance', 'standard', 'subtle', 'off'].map(v => [v, t(`settings.display.glow.${v}`)])),
       casilla('cabecerasFijas', 'settings.display.matrixHeaders'),
       casilla('inactivePinsCheckbox', 'settings.display.inactivePins.show'),
       opciones('seqDisplayFormat', 'settings.display.seqDisplayFormat',

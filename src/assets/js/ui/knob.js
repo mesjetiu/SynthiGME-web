@@ -2,7 +2,7 @@
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { registerTooltipHideCallback, hideOtherTooltips, sitioDelRotulo } from './tooltipManager.js';
 import { ponerDibujo, repintarDibujo, pedirDibujo, quitarDibujo } from './rotuloDibujado.js';
-import { flashGlow } from './glowManager.js';
+import { flashGlow, seMueve } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { conTeclas, valorTrasTecla } from './porTeclado.js';
@@ -795,6 +795,7 @@ export class Knob {
             this.value = pendiente;
             this._updateVisualFast();
             this._updateTooltip();
+            seMueve(this.rootEl);
             if (this.onChange) this.onChange(this.value);
           }
         });
@@ -815,6 +816,7 @@ export class Knob {
       if (pendiente !== null && pendiente !== this.value) {
         this.value = pendiente;
         this._updateVisualFast();
+        seMueve(this.rootEl);
         if (this.onChange) this.onChange(this.value);
       }
       

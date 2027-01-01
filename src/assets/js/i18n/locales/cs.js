@@ -97,6 +97,7 @@ export default {
   "settings.display.knobStyle.css": "Jednoduché",
   "settings.display.glow": "Záře při pohybu ovladače",
   "settings.display.glow.description": "Aby publikum vidělo, čeho se dotýkáte",
+  "settings.display.glow.audience": "Pro publikum (velké plátno)",
   "settings.display.glow.performance": "Na pódiu",
   "settings.display.glow.standard": "Normální",
   "settings.display.glow.subtle": "Jemná",

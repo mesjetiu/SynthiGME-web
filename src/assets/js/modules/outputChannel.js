@@ -38,7 +38,7 @@ import { faderToGain } from '../utils/voltageConstants.js';
 import { registerTooltipHideCallback, hideOtherTooltips } from '../ui/tooltipManager.js';
 import { getFaderTooltipInfo, htmlDelRotulo, lineasDelRotulo } from '../utils/tooltipUtils.js';
 import { outputChannelOSCSync } from '../osc/oscOutputChannelSync.js';
-import { flashGlow } from '../ui/glowManager.js';
+import { flashGlow, seMueve } from '../ui/glowManager.js';
 import { createToggleSwitchGraphic } from '../ui/toggleSwitchGraphic.js';
 import { attachControlTooltip } from '../ui/tooltipManager.js';
 import { applyBox } from '../utils/panelBox.js';
@@ -479,6 +479,7 @@ export class OutputChannel extends Module {
       if (dialValue === this.values.level) return;
       this.values.level = dialValue;
       this._aplicarNivel();
+      seMueve(slider.closest('.output-channel__slider-wrap'));
       
       // Mostrar valor del dial (escala 0-10 del Synthi 100)
       valueDisplay.textContent = dialValue.toFixed(2);

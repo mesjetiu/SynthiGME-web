@@ -97,6 +97,7 @@ export default {
   "settings.display.knobStyle.css": "Sencillos",
   "settings.display.glow": "Brillo al mover algo",
   "settings.display.glow.description": "Para que el público vea qué se está tocando",
+  "settings.display.glow.audience": "Para el público (pantalla grande)",
   "settings.display.glow.performance": "En escenario",
   "settings.display.glow.standard": "Normal",
   "settings.display.glow.subtle": "Sutil",

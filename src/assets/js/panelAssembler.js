@@ -152,7 +152,7 @@ import { aSuCapa, deSuCapa } from './utils/capaDeMando.js';
 import { enConcierto } from './utils/modoConcierto.js';
 import { registrarMando, mandaLaVista, esDedoDeLaVista, esperaDeApagado } from './utils/mandosAlTacto.js';
 import { createToggleSwitchGraphic } from './ui/toggleSwitchGraphic.js';
-import { flashGlow } from './ui/glowManager.js';
+import { flashGlow, seMueve } from './ui/glowManager.js';
 import { pulsados, AQUI, OSC } from './core/pulsados.js';
 import { conTeclas } from './ui/porTeclado.js';
 import { alCambiarTecla } from './core/teclasDeAqui.js';
@@ -1444,7 +1444,7 @@ export function setupOutputFaders(app) {
         pulsados.toque(`boton/${buttonName}`);
         sequencerOSCSync.sendButtonPress(buttonName);
       };
-      btn.addEventListener('click', apretar);
+      btn.addEventListener('click', () => { apretar(); seMueve(btn); });
       btn.setAttribute('aria-label', label);
       (app._pulsadores ??= {})[`boton/${buttonName}`] = {
         element: btn,
@@ -2004,6 +2004,7 @@ export function setupJoystickPad(padEl, module, joyIndex = 0, app) {
       // Aplicar posición relativa: pointer actual menos offset inicial
       const pointer = pointerToNormalized(ev);
       applyPosition(pointer.nx - dragOffsetNx, pointer.ny - dragOffsetNy);
+      seMueve(padEl);
     });
 
     padEl.addEventListener('pointerup', ev => {

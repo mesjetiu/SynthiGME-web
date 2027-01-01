@@ -824,6 +824,15 @@ settings.display.glow.description:
   pt: "Para que o público veja o que se está a tocar"
   cs: "Aby publikum vidělo, čeho se dotýkáte"
 
+settings.display.glow.audience:
+  en: "For the audience (big screen)"
+  es: "Para el público (pantalla grande)"
+  fr: "Pour le public (grand écran)"
+  de: "Fürs Publikum (große Leinwand)"
+  it: "Per il pubblico (grande schermo)"
+  pt: "Para o público (ecrã grande)"
+  cs: "Pro publikum (velké plátno)"
+
 settings.display.glow.performance:
   en: "On stage"
   es: "En escenario"

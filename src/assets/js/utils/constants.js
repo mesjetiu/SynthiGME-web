@@ -280,7 +280,7 @@ export const STORAGE_KEYS = {
   // Efecto glow (halo brillante en controles)
   // ─────────────────────────────────────────────────────────────────────────
   
-  /** Preset de glow: 'performance', 'standard', 'subtle', 'off' */
+  /** Preset de glow: 'audience', 'performance', 'standard', 'subtle', 'off' */
   GLOW_PRESET: `${STORAGE_PREFIX}glow-preset`,
   
   // ─────────────────────────────────────────────────────────────────────────

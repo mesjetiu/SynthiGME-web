@@ -56,9 +56,9 @@ const {
 
 describe('GlowManager — Presets', () => {
 
-  it('tiene exactamente 4 presets: performance, standard, subtle, off', () => {
+  it('tiene exactamente 5 presets: audience, performance, standard, subtle, off', () => {
     const ids = Object.keys(GLOW_PRESETS);
-    assert.deepStrictEqual(ids.sort(), ['off', 'performance', 'standard', 'subtle']);
+    assert.deepStrictEqual(ids.sort(), ['audience', 'off', 'performance', 'standard', 'subtle']);
   });
 
   it('cada preset tiene todas las propiedades requeridas', () => {
@@ -107,15 +107,15 @@ describe('GlowManager — Presets', () => {
     assert.strictEqual(GLOW_PRESETS.off.pulseOnChange, false);
   });
 
-  it('presets activos (performance, standard, subtle) tienen pulseOnChange=true', () => {
-    for (const id of ['performance', 'standard', 'subtle']) {
+  it('presets activos (audience, performance, standard, subtle) tienen pulseOnChange=true', () => {
+    for (const id of ['audience', 'performance', 'standard', 'subtle']) {
       assert.strictEqual(GLOW_PRESETS[id].pulseOnChange, true,
         `Preset "${id}" debe tener pulseOnChange=true`);
     }
   });
 
   it('presets activos tienen intensity > 0', () => {
-    for (const id of ['performance', 'standard', 'subtle']) {
+    for (const id of ['audience', 'performance', 'standard', 'subtle']) {
       assert.ok(GLOW_PRESETS[id].intensity > 0,
         `Preset "${id}" debe tener intensity > 0`);
     }
@@ -143,7 +143,7 @@ describe('GlowManager — API pública', () => {
 
   it('getGlowPresetIds() devuelve todos los IDs de presets', () => {
     const ids = getGlowPresetIds();
-    assert.deepStrictEqual(ids.sort(), ['off', 'performance', 'standard', 'subtle']);
+    assert.deepStrictEqual(ids.sort(), ['audience', 'off', 'performance', 'standard', 'subtle']);
   });
 
   it('getGlowPreset() devuelve el preset activo', () => {
@@ -188,7 +188,7 @@ describe('GlowManager — API pública', () => {
   });
 
   it('isGlowEnabled() devuelve true para presets activos', () => {
-    for (const id of ['performance', 'standard', 'subtle']) {
+    for (const id of ['audience', 'performance', 'standard', 'subtle']) {
       setGlowPreset(id);
       assert.strictEqual(isGlowEnabled(), true, `isGlowEnabled() debe ser true para "${id}"`);
     }

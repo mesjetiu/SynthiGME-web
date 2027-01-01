@@ -9,6 +9,9 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Añadido
 - **Una demo nueva, «Sobre un bajo de Bach»** (☰ → Demos): dos minutos y medio de música electroacústica sobre el tema de la Passacaglia en do menor, en ocho partes, que va diciendo qué se oye en cada una.
+- **Que se vea de lejos lo que se toca**: con el Synthi entero en pantalla, cada mando que se mueve lleva alrededor una luz que no encoge con él, sigue encendida mientras se mueve y se apaga despacio; un pin que se pone es un fogonazo que se
+  abre, y uno que se quita, un aro azul que se cierra. Lo mueva la mano, otro aparato de la sala, una demo o MIDI. Antes, en la vista general, no se veía nada. Al abrir un patch no se enciende. Para una pantalla grande hay una intensidad nueva, «Para
+  el público», en ☰ → Ajustes → Pantalla → Brillo al mover algo, y en el menú del escritorio: más grande y más despacio. Es de cada aparato (`ui/luzEscenario.js`).
 - **Qué dicen los rótulos de los mandos, o que no digan nada** (☰ → Ajustes → Pantalla → Rótulos de los mandos; en el escritorio, también en su menú): un interruptor general, «Mostrar rótulos», y cuatro sueltos: la posición del mando
   (0 a 10), voltajes y resistencias, frecuencias y ganancias, y el dibujo. De fábrica, todo puesto. Sin rótulos se toca a ciegas, como en el Synthi original: los mandos se encienden, giran y se apagan igual, también con el dedo. El
   rótulo de los pines obedece ahora a voltajes y ganancias, que antes no (`utils/tooltipUtils.js`).

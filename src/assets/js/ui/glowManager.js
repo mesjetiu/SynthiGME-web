@@ -8,7 +8,8 @@
  * Características:
  * - Glow más intenso y visible que la versión anterior
  * - Se activa en CUALQUIER cambio de valor (no solo hover/drag)
- * - Presets configurables: performance, sutil, apagado
+ * - Presets configurables: para el público, en escenario, normal, sutil, apagado
+ * - De lejos lo lleva una luz aparte, encima de la vista (ui/luzEscenario.js), que se entera por alBrillar()
  * - Intensidad, duración y color ajustables por preset
  * - Persistencia en localStorage
  * 
@@ -34,10 +35,23 @@ import { STORAGE_KEYS } from '../utils/constants.js';
  * @property {number[]} color - Color base del glow [R, G, B] (0-255)
  * @property {number} opacity - Opacidad máxima del glow (0-1)
  * @property {boolean} pulseOnChange - Activar pulso cuando el valor cambia programáticamente
+ * @property {{lado: number, dura: number, siempre?: boolean}|null} luz - La luz de lejos (ui/luzEscenario.js): lo menos que
+ *   mide, en partes del alto de la ventana; lo que tarda en apagarse (ms); y si se pone también de cerca
  */
 
 /** Presets disponibles */
 export const GLOW_PRESETS = {
+  /** Para el público: el Synthi entero en una pantalla grande, que se mira desde el fondo de la sala */
+  audience: {
+    id: 'audience',
+    intensity: 2.5,
+    spread: 18,
+    duration: 600,
+    color: [255, 215, 128],
+    opacity: 0.95,
+    pulseOnChange: true,
+    luz: { lado: 0.075, dura: 2000, siempre: true }
+  },
   /** Performance: máxima visibilidad para shows en directo */
   performance: {
     id: 'performance',
@@ -46,7 +60,8 @@ export const GLOW_PRESETS = {
     duration: 600,
     color: [255, 215, 128],  // Ámbar dorado
     opacity: 0.95,
-    pulseOnChange: true
+    pulseOnChange: true,
+    luz: { lado: 0.055, dura: 1700 }
   },
   /** Estándar: efecto visible pero no excesivo */
   standard: {
@@ -56,7 +71,8 @@ export const GLOW_PRESETS = {
     duration: 500,
     color: [255, 215, 128],  // Ámbar cálido
     opacity: 0.8,
-    pulseOnChange: true
+    pulseOnChange: true,
+    luz: { lado: 0.045, dura: 1500 }
   },
   /** Sutil: apenas visible, para uso personal */
   subtle: {
@@ -66,7 +82,8 @@ export const GLOW_PRESETS = {
     duration: 400,
     color: [255, 215, 128],  // Ámbar cálido
     opacity: 0.55,
-    pulseOnChange: true
+    pulseOnChange: true,
+    luz: { lado: 0.028, dura: 900 }
   },
   /** Apagado: sin efecto glow */
   off: {
@@ -76,7 +93,8 @@ export const GLOW_PRESETS = {
     duration: 0,
     color: [255, 215, 128],
     opacity: 0,
-    pulseOnChange: false
+    pulseOnChange: false,
+    luz: null
   }
 };
 
@@ -95,6 +113,10 @@ let _currentPresetId = DEFAULT_PRESET;
 
 /** Timers activos de flash (para limpiar en batch) */
 const _activeFlashTimers = new WeakMap();
+
+/** Quien quiere saber qué se toca. @type {Set<(el: Element, que: 'mueve'|'pone'|'quita') => void>} */
+const _oyentes = new Set();
+const _contar = (el, que) => { for (const f of _oyentes) f(el, que); };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // API PÚBLICA
@@ -122,7 +144,7 @@ export function getGlowPreset() {
 
 /**
  * Cambia el preset de glow y persiste la preferencia.
- * @param {string} presetId - ID del preset ('performance' | 'standard' | 'subtle' | 'off')
+ * @param {string} presetId - ID del preset ('audience' | 'performance' | 'standard' | 'subtle' | 'off')
  */
 export function setGlowPreset(presetId) {
   if (!GLOW_PRESETS[presetId]) return;
@@ -135,6 +157,24 @@ export function setGlowPreset(presetId) {
   document.dispatchEvent(new CustomEvent('synth:settingChanged', {
     detail: { key: 'glowPreset', value: presetId }
   }));
+}
+
+/**
+ * Se entera de cada mando que cambia de valor, lo mueva quien lo mueva, y de cada pin que se pone o se quita.
+ * @param {(el: Element, que: 'mueve'|'pone'|'quita') => void} f
+ * @returns {() => void} para dejar de oír
+ */
+export function alBrillar(f) {
+  _oyentes.add(f);
+  return () => _oyentes.delete(f);
+}
+
+/** La luz de lejos de la intensidad puesta, con lo que ya sale el brillo del mando (px de su panel); null si no lleva. */
+export const getLuz = () => _currentPreset.luz && { ..._currentPreset.luz, propio: _currentPreset.spread * _currentPreset.intensity };
+
+/** Un mando que se está moviendo con la mano: ya lleva su brillo de encendido, así que no destella, pero se cuenta. */
+export function seMueve(element) {
+  if (element) _contar(element, 'mueve');
 }
 
 /**
@@ -157,6 +197,7 @@ export function getGlowPresetIds() {
 export function flashGlow(element) {
   if (!element || !_currentPreset.pulseOnChange) return;
   if (_currentPreset.intensity === 0) return;
+  _contar(element, 'mueve');
   
   // Si ya tiene el glow de hover/tooltip activo, no sobreponer
   if (element.classList.contains('is-tooltip-active')) return;
@@ -189,6 +230,7 @@ export function flashGlow(element) {
 export function flashPinGlow(pinBtn) {
   if (!pinBtn || !_currentPreset.pulseOnChange) return;
   if (_currentPreset.intensity === 0) return;
+  _contar(pinBtn, pinBtn.classList.contains('active') ? 'pone' : 'quita');
   
   // Si ya tiene tooltip target activo, no sobreponer
   if (pinBtn.classList.contains('is-tooltip-target')) return;

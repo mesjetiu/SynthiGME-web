@@ -1132,6 +1132,8 @@ export function iniciarVistaHibrida({
 
   actual = {
     lienzo,
+    /** Para medir y comprobar desde fuera (design/coste/mandos_que_giran.mjs) */
+    girando, inst,
     activa,
     enMovimiento: () => activa() && moviendo,
     /** Empieza el movimiento (la navegación lo sabe antes del primer fotograma: el aplanado). */

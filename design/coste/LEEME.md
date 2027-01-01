@@ -82,6 +82,12 @@ Los huecos con cada colchón en un Android de verdad, por adb y el depurador de 
 
 > Desbloquea la tableta, entra en Ajustes → Opciones de desarrollador → Depuración inalámbrica, enciéndela y dime los cinco números que salen detrás de los dos puntos en «Dirección IP y puerto»; luego déjala encendida, sin tocarla, unos quince minutos.
 
+### Una demo entera: `demo_en_movil.mjs` (MV1, 1-ene-2027)
+
+    DELANTE=<paquete> node design/coste/demo_en_movil.mjs <serie de adb> <id de la demo> <carpeta de salida> [dirección | carpeta compilada]
+
+Huecos, milisegundos mudos y reloj del sonido al abrirla, en cada parte y en total, y la temperatura al empezar y al acabar; callado. Sin el último argumento, la web publicada. Sale con 0 solo si la demo ha sonado de principio a fin, sin que nadie tape la pantalla, con un navegador que cuenta los huecos, y el aparato ha quedado como estaba: volumen, pestaña, redirecciones y lo guardado por la web, que no ve ni toca. Con los ajustes de fábrica, no con los de quien usa el aparato. **Probado solo contra el Android de mentira** (`demo_en_movil_prueba.sh <carpeta>`: entera, un corte y un Ctrl+C).
+
 ### `secuencia` en el móvil: los huecos son de abrir, no de mover la vista (AUD2, 31-dic-2026)
 
 Un móvil con dos núcleos grandes y seis pequeños, Chrome 159, de pie, por el altavoz y sin cargar, con la web publicada (0.10.0-20261231.150620; las siete aperturas de antes, con la de ese mediodía). `secuencia`, siempre el primer sonido tras girar la llave, con el calentamiento acabado.

@@ -352,3 +352,36 @@ No es un módulo: son nodos del navegador (`GainNode`, `WaveShaperNode` y ocho `
 - De la web, de aviso: un sonido con notas por los dos filtros y el banco, a −140 dB de Chromium. En `tests/motor/lector.test.js` salta a −60.
 - Saboteado: un centro un 1 % movido, el Q un 5 %, las rampas 50 veces más cortas y despertar suavizado; los cuatro avisan.
 - Sin comprobar: lo que gasta frente a la web, y en WebAssembly.
+
+## Estado: N10, el modulador de anillo
+
+El 1-ene-2027. `ringModulator.h`, contra el plano D100-05 C1 y el Handbook; los tres se crean iguales. `tests/motor/ringModulator.test.js`, escrito antes que el módulo:
+
+| | El plano | El motor, a 48.000 | A 44.100 |
+|---|---|---|---|
+| Dos senos de 4 V: la suma y la resta | 3,0935 V cada una (A · B / 10, el divisor de la entrada y ×4,3) | 3,0952 y 3,0951 V, +0,005 dB | 3,0954 y 3,0953 V, +0,006 |
+| Lo que se cuela con 8 V en una sola entrada | 5 mV | 5,002 mV | igual |
+| Una tensión fija de 4 V en la otra entrada | no pasa | solo lo que se cuela, 2,5 mV de 4 V | igual |
+| Acoplo de la entrada, a 2,9 Hz | −3,03 dB | −3,03, y 6 dB por octava por debajo | igual |
+| Acoplo de la salida, a 4,1 Hz | −3,04 dB | −3,04 | igual |
+| Tope de la entrada y de la salida | ±10 y 10,5 V | a 0,01 dB, y 10,50 V | igual |
+| El mando (logarítmico; la base 100 es decisión nuestra) | entre el multiplicador y el ×4,3 | ahí, y de 0,5 a 10 a menos de 0,01 dB; a 0, callado | igual |
+| 9.000 y 17.000 Hz: la suma, que no cabe | — | vuelve a 22.000 Hz, 54 dB por debajo de la resta | a 18.100, 76 por debajo |
+| Lo peor que vuelve de dos notas de hasta 20.000 Hz, de lo que se oye | — (decisión nuestra: 60 dB) | 74 dB por debajo | 63 |
+
+- **Las cuentas son las del worklet**, que ya daba las cifras: en 50 semillas de 10 s, ni una muestra distinta. **Se aparta en una cosa**: un NaN que llegue de otro módulo se toma por silencio; allí salía por la salida hasta acabar el bloque.
+- Ni NaN, ni infinitos, ni pasa del tope, ni se queda mudo: a tope, a cero, con las entradas y el mando rotos, y con todo al azar. Mover el mando, quitar, poner y cambiar lo que entra, dormir y despertar no saltan más que la señal. Con AddressSanitizer y UBSan, sin avisos.
+- **No llega a los 60 dB con notas de más de 20.000 Hz, a 44.100**: 21.000 y 20.000 dan una de 3.100 Hz a −27 dB, porque la media banda no separa 21.000 de su espejo, 23.100. El test lo deja fijado. Con ocho pasa-todos en vez de seis bajaría a unos −85 (calculado, sin probar), por cerca de un tercio más de gasto.
+- **El tope de la entrada recorta en seco**, como en la web: pasado de 10 V deja notas ajenas (un seno de 5.000 Hz y 16 V, a −31 dB). El de la salida las redondea (`Tope`), y serviría también aquí. Sin decidir.
+- **El gasto**, en ns por bloque de 128, mediana y peor bloque. En los tres últimos, unos 2.000 de los del motor son del banco de pruebas, que repite las señales:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Dormido | 172 · 186 | 70 · 88 |
+| Despierto, sin nada | 8.076 · 8.184 | 3.618 · 3.674 |
+| Quieto, sonando | 9.135 · 9.318 | 6.195 · 6.263 |
+| Girando el mando | 9.146 · 9.351 | 6.165 · 6.256 |
+| Además, señal en él y topando | 10.405 · 11.084 | 8.122 · 8.419 |
+
+- Saboteado de nueve maneras: la escala un 2 %, sin acoplo, el acoplo un 10 % más rápido, sin lo que se cuela, el mando detrás del tope, sin quitar los NaN, sin el paso a 2x, la entrada hasta 11 V y dormir sin vaciar. Las nueve avisan; la última no lo hacía, y se añadió su caso.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero.

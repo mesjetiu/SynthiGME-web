@@ -14,6 +14,7 @@ for abi in arm64-v8a x86_64; do
   mkdir -p "$fuera/$abi"
   "$cc" "${comunes[@]}" -shared -fPIC "$aqui/jni.cpp" -laaudio -llog -o "$fuera/$abi/libmotor.so"
   "$cc" "${comunes[@]}" -DSIN_VIGILAR -fPIE -pie "$raiz/tests/motor/lector.prueba.cpp" -o "$fuera/$abi/lector"
+  "$cc" "${comunes[@]}" -fPIE -pie "$raiz/tests/motor/piezas.prueba.cpp" -o "$fuera/$abi/piezas"
 done
 [ "${2:-}" = solo-bibliotecas ] && exit 0
 

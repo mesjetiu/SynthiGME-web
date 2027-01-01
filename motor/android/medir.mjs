@@ -5,17 +5,16 @@
 //   node motor/android/medir.mjs --tabla <salida.jsonl>
 //   MINUTOS=5 de cada parte     TURNOS=fichero,motor1,web,motor3,motor2,web     ADB=<ruta>
 //   PAGINA=http://127.0.0.1:<puerto> el ensayo: la página de la prueba en un Chromium de aquí con ese depurador, para probar los gestos sin aparato
-import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { moverLaVista } from '../../design/coste/vista.mjs';
+import { ALLI, APP, aparato, espera } from './aparato.mjs';
 
-const { ADB = `${homedir()}/.local/share/platform-tools/adb`, MINUTOS = '5', TURNOS = 'fichero,motor1,web,motor3,motor2,web', PAGINA } = process.env;
-const raiz = fileURLToPath(new URL('../../', import.meta.url)), APP = 'com.synthigme.motor', ALLI = '/data/local/tmp/n22', S = 60 * MINUTOS;
-const espera = (ms) => new Promise(r => setTimeout(r, ms));
+const { ADB, MINUTOS = '5', TURNOS = 'fichero,motor1,web,motor3,motor2,web', PAGINA } = process.env;
+const raiz = fileURLToPath(new URL('../../', import.meta.url)), S = 60 * MINUTOS;
 const leido = (f) => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 
 function tabla(l) {
@@ -30,36 +29,7 @@ if (process.argv[2] === '--tabla') { tabla(leido(process.argv[3])); process.exit
 
 const [SERIE, CARPETA, SALIDA] = process.argv.slice(2);
 if (!SALIDA) { console.error('faltan la serie, la carpeta o la salida'); process.exit(2); }
-const adb = (...a) => execFileSync(ADB, ['-s', SERIE, ...a], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const alli = (o) => adb('shell', o);
-
-/** La página del APK, por el depurador de su WebView (o la del ensayo) */
-async function pagina() {
-  let base = PAGINA;
-  if (!base) {
-    const pid = alli(`pidof ${APP}`); if (!pid) throw new Error('la aplicación se ha cerrado');
-    base = `http://127.0.0.1:${adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`)}`;
-  }
-  let esa; for (let i = 0; i < 40 && !esa; i++) { esa = (await (await fetch(`${base}/json`)).json().catch(() => [])).find(t => t.type === 'page' && !t.url.startsWith('about:')); if (!esa) await espera(500); }
-  if (!esa) throw new Error('no se encuentra la página');
-  const ws = new WebSocket(esa.webSocketDebuggerUrl), pend = new Map(); let n = 0;
-  await new Promise((ok, mal) => { ws.onopen = ok; ws.onerror = () => mal(new Error('el depurador no abre')); });
-  ws.onmessage = ({ data }) => { const d = JSON.parse(data), p = pend.get(d.id); if (!p) return; pend.delete(d.id); clearTimeout(p.reloj); d.error ? p.mal(new Error(d.error.message)) : p.ok(d.result); };
-  const pag = (method, params = {}) => new Promise((ok, mal) => {
-    if (ws.readyState !== 1) return mal(new Error('se ha cortado con la página'));
-    const id = ++n; pend.set(id, { ok, mal, reloj: setTimeout(() => { pend.delete(id); mal(new Error(`${method} no contesta`)); }, 30000) }); ws.send(JSON.stringify({ id, method, params }));
-  });
-  const evaluar = async (fn, args = []) => {
-    const r = await pag('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) throw new Error(`en la página: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
-    return r.result.value;
-  };
-  return { pag, evaluar, cerrar: () => ws.close() };
-}
-
-/** Las cuentas que ha dejado el motor en el registro desde que empezó */
-const cuentas = () => alli('logcat -d -s N22a:*').split('\n').flatMap(l => { const i = l.indexOf('{'); try { return i < 0 ? [] : [JSON.parse(l.slice(i))]; } catch { return []; } });
-const manda = (veces) => alli(`am broadcast -n ${APP}/com.synthigme.prueba.MotorOrden --ei veces ${veces}`);
+const { adb, alli, pagina, lista, cuentas, manda, empezar, acabar, latir } = aparato(SERIE, { ADB, PAGINA });
 
 /** De los tramos de 10 s: los huecos de la parte, la mediana de las medianas y el peor */
 function junta(tramos, huecosAntes) {
@@ -72,12 +42,7 @@ async function elMotor(veces) {
   if (!PAGINA) { alli(`am force-stop ${APP}; logcat -c; am start -n ${APP}/com.synthigme.prueba.MainActivity`); await espera(8000); }
   const p = await pagina(); let zoom;
   try {
-    const lista = () => !!window._synthApp && !document.querySelector('.splash, #splash') && (!window.__synthVistaHibrida?.estado().activa || !!window.synthEscenaLista);
-    for (const fin = Date.now() + 120000; !await p.evaluar(lista);) { if (Date.now() > fin) throw new Error('la página no acaba de abrirse'); await espera(700); }
-    // La invitación de la primera visita se quedaría el dedo
-    if (!await p.evaluar(() => localStorage.getItem('synthigme-invitacion-vista') === 'true')) { await p.evaluar(() => { localStorage.setItem('synthigme-invitacion-vista', 'true'); setTimeout(() => location.reload(), 50); }); await espera(6000); }
-    for (const fin = Date.now() + 120000; !await p.evaluar(lista).catch(() => false);) { if (Date.now() > fin) throw new Error('la página no acaba de abrirse'); await espera(700); }
-    await p.evaluar(async () => { window.__synthAnimateToPanel('panel-5'); await new Promise(r => setTimeout(r, 2500)); });
+    await lista(p);
     if (PAGINA) return { zoom: await moverLaVista(p, S) };
     manda(veces); await espera(3000);
     if (!cuentas().some(c => c.que === 'empieza')) throw new Error(`el motor no empieza: ${JSON.stringify(cuentas())}`);
@@ -95,7 +60,7 @@ async function elMotor(veces) {
 
 function laWeb(n) {
   const f = `${SALIDA}.web${n}`; rmSync(f, { force: true });
-  const r = spawnSync('node', [`${raiz}design/coste/android.mjs`, SERIE, f, '100', '1'], { stdio: 'inherit', timeout: 1000 * (2 * S + 400), env: { ...process.env, ADB, SONIDOS: 'organo', NOTAS: '1', PUESTO: `${S}`, ZOOM: `${S}`, DEDO: '0', CALLA: 'pagina' } });
+  const r = spawnSync('node', [`${raiz}design/coste/android.mjs`, SERIE, f, '100', '1'], { stdio: 'inherit', timeout: 1000 * (2 * S + 400), env: { ...process.env, ...(ADB && { ADB }), SONIDOS: 'organo', NOTAS: '1', PUESTO: `${S}`, ZOOM: `${S}`, DEDO: '0', CALLA: 'pagina' } });
   const o = leido(f).at(-1)?.sonidos?.organo; if (!o) throw new Error(`la web no ha medido (${r.status})`);
   return { abrir: o.abrir, quieto: o.puesto, zoom: o.zoom };
 }
@@ -111,29 +76,10 @@ function aFichero() {
   rmSync(f32); return { abi, igual: !difieren, muestras: b.length, difieren, peor, huella };
 }
 
-const GUARDIAN = '/data/local/tmp/n22-guardian', VIVO = '/data/local/tmp/n22-vivo', CLAUDE = 'am start -n com.anthropic.claude/.mainactivity.MainActivity';
-let latido, saliendo = false;
-async function acabar(codigo) {
-  if (saliendo) return; saliendo = true; clearInterval(latido);
-  if (!PAGINA) for (let i = 0; i < 3; i++) try {
-    if (alli(`pm list packages ${APP}`)) { alli(`am force-stop ${APP}`); adb('uninstall', APP); }
-    alli(`rm -rf ${VIVO} ${ALLI} ${GUARDIAN}; ${CLAUDE}`); await espera(3000);
-    const delante = /mCurrentFocus=.*/.exec(alli('dumpsys window'))?.[0] ?? '', queda = alli(`pm list packages ${APP}`);
-    if (queda || !delante.includes('com.anthropic.claude')) throw new Error(`sin devolver: ${queda} ${delante}`);
-    console.log('El aparato, devuelto: sin el APK y con Claude delante'); break;
-  } catch (e) { console.error(`no se puede devolver (${e.message.split('\n')[0]})`); codigo ||= 1; await espera(5000); }
-  process.exit(codigo);
-}
-process.on('SIGINT', () => acabar(130)); process.on('SIGTERM', () => acabar(143));
-
 let mal = 0;
 try {
   if (PAGINA) { console.log(JSON.stringify(await elMotor(1))); await acabar(0); }
-  if (/isKeyguardShowing=true|mWakefulness=Asleep/.test(alli('dumpsys window') + alli('dumpsys power'))) throw new Error('la pantalla está apagada o bloqueada');
-  const b = alli('dumpsys battery'), carga = +/level: (\d+)/.exec(b)[1]; if (carga < 20 && !/powered: true/.test(b)) throw new Error(`batería al ${carga} %`);
-  // Si se pierde la conexión, a los 90 s se calla solo y vuelve Claude
-  alli(`touch ${VIVO}; echo 'while [ -f ${VIVO} ]; do sleep 10; [ -f ${VIVO} ] && [ $(( $(date +%s) - $(stat -c %Y ${VIVO}) )) -gt 90 ] && { am force-stop ${APP}; ${CLAUDE}; rm -f ${VIVO}; }; done' > ${GUARDIAN}; nohup sh ${GUARDIAN} >/dev/null 2>&1 &`);
-  latido = setInterval(() => execFile(ADB, ['-s', SERIE, 'shell', `touch ${VIVO}`], { timeout: 15000 }, () => {}), 20000);
+  empezar();
   adb('install', '-r', `${CARPETA}/synthigme-motor.apk`);
   const vistos = {}, hechos = leido(SALIDA);
   for (const turno of TURNOS.split(',')) {
@@ -144,7 +90,7 @@ try {
     if (turno === 'fichero') r = aFichero();
     else {
       // La web es síncrona y para el latido: mientras, el que vigila es el suyo
-      const hijo = turno === 'web' && spawn('sh', ['-c', `while kill -0 ${process.pid}; do ${ADB} -s ${SERIE} shell touch ${VIVO}; sleep 20; done`], { stdio: 'ignore' });
+      const hijo = turno === 'web' && spawn('sh', ['-c', latir()], { stdio: 'ignore' });
       if (hijo) alli(`am force-stop ${APP}`);
       try { r = { partes: turno === 'web' ? laWeb(n) : await elMotor(+turno.slice(-1)) }; } finally { if (hijo) hijo.kill(); }
     }

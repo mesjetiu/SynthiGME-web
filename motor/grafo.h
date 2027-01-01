@@ -4,6 +4,7 @@
 // Entre pieza y pieza, precisión simple, como en el navegador: el conformador y el biquad redondean ahí, y se nota a -120 dB.
 #pragma once
 #include <float.h>
+#include <cmath>   // para std::isfinite: el clang de Android no la da con math.h
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -383,6 +384,10 @@ struct Orden {
 /** Lo que entra junto, en el mismo bloque: primero el plano, si cambia, y luego las órdenes, en su orden */
 struct Tanda { Plano* plano; Orden* orden; int cuantas; };
 
+#ifndef PROCESAR   // para medir pieza a pieza: tests/motor/piezas.prueba.cpp
+#define PROCESAR(p, reloj) (p)->procesar(reloj)
+#endif
+
 /** El lado del sonido: recoge las tandas que hayan llegado y calcula un bloque. */
 struct Grafo {
   static constexpr uint32_t TANDAS = 256;
@@ -399,7 +404,7 @@ struct Grafo {
     if (plano) for (int i = 0; i < plano->pasos; i++) {
       Pieza* p = plano->paso[i].p;
       if (p->plano != plano->serie) enchufar(p, plano->paso[i].tomas);
-      p->procesar(reloj);
+      PROCESAR(p, reloj);
     }
     reloj.trama += N;
     dejar(hora, reloj.trama);

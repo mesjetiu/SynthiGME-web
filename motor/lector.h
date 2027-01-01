@@ -93,6 +93,7 @@ struct Lector {
 
   /** Un aviso, en JSON y con su «id»: `linea(texto)`, las veces que haga falta. De una pieza ya tirada, nada */
   template <class F> void decir(const Aviso& a, F&& linea) { if (Nudo* n = nodos.dame(a.de); n && n->ficha) decirAviso("id", a.de, *n->ficha, n->p, a, linea); }
+  Pieza* piezaDeNodo(int id) { Nudo* n = nodos.dame(id); return n ? n->p : nullptr; }
 
   /** Como Taller::enviar, y además mira qué módulos de los que faltan llegan a la salida */
   bool enviar() {

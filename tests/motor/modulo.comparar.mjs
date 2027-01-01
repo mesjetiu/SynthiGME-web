@@ -101,6 +101,12 @@ function escribir(modulo, caso) {
 }
 const enOrden = (caso) => (caso.gestos ?? []).filter(g => g.b < caso.bloques).sort((x, y) => x.b - y.b);
 
+/** Un montón de números de una hoja (motor/ficha.h), como llega a la ventana */
+const deHoja = (_, v) => {
+  const [que, C] = v?.f32 !== undefined ? [v.f32, Float32Array] : v?.i32 !== undefined ? [v.i32, Int32Array] : [];
+  if (!C) return v;
+  const b = Buffer.from(que, 'base64'); return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+};
 /** El caso, en C++: { sale: Float32Array, avisos: [{ b, type, … }] }, o { ns: Float64Array, avisos } si `medir`, que no guarda lo que suena y vale para casos muy largos; con 'vacio', los del banco sin el módulo */
 export function enC(programa, modulo, caso, { medir = false } = {}) {
   const carpeta = mkdtempSync(path.join(tmpdir(), 'synthi-caso-'));
@@ -110,7 +116,7 @@ export function enC(programa, modulo, caso, { medir = false } = {}) {
     const { status, signal, stdout, stderr } = spawnSync(programa, [entra, sale, ...(medir ? [medir === 'vacio' ? 'vacio' : 'medir'] : [])], { input: texto, encoding: 'utf8', maxBuffer: 1 << 30 });
     assert.equal(status, 0, `${caso.nombre ?? ''}: ${signal ?? ''} ${stderr}`);
     const b = readFileSync(sale), datos = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-    const leer = () => stdout.split('\n').filter(Boolean).map(l => JSON.parse(l));
+    const leer = () => stdout.split('\n').filter(Boolean).map(l => JSON.parse(l, deHoja));
     if (medir) return { ns: new Float64Array(datos), get avisos() { return leer(); } };
     const avisos = leer();
     return { sale: new Float32Array(datos), avisos };

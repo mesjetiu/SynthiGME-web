@@ -11,3 +11,5 @@ for(let t=desde*FS;t<izq.length;t+=2*FS){const a=izq.subarray(t,t+2*FS),b=der.su
 if(process.env.PICOS){const[u,v]=process.env.PICOS.split(',').map(x=>x*FS);console.error('picos por canal',Object.values(canales).map(c=>pico(c.subarray(u,v)).toFixed(2)).join(' '))}
 const b=Buffer.alloc(44+izq.length*8); b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(3,20);b.writeUInt16LE(2,22);b.writeUInt32LE(FS,24);b.writeUInt32LE(FS*8,28);b.writeUInt16LE(8,32);b.writeUInt16LE(32,34);b.write('data',36);b.writeUInt32LE(izq.length*8,40);
 izq.forEach((v,k)=>{b.writeFloatLE(v,44+k*8);b.writeFloatLE(der[k],48+k*8)}); await writeFile(process.argv[2],b);
+// CANALES=<fichero>: los ocho canales por separado, antes del panorama, en coma flotante y entrelazados (los miran partes-partitura.py y afinacion-partitura.py)
+if(process.env.CANALES){const l=Object.values(canales),q=new Float32Array(izq.length*8); l.forEach((c,j)=>c.forEach((v,k)=>{q[k*8+j]=v})); await writeFile(process.env.CANALES,Buffer.from(q.buffer))}

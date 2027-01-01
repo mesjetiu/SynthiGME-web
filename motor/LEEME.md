@@ -330,7 +330,7 @@ El 31-dic-2026. **El paso bajo y el paso alto**, `synthiFilter.h`, con sus tres 
 - **Los tests de hoy**: `synthiFilter.worklet`, 22 worklets, y en las pasadas largas `dormirYDespertar`, 1, y `batalla`, 174: lo mismo. No se pueden los bloques que no son de 128 (332 de `batalla`) ni `synthiFilterAliasing`, que pone su propio azar. El adaptador, `modulo.testsDeHoy.mjs`, da ahora los mismos dados también a lo que se tira al sonar: el filtro tira uno en cada muestra.
 - **Saboteados**: el corte cambiado en una parte de 10.000 se ve a +3 dB (oscilando, la fase se va); lo que vuelve por la resonancia, a −41; un «duérmete» o un «despierta» saltados, en su bloque.
 - La tangente hiperbólica de tabla es la misma cuenta en el filtro y en el oscilador, y ahora es una, en `mates.h`, llena con la nuestra y no con la de C. El oscilador sigue dando lo mismo.
-- De los 14 sonidos de ejemplo, según sus pines, `viento` y `batalla` solo esperaban a estos filtros. Sin montar ni oír.
+- De los 14 sonidos de ejemplo, `viento` y `batalla` solo esperaban a estos filtros: ya suenan enteros, abajo.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero contra Chromium.
 
 ### El banco de octavas
@@ -523,3 +523,21 @@ El 1-ene-2027. `randomCV.h`, contra los planos D100-21 C1 y W1 y el Handbook. `t
 **Dormido, los 1.647 ns por bloque son del banco**: 1.545 con un módulo vacío en su sitio (repetir la señal y calcular los parámetros, que al worklet no se le cuentan), y 102 del módulo, frente a 73 del worklet. `gasto` da ahora las tres cifras.
 
 Para juzgar el azar, el test usa semillas fijas y márgenes escritos (Kolmogórov-Smirnov y correlación, uno de cada mil); de Variance, saca de cada espera el sorteo que la produjo. Saboteado de ocho maneras, avisa en siete; la otra, dejar pasar un NaN, no cambiaba nada, porque ya lo para el parámetro, y el filtro se ha quitado. Con `SEMILLAS=50 ASAN=1`, limpio.
+
+## Estado: «viento» y «batalla», enteros
+
+Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cambiando pines, y tocados por el motor: `tests/motor/sonidos.test.js`, que les pasa el plan de pruebas.
+
+- **`batalla`**, a −128,6 dB de la web. **`viento`**, a −41,2; pero la web tampoco se repite a sí misma (−33,8 entre dos pasadas: el orden en que suma los cables), así que ahí compararse es un aviso y no un aprobado. Segundo a segundo, a 0,2 dB.
+- **Con 50 tiradas de dados** y con un mono que lo toca todo de los 3 a los 12 s: ni muestras rotas, ni mudo, ni disparado, y al dejarlo como estaba vuelve a su nivel, a 0,8 dB (`viento`) y 2,7 (`batalla`). Con 10 y mirando la memoria, limpio.
+- **Chasquidos**: en `viento`, ninguno fuera de las órdenes. `batalla` tiene 19 por canal, los golpes de una envolvente con el ataque a cero, y son los de la web; el motor no añade ninguno. Con otros dados, en `batalla` no se miran. Metido uno de 0,1, avisa.
+- **El gasto entero** (`motor/apunta/gasto.mjs`), en µs de procesador por bloque, mediana de cinco; el de la web, el hilo del sonido de Chromium, fuera de línea:
+
+| | motor | web | veces |
+|---|---|---|---|
+| `viento` | 102,9 | 276,0 | 0,37 |
+| `batalla` | 94,0 | 281,5 | 0,33 |
+| `organo` | 69,5 | 313,6 | 0,22 |
+| `dos-voces` | 26,3 | 174,1 | 0,15 |
+
+- Sin comprobar: en WebAssembly, en un móvil y de oído.

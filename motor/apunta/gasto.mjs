@@ -31,8 +31,8 @@ const web = async (mudos) => {
   let antes, gasto;
   await repetir(texto, { navegador, mudos, marca: (que) => {
     const h = hilos(servidor.process().pid); if (que === 'empieza') { antes = h; return; }
-    const suyos = [...h].filter(([k]) => / .*worklet/i.test(k)).map(([k, v]) => v - (antes.get(k) ?? 0));
-    if (!suyos.length) throw new Error(`no encuentro el hilo del sonido: ${[...h.keys()].join(', ')}`);
+    const suyos = [...h].filter(([k]) => / .*AudioWo/.test(k)   /* el nombre llega cortado a 15 letras */).map(([k, v]) => v - (antes.get(k) ?? 0));
+    if (!suyos.length) throw new Error(`no encuentro el hilo del sonido: ${[...h].map(([k, v]) => [k, Math.round((v - (antes.get(k) ?? 0)) / 1e6)]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, ms]) => `${k} ${ms} ms`).join(', ')}`);
     gasto = Math.max(...suyos) / 1000 / bloques;
   } });
   return gasto;

@@ -36,6 +36,23 @@ const CHAPA = [148, 130];
  * recorre toda la cazoleta, y el palo de verdad solo se inclina.
  */
 const PALO_POR_CIENTO = 0.5;
+/** La imagen del asa va en su propia textura: a partir de esta coordenada, la de esa. */
+const EN_LA_PIEL = 2;
+const { capWidth: ASA_ANCHO, capHeight: ASA_ALTO } = panel7Blueprint.outputChannelUI.fader;
+/** Los gajos de la tapa de una perilla. */
+const GAJOS = 32;
+
+/**
+ * ¿Es este cambio el de un fader o una perilla que se mueve? Se mueven en el relieve, sin foto.
+ * También lo que escriben al moverse y no se ve: su número, escondido, y lo que lee un lector de pantalla.
+ * @param {MutationRecord} m en el panel 7
+ */
+export function seMueveEnRelieve(m) {
+  const el = m.target?.nodeType === 3 ? m.target.parentElement : m.target;
+  if (!el?.closest?.('.output-channel-module, .panel7-joystick')) return false;
+  if (el.closest('.output-channel__value, .knob-value')) return true;
+  return m.type === 'attributes' && !!el.closest('.knob') && /^(style|aria-value)/.test(m.attributeName);
+}
 
 /**
  * Dónde está la base de cada mando, en px del panel, por tipos. El de un deslizador es su cero.
@@ -63,14 +80,16 @@ const SITIOS = sitiosDeLosMandos();
  * sitiosDeLosMandos.
  * @param {Element|null} panel
  */
-export function leerMandos(panel, { outputChannelUI: { fader } } = panel7Blueprint) {
+export function leerMandos(panel, { outputChannelUI: { fader } } = panel7Blueprint, { asasAparte = false } = {}) {
   if (!panel) return {};
   const todos = (sel) => [...panel.querySelectorAll(sel)];
   const recorrido = fader.scaleBottom - fader.scaleTop;
   const desvio = (v) => (parseFloat(v || '50') - 50) * PALO_POR_CIENTO;
   return {
     asa: todos('.output-channel__slider')
-      .map(s => ({ y: fader.scaleBottom - recorrido * (s.value - s.min) / (s.max - s.min) })),
+      .map(s => ({ y: fader.scaleBottom - recorrido * (s.value - s.min) / (s.max - s.min), ...(asasAparte ? { aparte: true } : {}) })),
+    perilla: [...todos('.panel7-joystick .knob-inner'), ...todos('.output-channel-module .knob-inner')]
+      .map(p => ({ giro: parseFloat(/rotate\((-?[\d.]+)deg/.exec(p.style.transform)?.[1] || 0) })),
     interruptor: [...todos('.panel7-seq-switch .toggle-switch__lever'), ...todos('.output-channel__switch-wrap .toggle-switch__lever')]
       .map(p => ({ arriba: !p.classList.contains('is-down') })),
     joystick: todos('.panel7-joystick-pad .joystick-handle')
@@ -110,9 +129,10 @@ function triangulosDeUno(tipo, x, y, valor) {
     const esquinas = [a, b, c, d];
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const p = esquinas[i];
-      punto(p, o.uv || p, o.colores ? o.colores[i] : o.color || NEGRO, o.mezcla ?? 1, o.aparece);
+      punto(p, o.piel ? enLaPiel(p) : o.uv || p, o.colores ? o.colores[i] : o.color || NEGRO, o.mezcla ?? 1, o.aparece);
     }
   };
+  const enLaPiel = (p) => [((p[0] - x) / ASA_ANCHO + 0.5 + EN_LA_PIEL) * LADO, ((p[1] - y) / ASA_ALTO + EN_LA_PIEL) * LADO];
   const gris = (g) => [g, g, g * 1.04];
   const deAbajoArriba = (g0, g1) => [gris(g0), gris(g0), gris(g1), gris(g1)];
   const claridad = (fi) => Math.max(0, Math.cos(fi - LUZ));
@@ -148,7 +168,7 @@ function triangulosDeUno(tipo, x, y, valor) {
         const g = 24 + 34 * claridad(fi) ** 2 + 9 * Math.cos(14 * fi);
         return { colores: deAbajoArriba(g * 0.55, g * 1.1) };
       });
-      tapa({ x, y, ...t }, 32);
+      tapa({ x, y, ...t }, GAJOS);
     },
     reloj(x, y) {
       const p = PERFILES.reloj.map(d => ({ x, y, ...d }));
@@ -175,13 +195,13 @@ function triangulosDeUno(tipo, x, y, valor) {
       const arriba = bloque(p[1].caja, p[1].h - baja, p[2].caja, p[2].h - baja, [[150, 150], [128, 140], [66, 80], [92, 112]]);
       cara(...arriba, { mezcla: 0 });
     },
-    asa(x, y) {
+    asa(x, y, { aparte = false }) {
       // La planta es la de su dibujo: estrecha por detrás y ancha por delante
       const { h, caja: [, y0, ancho, y1] } = PERFILES.asa[1];
       const en = (z) => [[x - 7, y + y0, z], [x + 7, y + y0, z], [x + ancho, y + y1, z], [x - ancho, y + y1, z]];
       const [a, c] = [en(0), en(h)];
       for (const [i, j, g] of [[0, 1, 40], [3, 0, 92], [1, 2, 18], [2, 3, 34]]) cara(a[i], a[j], c[j], c[i], { colores: deAbajoArriba(g * 0.6, g) });
-      cara(...c, { mezcla: 0 });
+      cara(...c, { mezcla: 0, piel: aparte });
     },
     interruptor(x, y, { arriba = false }) {
       const [pie, tuerca, punta] = PERFILES.interruptor;
@@ -223,6 +243,11 @@ function triangulosDeUno(tipo, x, y, valor) {
   if (tipo === 'interruptor') {
     cara(...[[-7, -12.5], [7, -12.5], [7, 12.5], [-7, 12.5]].map(([a, b]) => [x + a, y + b, 0]), { mezcla: 0, aparece: 1, uv: CHAPA });
   }
+  if (tipo === 'asa' && valor.aparte) {
+    // No está en la foto: su dibujo, con su sombra, en la chapa
+    const [x0, x1, y1] = [x - ASA_ANCHO / 2, x + ASA_ANCHO / 2, y + ASA_ALTO];
+    cara([x0, y, 0], [x1, y, 0], [x1, y1, 0], [x0, y1, 0], { mezcla: 0, piel: true });
+  }
   v = capas.sombra;
   if (tipo === 'perilla') { sombra(x + 9, y + 2, 31, 25, 0.5); sombra(x, y, 24, 24, 0.55); }
   if (tipo === 'reloj') sombra(x + 8, y + 2, 40, 34, 0.5);
@@ -240,7 +265,10 @@ function triangulosDeUno(tipo, x, y, valor) {
  */
 export function crearTriangulos(sitios = SITIOS) {
   const mandos = Object.entries(sitios).flatMap(([tipo, lista]) => lista.map(([x, y], i) => ({ tipo, i, x, y })));
-  return (valores = {}) => {
+  let todo = null;
+  let foto = {};
+  const triangulos = (valores = {}) => {
+    foto = valores;
     for (const m of mandos) {
       const valor = valores[m.tipo]?.[m.i] || {};
       const firma = JSON.stringify(valor);
@@ -252,10 +280,51 @@ export function crearTriangulos(sitios = SITIOS) {
     // Las piezas de atrás, antes; en la misma fila, de derecha a izquierda (el panel queda a la
     // derecha de quien mira)
     const porOrden = [...mandos].sort((a, b) => a.ahora - b.ahora || b.x - a.x);
-    const trozos = ['suelo', 'sombra', 'pieza'].flatMap(capa => porOrden.map(m => m.capas[capa]));
-    const todo = new Float32Array(trozos.reduce((n, t) => n + t.length, 0));
+    const trozos = ['suelo', 'sombra', 'pieza'].flatMap(capa => porOrden.map(m => ({ m, v: m.capas[capa] })));
+    todo = new Float32Array(trozos.reduce((n, t) => n + t.v.length, 0));
+    for (const m of mandos) { m.sitio = []; m.puesta = m.ahora; m.girada = 0; }
     let d = 0;
-    for (const t of trozos) { todo.set(t, d); d += t.length; }
+    for (const { m, v } of trozos) {
+      todo.set(v, d);
+      if (v.length) m.sitio.push([d, d + v.length]);
+      d += v.length;
+    }
     return todo;
   };
+  /**
+   * Lleva los faders y las perillas a donde están ahora, sin rehacer nada: la foto sigue siendo la
+   * de antes, y de ella se gira la tapa.
+   * @param {Object} vivos leerMandos, de ahora
+   * @returns {number[][]} los trozos de la lista que han cambiado, [desde, hasta)
+   */
+  triangulos.mover = (vivos) => {
+    const cambiados = [];
+    if (!todo) return cambiados;
+    for (const m of mandos) {
+      const vivo = vivos[m.tipo]?.[m.i];
+      if (m.tipo === 'asa' && vivo && vivo.y !== m.puesta) {
+        for (const [a, b] of m.sitio) {
+          for (let i = a + 1; i < b; i += POR_VERTICE) todo[i] += vivo.y - m.puesta;
+          cambiados.push([a, b]);
+        }
+        m.puesta = vivo.y;
+      }
+      const giro = m.tipo === 'perilla' && vivo ? vivo.giro - (foto.perilla?.[m.i]?.giro ?? vivo.giro) : 0;
+      if (giro !== m.girada) {
+        const [c, s] = [Math.cos(giro * Math.PI / 180), Math.sin(giro * Math.PI / 180)];
+        const b = m.sitio.at(-1)[1];
+        const a = b - GAJOS * 3 * POR_VERTICE;
+        for (let i = a; i < b; i += POR_VERTICE) {
+          const [dx, dy] = [todo[i] - m.x, todo[i + 1] - m.y];
+          todo[i + 3] = (m.x + dx * c + dy * s) / LADO;
+          todo[i + 4] = (m.y - dx * s + dy * c) / LADO;
+        }
+        m.girada = giro;
+        cambiados.push([a, b]);
+      }
+    }
+    return cambiados;
+  };
+  triangulos.todo = () => todo;
+  return triangulos;
 }

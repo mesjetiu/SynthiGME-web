@@ -143,3 +143,30 @@ describe('Panel 7 en relieve: los mandos que se mueven', () => {
     assert.deepEqual(orden, [...orden].sort((a, b) => a - b));
   });
 });
+
+describe('los faders y las perillas se mueven sin foto nueva', () => {
+  const asas = (y) => Array.from({ length: 8 }, () => ({ y, aparte: true }));
+  const perillas = (giro) => Array.from({ length: 20 }, () => ({ giro }));
+
+  it('llevarlos a un sitio deja los faders como hacerlos allí', () => {
+    const [uno, otro] = [crearTriangulos(), crearTriangulos()];
+    uno({ asa: asas(600), perilla: perillas(0) });
+    const cambiados = uno.mover({ asa: asas(650), perilla: perillas(0) });
+    const nuevos = otro({ asa: asas(650), perilla: perillas(0) });
+    assert.ok(cambiados.length > 0);
+    // El sitio; y la imagen, que es la de su propia textura, no se ha movido con él
+    const orden = (v) => Array.from({ length: v.length / POR_VERTICE }, (_, i) => [...v.subarray(i * POR_VERTICE, i * POR_VERTICE + 5)].map(n => n.toFixed(3)).join()).sort();
+    assert.deepEqual(orden(uno.todo()), orden(nuevos));
+    assert.deepEqual(uno.mover({ asa: asas(650), perilla: perillas(0) }), [], 'quietos, no se sube nada');
+  });
+
+  it('girar una perilla solo gira su tapa, y de vuelta queda como estaba', () => {
+    const hacer = crearTriangulos();
+    const antes = hacer({ asa: asas(600), perilla: perillas(30) }).slice();
+    const cambiados = hacer.mover({ asa: asas(600), perilla: perillas(75) });
+    assert.equal(cambiados.length, 20);
+    assert.ok(cambiados.every(([a, b]) => b - a === 32 * 3 * POR_VERTICE));
+    hacer.mover({ asa: asas(600), perilla: perillas(30) });
+    assert.ok(hacer.todo().every((n, i) => Math.abs(n - antes[i]) < 1e-5));
+  });
+});

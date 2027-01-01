@@ -3,7 +3,8 @@
  * el congelado (referencia/), y lo que sale ha de ser lo mismo, muestra a muestra y sin tolerancia. También los avisos del
  * secuenciador y de la envolvente (de ellos viven el visor, los pilotos y la memoria), en el mismo bloque y en el mismo orden.
  *
- * A la envolvente, además, se la mira (utils/mirilla.js) a ratos: entonces cuenta por dónde va, y suena igual; sin mirarla, ni un aviso de más.
+ * A la envolvente y al filtro, además, se los mira (utils/mirilla.js) a ratos: entonces cuentan por dónde van, y suenan igual; sin mirarlos, ni
+ * un aviso de más.
  *
  * Si algún día se cambia el sonido a propósito, este test ha de fallar: se copia entonces el worklet nuevo a referencia/.
  */
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { clasesDe } from '../mocks/motorDeAudio.js';
 import { filterConfig, envelopeShaperConfig } from '../../src/assets/js/configs/index.js';
-import { opcionesDelWorklet } from '../../src/assets/js/utils/filtroD100.js';
+import { opcionesDelWorklet, polo, voltiosDeFrecuencia } from '../../src/assets/js/utils/filtroD100.js';
 
 const BLOQUE = 128;
 const FS = 48000;
@@ -53,7 +54,7 @@ function comparar(nombre, opciones, canales, bloques, bloque, tam = BLOQUE) {
   const gemelos = [deAntes, deAhora].map(c => new c[nombre]({ processorOptions: opciones }));
   const dados = azar(77);
   let frame = 0, pico = 0, mirada = false;
-  const avisos = [], vistas = [], sonado = Array.from({ length: total }, () => new Set());
+  const avisos = [], vistas = [], cuando = [], sonado = Array.from({ length: total }, () => new Set());
   Object.defineProperty(globalThis, 'currentFrame', { configurable: true, get: () => frame });
   for (let b = 0; b < bloques; b++) {
     const { inputs = [[]], parameters = {}, mensajes = [], salta = 0, mira } = bloque(b);
@@ -83,11 +84,12 @@ function comparar(nombre, opciones, canales, bloques, bloque, tam = BLOQUE) {
     mirada = mira ?? mirada;
     const suyas = mirada ? ahora.avisos.filter(m => m.type === 'aqui') : [];
     vistas.push(...suyas);
+    cuando.push(...suyas.map(() => b));
     assert.deepEqual(ahora.avisos.filter(m => !suyas.includes(m)), antes.avisos, `bloque ${b}`);
     avisos.push(...antes.avisos);
     frame += tam * (1 + salta);
   }
-  return { pico, avisos, sonado, vistas };
+  return { pico, avisos, sonado, vistas, cuando };
 }
 
 const llena = (f) => Float32Array.from({ length: BLOQUE }, (_, i) => f(i));
@@ -140,8 +142,49 @@ describe('el filtro suena igual que antes, muestra a muestra', () => {
       comparar('synthi-filter', opcionesDelWorklet(banco), 1, 900, (b) => {
         if (b % 15 === 0) caso = { ...claves[Math.floor(r() * claves.length)], cv: claves[Math.floor(r() * claves.length)].cv, response: r() * 10 };
         const mensajes = b % 100 === 60 ? [{ type: 'setDormant', dormant: true }] : b % 100 === 70 ? [{ type: 'setDormant', dormant: false }] : [];
-        return { ...bloqueDe(caso)(b), mensajes: b === 899 ? [{ type: 'stop' }] : mensajes };
+        return { ...bloqueDe(caso)(b), mensajes: b === 899 ? [{ type: 'stop' }] : mensajes, mira: b % 90 === 20 ? true : b % 90 === 75 ? false : undefined };
       });
+    });
+
+    // El mando a 6 y un cable que le suma lo suyo (voltios; uno, una octava)
+    const CABLES = {
+      'despacio': (n) => 2 * Math.sin(2 * Math.PI * 0.7 * n / FS),
+      'deprisa': (n) => 1.5 * Math.sin(2 * Math.PI * 9 * n / FS),
+      'a ritmo de audio': (n) => 2 * Math.sin(2 * Math.PI * 440 * n / FS),
+      'a saltos, también de una muestra': (n) => [0, 3, -2.5, 1][Math.floor(n / 4001) % 4] + (n % 9973 === 0 ? 2 : 0),
+      'más allá de lo que da el filtro': (n) => 30 * Math.sin(2 * Math.PI * 0.9 * n / FS)
+    };
+    for (const [como, cable] of Object.entries(CABLES)) {
+      it(`paso ${tipo}: mirado, con un cable que mueve el corte ${como}, dice por dónde va`, () => {
+        const cv = (n) => (voltiosDeFrecuencia(6) + cable(n)) / 4;
+        const [DESDE, HASTA, BLOQUES] = [50, 650, 700];
+        const { vistas, cuando } = comparar('synthi-filter', opcionesDelWorklet(banco), 1, BLOQUES, (b) => ({
+          ...bloqueDe({ entra: ruido(0.5), cv, response: 6, level: 1 })(b), mira: b === DESDE ? true : b === HASTA ? false : undefined
+        }));
+        const herzios = (v) => polo(banco, 5, v);
+        let desde = DESDE;
+        vistas.forEach(({ min, max }, i) => {
+          const suyo = Array.from({ length: (cuando[i] + 1 - desde) * BLOQUE }, (_, k) => cv(desde * BLOQUE + k) * 4);
+          for (const [dice, es] of [[min, Math.min(...suyo)], [max, Math.max(...suyo)]]) {
+            assert.ok(Math.abs(herzios(dice) / herzios(es) - 1) < 0.01, `aviso ${i}: dice ${herzios(dice)} Hz y son ${herzios(es)}`);
+          }
+          desde = cuando[i] + 1;
+        });
+        assert.equal(cuando[0], DESDE, 'lo primero, en cuanto se le mira');
+        assert.ok(cuando.at(-1) < HASTA);
+        const segundos = (HASTA - DESDE) * BLOQUE / FS;
+        assert.ok(vistas.length <= segundos * 63 + 1, `${vistas.length} avisos en ${segundos} s`);
+        if (como !== 'a saltos, también de una muestra') assert.ok(vistas.length > segundos * 55, `solo ${vistas.length} avisos`);
+      });
+    }
+
+    it(`paso ${tipo}: mirado y quieto, lo dice una vez; dormido, que no se sabe; y al despertar, otra vez`, () => {
+      const { vistas, cuando } = comparar('synthi-filter', opcionesDelWorklet(banco), 1, 300, (b) => ({
+        ...bloqueDe({ entra: ruido(0.5), cv: 0.25, response: 6, level: 1 })(b), mira: b === 10 || b === 220 ? true : b === 200 ? false : undefined,
+        mensajes: b === 100 || b === 210 ? [{ type: 'setDormant', dormant: true }] : b === 150 || b === 250 ? [{ type: 'setDormant', dormant: false }] : []
+      }));
+      assert.deepEqual(vistas.map(({ min, max }) => [min, max]), [[1, 1], [null, null], [1, 1], [null, null], [1, 1]]);
+      assert.deepEqual(cuando, [10, 100, 150, 220, 250]);
     });
   }
 });

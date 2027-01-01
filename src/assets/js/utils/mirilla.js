@@ -1,5 +1,5 @@
 /**
- * Por dónde va de verdad lo que hace un worklet, mientras alguien lo mira (el punto del rótulo de una envolvente). Sin nadie mirando, el
+ * Por dónde va de verdad lo que hace un worklet, mientras alguien lo mira (el punto del rótulo de una envolvente, el corte de un filtro con sus cables). Sin nadie mirando, el
  * worklet no manda nada ni aquí corre nada.
  *
  *   página → worklet   { type: 'mirar', value: true | false }

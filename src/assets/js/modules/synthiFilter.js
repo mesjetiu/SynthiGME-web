@@ -1,5 +1,6 @@
 import { Module, setParamSmooth } from '../core/engine.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
+import { Mirilla } from '../utils/mirilla.js';
 import { createLogger } from '../utils/logger.js';
 import { clamp } from '../utils/math.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
@@ -36,6 +37,8 @@ export class SynthiFilterModule extends Module {
 
     this.workletNode = null;
     this.isStarted = false;
+    /** Por dónde anda de verdad el corte, con los cables (voltios) */
+    this.mirilla = new Mirilla();
   }
 
   /** Lo que suma el mando de frecuencia a lo que llega de la matriz (unidades digitales). */
@@ -65,6 +68,7 @@ export class SynthiFilterModule extends Module {
       processorOptions: opcionesDelWorklet(this.banco)
     });
     attachProcessorErrorHandler(this.workletNode, `synthi-filter[${this.id}]`);
+    this.mirilla.enchufar(ctx, this.workletNode);
 
     this.outputs.push({
       id: 'audio',
@@ -90,6 +94,7 @@ export class SynthiFilterModule extends Module {
     }
 
     try {
+      this.mirilla.desenchufar();
       sendWorkletMessage(this.workletNode, { type: 'stop' });
       safeDisconnectAll(this.workletNode);
     } catch (error) {

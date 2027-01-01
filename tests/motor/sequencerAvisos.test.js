@@ -97,6 +97,7 @@ const COMO_LA_WEB = ['sequencer.h', 'double entraEn(int k, int i) const {', 'dou
   'sequencer.h', 'if (apuntados) grabarApuntados();', 'boton_ = true; if (apuntados) grabarApuntados(); boton_ = false; for (int k = 0; k < 3; k++) antes_[k] = entraEn(5 + k, 0);'];
 // Una cola donde casi nada cabe; y que el programa de la prueba, que se para si se pierde algo, siga, para ver qué queda
 const CABEN = 4096, ESTRECHA = ['grafo.h', `CABEN = ${CABEN};`, 'CABEN = 64;'], CALLADA = ['grafo.h', 'void perder() { dejar(perdidos, perdidos + 1); }', 'void perder() {}'];
+const UNA_VEZ = ['grafo.h', CALLADA[1], 'void perder() { static int van = 0; if (++van > 1) __builtin_trap(); }'];   // y la que se para a la segunda
 
 describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
   let normal, comoLaWeb, estrecha, estrechaYCallada;
@@ -176,6 +177,9 @@ describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
       }
       assert.throws(() => enC(normal, MODULO, MUCHOS(2500)), /avisos perdidos/, 'más botones en un bloque de los que puede apuntar');
       const r = ventana(enC(compilar({ asan: !!ASAN, sabotaje: CALLADA }), MODULO, MUCHOS(2500)).avisos, () => YA); assert.equal(r.m.size, 1023); assert.equal(r.visor, 'ofof');
+    });
+    it('y se dice una vez: ponerse al día no cuenta como perdido lo que aún no cabe', () => {
+      const r = enC(compilar({ asan: !!ASAN, sabotaje: [...ESTRECHA, ...UNA_VEZ] }), MODULO, MUCHOS(1000)).avisos; assert.equal(ventana(r, () => YA).m.size, 1000);
     });
     it('lo que la ventana pisa antes de que quepa contarlo no se cuenta: ya no está', () => {
       const c = MUCHOS(1000); c.gestos.push({ b: 5, mensaje: memoria(2, 160, 800) });

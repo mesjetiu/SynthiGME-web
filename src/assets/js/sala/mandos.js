@@ -49,6 +49,7 @@ function perilla(knob, ruta) {
   return {
     leer: () => knob.getValue(),
     poner: (v) => knob.setValue(v, { avisar: false }),
+    sonar: knob.sonar && ((v) => knob.sonar(v)),
     vale: numero,
     cogido: () => !!knob.dragging,
     // Los botones y deslizantes del Gould destellan solos
@@ -186,6 +187,7 @@ function* todos(app) {
     yield [`salida/${i + 1}/level`, {
       leer: () => canal.values.level,
       poner: (v) => canal.ponerNivel(entre(v, min, max)),
+      sonar: (v) => canal.sonarNivel(entre(v, min, max)),
       vale: numero,
       cogido: () => canal.faderCogido,
       el: () => canal._sliderWrapEl ?? null,

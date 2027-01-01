@@ -196,6 +196,9 @@ export class EnvelopeShaperModule extends Module {
     this._sendToWorklet('gate', active);
   }
 
+  /** Solo el sonido del pulsador, dentro de `aSuHora` (utils/aSuHora.js). */
+  sonarGate(active) { this._sendToWorklet('gate', active); }
+
   // ─────────────────────────────────────────────────────────────────────────
   // GETTERS
   // ─────────────────────────────────────────────────────────────────────────

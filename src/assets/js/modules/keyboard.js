@@ -235,6 +235,22 @@ export class KeyboardModule extends Module {
     if (ajena) this._ponerRetenida();
   }
 
+  /** ¿Se le pueden entregar notas antes de su hora? Al programa que suena, no: va por órdenes, y sin hora. */
+  get conHora() { return !!this.workletNode && !this._programa; }
+
+  /**
+   * Solo el sonido de una tecla, dentro de `aSuHora` (utils/aSuHora.js). La cuenta de teclas y la retenida las lleva
+   * noteOn o noteOff cuando le toque.
+   * @param {number} note @param {number|null} velocity - null, soltarla
+   */
+  sonarNota(note, velocity) {
+    if (!esTecla(note)) return;
+    sendWorkletMessage(this.workletNode, velocity === null ? { type: 'noteOff', note } : { type: 'noteOn', note, velocity });
+  }
+
+  /** El worklet, con las teclas y la nota de aquí: tras anular lo que se le había entregado. */
+  ponerAlDia() { this._enviarMemoria(); }
+
   // ─────────────────────────────────────────────────────────────────────────
   // DESVÍO AL PROGRAMA QUE SUENA (sonidoNativo.js)
   // ─────────────────────────────────────────────────────────────────────────

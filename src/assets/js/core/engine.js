@@ -1,5 +1,6 @@
 // Núcleo de audio: contexto WebAudio y clase base Module para el resto del sistema
 import { guardarAjuste, leerSiNo } from '../utils/almacen.js';
+import { estaCallado, horaDelParametro, horaPedida } from '../utils/aSuHora.js';
 import { aLaVez, deGolpe, FUNDIDO_S, FUNDIDO_TAU_S, MOMENTO, ponerDeGolpe, setDeGolpe } from '../utils/deGolpe.js';
 import { esElPrimero, ponerseAlDia, vigilarElRetraso } from '../utils/ponerseAlDia.js';
 import { createLogger } from '../utils/logger.js';
@@ -80,12 +81,12 @@ export function relojDelSonido(ctx) {
  *   constante de tiempo no llega nunca, y donde el final es silencio (el panorama a un lado) la cola se alarga
  */
 export function setParamSmooth(param, value, ctx, { ramp = AUDIO_CONSTANTS.DEFAULT_RAMP_TIME, cancelar = false, tension = false, clavar = false } = {}) {
-  if (!param || !ctx) return;
+  if (!param || !ctx || estaCallado()) return;
   if (aLaVez(() => setParamSmooth(param, value, ctx, { ramp, cancelar, tension, clavar }))) return;
   const marca = deGolpe();
   if (marca && (tension || marca !== MOMENTO)) { ponerDeGolpe(param, value, ctx); return; }
   if (marca) ramp = Math.min(ramp, FUNDIDO_TAU_S);
-  const cuando = ctx.currentTime + adelanto();
+  const cuando = horaDelParametro(param, ctx) ?? ctx.currentTime + adelanto();
   // Un valor por clavar se llevaría por delante el que llega ahora
   if (cancelar || clavados.get(param) >= cuando) param.cancelScheduledValues(cuando);
   // setTargetAtTime sin cancelScheduledValues: el nuevo target reemplaza
@@ -110,7 +111,7 @@ function apuntarSiEsMano(node, nombre, esMano, ctx) {
   const bits = esMano ? antes & ~bit : antes | bit;
   if (bits === antes) return;
   sinMano.set(node, bits);
-  node.parameters.get('sinMano')?.setValueAtTime(bits, ctx.currentTime);
+  node.parameters.get('sinMano')?.setValueAtTime(bits, horaPedida() ?? ctx.currentTime);
 }
 
 /**
@@ -120,22 +121,23 @@ function apuntarSiEsMano(node, nombre, esMano, ctx) {
  * una mano, se le dice de qué mando: ese y no más, que a la vez puede haber alguien girando otro.
  */
 export function moverOscilador(node, nombre, valor, ctx, ramp) {
-  if (aLaVez(() => moverOscilador(node, nombre, valor, ctx, ramp))) return;
+  if (estaCallado() || aLaVez(() => moverOscilador(node, nombre, valor, ctx, ramp))) return;
   const param = node.parameters.get(nombre);
   const marca = deGolpe();
+  const hora = marca === true ? null : horaDelParametro(param, ctx);
   if (marca === MOMENTO) {
     if (ramp !== undefined) { setParamSmooth(param, valor, ctx, { ramp }); return; }
     apuntarSiEsMano(node, nombre, false, ctx);
-    param.setValueAtTime(valor, ctx.currentTime);
+    param.setValueAtTime(valor, hora ?? ctx.currentTime);
   } else if (marca) {
     ponerDeGolpe(param, valor, ctx);
     if (!cargando.has(node)) node.port.postMessage({ type: 'deGolpe', si: true });
     cargando.add(node);
   } else if (ramp === undefined) {
     apuntarSiEsMano(node, nombre, true, ctx);
-    param.setValueAtTime(valor, ctx.currentTime);
+    param.setValueAtTime(valor, hora ?? ctx.currentTime);
   } else {
-    param.setTargetAtTime(valor, ctx.currentTime, ramp);
+    param.setTargetAtTime(valor, hora ?? ctx.currentTime, ramp);
   }
 }
 
@@ -1637,6 +1639,8 @@ export class AudioEngine {
 
     // Suelo y techo del margen en que está (HI o LO). El suelo, el último: con él salta el worklet a la frecuencia nueva
     node.setFrequencyLimits = ({ min, max }) => {
+      // Una nota entregada con hora no cambia de margen
+      if (horaPedida() !== null || estaCallado()) return;
       node.parameters.get('maxFrequency').setValueAtTime(max, ctx.currentTime);
       node.parameters.get('minFrequency').setValueAtTime(min, ctx.currentTime);
     };

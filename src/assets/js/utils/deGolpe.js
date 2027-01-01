@@ -10,6 +10,8 @@
  *   La altura, el corte de un filtro y las tensiones van de golpe; lo que cambia lo fuerte que suena, en `FUNDIDO_S`,
  *   que no se nota y sin él chasca (design/coste/LEEME.md, F1i6).
  */
+import { estaCallado, horaDelParametro, tienePedidos } from './aSuHora.js';
+
 export const MOMENTO = 'momento';
 
 /** Lo que dura el fundido de un nivel que no mueve una mano (s), y su constante de tiempo en los que van por ella. */
@@ -72,7 +74,10 @@ export function sinSuavizar(poner) {
 
 /** Deja el parámetro en su valor ya, quitando lo que tuviera pedido. */
 export function ponerDeGolpe(param, valor, ctx) {
-  if (aLaVez(() => ponerDeGolpe(param, valor, ctx))) return;
-  param.cancelScheduledValues(ctx.currentTime);
-  param.setValueAtTime(valor, ctx.currentTime);
+  if (estaCallado() || aLaVez(() => ponerDeGolpe(param, valor, ctx))) return;
+  // Un módulo que despierta se pone al día, y lo que ya tenía entregado para después sigue
+  const despierta = marca === true && tienePedidos(param, ctx);
+  const cuando = horaDelParametro(param, ctx, { conservar: despierta }) ?? ctx.currentTime;
+  if (!despierta) param.cancelScheduledValues(cuando);
+  param.setValueAtTime(valor, cuando);
 }

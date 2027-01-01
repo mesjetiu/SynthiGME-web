@@ -15,6 +15,7 @@
  * @see /OSC.md - Documentación completa del protocolo
  */
 
+import { horaPedida } from '../utils/aSuHora.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
 import { undoRedoManager } from '../state/undoRedoManager.js';
 import { desde } from '../core/origen.js';
@@ -199,6 +200,8 @@ class OSCBridge {
    * oscBridge.send('/SynthiGME/osc/1/frequency', 5.0, { skipPrefix: true });
    */
   send(address, value, options = {}) {
+    // Lo que se entrega por adelantado sale fuera cuando toca, no ahora
+    if (horaPedida() !== null) return false;
     if (!this.connected || !this.config.sendEnabled) {
       if (this.config.verbose) {
         console.log('[OSCBridge] send blocked - connected:', this.connected, 'sendEnabled:', this.config.sendEnabled);

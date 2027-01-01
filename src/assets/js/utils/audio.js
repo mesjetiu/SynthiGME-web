@@ -3,6 +3,7 @@
  * @module utils/audio
  */
 
+import { conHora, estaCallado } from './aSuHora.js';
 import { deGolpe } from './deGolpe.js';
 import { tocarLatido } from './latido.js';
 import { createLogger } from './logger.js';
@@ -50,9 +51,9 @@ export function safeDisconnectAll(...nodes) {
  * @param {object}                          message - Mensaje a enviar
  */
 export function sendWorkletMessage(node, message) {
-  if (!node?.port) return;
+  if (!node?.port || estaCallado()) return;
   // El que suaviza por su cuenta ha de saber que esta vez no lo mueve una mano
-  node.port.postMessage(deGolpe() ? { ...message, deGolpe: deGolpe() } : message);
+  node.port.postMessage(conHora(node, deGolpe() ? { ...message, deGolpe: deGolpe() } : message));
   tocarLatido(node);
 }
 

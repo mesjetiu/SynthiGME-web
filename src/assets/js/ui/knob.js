@@ -935,6 +935,12 @@ export class Knob {
     }
   }
 
+  /** Lleva un valor al sonido sin moverse: lo que se entrega antes de su hora (utils/aSuHora.js). */
+  sonar(value) {
+    const valor = Math.min(this.max, Math.max(this.min, value));
+    this.onChange?.(this.steps > 1 ? this._quantize(valor) : valor);
+  }
+
   getValue() {
     return this.value;
   }

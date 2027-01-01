@@ -127,6 +127,10 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     this._dormant = false;
     this._stopped = false;
 
+    // ── Notas con hora (utils/aSuHora.js), en orden, y la muestra del bloque por la que va ──
+    this._cola = [];
+    this.enMuestra = 0;
+
     this.port.onmessage = (e) => this._handleMessage(e.data);
   }
 
@@ -139,26 +143,48 @@ class KeyboardProcessor extends AudioWorkletProcessor {
     const gateCh = output[2];
     const len = pitchCh.length;
 
+    // Cada nota con hora entra en su muestra; la que llega tarde, ya
+    let desde = 0;
+    while (this._cola.length) {
+      const muestra = Math.round(this._cola[0].hora * sampleRate) - currentFrame;
+      if (muestra >= len) break;
+      this.enMuestra = Math.max(desde, muestra);
+      this._llenar(pitchCh, velCh, gateCh, desde, this.enMuestra);
+      desde = this.enMuestra;
+      this._nota(this._cola.shift());
+    }
+    this.enMuestra = 0;
+    this._llenar(pitchCh, velCh, gateCh, desde, len);
+    return true;
+  }
+
+  /** Lo que sale de la muestra `de` a la `a`, sin ella. */
+  _llenar(pitchCh, velCh, gateCh, de, a) {
+    if (de >= a) return;
+
     // ── Altura y pulsación (DC) ──
-    pitchCh.fill(this._dormant ? 0 : this._outPitch);
-    velCh.fill(this._dormant ? 0 : this._outVelocity);
+    pitchCh.fill(this._dormant ? 0 : this._outPitch, de, a);
+    velCh.fill(this._dormant ? 0 : this._outVelocity, de, a);
 
     // ── Disparo: caído durante el hueco, y alto lo que dure la tecla o, como
     //    poco, el pulso mínimo. Dormido, los contadores siguen ──
     const alto = this._dormant ? 0 : this._computeGateVoltage(true);
     if (this._hueco === 0 && this._pulso === 0) {
-      gateCh.fill(this._gateOn ? alto : 0);
+      gateCh.fill(this._gateOn ? alto : 0, de, a);
       this._disparoAlto = this._gateOn;
-      return true;
+      return;
     }
-    for (let i = 0; i < len; i++) {
+    for (let i = de; i < a; i++) {
       this._disparoAlto = this._hueco === 0 && (this._gateOn || this._pulso > 0);
       gateCh[i] = this._disparoAlto ? alto : 0;
       if (this._hueco > 0) this._hueco--;
       else if (this._pulso > 0) this._pulso--;
     }
+  }
 
-    return true;
+  _nota({ type, note, velocity }) {
+    if (type === 'noteOn') this._handleNoteOn(note, velocity);
+    else this._handleNoteOff(note);
   }
 
   // ─── Message Handler ────────────────────────────────────────────────────
@@ -166,10 +192,14 @@ class KeyboardProcessor extends AudioWorkletProcessor {
   _handleMessage(data) {
     switch (data.type) {
       case 'noteOn':
-        this._handleNoteOn(data.note, data.velocity);
-        break;
       case 'noteOff':
-        this._handleNoteOff(data.note);
+        if (data.hora !== undefined) { this._cola.push(data); break; }
+        // Lo que es para ya manda sobre lo entregado de esa misma tecla
+        if (this._cola.length) this._cola = this._cola.filter(m => m.note !== data.note);
+        this._nota(data);
+        break;
+      case 'anular':
+        this._cola = [];
         break;
       case 'setMemoria':
         this._ponerMemoria(data);

@@ -373,8 +373,11 @@ export class OutputChannel extends Module {
   }
 
   /** Lleva al motor la ganancia que pide el fader, con la respuesta elegida en Ajustes. */
-  _aplicarNivel() {
-    this.engine.setOutputLevel(this.channelIndex, faderToGain(this.values.level), { ramp: ramps.level });
+  _aplicarNivel() { this.sonarNivel(this.values.level); }
+
+  /** Lleva un nivel al motor sin mover el fader: lo que se entrega antes de su hora (utils/aSuHora.js). */
+  sonarNivel(level) {
+    this.engine.setOutputLevel(this.channelIndex, faderToGain(level), { ramp: ramps.level });
   }
 
   /** ¿Hay un dedo o un ratón moviendo el asa del fader? */

@@ -4,6 +4,10 @@
  * El momento de cada evento se calcula desde el principio y se compara con el reloj: si uno sale tarde, el
  * siguiente sale a su hora. Los `setTimeout` solo despiertan.
  *
+ * El sonido de lo que lo admite (ADELANTABLE) se entrega `ADELANTO_MS` antes, con su hora del reloj del sonido: así una
+ * nota sale puntual aunque entonces la página esté dibujando. A su hora, lo de siempre, pero ya sin sonar: se mueve el
+ * mando, se baja la tecla y se apunta. Lo demás (pines, patches, botones, OSC) se hace entero cuando la página llega.
+ *
  * Tocar algo mientras suena no la para. Mientras un dedo tiene un mando, manda el dedo; al soltarlo, se pone
  * donde la sesión lo haya llevado entretanto, si lo ha movido. Lo que la sesión no toca se queda como se deje.
  *
@@ -14,6 +18,7 @@
  */
 
 import { alMomento } from '../utils/deGolpe.js';
+import { anularLoEntregado, aSuHora, sinSonar } from '../utils/aSuHora.js';
 import { createLogger } from '../utils/logger.js';
 import { desde } from '../core/origen.js';
 import { SESION, pulsacionValida, pulsados as losDeAqui } from '../core/pulsados.js';
@@ -29,6 +34,15 @@ const log = createLogger('Sesion');
 const MS_SOLTADO = 50;
 /** Lo que se duerme como mucho de una vez (ms). */
 const MS_SIESTA = 1000;
+/** Cuánto antes se entrega el sonido (ms): más de lo que se queda parada la página dibujando (design/coste/LEEME.md, REG1). */
+const ADELANTO_MS = Number(globalThis.window?.__adelantoDeSesion ?? 1000);
+/** Y cada cuánto, como mucho: de una vez lo de un rato. */
+const MS_TANDA = 50;
+/** El sonido calcula por bloques: un mando va al principio del suyo, y así nunca detrás de la tecla que lo espera. */
+const BLOQUE = 128;
+
+/** Lo que sabe sonar a una hora: lo que va por parámetros, por el teclado y por las envolventes. */
+const ADELANTABLE = /^(tecla\/|gate\/|salida\/\d\/(level|pan)$|osc\/\d+\/(\w+Level|sineSymmetry|frequency)$|octava\/|[lh]p\/|ruido\/|anillo\/|env\/\d\/(?!mode))/;
 
 const esPulsador = (clave) => /^(tecla|gate|boton)\//.test(clave);
 
@@ -53,7 +67,9 @@ export class Reproductor extends PuenteSynthi {
     super(app, { historial });
     this._pulsados = pulsados;
     this._osc = osc;
-    this._ahora = reloj;
+    this._relojDePagina = reloj;
+    this._cambioDeReloj = 0;
+    this._ctx = null;
     this._alCambiar = alCambiar;
     this.sesion = null;
     /** 'parado' (al principio o al final) | 'sonando' | 'pausa' */
@@ -75,6 +91,32 @@ export class Reproductor extends PuenteSynthi {
     this._teclas = new Map();
     this._aplazadas.clear();
     this._foto = null;
+    this._olvidarEntregas();
+  }
+
+  _olvidarEntregas() {
+    /** Hasta qué evento se ha mirado si se adelanta, y los que se han adelantado */
+    this._j = this._i;
+    this._entregados = new Set();
+    /** Claves cuyo sonido ya está entregado: al ponerlas no suenan */
+    this._mudas = new Set();
+    /** Cómo ha de estar cada mando si solo lo mueve la sesión: si marca otra cosa, lo ha movido alguien */
+    this._suyos = new Map();
+    /** Claves que ha tocado otro, y hasta qué evento lo entregado ya no vale */
+    this._tocadas = new Map();
+  }
+
+  /** Mientras suena manda el reloj del sonido, que si se corta se para; si no, el de la página. Sin saltos al cambiar. */
+  _ahora() {
+    const de = (ctx) => (ctx ? ctx.currentTime * 1000 : this._relojDePagina());
+    const audio = this._app.engine?.audioCtx, ctx = audio?.state === 'running' ? audio : null;
+    if (ctx !== this._ctx) {
+      this._cambioDeReloj += de(this._ctx) - de(ctx);
+      this._ctx = ctx;
+      // Lo entregado era para el otro reloj
+      if (this._entregados?.size) this._anular();
+    }
+    return de(ctx) + this._cambioDeReloj;
   }
 
   /** Por dónde va (ms), con las esperas ya recortadas. */
@@ -96,6 +138,7 @@ export class Reproductor extends PuenteSynthi {
   /** Se puede cambiar mientras suena: sigue por el mismo evento. */
   ponerEspera(ms) {
     if (!this.sesion) { this.espera = ms; return; }
+    this._anular();
     const antes = this._i ? this._cuando[this._i - 1] : 0;
     const pasado = this.posicion - antes;
     this.espera = ms;
@@ -133,6 +176,7 @@ export class Reproductor extends PuenteSynthi {
     if (this.poniendo) { this._puesto.then(() => this.pausar()); return; }
     this._pos = this.posicion;
     clearTimeout(this._despertador);
+    this._anular();
     this._foto = this.leer();
     this._pulsados.soltarTodo(SESION);
     this._pasar('pausa');
@@ -163,6 +207,7 @@ export class Reproductor extends PuenteSynthi {
   /** La deja, con el Synthi como esté. */
   parar() {
     clearTimeout(this._despertador);
+    this._anular();
     this._pulsados.soltarTodo(SESION);
     this._olvidar();
     this._pasar('parado');
@@ -198,10 +243,79 @@ export class Reproductor extends PuenteSynthi {
     }
   }
 
+  _ponerMando(clave, mando, valor) {
+    const poner = () => super._ponerMando(clave, mando, valor);
+    const cambio = this._mudas.has(clave) ? sinSonar(poner) : poner();
+    this._suyos.set(clave, mando.leer());
+    return cambio;
+  }
+
+  /** ¿Está ya en el sonido lo del evento `i`? Si entretanto lo ha tocado otro, lo entregado no vale. */
+  _yaSuena(i, clave) {
+    if (!this._entregados.delete(i)) return false;
+    if (i < (this._tocadas.get(clave) ?? 0)) return false;
+    const mando = this._mandos.get(clave);
+    const deOtro = mando ? mando.cogido() || (this._suyos.has(clave) && mando.leer() !== this._suyos.get(clave))
+      : this._pulsados.deAqui().some(([k]) => k === clave);
+    if (deOtro) this._tocadas.set(clave, this._j);
+    return !deOtro;
+  }
+
+  /** Entrega con su hora el sonido de lo que viene. Un patch lo cambia todo: de ahí no se pasa. */
+  _entregar() {
+    const ahora = this._ahora() - this._cero;
+    if (!this._ctx) return;
+    const { eventos, claves } = this.sesion, { sampleRate, currentTime } = this._ctx;
+    this._j = Math.max(this._j, this._i);
+    for (; this._j < eventos.length && this._cuando[this._j] <= ahora + ADELANTO_MS; this._j++) {
+      const [, k, valor] = eventos[this._j], clave = claves[k];
+      if (clave === CLAVE_PATCH) return;
+      if (!ADELANTABLE.test(clave)) continue;
+      const hora = currentTime + (this._cuando[this._j] - ahora) / 1000;
+      if (this._sonar(clave, valor, hora, Math.floor(hora * sampleRate / BLOQUE) * BLOQUE / sampleRate)) this._entregados.add(this._j);
+    }
+  }
+
+  /** @returns {boolean} si se ha podido entregar */
+  _sonar(clave, valor, hora, bloque) {
+    const [tipo, cual, nota] = clave.split('/');
+    if (tipo === 'tecla') {
+      const teclado = this._app._keyboardModules?.[cual];
+      if (!teclado?.conHora || (valor !== null && !pulsacionValida(clave, valor))) return false;
+      aSuHora(hora, () => teclado.sonarNota(Number(nota), valor));
+      return true;
+    }
+    if (tipo === 'gate') {
+      const env = this._app._envelopeShaperModules?.[cual - 1];
+      if (!env?.workletNode || (valor !== null && valor !== true)) return false;
+      aSuHora(hora, () => env.sonarGate(!!valor));
+      return true;
+    }
+    const mando = this._mandos.get(clave);
+    if (!mando?.sonar || !mando.vale(valor) || mando.cogido()) return false;
+    if (!this._suyos.has(clave)) this._suyos.set(clave, mando.leer());
+    aSuHora(bloque, () => mando.sonar(valor));
+    return true;
+  }
+
+  /** Quita del sonido lo entregado que no ha sonado, y lo deja con lo que se ve. */
+  _anular() {
+    if (!this._entregados.size) return;
+    const pendientes = new Set([...this._entregados].map(i => this.sesion.claves[this.sesion.eventos[i][1]]));
+    this._olvidarEntregas();
+    anularLoEntregado(this._app.engine?.audioCtx);
+    // Lo que sonó y aún no se veía, y de paso los módulos, que recuerdan lo último que se les dijo
+    desde('sesion', () => { for (const clave of pendientes) { const m = this._mandos.get(clave); if (m && !m.cogido()) m.sonar?.(m.leer()); } });
+    for (const t of Object.values(this._app._keyboardModules ?? {})) t.ponerAlDia?.();
+    for (const clave of pendientes) if (clave.startsWith('gate/')) this._app._envelopeShaperModules?.[clave.slice(5) - 1]?.sonarGate(this._pulsados.esta(clave));
+  }
+
   /** Pone lo que toque ya, y se duerme hasta lo siguiente. */
   _avanzar() {
     clearTimeout(this._despertador);
     if (this.estado !== 'sonando' || this.poniendo) return;
+    // Lo primero, el sonido: lo que se ve puede esperar
+    desde('sesion', () => this._entregar());
     const ahora = this._ahora() - this._cero;
     const { eventos, claves } = this.sesion;
     const { parte } = this;
@@ -210,13 +324,14 @@ export class Reproductor extends PuenteSynthi {
     const poner = () => { if (movidas.size) this._poner(movidas); movidas = new Set(); };
     const patch = desde('sesion', () => {
       while (this._i < eventos.length && this._cuando[this._i] <= ahora) {
-        const [, k, valor] = eventos[this._i++];
+        const i = this._i++, [, k, valor] = eventos[i];
         const clave = claves[k];
+        const muda = this._yaSuena(i, clave);
         if (clave === CLAVE_PATCH) { poner(); return valor; }
         if (clave === CLAVE_PARTE) this.parte = valor;
         else if (clave.startsWith('/')) { poner(); this._osc.recibir(clave.slice(1), valor); }
-        else if (esPulsador(clave)) { poner(); this._pulsar(clave, valor); }
-        else { this._valores.set(clave, valor); movidas.add(clave); }
+        else if (esPulsador(clave)) { poner(); if (muda) sinSonar(() => this._pulsar(clave, valor)); else this._pulsar(clave, valor); }
+        else { this._valores.set(clave, valor); movidas.add(clave); this._mudas[muda ? 'add' : 'delete'](clave); }
       }
       poner();
       return null;
@@ -224,7 +339,8 @@ export class Reproductor extends PuenteSynthi {
     if (this.parte !== parte) this._alCambiar();
     if (patch) { this._ponerPatch(patch).then(() => this._avanzar()); return; }
     if (this._i === eventos.length && ahora >= this._total) { this.parar(); return; }
-    const falta = (this._cuando[this._i] ?? this._total) - ahora;
+    const entrega = this._ctx && this._j < eventos.length && claves[eventos[this._j][1]] !== CLAVE_PATCH ? this._cuando[this._j] - ADELANTO_MS + MS_TANDA : Infinity;
+    const falta = Math.min(this._cuando[this._i] ?? this._total, entrega) - ahora;
     this._despertador = setTimeout(() => this._avanzar(), Math.min(Math.max(0, falta), this._aplazadas.size ? MS_SOLTADO : MS_SIESTA));
   }
 

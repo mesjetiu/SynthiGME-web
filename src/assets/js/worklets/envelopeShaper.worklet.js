@@ -165,12 +165,19 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.saleDe = 0;
 
     this.parado = false;
+    this.cola = [];              // los mensajes con hora (utils/aSuHora.js), en orden: entran al empezar su bloque
     this.quieta = false;         // en reposo y sin nada enchufado: el bloque que viene sería igual que este
     this.turno = 0;              // la pregunta por contestar (utils/latido.js)
     this.port.onmessage = (e) => {
       if (e.data.type === 'avisaQuieto') this.turno = e.data.turno;
       else if (e.data.type === 'mirar') this.mirar(e.data.value);
-      else this.mensaje(e.data);
+      else if (e.data.type === 'anular') this.cola = [];
+      else if (e.data.hora !== undefined) this.cola.push(e.data);
+      else {
+        // Lo que es para ya manda sobre lo entregado
+        if (this.cola.length) this.cola = this.cola.filter(m => m.type !== e.data.type);
+        this.mensaje(e.data);
+      }
     };
   }
 
@@ -481,6 +488,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const sale = outputs[1]?.[0];
     if (!env || !sale) return true;
     const n = env.length;
+    while (this.cola.length && Math.round(this.cola[0].hora * sampleRate) < currentFrame + n) this.mensaje(this.cola.shift());
     const de = (i) => conAlgo(inputs[i]?.[0]);
     const senal = de(0);
     const alterna = de(1);
@@ -494,7 +502,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     if (suelta && this.quieta) {
       this.avisarPiloto(n);
       if (this.mirada) this.contar(n);
-      if (this.turno && !this.piloto && !this.encendidoAlgo) {
+      if (this.turno && !this.piloto && !this.encendidoAlgo && !this.cola.length) {
         if (this.mirada) this.decir(REPOSO, this.v);   // que tras contestar puede no volver a entrar
         this.port.postMessage({ type: 'quieto', turno: this.turno });
         this.turno = 0;

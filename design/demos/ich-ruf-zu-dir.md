@@ -48,7 +48,7 @@ voz con el MIDI de [jsbach.net](http://www.jsbach.net/midi/midi_organ.html). El 
 |---|---|---|---|---|
 | 4, primera vez, última semicorchea | Hilo | mi | mi♭ | mi: es la anacrusa del principio, y es la sensible |
 | 4, segunda vez, 5 y 6 | Hilo | — | unas doce notas más abajo | Mutopia: lo otro está leído en clave de fa, y sale fuera del acorde |
-| 10, segundo tiempo | Hilo | sol | fa | sol: es del acorde; mirar el facsímil antes de la parte 5 |
+| 10, segundo tiempo | Hilo | sol | fa | sol: es lo que escribió Bach. En [su autógrafo](https://commons.wikimedia.org/wiki/File:Autograph-Manuscript-BWV639.jpg) (Staatsbibliothek zu Berlin, P 283) la nota está en el espacio, a la altura del sol que abre el compás, y no en la línea del fa. Mirado en la imagen de Wikimedia, de 769 × 604 puntos; Bach Digital no se dejó abrir |
 | 11, segundo tiempo, segunda corchea | Paso | mi♭ | fa | mi♭: el pedal va de dos en dos |
 
 ## Lo medido

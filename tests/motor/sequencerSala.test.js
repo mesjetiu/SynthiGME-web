@@ -74,8 +74,8 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       });
       it('a él no se le dice por dónde ir, ni a quien va solo', () => {
         for (const quien of ['solo', 'maestro']) {
-          const r = toca([[0, papel(quien, estado(9))], [5, seguir([500, 501, 502], 10)]]);
-          assert.deepEqual(seOye(r.sale), [[0, 9]]); assert.deepEqual(sinB(r.avisos), []);
+          const r = toca([[0, papel(quien, estado(9))], [5, seguir([500, 501, 502], 10)]], { pines: { [RELOJ]: pulsos(1, 40, 2000) } });
+          assert.deepEqual(seOye(r.sale), [[0, 9]]); assert.deepEqual(sinB(r.avisos), [{ type: 'tick' }], 'ni le echa a andar');
         }
       });
     });

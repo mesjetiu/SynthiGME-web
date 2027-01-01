@@ -29,14 +29,15 @@ p.parte(0).poner(0, {
   ...de('osc/9', { frequency: voz(17.6), sineLevel: 1, sawtoothLevel: 0 }), ...de('anillo/2', { level: 10 }), ...de('env/3', { mode: 2, delay: 0, attack: 0, decay: 5.6, sustain: 0, release: 5.6, envelopeLevel: 0, signalLevel: 10 }), ...canal(7, 7, -0.15)
 });
 const GOLPE = [['control', 'teclado/upper/pitch', 'osc/9/frequency'], ['audio', 'osc/9/sineSaw', 'anillo/2/b']];
-p.pines(0, [
+const DOS_MANOS = [
   ['control', 'teclado/upper/pitch', 'osc/1/frequency'], ['control', 'teclado/upper/gate', 'env/1/key'], ['control', 'env/1', 'lp/1/frequency'],
   ['audio', 'osc/1/sineSaw', 'lp/1'], ['audio', 'ruido/1', 'lp/1'], ['audio', 'lp/1', 'env/1'], ['audio', 'env/1', 'salida/1'],
   ['control', 'teclado/lower/pitch', 'osc/2/frequency'], ['control', 'teclado/lower/gate', 'env/2/key'], ['control', 'env/2', 'lp/2/frequency'],
   ['audio', 'osc/2/sineSaw', 'lp/2'], ['audio', 'lp/2', 'env/2'], ['audio', 'env/2', 'salida/2'],
   ['audio', 'env/1', 'anillo/1/a'], ['audio', 'env/2', 'anillo/1/b'], ['audio', 'anillo/1', 'salida/3'],
   ...GOLPE, ['audio', 'osc/1/sineSaw', 'anillo/2/a'], ['audio', 'anillo/2', 'env/3'], ['control', 'teclado/upper/gate', 'env/3/key'], ['audio', 'env/3', 'salida/7']
-], 0);
+];
+p.pines(0, DOS_MANOS, 0);
 
 // ── 1. Hay alguien ──────────────────────────────────────────────────────────
 /** Un gesto, a las dos voces: [cuánto después, nota, dura]. La sombra, una octava abajo y `tarde`; `seDespega`, lo que se retrasa de más al acabar */
@@ -68,7 +69,8 @@ seVa(L3 + 0.45, L3 + 1.6, 0.22);
 // ── 2. El montón ────────────────────────────────────────────────────────────
 const P2 = L3 + 5.9;
 p.parte(P2);
-GOLPE.forEach(x => p.quita(P2 - 1.1, ...x));
+// Las dos manos callan: fuera sus pines, que calladas gastan igual
+DOS_MANOS.forEach((x, i) => p.quita(P2 - 1.9 + 0.016 * i, ...x));
 // El re de debajo, y las seis negras de Ringk, cada una en un oscilador
 const RE1 = hercios(26);
 const MONTON = ['do+3', 'mi3', 'sol3', 'si-3', 'do+4', 'mi4'].map(midi), ENTRA = [2.2, 4, 5.5, 6.8, 7.9, 8.8].map(x => P2 + x);
@@ -96,7 +98,7 @@ va('osc/12/frequency', [[P2 + 9.5, 0], [RUGE - 0.4, hz(118)]]);
 // ── 3. Las carreras ─────────────────────────────────────────────────────────
 const P3 = CALLA2 + 1.9;
 p.despejaDe(CALLA2 + 0.3, ['osc/12', 'osc/3', 'osc/4', 'osc/5', 'osc/6', 'osc/7', 'osc/8', 'osc/9']);
-p.pines(P3 - 0.8, GOLPE).poner(P3 - 0.7, { 'osc/9/frequency': voz(17.6), 'osc/9/sineLevel': 1 });
+p.pines(P3 - 1.2, DOS_MANOS).poner(P3 - 0.7, { 'osc/9/frequency': voz(17.6), 'osc/9/sineLevel': 1 });
 p.parte(P3 - 0.1);
 const MOTIVO = [['re4', 'mi4', 'do+4'], ['fa4', 'sol4', 'mi4'], ['la4', 'si-4', 'sol4']].map(l => l.map(midi));
 /** Los tresillos de Bach, repetidos lo que se diga, con las dos semicorcheas de paso, hasta el la */

@@ -40,7 +40,7 @@ Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), e
 
 | | Cuándo | Bach | Qué se oye | Dinámica, y con qué |
 |---|---|---|---|---|
-| 1 | 0:00 | 1–2 | **Hay alguien.** Tres llamadas, metal y aire. Cada una más abajo, más cerca y más grande. La sombra, pegada; en la tercera, ya se despega. Nada entre una y otra | *p*, *mf*, *f*: −19, −12, −7, al revés de como se toca siempre. Con el fader y con el filtro, que muerde más. Los silencios, de 1,5, 1,9 y 2,3 s: a cero |
+| 1 | 0:00 | 1–2 | **Hay alguien.** Tres llamadas, metal y aire. Cada una más abajo, más cerca y más grande. La sombra, pegada; en la tercera, ya se despega. Nada entre una y otra | *p*, *mf*, *f*: −19, −12, −7, al revés de como se toca siempre. Con el fader y con el filtro, que muerde más. Los silencios, de casi dos segundos, a cero |
 | 2 | 0:15 | 2–3 | **El montón.** Debajo del silencio hay un re. Encima entran seis voces, una a una, cada una resbalando hasta su nota. No paran de llegar cosas: las notas se tuercen, se hacen campana y luego rugido. Y el rugido se vacía, y lo que había dentro era re mayor, liso, muy quieto | *ppp* a *ff* a *pp*: −30 a −4 en catorce segundos, y a −19 en tres. Con densidad, no con fader: una voz más, más diente de sierra, y más modulación de frecuencia. Al final, otra vez nada |
 | 3 | 0:37 | 4–10 | **Las carreras.** Tres. La primera arranca contándose las notas y acaba sin poderse contar; se corta, y **la sombra sigue sola** y se corta también. La segunda, más arriba, ya no son notas: una cinta que tiembla. La tercera es la caída: toda la altura del instrumento, hasta el fondo | *cresc.*: −18 a −8; −13 a −6; *dim.*: −7 a −22. Con velocidad: de 5 notas por segundo a 25 |
 | 4 | 1:04 | 10–15 | **Ya hay nave.** El acorde, de golpe, lejísimos: ahora el sitio contesta. Un la que no para, como una gotera, y la melodía que baja contra él tres octavas, y cada nota vuelve varias veces | *mp* a *pp*: −14 a −24. Se aleja: menos directo y más muelle |
@@ -66,3 +66,15 @@ La ficha [1780 de Mutopia](https://www.mutopiaproject.org/cgibin/piece-info.cgi?
 | 1–2 | Calderones en los mordentes y en los silencios | Lo mismo: uno en la nota, otro en el silencio | Los silencios también se alargan |
 | 4–10 | Las dos manos, escritas | La de abajo, sólo al principio, y luego «all'unisono» | La de abajo es la otra repetida: de ahí la sombra |
 | 25 | Cuatro tiempos | Dos, entre barras, y «bis» | Igual |
+
+## Lo medido
+
+Las tres primeras partes (62 s), tocadas en Node con `OBRA=tocata-en-re` y `sonar-partitura.mjs`. **Sin oírlas nadie todavía**:
+
+- **Dinámicas**, con el cero en −10,5 dB, que es el sitio que se le guarda a la parte 6: las llamadas, −18, −12 y −7; el montón, de −32 a −5,5, y el re mayor, a −18; las carreras, de −18 a −8, de −12 a −5, y de −7 a −20.
+- **Los silencios**: entre llamada y llamada, 1,8 s; detrás de la tercera, 3,6 hasta que se oye el re; detrás del re mayor, 2,1; entre carreras, 1,8 y 1,5. Todos por debajo de −100 dB.
+- **Afinación**, a menos de 10 cents: 114 de las 116 notas que duran lo bastante para medirlas; las otras dos, a 10 y a 17. La sombra se va de tono a mitad del calderón en la segunda y la tercera llamada, adrede, y vuelve. Las notas
+  rápidas de las carreras (menos de una décima) no se pueden medir así.
+- No topa (pico, 0,87). Por encima de 9 kHz, cinco golpes sueltos que no son el diente de la propia onda, el mayor a −43 dB, todos en el ataque o el corte de una nota.
+- **El gasto**, con `freno.mjs` en Chromium y otros trabajos en la máquina: 12,8, 13,6 y 14,7 % de un núcleo; el peor segundo, 15,8 (0:49). La parte 2 gastaba 23 con las dos manos enchufadas y calladas: se desenchufan. Sin medir con el procesador frenado.
+- Un filtro con la resonancia a 4,5 o más silbaba por su cuenta, doce decibelios por encima de la nota y fuera de ella. No se ve en los niveles: hay que mirar los parciales. Aquí va a 3 como mucho.

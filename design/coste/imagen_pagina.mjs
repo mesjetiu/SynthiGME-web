@@ -4,6 +4,7 @@
 export const CAPAS = {
   luz: 'las luces de lo que se toca: no se componen (se siguen creando)',
   trozos: 'las fotos de los mandos que cambian: no se hacen',
+  girar: 'los mandos que giran, pintados aparte: se quita, y van en la foto como antes de IMG2',
   vivo: 'agujas, cifras y pilotos: no piden fotograma',
   tubo: 'el osciloscopio: ni se dibuja ni se sube',
   escena: 'el mueble entero en WebGL: se prepara y no se pinta',
@@ -58,6 +59,10 @@ export const PASADA = async ({ quita, entrada, dura }) => {
   const { sesiones: { reproductor: r }, engine: { audioCtx: c } } = window._synthApp, quieto = (ms) => new Promise(s => setTimeout(s, ms));
   const sin = window.__sin; sin.clear(); for (const q of quita) sin.add(q);
   for (const q of ['luz', 'ventana']) document.documentElement.classList.toggle(`sin-${q}`, sin.has(q));
+  // Sin su marca, ui/mandosQueGiran.js no los conoce. Antes, que los de la pasada anterior hayan vuelto a la foto
+  const marcados = window.__marcados ??= [...document.querySelectorAll('[data-gira]')], girando = window.__synthVistaHibrida?.girando;
+  for (let i = 0; i < 400 && girando?.cuantos().sueltos; i++) await quieto(25);
+  for (const el of marcados) el.toggleAttribute('data-gira', !sin.has('girar'));
   const cuenta = () => ({ huecos: c.playbackStats?.underrunEvents ?? null, mudo: c.playbackStats?.underrunDuration ?? null, ...window.__hechos });
   const tope = performance.now() + 45000, hasta = async (f) => { while (!f()) { if (performance.now() > tope) throw new Error('el trozo no avanza'); await quieto(25); } };
   await r.tocar();

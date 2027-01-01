@@ -10,6 +10,7 @@
 #include "pitchToVoltageConverter.h"
 #include "randomCV.h"
 #include "ringModulator.h"
+#include "sequencer.h"
 #include "slewLimiter.h"
 #include "springReverb.h"
 #include "synthiFilter.h"
@@ -27,6 +28,7 @@ static const Ficha* const MODULOS[] = {
   &ALTURA_TENSION,
   &TENSION_ALEATORIA,
   &ANILLO,
+  &SECUENCIADOR,
   &PENDIENTE,
   &REVERBERACION,
   &FILTRO,

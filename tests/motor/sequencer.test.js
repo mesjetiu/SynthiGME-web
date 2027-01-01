@@ -25,9 +25,11 @@ const boton = (value) => ({ type: 'button', value }), mando = (value) => ({ type
 const BOTONES = ['runForward', 'runForward', 'runForward', 'runReverse', 'stop', 'resetSequence', 'masterReset', 'stepForward', 'stepReverse'];
 const MODULO = {
   nombre: 'sequencer', fichero: 'src/assets/js/worklets/sequencer.worklet.js', entradas: 8, salidas: [CANALES], mezcla: { canales: 1, explicita: true }, variantes: [opciones],
-  admite: Object.fromEntries([0, 0, 1, 2, 3, 4, 5, 7].map(k => [k, [-1, 2]])),
+  admite: Object.fromEntries([0, 1, 2, 3, 4, 5, 7].map(k => [k, [-1, 2]])),
   mensajes: [(a) => boton(BOTONES[a() * BOTONES.length | 0]), (a) => boton(BOTONES[a() * BOTONES.length | 0]), (a) => mando(10 * a()), (a) => palanca(a() < 0.7), (a) => dormir(a() < 0.3)]
 };
+// Al azar del todo, entre Stop y los Reset casi no cuenta: aquí, sin quien lo pare
+const CUENTA = { ...MODULO, admite: { 0: [-1, 2] }, mensajes: [() => boton('runForward'), () => boton('runReverse'), () => boton('stepForward'), (a) => mando(10 * a()), (a) => palanca(a() < 0.8), (a) => dormir(a() < 0.3)] };
 // Lo que da el contador no sale todavía por ningún sitio (las pistas son de N12b): para verlo muestra a muestra, el programa de la prueba lo escribe en tres canales vacíos
 const SONDA = ['sequencer.h', '/*sonda*/', 'for (int i = de; i < a; i++) { sale[0].c[2][i] = (float)contador; sale[0].c[3][i] = (float)marcha; sale[0].c[4][i] = desborde; }'];
 
@@ -50,7 +52,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
 
   for (const fs of FRECUENCIAS) describe(`a ${fs}`, () => {
     /** `pines`: { columna: señal en V }; `hace`: [[segundo, mensaje]…]. Lo que pasa en `hace` cae al empezar el bloque de ese segundo. */
-    const suena = ({ dial = 10, segundos = 1, bloques = Math.ceil(segundos * fs / 128), pines = {}, hace = [], gestos = [], con = conSonda }) => {
+    const suena = ({ dial = 10, segundos = 1, pines = {}, bloques = Object.values(pines)[0]?.length / 128 || Math.ceil(segundos * fs / 128), hace = [], gestos = [], con = conSonda }) => {
       const r = enC(con, MODULO, { fs, bloques, opciones, señales: Object.values(pines).map(x => [x.map(v => v / V)]), gestos: [{ b: 0, mensaje: mando(dial) }, ...Object.keys(pines).map((k, i) => ({ b: 0, enchufa: [i, +k] })), ...hace.map(([s, mensaje]) => ({ b: Math.round(s * fs / 128), mensaje })), ...gestos] });
       return { ...Object.fromEntries(Object.entries(CANAL).map(([k, n]) => [k, canal(r.sale, n)])), avisos: r.avisos, sale: r.sale };
     };
@@ -95,7 +97,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
     });
 
     it('cuenta en la muestra en que la entrada pasa de 1 V; y otra vez, solo si ha bajado de 0,5', () => {
-      const pasos = (x) => cambios(suena({ segundos: x.length / fs, pines: { 0: x }, hace: andando }).paso);
+      const pasos = (x) => cambios(suena({ pines: { 0: x }, hace: andando }).paso);
       for (const [alto, cuantos] of [[0.6, 0], [0.99, 0], [1.01, 4], [5, 4], [12, 4]]) for (const bajo of [0, -5]) {
         const x = cuadrada(10, 0.4, alto, bajo), c = pasos(x);
         assert.equal(c.length, cuantos, `de ${bajo} a ${alto} V`);
@@ -108,7 +110,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
     });
     it('uno de fuera, contado uno a uno, sea lo que sea: 0,5, 50, 180 y 500 Hz; un rebote no cuenta, y la velocidad del mando no le toca', () => {
       for (const hz of [0.5, 50, 180, 500]) for (const [forma, x] of [['cuadrada', cuadrada(hz, hz < 1 ? 5 : 2)], ['seno', señal(hz < 1 ? 5 : 2, t => -5 * Math.sin(2 * Math.PI * hz * t))]]) {
-        const van = [0, 10].map(dial => suena({ dial, segundos: x.length / fs, pines: { 0: x }, hace: andando }).paso), van_ = x.reduce((n, v, i) => n + (i > 0 && v >= 1 && x[i - 1] < 1), 0);
+        const van = [0, 10].map(dial => suena({ dial, pines: { 0: x }, hace: andando }).paso), van_ = x.reduce((n, v, i) => n + (i > 0 && v >= 1 && x[i - 1] < 1), 0);
         assert.equal(ultimo(van[0]), van_, `${forma} de ${hz} Hz`); assert.ok(van_ >= 2); assert.deepEqual(van[1], van[0]);
       }
       const rebota = señal(0.5, t => { const u = t % 0.1; return u < 0.05 ? 0 : u < 0.0504 ? (Math.floor((u - 0.05) * 2e4) % 2 ? 0 : 5) : 5; });
@@ -120,8 +122,8 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       assert.ok(s.length >= 42); for (const i of s.slice(1)) assert.ok(c.includes(i));
     });
     it('Stop Clock: no cuenta ni el de dentro ni uno de fuera; con la entrada baja da un último paso; y al volver sigue', () => {
-      const x = cuadrada(10, 4), r = suena({ segundos: 4, pines: { 0: x }, hace: [...andando, [1, palanca(false)], [1.3, boton('stepForward')], [2, palanca(true)]] }), en = (s) => r.paso[Math.round(s * fs)];
-      assert.equal(en(0.99), 10); assert.equal(en(1.02), 11, 'el último, al parar en bajo'); assert.equal(en(1.25), 11); assert.equal(en(1.95), 12, 'el botón de paso sí va');
+      const x = cuadrada(10, 4), r = suena({ segundos: 4, pines: { 0: x }, hace: [...andando, [1.02, palanca(false)], [1.3, boton('stepForward')], [2, palanca(true)]] }), en = (s) => r.paso[Math.round(s * fs)];
+      assert.equal(en(1.01), 10); assert.equal(en(1.04), 11, 'el último, al parar en bajo'); assert.equal(en(1.25), 11); assert.equal(en(1.95), 12, 'el botón de paso sí va');
       assert.equal(en(3.99), 32, 'sigue por donde iba');
       const alta = suena({ segundos: 1, pines: { 0: x }, hace: [...andando, [0.08, palanca(false)]] });
       assert.equal(ultimo(alta.paso), 1, 'al parar en alto, ninguno');
@@ -152,7 +154,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       const mira = (t, paso, ofof) => { const i = Math.round(t * fs); assert.deepEqual([r.paso[i], r.ofof[i]], [paso, ofof], `a los ${t} s`); };
       const sube = subidas(x.map(v => v / 5)), llega = r.paso.indexOf(PASOS - 1);
       assert.equal(llega, sube[PASOS - 2], 'el paso 1023, con el pulso 1023'); assert.equal(r.ofof.indexOf(1), sube[PASOS - 1], '«ofof», con el siguiente');
-      mira(s - 0.01, PASOS - 1, 1); mira(s + 0.99, PASOS - 1 - 178 - 0, 0); mira(s + 2.49, PASOS - 1, 1); mira(s + 2.99, 90, 0); mira(s + 3.19, 0, 0); mira(s + 3.3, 0, 1); mira(s + 3.9, 1, 0);
+      mira(s - 0.01, PASOS - 1, 1); mira(s + 0.99, PASOS - 1 - 178, 0); mira(s + 2.49, PASOS - 1, 1); mira(s + 2.99, 88, 0); mira(s + 3.19, 0, 0); mira(s + 3.3, 0, 1); mira(s + 3.9, 1, 0);
       assert.ok(Math.max(...r.paso.subarray(0, 100)) === 0 && r.paso.every(v => v >= 0 && v < PASOS));
       const abajo = suena({ pines: { 0: cuadrada(50, 1) }, hace: [[0, boton('runReverse')], [0.6, boton('runForward')]] });
       assert.equal(abajo.paso[Math.round(0.59 * fs)], 0); assert.equal(abajo.ofof[Math.round(0.59 * fs)], 1); assert.equal(ultimo(abajo.paso), 20); assert.equal(ultimo(abajo.ofof), 0);
@@ -165,7 +167,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
       const avisa = (turno) => ({ type: 'avisaQuieto', turno }), dice = (hace, pines = {}) => suena({ pines, hace }).avisos.map(a => [a.type, a.turno]);
       assert.deepEqual(dice([[0.1, avisa(7)], [0.5, dormir(true)]]), [['quieto', 7]]);
       assert.deepEqual(dice([[0.1, avisa(7)]]), [], 'despierto');
-      assert.deepEqual(dice([[0.1, avisa(7)], [0.5, dormir(true)]], { 0: cuadrada(30, 1) }), [], 'con un reloj entrando');
+      assert.deepEqual(dice([[0.1, avisa(7)], [0.5, dormir(true)]], { 0: cuadrada(30, 1, 5, 0.1) }), [], 'con algo entrando');
     });
     it('sin la sonda, lo mismo: el reloj y su mando, y las doce salidas que faltan, a cero', () => {
       const caso = alAzar(MODULO, 2, fs, 2), a = enC(programa, MODULO, caso).sale, b = enC(conSonda, MODULO, caso).sale;
@@ -192,8 +194,8 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
     it('contra la web, de aviso: los pasos y el reloj, en la misma muestra', async (t) => {
       // La web dice por dónde va con lo que tiene grabado: en la pista A, los ocho bits bajos del paso, y en la B, los otros dos
       const datos = Uint8Array.from({ length: PASOS * 8 }, (_, i) => (i % 8 === 0 ? i >> 3 & 255 : i % 8 === 1 ? i >> 11 : 0)); let dados = 0;
-      for (let n = 1; n <= SEMILLAS; n++) {
-        const caso = alAzar(MODULO, n, fs, SEMILLAS > 9 ? 10 : 4); caso.gestos.unshift({ b: 0, mensaje: boton('runForward') }, { b: 0, mensaje: mando(9) });
+      for (let n = 1; n <= SEMILLAS; n++) for (const que of [MODULO, CUENTA]) {
+        const caso = alAzar(que, n, fs, SEMILLAS > 9 ? 10 : 4); caso.gestos.unshift({ b: 0, mensaje: boton('runForward') }, { b: 0, mensaje: mando(9) });
         const js = (await enJs(MODULO, { ...caso, gestos: [{ b: 0, mensaje: { type: 'setMemoria', paso: 0, datos, tanda: 0 } }, ...caso.gestos] })).sale, c = enC(conSonda, MODULO, caso).sale;
         const octeto = (x) => Math.round(x * V * 255 / 7), [a, b] = [canal(js, 2), canal(js, 3)], paso = canal(c, CANAL.paso), ck = [canal(js, CANAL.reloj), canal(c, CANAL.reloj)];
         // Dormida, la web calla; aquí sigue saliendo
@@ -205,7 +207,7 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
         t.diagnostic(`semilla ${n}: de ${vistas} muestras, distinto el paso en ${pasos} y el reloj en ${reloj}; ${cambios(paso).length} pasos`);
         assert.equal(pasos, 0, `semilla ${n}: los pasos`); assert.equal(reloj, 0, `semilla ${n}: el reloj`);
       }
-      assert.ok(dados > 20 * SEMILLAS, `solo ${dados} pasos: no se ha comparado nada`);
+      assert.ok(dados > 200 * SEMILLAS, `solo ${dados} pasos: no se ha comparado nada`);
     });
   });
   it('no gasta más que el worklet', { skip: !GASTO }, async () => {

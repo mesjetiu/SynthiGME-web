@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { noiseConfig } from '../../src/assets/js/configs/index.js';
@@ -51,6 +52,17 @@ describe('el lector de órdenes en C++', { skip: salta }, () => {
     const f = join(carpeta, `${cual}.f32`), r = tocar(grabacion(donde), f);
     assert.deepEqual(r.dice, []);
     assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'), huella, 'ya no: para ver cuánto, repetir.mjs y `comparar`, de motor/apunta/grabacion.js');
+  });
+
+  // Aviso, no listón (MOTOR-NATIVO.md, «El plan de pruebas»): los dos filtros y el banco de octavas sonando. Una de cada 41 muestras de Chromium, en enteros de 16
+  // bits; entera, el motor queda a −140 dB (1-ene-2027). La graba lector.grabar.mjs
+  it('los filtros y el banco de octavas no se apartan de la web más de −60 dB', () => {
+    const f = join(carpeta, 'filtros.f32'), r = tocar(grabacion(new URL('./lector.filtros.txt.gz', import.meta.url).pathname), f);
+    assert.deepEqual(r.dice, []);
+    const b = new Uint8Array(readFileSync(f)), va = new Float32Array(b.buffer), w = new Uint8Array(gunzipSync(readFileSync(new URL('./lector.filtros.web.gz', import.meta.url)))), web = new Int16Array(w.buffer, w.byteOffset, w.length / 2);
+    assert.equal(web.length, Math.ceil(va.length / 41));
+    let dif = 0, todo = 0; web.forEach((v, i) => { dif += (va[i * 41] - v / 32767) ** 2; todo += (v / 32767) ** 2; });
+    const dB = 10 * Math.log10(dif / todo); assert.ok(todo > 1 && dB < -60, `${dB.toFixed(1)} dB: mirar por qué`);
   });
 
   // Aquí Chromium no se repite: dos pasadas suyas se separan −130,0 dB, y esta huella, la nuestra, queda a eso mismo de las dos (30-dic-2026)

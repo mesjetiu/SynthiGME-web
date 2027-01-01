@@ -121,7 +121,7 @@ El sonido de la parada, elegido desde ahora: **`organo`**, de los de ejemplo. Us
 
 | | Qué | Estado |
 |---|---|---|
-| **N9** | Filtros, paso bajo y paso alto (el de `design/motor-wasm/`, hecho pieza) y banco de octavas | **Los filtros, hechos** (31-dic-2026): los dos, idénticos a su worklet muestra a muestra, también en 50 semillas de 10 s, a 48.000 y a 44.100, y gastando menos (el paso bajo, de 0,53 a 0,89 veces; el paso alto, de 0,45 a 0,75). **Falta el banco de octavas (N9b)**: son nodos del navegador que el grafo y el lector ya tienen, y queda compararlo sonando contra Chromium (`motor/LEEME.md`) |
+| **N9** | Filtros, paso bajo y paso alto (el de `design/motor-wasm/`, hecho pieza) y banco de octavas | **Los filtros, hechos** (31-dic-2026): los dos, idénticos a su worklet muestra a muestra, también en 50 semillas de 10 s, a 48.000 y a 44.100, y gastando menos (el paso bajo, de 0,53 a 0,89 veces; el paso alto, de 0,45 a 0,75). **El banco de octavas, hecho** (1-ene-2027; son piezas que el grafo ya tenía): contra el plano D100-22 C1, a 48.000 y a 44.100, cada centro a menos del 0,2 %, la ganancia a 0,01 dB y el Q a menos del 1 % (la de 7924, un 2,2 y un 2,6 % más estrecha), sin saltos al mover, quitar, dormir y despertar. De la web, a −140 dB. Sin medir: lo que gasta (`motor/LEEME.md`) |
 | **N10** | Modulador en anillo, limitador de pendiente y eco | |
 | **N11** | Seguidor de envolvente, conversor de altura en tensión y voltaje aleatorio | |
 | **N12** | Secuenciador, primera parte: reloj, transporte y salidas | |

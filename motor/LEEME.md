@@ -333,4 +333,22 @@ El 31-dic-2026. **El paso bajo y el paso alto**, `synthiFilter.h`, con sus tres 
 - De los 14 sonidos de ejemplo, según sus pines, `viento` y `batalla` solo esperaban a estos filtros. Sin montar ni oír.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero contra Chromium.
 
-**El banco de octavas** no es un módulo: son nodos del navegador (`GainNode`, `WaveShaperNode` y ocho `BiquadFilterNode` de paso banda, sin lazos entre ellos), y el grafo y el lector ya tienen los tres. Falta comprobarlo sonando contra Chromium, con una grabación de la web: N9b.
+### El banco de octavas
+
+No es un módulo: son nodos del navegador (`GainNode`, `WaveShaperNode` y ocho `BiquadFilterNode` de paso banda), que el grafo ya tenía. Se ha probado que hace lo que dice el plano D100-22 C1 (1-ene-2027), con las órdenes de la clase de la web y el sonido del motor: `tests/motor/octavas.test.js`.
+
+| | El plano | El motor, a 48.000 | A 44.100 |
+|---|---|---|---|
+| Centros (59, 116, 241, 433, 955, 1969, 4332 y 7924 Hz) | | a menos del 0,2 % (el que más, 241, que sale en 240,6) | igual |
+| Ganancia en el centro | ×4,17, invertida | ×4,167, −0,007 dB, las ocho | igual |
+| Q | 2,04 | hasta 1969, a menos del 0,2 %; 4332, +0,7 %; 7924, +2,2 % | +0,8 % y +2,6 % |
+| Todo a tope | de 8,3 dB entre bandas a 14,5 a 240 Hz | de 8,35 (650 Hz) a 14,48 (239 Hz) | igual |
+| El mando | logarítmico, 100^(d/10) | a menos de 0,001 dB; a 0, cero | sin mirar |
+
+- La de 7924 se estrecha porque el filtro digital encoge las frecuencias al acercarse a la mitad de la tasa; la web ya lo corrige, y eso es lo que queda. En esa banda, unos 85 Hz de 3884.
+- Cada octava, sola, se mueve, se queda sin pin, duerme y despierta, y en ninguna muestra salta más que la propia señal, lo que avanza la rampa y, al quitar el pin, lo que el filtro deja pasar del corte en seco de su entrada (poco en las graves, hasta un quinto del nivel en la de 7924). A tope, con una cuadrada y con ruido pasado de tope y los mandos al azar, nunca pasa de 10 V y al callar calla.
+- **Despierta de golpe, a propósito** (`utils/deGolpe.js`): con los pines puestos y sonando, despertarlo saltaría hasta el nivel de la señal. En la aplicación no pasa, porque solo duerme sin ningún pin; quien llame a `setDormant` por otro camino, que lo sepa.
+- Una cita que llega con su hora ya pasada puede empezar una muestra tarde, por redondeo (la cuenta es la de Chromium). En un mando no se nota; en una señal hecha de citas, chasca: se dan con un bloque de antelación.
+- De la web, de aviso: un sonido con notas por los dos filtros y el banco, a −140 dB de Chromium. En `tests/motor/lector.test.js` salta a −60.
+- Saboteado: un centro un 1 % movido, el Q un 5 %, las rampas 50 veces más cortas y despertar suavizado; los cuatro avisan.
+- Sin comprobar: lo que gasta frente a la web, y en WebAssembly.

@@ -139,6 +139,15 @@ describe('Sesión con hora, y el teclado de verdad', () => {
       callado();
     });
 
+    test('lo que la página pone después de la mano no se lleva una nota más lejana de esa tecla', async () => {
+      await toca(sesion([[500, DO, 100], [700, DO, null], [1400, DO, 100], [1500, DO, null]]));
+      await correr(300); app.pulsados.pulsar(DO, 90);
+      await correr(50); app.pulsados.soltar(DO);
+      await correr(1300);
+      cerca(flancos.slice(2), [[500, 1, 9], [700, 0, 9], [1400, 1, 9], [1500, 0, 9]]);
+      callado();
+    });
+
     test('con la página parada, la mano llega cuando la sesión ya la ha soltado en el sonido: suena', async () => {
       await toca(sesion(NOTA));
       await correr(450); parada(300);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila las pruebas del grafo:  motor/compilar.sh [nativo|modulos|modulos-asan|wasm|hilos|hilos-tsan|hilos-asan|lector|lector-asan|vivo|android] <carpeta>
+# Compila las pruebas del grafo:  motor/compilar.sh [nativo|modulos|modulos-asan|wasm|hilos|hilos-tsan|hilos-asan|hojas|hojas-tsan|hojas-asan|lector|lector-asan|vivo|android] <carpeta>
 #   wasm, con zig (python3 -m venv zig && zig/bin/pip install ziglang):  ZIG="zig/bin/python -m ziglang" motor/compilar.sh wasm <carpeta>
 set -euo pipefail
 que=${1:?nativo o wasm}; fuera=$(realpath -m "${2:?en qué carpeta}"); pruebas=$(cd "$(dirname "$0")/.." && pwd)/tests/motor; prueba=$pruebas/grafo.prueba.cpp
@@ -13,6 +13,9 @@ modulos-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined 
 hilos) g++ "${comunes[@]}" -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos" ;;
 hilos-tsan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=thread -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos-tsan" ;;
 hilos-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined -fno-sanitize-recover=all -pthread "$pruebas/hilos.prueba.cpp" -o "$fuera/hilos-asan" ;;
+hojas) g++ "${comunes[@]}" -pthread "$pruebas/hojas.prueba.cpp" -o "$fuera/hojas" ;;
+hojas-tsan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=thread -pthread "$pruebas/hojas.prueba.cpp" -o "$fuera/hojas-tsan" ;;
+hojas-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined -fno-sanitize-recover=all -pthread "$pruebas/hojas.prueba.cpp" -o "$fuera/hojas-asan" ;;
 lector) g++ "${comunes[@]}" "$pruebas/lector.prueba.cpp" -o "$fuera/lector" ;;
 lector-asan) g++ "${comunes[@]}" -g -DSIN_VIGILAR -fsanitize=address,undefined -fno-sanitize-recover=all "$pruebas/lector.prueba.cpp" -o "$fuera/lector-asan" ;;
 android) g++ "${comunes[@]}" -pthread "$pruebas/android.prueba.cpp" -o "$fuera/android" ;;

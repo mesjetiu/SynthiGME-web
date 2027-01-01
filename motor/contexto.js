@@ -27,6 +27,8 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     if (!datos.has(k)) { datos.set(k, datos.size + 1); di(`d ${datos.size} ${k}`); }
     return `#${datos.get(k)}`;
   };
+  /** Y de vuelta: los números de una hoja (motor/ficha.h) */
+  const monton = (texto, C) => { const s = atob(texto), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new C(b.buffer); };
   const valor = (x) => (typeof x === 'number' ? num(x) : typeof x === 'boolean' || x === null || x === undefined ? String(x)
     : typeof x === 'string' ? JSON.stringify(x).replace(/ /g, '\\u0020') : ArrayBuffer.isView(x) ? tabla(x) : nada(`cómo decir ${x?.constructor?.name ?? typeof x}`));
   const plano = (o, ruta = '') => {
@@ -240,7 +242,7 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     poner(donde) { for (const [k, C] of Object.entries(clases)) Object.defineProperty(donde, k, { configurable: true, writable: true, value: C }); },
     aviso(id, d) {
       const p = nudos.get(id)?.puerto?.deref(); if (!p) return;   // ya no lo escucha nadie
-      p.dispatchEvent(new MessageEvent('message', { data: { ...d } }));
+      p.dispatchEvent(new MessageEvent('message', { data: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v?.f32 !== undefined ? monton(v.f32, Float32Array) : v?.i32 !== undefined ? monton(v.i32, Int32Array) : v])) }));
     }
   };
 }

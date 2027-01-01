@@ -220,11 +220,12 @@ struct Entrada : Toma { Bus suma; const Bus* ve = nullptr; };
 /** Lo que se le manda a una pieza. `datos` solo vive lo que dura la llamada: lo que haga falta después, se copia. */
 struct Mensaje { int que; double x[4]; const void* datos; int octetos; bool deGolpe; };
 /** Lo que una pieza cuenta a la ventana: quién, qué y hasta seis números */
-struct Aviso { int de, que; double x[6]; };
+struct Aviso { static constexpr int HOJAS = -1; int de, que; double x[6]; };   // HOJAS: que tiene hojas esperando (abajo), sin más números
 /** La cola de los avisos: escribe el sonido y lee la ventana. Si nadie lee y se llena, el aviso se pierde y se cuenta. */
 struct Avisos {
   static constexpr uint32_t CABEN = 4096;
   Aviso a[CABEN]; uint32_t escrito = 0, leido = 0, perdidos = 0;
+  uint32_t hojasTiradas = 0;   // de todas las piezas
   bool poner(const Aviso& x) {
     if (!hueco()) { perder(); return false; }
     a[escrito % CABEN] = x;
@@ -242,6 +243,47 @@ struct Avisos {
   }
 };
 
+/**
+ * Lo que es muy grande para un aviso (un dibujo, un trozo de señal): hojas pedidas de antemano, que el sonido escribe y la ventana lee, en orden y siempre
+ * enteras. Nadie espera a nadie. Si la ventana se retrasa, el sonido coge la más vieja de las que esperan, la vuelve a usar y la cuenta. Esperan hasta
+ * `cuantas` menos 2: una la tiene quien escribe, y otra, quien lee. Las pide Taller::hojas; las dice decirAviso (ficha.h).
+ */
+struct Hojas {
+  static constexpr int MAX = 8;
+  struct Hoja { float* simples; int32_t* enteros; int cuantosSimples, cuantosEnteros; };
+  Hoja hoja[MAX] = {};
+  uint64_t estado = 0;   // las que esperan, 4 bits cada una, la más vieja abajo; desde el bit 32, cuántas son; desde el 40, un bit por cada una libre
+  int escribe = 0, lee = -1; bool llamar = false;
+
+  void empezar(int cuantas) { estado = (uint64_t)((1 << cuantas) - 2) << 40; }
+  static int esperan(uint64_t e) { return e >> 32 & 15; }
+  /** El sonido: la que escribía, a esperar, y coge otra, vacía. Da si se ha tirado una */
+  bool entregar() {
+    uint64_t e = leer(estado), s; int otra; bool tira;
+    do {   // da otra vuelta solo si la ventana acaba de coger o soltar una
+      uint64_t cola = e & 0xffffffffu, libres = e >> 40; int n = esperan(e);
+      if ((tira = !libres)) { otra = cola & 15; cola >>= 4; n--; } else { otra = __builtin_ctzll(libres); libres &= libres - 1; }
+      s = libres << 40 | (uint64_t)(n + 1) << 32 | cola | (uint64_t)escribe << 4 * n;
+    } while (!cambiar(e, s));
+    if (!esperan(e)) llamar = true;   // si ya había, la ventana está avisada o leyendo, y no para hasta que no queda ninguna
+    escribe = otra; hoja[otra].cuantosSimples = hoja[otra].cuantosEnteros = 0;
+    return tira;
+  }
+  /** La ventana: la más vieja, suya hasta que pida otra; nullptr, si no hay más, y entonces ya no tiene ninguna */
+  const Hoja* tomar() {
+    uint64_t e = leer(estado), s; int otra;
+    do {
+      otra = esperan(e) ? (int)(e & 15) : -1;
+      s = otra < 0 ? e : (e & ~0xfffffffffull) | (uint64_t)(esperan(e) - 1) << 32 | (e & 0xffffffffu) >> 4;
+      if (lee >= 0) s |= 1ull << (40 + lee);
+    } while (!cambiar(e, s));
+    lee = otra;
+    return otra < 0 ? nullptr : hoja + otra;
+  }
+ private:
+  bool cambiar(uint64_t& e, uint64_t s) { return __atomic_compare_exchange_n(&estado, &e, s, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE); }
+};
+
 struct Nodo;   // lo que el taller sabe de una pieza
 /**
  * Una pieza. Para añadir una: heredar, decir en `calcular` cómo salen `sale` de `entra` y `param`, y crearla con Taller::crear.
@@ -255,6 +297,7 @@ struct Pieza {
   double hasta = INFINITY;  // cuándo se le acaba la cola (s). Lo escribe el sonido y lo lee el taller
   uint32_t plano = 0;       // de qué plano son los cables que ve
   Avisos* avisos = nullptr;
+  Hojas* hojas = nullptr;   // si enseña cosas grandes
   Nodo* nodo = nullptr;     // del taller: el sonido no lo toca
 
   // --- En el hilo del sonido: sin pedir memoria, sin esperar y sin escribir
@@ -270,6 +313,11 @@ struct Pieza {
   virtual void mensaje(const Mensaje&, const Reloj&) {}
   /** Falso, si no cabe: se ha perdido, y está contado */
   bool avisar(int que, double a = 0, double b = 0, double c = 0, double d = 0, double e = 0, double f = 0) { return avisos->poner({id, que, {a, b, c, d, e, f}}); }
+  /** La hoja que se estaba escribiendo (`hojas->hoja[hojas->escribe]`), para la ventana. Si no cabe ni el aviso, lo lleva la siguiente */
+  void entregarHoja() {
+    if (hojas->entregar()) dejar(avisos->hojasTiradas, avisos->hojasTiradas + 1);
+    if (hojas->llamar && avisos->hueco()) { avisar(Aviso::HOJAS); hojas->llamar = false; }
+  }
 
   // --- En el taller. No pueden mirar nada que cambie al sonar.
   /** Si su salida lleva los canales de su entrada 0 */

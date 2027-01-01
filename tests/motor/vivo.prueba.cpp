@@ -24,11 +24,7 @@ int main(int argc, char** argv) {
         const int64_t en = g.reloj.trama; g.bloque();
         for (int k = 0; k < 2; k++) memcpy(sale + k * bloques * N + en, g.destino->entra[0].ve->c[k], N * sizeof(float));
       }
-      for (Aviso a; g.avisos.sacar(a);) {
-        const Ficha* f = l.fichaDeNodo(a.de);
-        if (!f) continue;   // tirado mientras el aviso venía
-        puts(AvisoEnJson("id", a.de, f->vueltas[a.que], a).s);
-      }
+      for (Aviso a; g.avisos.sacar(a);) l.decir(a, puts);
       puts("."); fflush(stdout);
     }
     fprintf(stderr, "piezas %d\n", t.piezas);

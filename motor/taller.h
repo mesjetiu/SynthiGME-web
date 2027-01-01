@@ -63,6 +63,15 @@ struct Taller {
     if (m) { Caja* c = caja(m); c->sig = p->nodo->suyas; p->nodo->suyas = c; }
     return m;
   }
+  /** Hojas para enseñarle a la ventana cosas grandes (Hojas, en grafo.h), con sitio en cada una para tantos números. De 3 a 8. Al crearla. */
+  bool hojas(Pieza* p, int cuantas, int simples, int enteros) {
+    auto* h = (Hojas*)para(p, sizeof(Hojas)); auto* s = (float*)para(p, (size_t)cuantas * simples * sizeof(float)); auto* e = (int32_t*)para(p, (size_t)cuantas * enteros * sizeof(int32_t));
+    if (!h || !s || !e) return false;
+    new (h) Hojas(); h->empezar(cuantas);
+    for (int i = 0; i < cuantas; i++) h->hoja[i] = {s + (size_t)i * simples, e + (size_t)i * enteros, 0, 0};
+    p->hojas = h;
+    return true;
+  }
   /** Los canales de una salida que no sigue a su entrada. Al crearla. */
   bool salida(Pieza* p, int cual, int canales) {
     if (canales < 1 || canales > CANALES) return mal("no caben los canales");

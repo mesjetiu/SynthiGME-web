@@ -165,7 +165,7 @@ private:
       if (s == "! ya") manda();
       else if (s == "! cero") { peor_ = 0; n_.cola.pon({Que::cero, 0, 0, ahora()}); }
       else if (s == "! cuentas") {
-        char x[160]; std::snprintf(x, sizeof x, ",\"espera_peor_ms\":%.2f,\"piezas\":%d,\"memoria\":%zu,\"avisos_perdidos\":%u", peor_ / 1e6, t_->piezas, t_->enUso, grafo::leer(g_.avisos.perdidos));
+        char x[200]; std::snprintf(x, sizeof x, ",\"espera_peor_ms\":%.2f,\"piezas\":%d,\"memoria\":%zu,\"avisos_perdidos\":%u,\"hojas_tiradas\":%u", peor_ / 1e6, t_->piezas, t_->enUso, grafo::leer(g_.avisos.perdidos), grafo::leer(g_.avisos.hojasTiradas));
         f_.cuenta(x);
       } else f_.avisa("no entiendo: " + s);
       return false;
@@ -218,10 +218,7 @@ private:
     if (!abierta_) manda(); else recoge();
     const int64_t h = grafo::leer(g_.hora) / N; std::string s;
     if (h != hora_) { hora_ = h; s = "{\"hora\":" + std::to_string(h) + "}\n"; }
-    for (grafo::Aviso a; g_.avisos.sacar(a);) {
-      const grafo::Ficha* f = l_->fichaDeNodo(a.de); if (!f) continue;   // tirado mientras el aviso venía
-      s += std::string(grafo::AvisoEnJson("id", a.de, f->vueltas[a.que], a).s) + '\n';
-    }
+    for (grafo::Aviso a; g_.avisos.sacar(a);) l_->decir(a, [&](const char* x) { s += x; s += '\n'; });
     if (!s.empty()) { s.pop_back(); f_.di(s); }
     std::string faltan;
     for (auto* f = l_->faltas; f; f = f->sig) if (f->llegan) faltan += (faltan.empty() ? "\"" : ",\"") + std::string(f->nombre) + '"';

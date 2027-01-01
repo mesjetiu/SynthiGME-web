@@ -108,12 +108,12 @@ int main(int argc, char** argv) {
       if (medir) fwrite(&ns, sizeof ns, 1, fuera);
       else for (int s = 0; s < salidas; s++) for (int k = 0; k < canales[s]; k++) fwrite(m->sale[s].c[k], sizeof(float), N, fuera);
       for (Aviso x; g.avisos.sacar(x);) {
-        if (x.que < 0 || x.que >= ficha->cuantasVueltas) mal("un aviso que no está en la ficha");
-        puts(AvisoEnJson("b", va, ficha->vueltas[x.que], x).s);
+        if (x.que != Aviso::HOJAS && (x.que < 0 || x.que >= ficha->cuantasVueltas)) mal("un aviso que no está en la ficha");
+        decirAviso("b", va, *ficha, m, x, puts);
       }
     }
     if (t->fallo) mal(t->fallo);
-    if (g.citasPerdidas || g.avisos.perdidos) mal("citas o avisos perdidos");
+    if (g.citasPerdidas || g.avisos.perdidos || g.avisos.hojasTiradas) mal("citas, avisos u hojas perdidos");
   };
   const auto param = [&](const char* nombre) {
     for (int i = 0; i < ficha->cuantosParams; i++) if (!strcmp(ficha->params[i].nombre, nombre)) return i;

@@ -1,6 +1,7 @@
 // La ficha de un módulo: lo que hay que saber de él para crearlo por su nombre, hablarle y entender lo que cuenta.
 #pragma once
 #include <stdio.h>
+#include <stdlib.h>
 #include "piezas.h"
 
 namespace grafo {
@@ -26,6 +27,8 @@ struct Ficha {
   Pieza* (*crear)(Taller&, const Ficha&, int entradas, int salidas, const int* canales, const Campos& opciones);
   /** Del mensaje de JavaScript al que recibe la pieza. Fuera del hilo del sonido. Falso, si no lo conoce: se dirá. */
   bool (*entender)(const Campos&, Mensaje&);
+  /** Si enseña hojas (Hojas, en grafo.h): su `type`, y cómo se llaman sus números simples y sus enteros */
+  struct Hoja { const char* tipo = nullptr; const char* simples = nullptr; const char* enteros = nullptr; } hoja = {};
 };
 
 /** Un aviso como objeto de JSON, con `quien`: `cual` delante. Lo que no es un número, null, que JSON no tiene otra cosa. Fuera del hilo del sonido. Devuelve su largo */
@@ -53,6 +56,39 @@ struct AvisoEnJson {
   void pon(const char* que) { pon("%s", que); }
   template <class... T> void pon(const char* como, T... x) { if (n < (int)sizeof s) n += snprintf(s + n, sizeof s - n, como, x...); }
 };
+
+/** Una hoja como objeto de JSON. Cada montón de números, en base 64, como viajan de ida: {"vertices":{"f32":"…"}}; en la ventana lo deshace contexto.js */
+struct HojaEnJson {
+  char* s;
+  HojaEnJson(const char* quien, long long cual, const Ficha::Hoja& f, const Hojas::Hoja& h) {
+    const int a = h.cuantosSimples * 4, b = h.cuantosEnteros * 4;
+    if (!(s = (char*)malloc(256 + (size_t)(a + 2) / 3 * 4 + (size_t)(b + 2) / 3 * 4))) return;
+    int n = snprintf(s, 256, "{\"%s\":%lld,\"type\":\"%s\"", quien, cual, f.tipo);
+    if (f.simples) n = monton(n, f.simples, "f32", h.simples, a);
+    if (f.enteros) n = monton(n, f.enteros, "i32", h.enteros, b);
+    memcpy(s + n, "}", 2);
+  }
+  ~HojaEnJson() { free(s); }
+  HojaEnJson(const HojaEnJson&) = delete;
+  HojaEnJson& operator=(const HojaEnJson&) = delete;
+ private:
+  int monton(int n, const char* nombre, const char* clase, const void* datos, int octetos) {
+    static const char L[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const auto* d = (const uint8_t*)datos;
+    n += sprintf(s + n, ",\"%s\":{\"%s\":\"", nombre, clase);
+    for (int i = 0; i < octetos; i += 3) {
+      const int quedan = octetos - i; const uint32_t v = d[i] << 16 | (quedan > 1 ? d[i + 1] << 8 : 0) | (quedan > 2 ? d[i + 2] : 0);
+      s[n++] = L[v >> 18]; s[n++] = L[v >> 12 & 63]; s[n++] = quedan > 1 ? L[v >> 6 & 63] : '='; s[n++] = quedan > 2 ? L[v & 63] : '=';
+    }
+    memcpy(s + n, "\"}", 3);
+    return n + 2;
+  }
+};
+/** Lo que trae un aviso sacado de la cola, en JSON: `linea(texto)` una vez, o una por hoja que esperara. En el hilo del taller, con la pieza aún viva */
+template <class F> void decirAviso(const char* quien, long long cual, const Ficha& f, Pieza* p, const Aviso& a, F&& linea) {
+  if (a.que != Aviso::HOJAS) { linea((const char*)AvisoEnJson(quien, cual, f.vueltas[a.que], a).s); return; }
+  while (const Hojas::Hoja* h = p->hojas->tomar()) if (const HojaEnJson j(quien, cual, f.hoja, *h); j.s) linea((const char*)j.s);
+}
 
 /** El `crear` de casi todas: T tiene `bool montar(Taller&, const Campos&)`, que lee las opciones y pide memoria con Taller::para */
 template <class T> Pieza* nacer(Taller& g, const Ficha& f, int entradas, int salidas, const int* canales, const Campos& opciones) {

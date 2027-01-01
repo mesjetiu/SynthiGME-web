@@ -24,6 +24,7 @@ static const Forma FORMAS[] = {
   {"random-cv", 0, 3, {1, 1, 1}},
   {"ring-modulator", 2, 1, {1, 0, 0}},
   {"sequencer", 8, 1, {13, 0, 0}},
+  {"scope-capture", 2, 1, {1, 0, 0}},
   {"slew-limiter", 1, 1, {1, 0, 0}},
   {"spring-reverb", 1, 1, {1, 0, 0}},
   {"synth-oscillator", 1, 2, {1, 1, 0}},
@@ -89,8 +90,8 @@ struct Lector {
     return q;
   }
 
-  /** La ficha de un nodo, para leer sus avisos; nullptr, si no es un módulo o ya se ha tirado */
-  const Ficha* fichaDeNodo(int id) { Nudo* n = nodos.dame(id); return n ? n->ficha : nullptr; }
+  /** Un aviso, en JSON y con su «id»: `linea(texto)`, las veces que haga falta. De una pieza ya tirada, nada */
+  template <class F> void decir(const Aviso& a, F&& linea) { if (Nudo* n = nodos.dame(a.de); n && n->ficha) decirAviso("id", a.de, *n->ficha, n->p, a, linea); }
 
   /** Como Taller::enviar, y además mira qué módulos de los que faltan llegan a la salida */
   bool enviar() {

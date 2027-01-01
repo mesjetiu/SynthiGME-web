@@ -12,11 +12,12 @@ import { grabacion } from './grabacion.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), WORKLETS = path.join(AQUI, '../../src/assets/js/worklets');
 
 /** Dentro de la página: las órdenes, al navegador, cada tanda al empezar su bloque. */
-async function DENTRO({ texto, ficheros, azar }) {
+async function DENTRO({ texto, ficheros, azar, mudos }) {
   const { leer } = await import('/motor/apunta/formato.js'), g = leer(texto), tasa = g.sampleRate;
   const ctx = new OfflineAudioContext(2, g.bloques * 128, tasa), nodos = new Map([[0, ctx.destination]]), fallos = [];
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([azar], { type: 'text/javascript' })));
   for (const f of ficheros) await ctx.audioWorklet.addModule(`/src/assets/js/worklets/${f}`);
+  if (mudos.length) await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([`for (const n of ${JSON.stringify(mudos)}) registerProcessor(n, class extends AudioWorkletProcessor { process() { return true; } });`], { type: 'text/javascript' })));
   const vigia = new AudioWorkletNode(ctx, 'vigia', { numberOfInputs: 0 });
   const entregado = async () => { await new Promise(r => { vigia.port.onmessage = r; vigia.port.postMessage(0); }); await new Promise(r => setTimeout(r, 4)); };
   const param = ({ id, param: k }) => { const n = nodos.get(id); return n.parameters?.get(k) ?? n[k]; };
@@ -42,15 +43,18 @@ async function DENTRO({ texto, ficheros, azar }) {
     await entra(b).catch(e => fallos.push(`bloque ${b}: ${e.stack}`)); ctx.resume();
   });
   await entra(0);
+  await window.__marca?.('empieza');
   const s = await ctx.startRendering();
+  await window.__marca?.('acaba');
   const canal = (c) => { const x = s.getChannelData(c), b = new Uint8Array(x.buffer, x.byteOffset, x.byteLength); let t = ''; for (let i = 0; i < b.length; i += 8190) t += btoa(String.fromCharCode(...b.subarray(i, i + 8190))); return t; };
   return { canales: [canal(0), canal(1)], fallos };
 }
 
 export const deBase64 = (s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 
-/** @returns {Promise<Float32Array[]>} los dos canales */
-export async function repetir(texto, { navegador } = {}) {
+/** `mudos`: los worklets que se cambian por uno que no hace nada. `marca`: a quién se avisa al empezar y al acabar de tocar (gasto.mjs).
+ * @returns {Promise<Float32Array[]>} los dos canales */
+export async function repetir(texto, { navegador, mudos = [], marca } = {}) {
   const n = navegador ?? await chromium.launch(), raiz = path.join(AQUI, '../..');
   // Con servidor: a lo que pide un worklet, `page.route` no llega
   const srv = createServer((q, r) => {
@@ -61,9 +65,10 @@ export async function repetir(texto, { navegador } = {}) {
   try {
     const page = await n.newPage();
     await page.goto(`http://127.0.0.1:${srv.address().port}/`);
-    const usa = new Set([...texto.matchAll(/^n \d+ worklet (\S+)/gm)].map(m => m[1]));
+    if (marca) await page.exposeFunction('__marca', marca);
+    const usa = new Set([...texto.matchAll(/^n \d+ worklet (\S+)/gm)].map(m => m[1]).filter(m => !mudos.includes(m)));
     const ficheros = readdirSync(WORKLETS).filter(f => f.endsWith('.js') && [...readFileSync(path.join(WORKLETS, f), 'utf8').matchAll(/registerProcessor\(\s*'([^']+)'/g)].some(m => usa.has(m[1])));
-    const { canales, fallos } = await page.evaluate(DENTRO, { texto, ficheros, azar: AZAR });
+    const { canales, fallos } = await page.evaluate(DENTRO, { texto, ficheros, azar: AZAR, mudos });
     await page.close();
     if (fallos.length) throw new Error(`la repetición falla: ${fallos.slice(0, 5).join(' | ')}`);
     return canales.map(deBase64);

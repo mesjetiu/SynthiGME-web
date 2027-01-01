@@ -1,5 +1,5 @@
 // El seguidor de envolvente: lo de envelopeFollower.worklet.js. Qué pieza del circuito es cada cosa, allí.
-// Lo que cambia: el rectificador da su media entre muestra y muestra, y no solo lo que vale en cada una (allí un agudo de 1 V bailaba hasta
+// Lo que cambia: el rectificador da su media entre muestra y muestra, y no solo lo que vale en cada una (allí un agudo de 1 V bailaba más de
 // 2 V); una muestra rota se toma por silencio (allí lo vaciaba todo); y al dormirse se descarga, en vez de cortar y guardarse lo que tenía.
 #pragma once
 #include "ficha.h"
@@ -10,10 +10,9 @@ namespace grafo {
 
 struct Seguidor : Modulo {
   enum { DORMIR, PARAR, MANDO };
-  static constexpr double V_UNIDAD = 4, PIZCA = 1e-15;   // la pizca, en corrientes Is: sin ella, en silencio los condensadores bajan a números que cuestan mucho
-  static constexpr double MAS = 30;                     // 120 V: diez pines a tope sumados. Más es una señal rota, y C1 tardaría segundos en soltarla
-
-  static constexpr int M = 2 * N;                       // se rectifica a 2x
+  static constexpr double V_UNIDAD = 4, PIZCA = 1e-15;   // en corrientes Is: sin ella, tras una señal las cuentas bajarían a números que cuestan mucho
+  static constexpr double MAS = 30;   // 120 V: diez pines a tope sumados. Más es una señal rota, y C1 tardaría segundos en soltarla
+  static constexpr int M = 2 * N;     // se rectifica a 2x
 
   /**
    * ln(1 + b) y su integral, (1 + b) · ln(1 + b) − b, de todas a la vez, sin saltos, para que el compilador las haga de dos en dos. Con
@@ -86,10 +85,11 @@ struct Seguidor : Modulo {
       if (!isfinite(m.x[0])) return;
       mover(m.x[0]);
       if (m.x[1] == 2) rapidas = fs10ms; else if (m.x[1]) suave = destino;
-    } else if (m.que == DORMIR) { dormido = m.x[0]; if (dormido) { x1 = x2 = u0 = l0 = f0 = 0; ramaA = ramaB = Anillo::Rama(); } }
+    } else if (m.que == DORMIR) { dormido = m.x[0]; if (dormido) callar(); }
     else if (m.que == PARAR) parado = true;
   }
 
+  void callar() { x1 = x2 = u0 = l0 = f0 = 0; ramaA = ramaB = Anillo::Rama(); }   // lo que va entre C1 y los diodos
   double tope(double v) const { return v < min ? min : (v > max ? max : v); }
   static double sano(float x) { return x == x ? (x < -MAS ? -MAS : (x > MAS ? MAS : x)) : 0; }
   /**
@@ -122,22 +122,27 @@ struct Seguidor : Modulo {
   void tocar(const Reloj&) override {
     if (parado) return;
     const float* x = entra[0].unida() ? entra[0].ve->c[0] : nullptr;
-    double arriba[M] = {}, abajo[M] = {};   // los dos nodos de A1, dos veces por muestra
+    double arriba[M] = {}, abajo[M] = {}, pr1[3] = {};   // los dos nodos de A1, dos veces por muestra
+    bool nada = fabs(c1) < 1e-6 && fabs(u0) < 1e-6 && fabs(x1) < 1e-6;   // en corrientes Is: menos de una milésima de microvoltio en la entrada
+    for (int i = 0; x && nada && i < N; i++) nada = x[i] == 0;
     if (dormido) {
       double media = 0;   // C1 sigue lo que haya fijo en la entrada: si no, al despertar contaría como señal
       if (x) for (int i = 0; i < N; i++) media += sano(x[i]);
       c1 += (media / N * gana - c1) * kBloque;
-      if (fabs(c3) + fabs(c4) + fabs(c5) < 1e-9) { c3 = c4 = c5 = 0; suave = destino; return; }   // descargado: callado, y sin gastar
-    } else rectificar(x, arriba, abajo);
+    } else {
+      if (nada) callar(); else rectificar(x, arriba, abajo);
+      memcpy(pr1, cero, sizeof pr1);
+    }
+    if ((dormido || nada) && fabs(c3) + fabs(c4) + fabs(c5) + fabs(pr1[2]) < 1e-9) { c3 = c4 = c5 = 0; suave = destino; return; }   // descargado: callado, y sin gastar
     const double sc = rapidas > 0 ? rapido : paso;
     if (rapidas > 0) rapidas -= N;
     float* s = sale[0].c[0];
     for (int i = 0; i < N; i++) {
       suave += sc * (destino - suave);
       const double vt = (arriba[2 * i] + arriba[2 * i + 1]) * -nVt / 2, vb = (abajo[2 * i] + abajo[2 * i + 1]) * nVt / 2;
-      const double n3 = Ad[0][0] * c3 + Ad[0][1] * c5 + Ad[0][2] * c4 + Bd[0][0] * vt + Bd[0][1] * vb + cero[0];
-      const double n5 = Ad[1][0] * c3 + Ad[1][1] * c5 + Ad[1][2] * c4 + Bd[1][0] * vt + Bd[1][1] * vb + cero[1];
-      c4 = Ad[2][0] * c3 + Ad[2][1] * c5 + Ad[2][2] * c4 + Bd[2][0] * vt + Bd[2][1] * vb + cero[2];
+      const double n3 = Ad[0][0] * c3 + Ad[0][1] * c5 + Ad[0][2] * c4 + Bd[0][0] * vt + Bd[0][1] * vb + pr1[0];
+      const double n5 = Ad[1][0] * c3 + Ad[1][1] * c5 + Ad[1][2] * c4 + Bd[1][0] * vt + Bd[1][1] * vb + pr1[1];
+      c4 = Ad[2][0] * c3 + Ad[2][1] * c5 + Ad[2][2] * c4 + Bd[2][0] * vt + Bd[2][1] * vb + pr1[2];
       c3 = n3; c5 = n5;
       const double a2 = tope(c5 - c4);
       c4 = c5 - a2;   // A2 topada: C4 no se carga más allá

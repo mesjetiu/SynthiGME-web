@@ -1,6 +1,6 @@
 /**
  * «Una nave que no existe»: música electroacústica sobre la tocata en re menor, BWV 565, sin la fuga. La forma, las dinámicas y de
- * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 6.
+ * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 7.
  *
  * Seis barras de bronce (osc/1-6, a los lados), que por dos senos ajenos (osc/7 y 8) son metal (salida/3 y 4) y por un ruido muy grave,
  * roce (salida/5); el gong de debajo (osc/9), el muelle y el eco. No se desmonta: en la 2 las barras se quedan y se hacen acorde, y en la 3
@@ -545,7 +545,59 @@ GOLPE.forEach(([s, , , , , a], i) => {
   p.gesto(s + [0.4, 0.25, 0.2, 0.1][i], m, 'lp/2/frequency', filtro(900)).gesto(m + 0.01, z - 0.1, 'lp/2/frequency', filtro(2600)).gesto(z - 0.08, z - 0.01, 'lp/2/frequency', filtro(7000));
   p.gesto(s + 0.1, z - 0.1, 'osc/7/frequency', hz([1397, 1864, 1109, 740][i]));
 });
-export const FIN = P7;
-export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, ABAJO, SUBE6, ARRIBA, G1, P7, FIN };
+
+// ── 7. El pedal, solo ───────────────────────────────────────────────────────
+// La nave se cierra como una puerta, y queda la línea de abajo a un palmo. Es una sola voz, pero de seis cosas: el gong da el cuerpo; dos
+// barras, la cuerda, una a cada lado y cada una resonando sobre la otra; las otras dos, un armónico distinto en cada nota, que sube
+// según baja el pedal; el metal, que va con ella; y el aire, que es su sombra y cada vez se queda más atrás
+p.parte(P7 - 0.05);
+const P8 = P7 + 14.7, SIETE = [], AIRE7 = [], PEDAL7 = [], LUZ = [];
+va('eco/level', [[P7 - 0.03, 0], [P7 + 0.3, 3.2]]); p.quita(P7 + 0.9, 'audio', 'eco', 'reverb');
+va('salida/7/level', [[P7 - 0.02, 0], [P7 + 0.45, 7.4]]); va('salida/8/level', [[P7 - 0.02, 0], [P7 + 0.4, 7.7]]);
+[1, 2, 3, 4].forEach((o, i) => p.quita(P7 - 0.03 + 0.003 * i, 'audio', `osc/${o}/sineSaw`, 'reverb'));
+despierta(P7 + 0.3, ABAJO5);
+p.poner(P7 - 0.02, { 'salida/1/pan': -0.4, 'salida/2/pan': 0.4, 'salida/3/pan': -0.3, 'salida/5/pan': 0.35, 'salida/1/level': 9, 'salida/2/level': 9, 'salida/6/level': 9.15, 'env/2/release': 3.5 });
+/** Una nota del pedal: cuándo, cuál (como está escrita), cuánto dura y con qué fuerza; `m`, qué armónico asoma; `r`, a qué distancia va el metal */
+const pisa = (x, n, d, a, { m = 0, r = 3.5, abre: f = 3000, cola = 1.1, arco = 0.02, tarde = 0 } = {}) => {
+  const s = P7 + x, i = PEDAL7.length, larga = d > 0.6;
+  PEDAL7.push([s, n - 12, a * 0.9, d]); LUZ.push([s, d, hercios(n) * r, f]);
+  SIETE.push({ o: 1 + i % 2, s, n, a, cola: larga ? d * 1.6 : cola, sube: arco, aguanta: larga ? d * 0.5 : 0.05, roza: i % 2 ? 0.25 : -0.25, raspa: larga ? 1.1 : 0.8 });
+  if (larga) SIETE.push({ o: 2 - i % 2, s: s + 0.06, n, a: a * 0.9, cola: d * 1.5, sube: d * 0.4, aguanta: d * 0.3, roza: 0.9, raspa: 0.9 });   // el arco aprieta a media nota
+  if (m) SIETE.push({ o: 3 + i % 2, s: s + 0.012, n: n - 12 + 12 * Math.log2(m), a: a * 0.34, cola: 0.8, sube: 0.008, raspa: 0.2 });
+  if (tarde) AIRE7.push({ b: s + tarde, n: n + 12, d: d * 1.04 });
+};
+const asoma = (x, n, a, cola, o, sube = 0.02, gira = null) => SIETE.push({ o, s: P7 + x, n: midi(n), a, cola, sube, aguanta: cola * 0.35, raspa: 0.35, roza: o === 3 ? 0.4 : -0.4, ...(gira && { va: gira }) });
+// El la. De dentro, de sus armónicos, sale la llamada: la sol la
+pisa(0.03, midi('la3'), 1.75, 0.95, { arco: 0.16, abre: 4200, r: 4 });
+[['la5', 0.62, 0.11], ['sol5', 0.74, 0.11], ['la5', 0.86, 0.9]].forEach(([n, x, d], i) => { asoma(x, n, 0.85, d + 0.35, 3 + i % 2, 0.012); AIRE7.push({ b: P7 + x + 0.06, n: midi(n) - 12, d }); });
+// Lo escrito: mi fa re mi do♯ re si do♯ la si♭ sol♯ la. Se embala, y se frena contra el la
+const CORREN = 'mi3 fa3 re3 mi3 do+3 re3 si2 do+3 la2 si-2 la-2'.split(' ').map(midi), DURAN = [0.37, 0.33, 0.3, 0.28, 0.27, 0.26, 0.27, 0.29, 0.33, 0.39, 0.5];
+let x7 = 1.8;
+CORREN.forEach((n, i) => { const k = i / 10; pisa(x7, n, DURAN[i], mezcla(0.85, 1, k), { m: [5, 6, 7, 6, 8, 7, 9, 8, 10, 9, 11][i], r: [3.5, 2.5, 4.5, 3.5, 5.5][i % 5], abre: mezcla(2600, 4600, k), cola: mezcla(0.7, 1.3, k), tarde: mezcla(0.05, 0.5, k) }); x7 += DURAN[i]; });
+// Y abajo del todo, el la. Encima, la llamada sigue: sol fa mi re do♯. El re no llega
+pisa(x7, midi('la2'), 1.8, 1, { arco: 0.05, abre: 5000, r: 7 });
+[['sol5', 0.34, 0.14], ['fa5', 0.48, 0.15], ['mi5', 0.63, 0.17], ['re5', 0.8, 0.2], ['do+5', 1, 0.75]].forEach(([n, x, d], i) => { asoma(x7 + x, n, 0.62 - 0.03 * i, d + 0.5, 3 + i % 2, 0.015); AIRE7.push({ b: P7 + x7 + x + 0.55, n: midi(n) - 12, d: d * 1.03 }); });
+x7 += 1.95;
+// La cadencia, y la cuarta que se resiste: el re que se tuerce hasta el do♯
+pisa(x7, midi('sol3'), 0.5, 0.8, { m: 5, abre: 2400 }); x7 += 0.5;
+pisa(x7, midi('fa3'), 1.1, 0.85, { arco: 0.05, abre: 3000, r: 5 }); asoma(x7 + 0.05, 'la4', 0.4, 1.5, 3, 0.1); asoma(x7 + 0.12, 're4', 0.5, 1.4, 4, 0.1); x7 += 1.1;
+pisa(x7, midi('re3'), 0.65, 0.75, { m: 6, abre: 2000 }); x7 += 0.65;
+pisa(x7, midi('la2'), 1.6, 0.85, { arco: 0.07, abre: 2600, r: 6 }); asoma(x7 + 0.1, 're4', 0.5, 1.6, 4, 0.15, [1.1, -1]); asoma(x7 + 0.2, 'mi4', 0.36, 1.5, 3, 0.15); x7 += 1.6;
+// Re. Y arriba, sol, fa, mi, fa: menor. La sombra lo repite cuando ya se ha acabado
+const RE7 = x7; pisa(RE7, midi('re3'), 3.1, 0.95, { arco: 0.1, abre: 1900, r: 5 });
+[['sol4', 0.5, 0.33], ['fa4', 0.83, 0.33], ['mi4', 1.16, 0.55], ['fa4', 1.71, 1.1]].forEach(([n, x, d], i) => { asoma(RE7 + x, n, 0.72 - 0.05 * i, d * 1.9, 3 + i % 2, 0.04); AIRE7.push({ b: P7 + RE7 + x + 1.25, n: midi(n) + 12, d: d * 1.03 }); });
+repica(SIETE, [1, 2, 3, 4], P7 - 1, P8 + 0.3); gong(PEDAL7, P8 + 1.2); teclea('lower', AIRE7);
+// El metal va con la voz: salta con cada nota, se abre, y se tuerce un poco mientras dura
+LUZ.forEach(([s, d, f, a], i) => {
+  p.gesto(s - 0.02, s + 0.03, 'osc/7/frequency', hz(f)).gesto(s + 0.05, s + d - 0.03, 'osc/7/frequency', hz(f * (i % 2 ? 1.07 : 0.94)));
+  p.gesto(s - 0.01, s + Math.min(0.14, d * 0.3), 'lp/2/frequency', filtro(a)).gesto(s + Math.min(0.14, d * 0.3) + 0.01, s + d - 0.025, 'lp/2/frequency', filtro(a * (d > 0.6 ? 0.16 : 0.45)));
+});
+va('salida/3/level', [[P7 - 0.02, 0], [P7 + 0.04, 8.2], [P7 + 1.8, 8.25], [P7 + 5.3, 8.3], [P7 + 7.3, 8.1], [P7 + RE7, 8], [P8 - 0.4, 7.3]]); va('salida/3/pan', [[P7, 0], [P7 + 1.8, 0.3], [P7 + 5.3, -0.35], [P7 + 9, 0.3], [P8, 0]]);
+va('salida/5/level', [[P7, 0], [P7 + 0.3, 8.5], [P7 + 5.4, 8.6], [P7 + 7.4, 8.2], [P7 + RE7 + 1.2, 8], [P8, 7.6]]); va('salida/5/pan', [[P7 + 0.1, 0], [P7 + 3, -0.5], [P7 + 6, 0.6], [P7 + 9, -0.6], [P8 - 1, 0.6]]);
+for (const [c, x] of [[1, -1], [2, 1]]) { va(`salida/${c}/level`, [[P7 + 5.5, 0], [P7 + 7.5, 8.8], [P7 + RE7, 8.6], [P8, 7.6]]); va(`salida/${c}/pan`, [[P7 + 2, 0], [P7 + RE7, x * 0.12]]); }
+va('salida/6/level', [[P7 + 7.4, 0], [P7 + RE7, 8.9], [P8, 8.4]]);
+
+export const FIN = P8;
+export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, ABAJO, SUBE6, ARRIBA, G1, P7, P8, FIN };
 
 export default p.sesion({ nombre: 'Una nave que no existe', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 1.2 });

@@ -198,6 +198,7 @@ export const STORAGE_KEYS = {
   /** Mostrar valores de audio (frecuencia, ganancia) en tooltips de knobs */
   TOOLTIP_SHOW_AUDIO_VALUES: `${STORAGE_PREFIX}tooltip-show-audio-values`,
   TOOLTIP_DRAWINGS: `${STORAGE_PREFIX}tooltip-drawings`,
+  TOOLTIP_CABLES: `${STORAGE_PREFIX}tooltip-cables`,
 
   // ─────────────────────────────────────────────────────────────────────────
   // Interacción táctil

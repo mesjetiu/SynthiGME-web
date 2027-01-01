@@ -53,12 +53,13 @@ export function opcionesDelWorklet(banco) {
  * @param {number} frecuencia mando, de 0 a 10
  * @param {number} response mando, de 0 a 10
  * @param {number} [fs] frecuencia de muestreo
+ * @param {number} [cv] lo que le suman los cables (V)
  * @returns {{ corte: number, q: number, oscila: boolean, fondo: number, pico: number, realce: number, enDb: (hz: number) => number }}
  *   `corte`, los polos (Hz); `fondo`, lo que queda por debajo del corte (dB); `pico`, dónde se levanta el borde (Hz) y `realce`,
  *   cuánto sobre el fondo (dB; infinito si oscila)
  */
-export function pasoBajo(banco, frecuencia, response, fs = 48000) {
-  const corte = polo(banco, frecuencia);
+export function pasoBajo(banco, frecuencia, response, fs = 48000, cv = 0) {
+  const corte = polo(banco, frecuencia, cv);
   const suena = Math.min(corte * banco.oscila, 20000);
   const g = Math.tan(Math.PI * suena / (2 * fs)) * corte / suena;
   const q = haciaLaOscilacion(banco, response);

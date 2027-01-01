@@ -2,6 +2,7 @@
 import { shouldBlockInteraction, isNavGestureActive } from '../utils/input.js';
 import { registerTooltipHideCallback, hideOtherTooltips, sitioDelRotulo } from './tooltipManager.js';
 import { ponerDibujo, repintarDibujo, pedirDibujo, quitarDibujo } from './rotuloDibujado.js';
+import { seguirCables, pedirCables, reponerCables, dejarCables } from './rotuloConCables.js';
 import { flashGlow, seMueve } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
@@ -37,6 +38,8 @@ export class Knob {
       getDibujo = null,
       // Por dónde va de verdad lo dibujado (utils/mirilla.js)
       mirilla = null,
+      // Lo que le hacen los cables de la matriz (ui/rotuloConCables.js)
+      cables = null,
       // Tiempo de auto-ocultado del tooltip en móvil (ms)
       tooltipAutoHideDelay = 3000,
       // Offset angular para SVGs con rotación interna (ej: knob-0-center.svg = -150)
@@ -71,6 +74,7 @@ export class Knob {
     this.getTooltipInfo = getTooltipInfo;
     this.getDibujo = getDibujo;
     this.mirilla = mirilla;
+    this.cables = cables;
 
     // Label para mostrar en tooltip (ej: "LEVEL: 4.09")
     // Si no se proporciona, se intenta leer del DOM automáticamente.
@@ -246,6 +250,7 @@ export class Knob {
     this.tooltip.innerHTML = htmlDelRotulo(lineas);
     ponerDibujo(this.tooltip, this.rootEl, this.getDibujo, this.mirilla);
     document.body.appendChild(this.tooltip);
+    seguirCables(this.tooltip, this.rootEl, this.cables, () => this._positionTooltip());
     this._positionTooltip();
     
     // Forzar reflow para activar transición
@@ -256,6 +261,7 @@ export class Knob {
   /** Ha cambiado en Ajustes lo que dicen los rótulos: con la perilla encendida, se hace otra vez. */
   _rehacerRotulo() {
     if (!this.encendida) return;
+    dejarCables(this.rootEl);
     if (this.getDibujo) quitarDibujo(this.rootEl);
     this.tooltip?.remove();
     this.tooltip = null;
@@ -316,6 +322,7 @@ export class Knob {
     // Fallback: reconstruir con innerHTML (solo si la estructura cambió)
     this.tooltip.innerHTML = htmlDelRotulo(lineas);
     if (this.getDibujo) repintarDibujo(this.tooltip);
+    reponerCables();
     this._positionTooltip();
   }
   
@@ -341,6 +348,7 @@ export class Knob {
     }
     
     const tooltip = this.tooltip;
+    dejarCables(this.rootEl);
     if (this.getDibujo) quitarDibujo(this.rootEl);
     tooltip?.classList.remove('is-visible');
     
@@ -922,6 +930,7 @@ export class Knob {
     this._anunciar();
     if (this.onChange) this.onChange(this.value);
     pedirDibujo();
+    pedirCables();
     if (!avisar) {
       this._updateTooltip();
       return;

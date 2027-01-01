@@ -35,11 +35,12 @@ const conRotulos = (clave) => prestados.has(clave) || (leerSiNo(K.TOOLTIPS, true
 
 /** Lo que se dice en `synth:settingChanged` al tocar cada interruptor de Ajustes, y qué préstamos acaba: el general, todos. */
 const AL_TOCAR = {
-  tooltips: [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS],
+  tooltips: [K.TOOLTIP_SHOW_POSITION, K.TOOLTIP_SHOW_VOLTAGE, K.TOOLTIP_SHOW_AUDIO_VALUES, K.TOOLTIP_DRAWINGS, K.TOOLTIP_CABLES],
   tooltipShowPosition: [K.TOOLTIP_SHOW_POSITION],
   tooltipShowVoltage: [K.TOOLTIP_SHOW_VOLTAGE],
   tooltipShowAudioValues: [K.TOOLTIP_SHOW_AUDIO_VALUES],
-  tooltipDrawings: [K.TOOLTIP_DRAWINGS]
+  tooltipDrawings: [K.TOOLTIP_DRAWINGS],
+  tooltipCables: [K.TOOLTIP_CABLES]
 };
 const alTocarAjustes = (e) => AL_TOCAR[e.detail?.key]?.forEach(clave => prestados.delete(clave));
 const rehacerRotulos = () => document.dispatchEvent(new CustomEvent('synth:settingChanged', { detail: { key: 'tooltipsPrestados' } }));
@@ -68,7 +69,10 @@ export const showPositionTooltip = () => conRotulos(K.TOOLTIP_SHOW_POSITION);
 /** ¿Se enseña el dibujo de lo que hace? */
 export const showDrawingTooltip = () => conRotulos(K.TOOLTIP_DRAWINGS);
 
-/** ¿Hay algo que enseñar? El nombre del mando va con cualquiera de los cuatro. */
+/** ¿Se enseña lo que hacen los cables? Va en el dibujo y en las cifras: solo, no enseña nada. */
+export const showCablesTooltip = () => conRotulos(K.TOOLTIP_CABLES);
+
+/** ¿Hay algo que enseñar? El nombre del mando va con cualquiera de los otros cuatro. */
 export const hayRotulos = () => showPositionTooltip() || showVoltageTooltip() || showAudioTooltip() || showDrawingTooltip();
 
 /**

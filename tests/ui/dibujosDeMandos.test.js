@@ -15,7 +15,7 @@ import { opcionesDelWorklet, voltiosDeFrecuencia, pasoBajo, polo } from '../../s
 import { cicloDelPulso } from '../../src/assets/js/utils/osciladorD100.js';
 import { nivelDeMando } from '../../src/assets/js/core/oscillatorState.js';
 import { getFilterFrequencyTooltipInfo, getFilterResponseTooltipInfo } from '../../src/assets/js/utils/tooltipUtils.js';
-import { dibujoDeOnda, dibujoDePasoBajo, ONDA, EMPIEZA, FILTRO, sitioDeHz } from '../../src/assets/js/ui/dibujosDeMandos.js';
+import { dibujoDeOnda, dibujoDePasoBajo, dibujoDePasoBajoReal, ONDA, EMPIEZA, FILTRO, sitioDeHz } from '../../src/assets/js/ui/dibujosDeMandos.js';
 
 globalThis.document = new JSDOM('').window.document;
 await setLocale('es', false);
@@ -188,6 +188,41 @@ describe('la curva dibujada es la del worklet', () => {
       assert.equal(piezas.map(([e]) => e).join(), molde);
       assert.doesNotMatch(JSON.stringify(piezas) + texto, /NaN|Infinity|null/);
       for (const [x, y] of puntosDe(pieza({ piezas }, 'trazo')[2].d)) assert.ok(x >= 0 && x <= FILTRO.ancho && y >= 0 && y <= FILTRO.alto);
+    }
+  });
+});
+
+describe('lo que de verdad hace el filtro con sus cables', () => {
+  const pintado = (real) => Object.fromEntries(dibujoDePasoBajoReal(banco, { fs: FS, ...real }).map(([, clase, { d }]) => [clase, d]));
+
+  it('la curva es la que saldría con el mando puesto ahí', () => {
+    for (const [dial, response] of [[3, 0], [5, 4], [7.5, 9.5]]) {
+      const v = voltiosDeFrecuencia(dial);
+      const { real, franja } = pintado({ desde: v, hasta: v, response });
+      assert.equal(real, pieza(dibujoDePasoBajo(banco, { frecuencia: dial, response, fs: FS }), 'trazo')[2].d);
+      assert.equal(franja, '');
+    }
+  });
+
+  it('por la franja pasan todas las curvas de en medio, y no sobra', () => {
+    for (const response of [0, 4, 6, 10]) {
+      const [desde, hasta] = [-2, 2.5];
+      const puntos = puntosDe(pintado({ desde, hasta, response }).franja);
+      const mitad = puntos.length / 2;
+      const arriba = puntos.slice(0, mitad), abajo = puntos.slice(mitad).reverse();
+      const curvas = Array.from({ length: 226 }, (_, i) => pasoBajo(banco, 5, response, FS, desde + i * 0.02).enDb);
+      const enY = (x, enDb) => {
+        const hz = FILTRO.hz[0] * (FILTRO.hz[1] / FILTRO.hz[0]) ** ((x - FILTRO.x0) / (FILTRO.x1 - FILTRO.x0));
+        return Math.max(FILTRO.y0, Math.min(FILTRO.y1, FILTRO.y0 + (FILTRO.y1 - FILTRO.y0) * (FILTRO.db[0] - enDb(hz)) / (FILTRO.db[0] - FILTRO.db[1])));
+      };
+      arriba.forEach(([x, y], i) => {
+        assert.equal(x, abajo[i][0]);
+        // El sitio va redondeado a la décima, y junto al pico la curva es tan empinada que eso ya son varios puntos de alto
+        const vecinos = [-0.05, 0, 0.05].map(d => curvas.map(enDb => enY(x + d, enDb)));
+        for (const [es, de] of [[y, vecinos.map(ys => Math.min(...ys))], [abajo[i][1], vecinos.map(ys => Math.max(...ys))]]) {
+          assert.ok(es > Math.min(...de) - 1 && es < Math.max(...de) + 1, `Response ${response}, x ${x}: ${es} y es ${de}`);
+        }
+      });
     }
   });
 });

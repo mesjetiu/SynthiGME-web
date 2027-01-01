@@ -324,7 +324,10 @@ const PANTALLA = [
         { nombre: 'settings.display.paramInfo.audio', visible: conRotulos }),
       siNo('tooltipDrawingCheckbox', K.TOOLTIP_DRAWINGS, true,
         (value) => avisar('synth:settingChanged', { key: 'tooltipDrawings', value }),
-        { nombre: 'settings.display.paramInfo.drawing', detalle: 'settings.display.paramInfo.drawing.description', visible: conRotulos })
+        { nombre: 'settings.display.paramInfo.drawing', detalle: 'settings.display.paramInfo.drawing.description', visible: conRotulos }),
+      siNo('tooltipCablesCheckbox', K.TOOLTIP_CABLES, true,
+        (value) => avisar('synth:settingChanged', { key: 'tooltipCables', value }),
+        { nombre: 'settings.display.paramInfo.cables', detalle: 'settings.display.paramInfo.cables.description', visible: conRotulos })
     ]
   }
 ];

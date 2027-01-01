@@ -20,7 +20,10 @@ const CONTARLO_MS = 250;
 
 const poner = (el, atributo, valor, antes) => { if (valor !== antes) el.setAttribute(atributo, valor); };
 
-const contar = () => aLaVista.mando.setAttribute('aria-description', aLaVista.dar().texto);
+/** Lo que cuenta el dibujo y, detrás, lo que hagan los cables. */
+const conLoDemas = (texto) => (aLaVista.ademas ? `${texto}. ${aLaVista.ademas}` : texto);
+
+const contar = () => aLaVista.mando.setAttribute('aria-description', conLoDemas(aLaVista.dar().texto));
 
 /** Solo toca lo que ha cambiado desde la vez anterior. */
 function pintar() {
@@ -31,7 +34,8 @@ function pintar() {
   }
   const { svg, puesto } = aLaVista;
   aLaVista.dibujo = aLaVista.dar();
-  const { clase, ancho, alto, texto, piezas } = aLaVista.dibujo;
+  const { clase, ancho, alto, piezas } = aLaVista.dibujo;
+  const texto = conLoDemas(aLaVista.dibujo.texto);
   const antes = aLaVista.antes ?? {};
   poner(svg, 'class', `rotulo-dibujo rotulo-dibujo--${clase}`, antes.clase && `rotulo-dibujo rotulo-dibujo--${antes.clase}`);
   poner(svg, 'viewBox', `0 0 ${ancho} ${alto}`, antes.ancho && `0 0 ${antes.ancho} ${antes.alto}`);
@@ -97,6 +101,18 @@ export function repintarDibujo(rotulo) {
   if (!aLaVista) return;
   if (rotulo && aLaVista.svg && aLaVista.svg.parentNode !== rotulo) rotulo.appendChild(aLaVista.svg);
   pintar();
+}
+
+/** Otra cosa que ha de oír quien no ve el rótulo de ese mando, con lo del dibujo. Devuelve si hay dibujo con el que contarla. */
+export function contarAdemas(mando, texto) {
+  if (aLaVista?.mando !== mando) return false;
+  aLaVista.ademas = texto;
+  if (!aLaVista.svg) contar();
+  else {
+    aLaVista.antes.texto = conLoDemas(aLaVista.dibujo.texto);
+    aLaVista.svg.setAttribute('aria-label', aLaVista.antes.texto);
+  }
+  return true;
 }
 
 /** Se ha movido otro mando, que puede ser del mismo módulo: se repinta una vez en el próximo fotograma. */

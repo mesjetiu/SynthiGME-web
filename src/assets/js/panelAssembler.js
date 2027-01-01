@@ -33,7 +33,9 @@ import { TreatmentSendModule, TreatmentReturnModule } from './modules/treatment.
 import { FrequencyMeterModule }         from './modules/frequencyMeter.js';
 
 import { Panel1FilterUI }               from './ui/panel1Filter.js';
-import { dibujoDePasoBajo, dibujoDeEnvolvente, dibujoDeOctavas } from './ui/dibujosDeMandos.js';
+import {
+  dibujoDePasoBajo, dibujoDePasoBajoReal, cifrasDelCorteReal, textoDelCorteReal, dibujoDeEnvolvente, dibujoDeOctavas
+} from './ui/dibujosDeMandos.js';
 import { Panel1ReverbUI }               from './ui/panel1Reverb.js';
 import { Panel1EchoUI }                 from './ui/panel1Echo.js';
 import { Panel1RingModUI }              from './ui/panel1RingMod.js';
@@ -77,6 +79,7 @@ import {
   getEnvelopeShaperModeTooltipInfo,
   getOFBBandTooltipInfo, getTreatmentLevelTooltipInfo
 } from './utils/tooltipUtils.js';
+import { voltiosDeFrecuencia } from './utils/filtroD100.js';
 import { gananciaDeLaDirecta } from './utils/reverbD100.js';
 
 import panel3Blueprint from './panelBlueprints/panel3.blueprint.js';
@@ -264,6 +267,15 @@ export function buildPanel1(app) {
           response: ui.knobs.response.getValue(),
           fs: app.engine?.audioCtx?.sampleRate
         }) : null;
+        // Lo que hacen los cables con el corte: en los dos mandos lo enseña el dibujo, si lo hay; las cifras, solo en el suyo
+        const cables = {
+          mirilla: filterModule.mirilla,
+          marca: () => voltiosDeFrecuencia(ui.knobs.frequency.getValue()),
+          texto: (desde, hasta) => textoDelCorteReal(bank, desde, hasta),
+          dibujo: getDibujo && ((desde, hasta) => dibujoDePasoBajoReal(bank, {
+            desde, hasta, response: ui.knobs.response.getValue(), fs: app.engine?.audioCtx?.sampleRate
+          }))
+        };
 
         const ui = new Panel1FilterUI({
           id: `${filterId}-module`,
@@ -280,7 +292,8 @@ export function buildPanel1(app) {
                 filterOSCSync.sendChange('frequency', value, numeroOSC);
               },
               getTooltipInfo: getFilterFrequencyTooltipInfo(bank),
-              getDibujo
+              getDibujo,
+              cables: { ...cables, cifras: (desde, hasta) => cifrasDelCorteReal(bank, desde, hasta) }
             },
             response: {
               ...filterConfig.knobs.response,
@@ -289,7 +302,8 @@ export function buildPanel1(app) {
                 filterOSCSync.sendChange('response', value, numeroOSC);
               },
               getTooltipInfo: getFilterResponseTooltipInfo(bank),
-              getDibujo
+              getDibujo,
+              cables
             },
             level: {
               ...filterConfig.knobs.level,

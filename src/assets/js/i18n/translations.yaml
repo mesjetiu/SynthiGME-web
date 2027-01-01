@@ -568,6 +568,24 @@ settings.display.paramInfo.drawing.description:
   pt: "A onda de um oscilador, o que um filtro passa-baixo ou o banco de filtros de oitava deixa passar, ou a forma de uma envolvente, com um ponto que a percorre enquanto soa"
   cs: "Vlna oscilátoru, co propouští dolní propust nebo oktávová banka filtrů, nebo tvar obálky s bodem, který po ní běží, když zní"
 
+settings.display.paramInfo.cables:
+  en: "What the cables are doing"
+  es: "Lo que hacen los cables"
+  fr: "Ce que font les câbles"
+  de: "Was die Kabel bewirken"
+  it: "Ciò che fanno i cavi"
+  pt: "O que fazem os cabos"
+  cs: "Co dělají kabely"
+
+settings.display.paramInfo.cables.description:
+  en: "If a cable moves what a control sets, what is really happening too, live and in another colour, in the drawing and in the figures that are on. For now, in the filters"
+  es: "Si un cable mueve lo que marca un mando, también lo que está pasando de verdad, vivo y en otro color, en el dibujo y en las cifras que estén puestas. Por ahora, en los filtros"
+  fr: "Si un câble modifie ce que règle une commande, aussi ce qui se passe vraiment, en direct et dans une autre couleur, dans le dessin et dans les valeurs affichées. Pour l'instant, dans les filtres"
+  de: "Wenn ein Kabel verändert, was ein Regler einstellt, auch das, was wirklich geschieht, live und in einer anderen Farbe, in der Zeichnung und in den eingeschalteten Werten. Vorerst bei den Filtern"
+  it: "Se un cavo muove ciò che imposta un comando, anche ciò che succede davvero, dal vivo e in un altro colore, nel disegno e nei valori attivati. Per ora, nei filtri"
+  pt: "Se um cabo move o que um controlo marca, também o que está mesmo a acontecer, ao vivo e noutra cor, no desenho e nos valores que estiverem ligados. Por agora, nos filtros"
+  cs: "Když kabel mění to, co ovladač nastavuje, také to, co se opravdu děje, živě a jinou barvou, v obrázku i v zapnutých údajích. Zatím u filtrů"
+
 # Sección: Los dibujos del rótulo de un mando
 dibujo.onda:
   en: "Drawing: {onda} wave, at {nivel}% of its full level"
@@ -658,6 +676,42 @@ dibujo.pasoBajo.oscila:
   it: "Disegno: taglia da {corte} e oscilla da solo a quella frequenza"
   pt: "Desenho: corta a partir de {corte} e oscila sozinho nessa frequência"
   cs: "Obrázek: řeže od {corte} a na této frekvenci sám kmitá"
+
+dibujo.cables.corte:
+  en: "With the cables, the cutoff is at {valor}"
+  es: "Con los cables, el corte está en {valor}"
+  fr: "Avec les câbles, la coupure est à {valor}"
+  de: "Mit den Kabeln liegt die Grenzfrequenz bei {valor}"
+  it: "Con i cavi, il taglio è a {valor}"
+  pt: "Com os cabos, o corte está em {valor}"
+  cs: "S kabely je mezní kmitočet {valor}"
+
+dibujo.cables.corte.entre:
+  en: "With the cables, the cutoff goes from {desde} to {hasta}"
+  es: "Con los cables, el corte va de {desde} a {hasta}"
+  fr: "Avec les câbles, la coupure va de {desde} à {hasta}"
+  de: "Mit den Kabeln bewegt sich die Grenzfrequenz von {desde} bis {hasta}"
+  it: "Con i cavi, il taglio va da {desde} a {hasta}"
+  pt: "Com os cabos, o corte vai de {desde} a {hasta}"
+  cs: "S kabely se mezní kmitočet pohybuje od {desde} do {hasta}"
+
+rotulo.cables:
+  en: "really: {valor}"
+  es: "de verdad: {valor}"
+  fr: "en réalité : {valor}"
+  de: "wirklich: {valor}"
+  it: "davvero: {valor}"
+  pt: "na verdade: {valor}"
+  cs: "opravdu: {valor}"
+
+rotulo.cables.entre:
+  en: "from {desde} to {hasta}"
+  es: "de {desde} a {hasta}"
+  fr: "de {desde} à {hasta}"
+  de: "von {desde} bis {hasta}"
+  it: "da {desde} a {hasta}"
+  pt: "de {desde} a {hasta}"
+  cs: "od {desde} do {hasta}"
 
 dibujo.octavas:
   en: "Drawing: the {centro} band peaks at {nivel}. All eight together let most through at {donde}: {pico}"

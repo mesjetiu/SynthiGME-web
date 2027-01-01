@@ -2312,6 +2312,10 @@ body.render-performance .flujo-halo {
   color: rgba(255, 255, 255, 0.7);
 }
 
+/* Lo que de verdad pasa con los cables puestos (ui/rotuloConCables.js): celeste, aquí y en el dibujo. Cada renglón guarda el sitio del más largo */
+.knob-tooltip__cables { margin-top: 2px; font-size: 11px; font-weight: 600; color: #5cd3ff; }
+.knob-tooltip__cables > div::after { content: attr(data-ancho); display: block; height: 0; overflow: hidden; visibility: hidden; }
+
 /* El dibujo de lo que hace el mando (ui/rotuloDibujado.js). Los colores, los del osciloscopio y los del rótulo */
 .rotulo-dibujo { display: block; width: 204px; margin: 6px auto 1px; overflow: visible; }
 .rotulo-dibujo .eje { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; }
@@ -2320,6 +2324,9 @@ body.render-performance .flujo-halo {
 .rotulo-dibujo .trazo--tope { stroke: rgba(77, 255, 106, 0.32); stroke-width: 1.2; }
 .rotulo-dibujo .relleno { fill: rgba(77, 255, 106, 0.16); }
 .rotulo-dibujo .marca { fill: none; stroke: #ffeb3b; stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+.rotulo-dibujo .real { fill: none; stroke: #5cd3ff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rotulo-dibujo .marca-real { fill: none; stroke: rgba(92, 211, 255, 0.7); stroke-width: 1; stroke-dasharray: 2 2; }
+.rotulo-dibujo .franja { fill: rgba(92, 211, 255, 0.28); stroke: rgba(92, 211, 255, 0.75); stroke-width: 1; stroke-linejoin: round; }
 .rotulo-dibujo .realce { fill: none; stroke: #ff8a3c; stroke-width: 3; stroke-linecap: round; }
 .rotulo-dibujo .cifra { fill: rgba(255, 255, 255, 0.72); font-size: 9.5px; font-weight: 500; text-anchor: middle; }
 .rotulo-dibujo .cifra--db, .rotulo-dibujo .cifra--derecha { text-anchor: end; }

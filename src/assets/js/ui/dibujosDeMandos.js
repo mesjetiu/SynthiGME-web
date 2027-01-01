@@ -15,12 +15,12 @@
  */
 
 import { ondaDelOscilador } from '../utils/osciladorD100.js';
-import { pasoBajo } from '../utils/filtroD100.js';
+import { pasoBajo, polo } from '../utils/filtroD100.js';
 import { formaDeEnvolvente, tensionEn, voltiosDeEnvolvente, gananciaDeSenal } from '../utils/envolventeD100.js';
 import { bancoDeOctavas } from '../utils/bancoD100.js';
 import { envelopeShaperConfig, octaveFilterBankConfig } from '../configs/index.js';
 import { dialToLogGain } from '../utils/audioConversions.js';
-import { formatFrequencyHz, enSegundos } from '../utils/tooltipUtils.js';
+import { formatFrequencyHz, formatVoltage, enSegundos, showAudioTooltip, showVoltageTooltip } from '../utils/tooltipUtils.js';
 import { t } from '../i18n/index.js';
 
 const f = (v) => +v.toFixed(1);
@@ -131,6 +131,55 @@ export function dibujoDePasoBajo(banco, { frecuencia, response, fs }) {
         { x: f(xPico + (aLaDerecha ? 9 : -9)), y: f(entre(aLaDerecha ? (abajo + arriba) / 2 + 3 : arriba + 4, y0 + 8, y1)) }, seRealza ? cuanto : '']
     ]
   };
+}
+
+const CERO = 5;   // el dial con el que el mando de corte no suma nada
+
+/**
+ * Lo que se le añade a ese dibujo si un cable mueve el corte: la curva de verdad. Si va de un sitio a otro, la franja por la que pasa.
+ * @param {Object} banco filterConfig.lowPass
+ * @param {{ desde: number, hasta: number, response: number, fs?: number }} real lo que le llega al corte, mando y cables (V)
+ */
+export function dibujoDePasoBajoReal(banco, { desde, hasta, response, fs }) {
+  const { y0, y1, hz: [grave, agudo] } = FILTRO;
+  const curvas = (desde === hasta ? [desde] : [desde, hasta]).map(v => pasoBajo(banco, CERO, response, fs, v));
+  const donde = [...REJA, ...curvas.flatMap(({ pico }) => ALREDEDOR.map(o => pico * 2 ** o).filter(hz => hz >= grave && hz <= agudo))].sort((a, b) => a - b);
+  const linea = (enDb) => donde.map(hz => [sitioDeHz(hz), entre(alturaDeDb(enDb(hz)), y0, y1)]);
+  const marca = curvas.map(({ corte }) => `M${f(sitioDeHz(entre(corte, grave, agudo)))} ${y0 - 2}V${y1}`).join('');
+  const [de, a = de] = curvas;
+  // Al pasar, el pico levanta todo lo que hay entre los dos extremos
+  const [picoDe, picoA] = [de, a].map(({ pico, enDb }) => Math.min(60, enDb(pico)));
+  const arriba = (hz) => (hz > de.pico && hz < a.pico
+    ? picoDe + (picoA - picoDe) * Math.log(hz / de.pico) / Math.log(a.pico / de.pico)
+    : Math.max(de.enDb(hz), a.enDb(hz)));
+  const franja = a === de ? '' : `${camino([...linea(arriba), ...linea(hz => Math.min(de.enDb(hz), a.enDb(hz))).reverse()])}Z`;
+  return [
+    ['path', 'franja', { d: franja }],
+    ['path', 'marca-real', { d: marca }],
+    ['path', 'real', { d: franja ? '' : camino(linea(de.enDb)) }]
+  ];
+}
+
+/** Lo que dice el rótulo de Frequency de un filtro cuando un cable mueve el corte: un renglón por cada cifra que esté puesta. */
+export function cifrasDelCorteReal(banco, desde, hasta) {
+  const renglon = (da, masLargo) => {
+    const [de, a] = [da(desde), da(hasta)];
+    const anchos = [t('rotulo.cables', { valor: masLargo }), t('rotulo.cables.entre', { desde: masLargo, hasta: masLargo })];
+    return {
+      dice: desde === hasta ? t('rotulo.cables', { valor: de }) : t('rotulo.cables.entre', { desde: de, hasta: a }),
+      ancho: anchos.reduce((x, y) => (y.length > x.length ? y : x))
+    };
+  };
+  return [
+    showAudioTooltip() && renglon(v => formatFrequencyHz(polo(banco, CERO, v)), '00.00 kHz'),
+    showVoltageTooltip() && renglon(v => formatVoltage(v, 1), '-00.0 V')
+  ].filter(Boolean);
+}
+
+/** Lo mismo, para quien no lo ve. */
+export function textoDelCorteReal(banco, desde, hasta) {
+  const [de, a] = [desde, hasta].map(v => formatFrequencyHz(polo(banco, CERO, v)));
+  return de === a ? t('dibujo.cables.corte', { valor: de }) : t('dibujo.cables.corte.entre', { desde: de, hasta: a });
 }
 
 // ─── El banco de octavas ───

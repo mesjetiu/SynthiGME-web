@@ -13,6 +13,8 @@ const vias = dato('vias', 'mano,sala,demo').split(',');
 const AREA = 170;
 mkdirSync(carpeta, { recursive: true });
 const { navegador, p } = await abrir({ brillo, navegador: cual, vista: dato('vista') });
+// La ventana de la sesión sale con la demo y no es la luz
+await p.addStyleTag({ content: '.ventana--sesion { opacity: 0 !important }' });
 
 await p.evaluate(async () => {
   const raiz = new URL('./assets/js/', location.href).href;

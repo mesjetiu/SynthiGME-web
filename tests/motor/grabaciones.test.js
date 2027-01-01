@@ -9,7 +9,7 @@ import { comparar, estropear, grabacion } from '../../motor/apunta/grabacion.js'
 import { azarDe, semilla } from '../../motor/apunta/azar.js';
 import { recorrer } from '../../motor/apunta/uniones.mjs';
 
-for (const cual of ['organo', 'dos-voces']) test(`la grabación de ${cual} se lee, y en ella se toca, se gira y se cambian pines`, () => {
+for (const cual of ['organo', 'dos-voces', 'viento', 'batalla']) test(`la grabación de ${cual} se lee, y en ella se toca, se gira y se cambian pines`, () => {
   const texto = grabacion(cual), g = leer(texto), ordenes = g.tandas.flatMap(t => t.ordenes.map(o => ({ ...o, bloque: t.bloque }))), sonando = ordenes.filter(o => o.bloque > 0);
   assert.ok(statSync(new URL(`../../motor/apunta/grabaciones/${cual}.txt.gz`, import.meta.url)).size < 300e3);
   const s = g.bloques * 128 / g.sampleRate; assert.ok(s >= 10 && s <= 20, `${s} segundos`);

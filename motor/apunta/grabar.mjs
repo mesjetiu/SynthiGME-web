@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Graba las órdenes de un sonido tocado en la web y comprueba que repetirlas da el mismo sonido.
-//   node motor/apunta/grabar.mjs <organo|dos-voces> <carpeta> [--guardar]
+//   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla> <carpeta> [--guardar]
 // Compara tres: la web sin apuntador (dos veces), con él, y la grabación repetida; y luego estropea la grabación, que se ha de ver. Con --guardar, y si todo va bien, la deja en grabaciones/.
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
@@ -39,6 +39,21 @@ export const GUIONES = {
     ...giro(4400, 'osc/7/triangleLevel', 0.5), ...giro(4900, 'osc/1/sineSymmetry', 0.8), ...giro(5400, 'salida/2/pan', 0.5), ...giro(5900, 'osc/1/frequency', 5.5, 600),
     ...pin(7600, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...nota(7800, 'upper', 60, 900, 30), ...pin(8900, 'control', 'teclado/upper/velocity', 'salida/1/level'), ...giro(9000, 'env/2/attack', 5), ...nota(9400, 'lower', 50, 1400, 110),
     ...pin(9900, 'audio', 'osc/7/triPulse', 'env/2'), ...pin(10300, 'audio', 'osc/7/triPulse', 'env/2'), ...giro(10900, 'teclado/upper/velocityLevel', 3), ...nota(11300, 'upper', 76, 700, 120), ...nota(11600, 'lower', 45, 900, 70)
+  ] },
+  // Suenan solos: las notas, por un pin del teclado que se pone sonando, mueven el corte del viento y disparan la envolvente de la batalla
+  viento: { segundos: 18, gestos: [
+    [300, 'sonido', 'viento'], ...pin(1400, 'control', 'teclado/upper/pitch', 'lp/1/frequency'), ...nota(2000, 'upper', 60, 900), ...nota(3200, 'upper', 72, 700), ...nota(4200, 'upper', 55, 1400), ...nota(5000, 'upper', 79, 1200),
+    ...giro(2600, 'ruido/1/colour', 8), ...giro(3600, 'lp/1/response', 7.5, 600), ...giro(4600, 'osc/10/frequency', 5.5, 600), ...giro(5600, 'lp/2/frequency', 6, 800), ...giro(6600, 'salida/1/pan', 0.3),
+    ...pin(7200, 'audio', 'lp/1', 'salida/1'), ...pin(8200, 'audio', 'lp/1', 'salida/1'), ...giro(8600, 'lp/1/response', 4, 500), ...nota(9000, 'upper', 48, 1500), ...giro(9400, 'ruido/2/level', 5), ...giro(10000, 'lp/2/response', 7, 600),
+    ...pin(10800, 'control', 'osc/12/sineSaw', 'lp/2/frequency'), ...giro(11200, 'salida/2/level', 7.5), ...nota(11600, 'upper', 67, 1000), ...pin(12200, 'control', 'osc/12/sineSaw', 'lp/2/frequency'), ...giro(12600, 'osc/11/triangleLevel', 0.3),
+    ...pin(13200, 'audio', 'ruido/2', 'lp/1'), ...nota(13600, 'upper', 84, 1200), ...giro(14000, 'lp/1/level', 6), ...pin(14800, 'audio', 'ruido/2', 'lp/1'), ...pin(15400, 'control', 'teclado/upper/pitch', 'lp/1/frequency'), ...giro(15800, 'salida/1/filter', 2)
+  ] },
+  batalla: { segundos: 18, gestos: [
+    [300, 'sonido', 'batalla'], ...giro(1700, 'joystick/left/y', 0.7, 600), ...giro(2500, 'joystick/left/x', -0.6, 600), ...giro(3300, 'env/1/decay', 3, 500), ...giro(4000, 'osc/10/frequency', 6.5, 500), ...giro(4700, 'lp/1/response', 6.5, 500),
+    ...pin(5400, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(5450, 'teclado/upper/gateLevel', 5, 50), ...nota(5800, 'upper', 60, 500), ...nota(6500, 'upper', 64, 300), ...nota(7000, 'upper', 55, 900), ...nota(7500, 'upper', 67, 800),
+    ...giro(7800, 'reverb/mix', 4), ...pin(8600, 'audio', 'env/1', 'reverb'), ...giro(9000, 'joystick/left/y', -0.8, 700), ...pin(9700, 'audio', 'env/1', 'reverb'), ...giro(10100, 'ruido/1/colour', 1.5), ...nota(10600, 'upper', 48, 400), ...nota(11200, 'upper', 72, 1200),
+    ...pin(11600, 'audio', 'ruido/1', 'lp/1'), ...pin(12100, 'audio', 'ruido/1', 'lp/1'), ...giro(12500, 'env/1/signalLevel', 7), ...pin(13000, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...nota(13300, 'upper', 60, 700), ...giro(13700, 'salida/2/pan', -0.4),
+    ...pin(14300, 'control', 'osc/10/sineSaw', 'env/1/decay'), ...giro(14700, 'lp/1/frequency', 5.5, 600), ...giro(15300, 'reverb/level', 8.5), ...pin(15900, 'control', 'teclado/upper/gate', 'env/1/key'), ...giro(16300, 'salida/1/level', 7)
   ] },
   // Los lazos que hace el Synthi, montados desde cero: un pin que devuelve la salida de un módulo a su propia entrada, directo o dando la vuelta
   'lazo-solo': { segundos: 4, gestos: [   // un oscilador que se modula a sí mismo

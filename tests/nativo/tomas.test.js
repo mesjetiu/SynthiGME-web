@@ -36,7 +36,7 @@ describe('las tomas', { skip: salta }, () => {
     const { listo } = await llega(x => x.listo);
     let lineas = []; const c = CONTEXTO({ frecuencia: hz, canales, hora: () => 0, mandar: (x) => lineas.push(...x) }), ctx = new c.clases.AudioContext();
     return {
-      ctx, l, llega, listo, cerrado,
+      p, ctx, l, llega, listo, cerrado,
       manda(hacer, ...antes) { hacer(); c.vaciar(); p.stdin.write(`${[...antes, ...lineas].join('\n')}\n! ya\n`); lineas = []; },
       fuente: (n) => ctx.createMediaStreamSource({ getAudioTracks: () => [{ getSettings: () => ({ channelCount: n }) }] }),
       async cuentas() { const n = l.length; p.stdin.write('! cuentas\n'); return (await llega(x => x.cuentas && l.indexOf(x) >= n)).cuentas; },
@@ -99,6 +99,21 @@ describe('las tomas', { skip: salta }, () => {
     for (let i = nace + 1; i < suma.length; i++) { salto = Math.max(salto, Math.abs(suma[i] - suma[i - 1])); callado = suma[i] === 0 ? callado + 1 : 0; peor = Math.max(peor, callado); }
     assert.ok(salto <= 0.5 * Math.PI / 2 / 240 * 1.01, `un salto de ${salto}`);
     assert.ok(peor < 48000 * 0.06, `callado ${peor / 48} ms`); assert.equal(suma.at(-1), 0.5); assert.ok(b.subarray(0, n).some(x => x === 0.5), 'por Out 1 no ha llegado a salir');
+  });
+
+  // Así lo hace la ventana: pregunta si puede, y solo entonces monta lo suyo (motor/ventana.js)
+  it('pedidas solas, esperan calladas a lo que viene detrás; y si no viene nada, a los 500 ms suben', async () => {
+    for (const viene of [true, false]) {
+      const v = await abrir({ JACK_BLOQUE: '256' }), { ctx } = v; let juntas;
+      v.manda(() => { const f = v.f = ctx.createConstantSource(); f.offset.value = 0.5; f.connect(ctx.destination); f.start(); }); await ms(300);
+      v.p.stdin.write('! tomas si\n'); await v.llega(x => x.tomas === true); await ms(viene ? 200 : 900);
+      if (viene) { v.manda(() => { v.f.disconnect(); ctx.destination.channelCount = 16; ctx.destination.channelInterpretation = 'discrete'; juntas = ctx.createChannelMerger(16); juntas.connect(ctx.destination); v.f.connect(juntas, 0, 4); }); await ms(300); }
+      await v.cierra();
+      const a = v.sale('salida_1'), b = v.sale(viene ? 'Out 1' : 'Pan 1-4 L'), calla = a.findLastIndex(x => x !== 0), sube = b.findIndex(x => x !== 0), espera = (sube - calla) / 48;
+      assert.ok(a[calla - 480] === 0.5 && sube > 0 && b.at(-1) === 0.5, 'no ha llegado a sonar antes y después');
+      if (viene) { assert.ok(espera >= 190 && espera < 400, `callado ${espera} ms`); assert.ok(v.sale('Pan 1-4 L').every(x => x === 0), 'ha subido antes de que llegara lo que venía detrás'); }
+      else assert.ok(espera >= 490 && espera < 650, `sin nada detrás, callado ${espera} ms`);
+    }
   });
 
   it('quitadas justo al callar, no repiten lo último que dieron', async () => {

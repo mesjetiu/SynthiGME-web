@@ -4,7 +4,7 @@
 //   node motor/android/carga.mjs <serie de adb> <carpeta de apk.sh> <salida.jsonl>
 //   node motor/android/carga.mjs --tabla <salida.jsonl>
 //   GRABACION=<fichero.txt> DESDE=<bloque> QUIETA=<bloque>    de serie, `viento` desde el principio, quieta en el 1500. De DESDE a QUIETA es el trozo; en QUIETA se queda sonando
-//   TURNOS=…   separados por comas: `fichero`, o `<qué>-<ráfagas>`, y detrás, si se quiere, `-vista` (moviéndola) y `-pista60` (la del reloj, LEEME.md). Qué:
+//   TURNOS=…   separados por comas: `fichero`, o `<qué>-<ráfagas>`, y detrás, si se quiere, `-vista` (moviéndola) `-pista60` (la del reloj, LEEME.md) y `-grandes` (el sonido, solo en los núcleos rápidos). Qué:
 //              trozo, el trozo y quieta, SEGUNDOS (60); entera, de principio a fin; carga, quieta y sumando de uno en uno; vacio, sumando sobre nada
 //   PASO=1 cuántos se suman cada vez (sobre nada, el doble)     ESCALON=20 segundos de cada uno     ADB=<ruta>     DEJAR=1 al acabar no desinstala
 //   CIEGA=1   el ensayo con el aparato bloqueado: todo menos la página. Dice si arranca y no se cae; sus cifras no valen
@@ -62,9 +62,11 @@ function aFichero() {
   return { abi, nucleo: ultimo, bloques: v.length, caben, mediana: por(0.5), p99: por(0.99), peor: por(1), noCaben: v.filter(t => t > caben).length, piezas };
 }
 
+/** Con cualquier cosa encima, también un diálogo, Android le da menos procesador: no vale */
+const delante = () => { const d = /mCurrentFocus=.*/.exec(alli('dumpsys window'))?.[0] ?? ''; if (!d.includes(`${APP}/`)) throw new Error(`la prueba no está delante: ${d}`); };
 const abierta = async () => {
   const p = alli(`pidof ${APP} || true`) ? await pagina() : (alli(`am start -n ${APP}/com.synthigme.prueba.MainActivity`), await espera(8000), await pagina());
-  if (!CIEGA) await lista(p);
+  if (!CIEGA) { await lista(p); delante(); }
   return p;
 };
 
@@ -78,7 +80,7 @@ async function directo(turno) {
     writeFileSync(`${CARPETA}/suena.gz`, gzipSync(vacio ? 'motor 1 48000 100000000\n@ 0\nn 1 GainNode\n@ 1\n' : texto));
     adb('push', `${CARPETA}/suena.gz`, `${ALLI}-suena`); alli(`run-as ${APP} sh -c 'mkdir -p files; cat > files/suena' < ${ALLI}-suena; rm ${ALLI}-suena`);
     const t0 = hora(), desdeQue = (q) => cuentas(t0).filter(c => c.que === q);
-    alli(`am broadcast -n ${APP}/com.synthigme.prueba.MotorOrden --es graba suena --ei veces 1 --ei desde ${desde} ${entera ? '--ei una 1' : `--ei quieta ${vacio ? 1 : QUIETA}`} --ei rafagas ${rafagas} --ei pista ${pista}`);
+    alli(`am broadcast -n ${APP}/com.synthigme.prueba.MotorOrden --es graba suena --ei veces 1 --ei desde ${desde} ${entera ? '--ei una 1' : `--ei quieta ${vacio ? 1 : QUIETA}`} --ei rafagas ${rafagas} --ei pista ${pista} --ei grandes ${mas.includes('grandes') ? 1 : 0}`);
     for (const fin = Date.now() + 400000; !desdeQue('suena').length;) { const mal = cuentas(t0).find(c => c.error); if (mal || Date.now() > fin) throw new Error(`el motor no suena: ${mal?.error ?? 'no acaba de calcular lo de antes'}`); await espera(1000); }
     mirado = mirarElAparato(p); const dura = entera ? (bloques - desde) * N / fs : +SEGUNDOS; let gestos;
     const mover = (s) => Promise.race([mirado.tapan, vista && !CIEGA ? moverLaVista(p, s).then(({ gestos: g, anchos }) => { gestos = { gestos: g, anchos }; }) : espera(1000 * s)]);
@@ -94,9 +96,10 @@ async function directo(turno) {
         console.log(`  +${k}: ${huecos} huecos, ${z.bloqueUs[0]} µs`);
       }
     } else await mover(dura);
+    if (!CIEGA) delante();
     const aparato = mirado.cuentas(); manda(0); await espera(1000);
     const c = cuentas(t0), fin = c.find(x => x.que === 'fin'), mal = c.find(x => x.error); if (!fin || mal) throw new Error(`el motor: ${mal?.error ?? 'no ha dicho el final'}`);
-    return { ...fin, huecos: fin.huecos - c.find(x => x.que === 'suena').huecos, donde: c.filter(x => x.que === 'hueco'), tramos: c.filter(x => x.que === 'tramo').map(x => [x.bloque, x.bloqueUs[0], x.p99Us, x.huecos]), pista: c.find(x => 'pista' in x), ...gestos, escalones, aparato };
+    return { ...fin, huecos: fin.huecos - c.find(x => x.que === 'suena').huecos, donde: c.filter(x => x.que === 'hueco'), tramos: c.filter(x => x.que === 'tramo').map(x => [x.bloque, x.bloqueUs[0], x.p99Us, x.huecos]), pista: c.find(x => 'pista' in x), grandes: c.find(x => 'grandes' in x), ...gestos, escalones, aparato };
   } finally { mirado?.dejar(); p.cerrar(); }
 }
 

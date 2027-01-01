@@ -7,6 +7,7 @@
 #include <sched.h>
 #include <unistd.h>
 #include <algorithm>
+#include <cstdio>
 #include <string>
 #include <vector>
 #if defined __x86_64__
@@ -61,11 +62,24 @@ struct Pista {
   void fuera() { if (void* x = sesion.exchange(nullptr)) cerrar(x); hilo = 0; }
 } pista;
 
+/** Los núcleos más rápidos del aparato, para dejar ahí el hilo del sonido: sin esto, Android lo pasea también por los pequeños */
+cpu_set_t grandes; bool enGrandes = false; std::atomic<int> puesto{-1};   // puesto: lo que ha contestado el sistema
+int buscarGrandes() {
+  long mejor = 0; int cuantos = 0; CPU_ZERO(&grandes);
+  for (int i = 0; i < 16; i++) {
+    char s[96]; snprintf(s, sizeof s, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i);
+    FILE* f = fopen(s, "r"); if (!f) continue;
+    long v = 0; if (fscanf(f, "%ld", &v) == 1 && v >= mejor) { if (v > mejor) { CPU_ZERO(&grandes); cuantos = 0; } mejor = v; CPU_SET(i, &grandes); cuantos++; }
+    fclose(f);
+  }
+  return cuantos;
+}
+
 aaudio_data_callback_result_t sonar(AAudioStream*, void* p, void* datos, int32_t m) {
   conDiminutos();
   const int64_t de = ahoraNs(); const int c = sched_getcpu(); if (c >= 0 && c < 16) nucleo[c].fetch_add(1, std::memory_order_relaxed);
   static_cast<n22a::Prueba*>(p)->llenar(static_cast<float*>(datos), m);
-  if (!pista.hilo.load(std::memory_order_relaxed)) pista.hilo = gettid();
+  if (!pista.hilo.load(std::memory_order_relaxed)) { pista.hilo = gettid(); if (enGrandes) puesto = sched_setaffinity(0, sizeof grandes, &grandes); }
   if (void* x = pista.sesion.load(std::memory_order_acquire)) pista.decir(x, std::max<int64_t>(1, ahoraNs() - de));
   return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
@@ -90,10 +104,11 @@ std::string linea(const char* que, Cuentas& c, double t) {
 void contar() {
   n22a::Prueba& p = *prueba; Cuentas tramo, todo; int64_t marco = -1, cuando = 0, dicho = ahoraNs();
   const double fs = AAudioStream_getSampleRate(salida);
-  const double cabe = 1e6 * grafo::N / fs; int huecos = 0, con = 0; bool suena = false;
+  const double cabe = 1e6 * grafo::N / fs; int huecos = 0, con = 0; bool suena = false, dichoGrandes = false;
   const auto poner = [&](Cuenta Cuentas::*c, double v) { (tramo.*c).poner(v); (todo.*c).poner(v); };
   while (contando) {
     timespec z{0, 100000000}; nanosleep(&z, nullptr);
+    if (enGrandes && !dichoGrandes && puesto.load() >= -1 && pista.hilo.load()) { dichoGrandes = true; DI("{\"grandes\":%d,\"puesto\":%s}", CPU_COUNT(&grandes), puesto.load() == 0 ? "true" : "false"); }
     pista.crear((int64_t)(1e9 * AAudioStream_getFramesPerBurst(salida) / fs));
     const int x = AAudioStream_getXRunCount(salida); const int64_t va = p.bloque.load();
     if (!suena && va >= 0) { suena = true; DI("{\"que\":\"suena\",\"t\":%.1f,\"bloque\":%lld,\"huecos\":%d}", (ahoraNs() - empezo) / 1e9, (long long)va, x); dicho = ahoraNs(); tramo = Cuentas(); for (auto& n : nucleo) n = 0; }
@@ -125,13 +140,13 @@ void parar() {
 }
 
 /** Lo que se le puede pedir, en el orden en que lo manda MotorOrden.java */
-enum { VECES, EXCLUSIVO, DESDE, QUIETA, UNA, CARGA, RAFAGAS, PISTA, CUANTAS };
+enum { VECES, EXCLUSIVO, DESDE, QUIETA, UNA, CARGA, RAFAGAS, PISTA, GRANDES, CUANTAS };
 
 bool empezar(const char* s, size_t n, const jint* pide) {
   parar();
   texto = (char*)malloc(n); memcpy(texto, s, n);
   prueba = new n22a::Prueba(); prueba->s = texto; prueba->n = n; prueba->veces = std::clamp((int)pide[VECES], 1, n22a::Prueba::VOCES);
-  prueba->desde = std::max(0, pide[DESDE]); prueba->quieta = pide[QUIETA]; prueba->una = pide[UNA]; prueba->carga = pide[CARGA]; pista.parte = pide[PISTA];
+  prueba->desde = std::max(0, pide[DESDE]); prueba->quieta = pide[QUIETA]; prueba->una = pide[UNA]; prueba->carga = pide[CARGA]; pista.parte = pide[PISTA]; puesto = -1; enGrandes = pide[GRANDES] && buscarGrandes() > 0; if (pide[GRANDES] && !enGrandes) DI("{\"error\":\"no se sabe qué núcleos son los grandes\"}");
   int64_t b; double fs;
   if (!grafo::Lector::cabecera(texto, (size_t)((const char*)memchr(texto, '\n', n) - texto), fs, b)) { DI("{\"error\":\"no es una grabación\"}"); delete prueba; prueba = nullptr; return false; }
   AAudioStreamBuilder* c; AAudio_createStreamBuilder(&c);

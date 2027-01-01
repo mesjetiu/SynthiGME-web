@@ -40,6 +40,9 @@ cambiar $principal/res/values/strings.xml '<string name="app_name">SynthiGME</st
 cambiar $principal/AndroidManifest.xml '</application>' '<receiver android:name=".MotorOrden" android:exported="true" />\n    </application>'
 # Que la pantalla no se apague en los cinco minutos quieto
 cambiar $principal/java/com/synthigme/prueba/MainActivity.java 'super.onCreate(savedInstanceState);' 'super.onCreate(savedInstanceState); getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);'
+# Sin pedir permisos: el diálogo quita a la aplicación del primer plano, y Android le da menos procesador
+for p in POST_NOTIFICATIONS RECORD_AUDIO; do cambiar $principal/AndroidManifest.xml "<uses-permission android:name=\"android.permission.$p\" />" ''; done
+cambiar $principal/java/com/synthigme/prueba/MainActivity.java 'requestPermissions(new String\[\] { Manifest.permission.POST_NOTIFICATIONS }, 71);' ';'
 cp "$aqui/MotorOrden.java" $principal/java/com/synthigme/prueba/
 mkdir -p $principal/assets; cp "$raiz/motor/apunta/grabaciones/organo.txt.gz" $principal/assets/organo.grabacion   # con .gz, Android lo descomprime y le quita el nombre
 for abi in arm64-v8a x86_64; do mkdir -p $principal/jniLibs/$abi; cp "$fuera/$abi/libmotor.so" $principal/jniLibs/$abi/; done

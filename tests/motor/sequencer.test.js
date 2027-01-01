@@ -178,8 +178,8 @@ describe('el reloj y el transporte del secuenciador en C++', { skip: salta }, ()
     const sigueVivo = (caso, que) => {
       const fin = caso.bloques, n = Math.ceil(fs / 128), puestas = new Map(), gestos = caso.gestos.filter(g => g.b < fin), señales = [...caso.señales, [cuadrada(50, 1).map(v => v / V)]];
       for (const g of [...gestos].sort((x, y) => x.b - y.b)) { if (g.enchufa) puestas.set(String(g.enchufa), g.enchufa); if (g.suelta) puestas.delete(String(g.suelta)); }
-      gestos.push(...[...puestas.values()].map(suelta => ({ b: fin, suelta })), ...[palanca(true), dormir(false), mando(10)].map(mensaje => ({ b: fin, mensaje })), ...[boton('masterReset'), boton('runForward')].map(mensaje => ({ b: fin + 10, mensaje })), { b: fin + 10, enchufa: [señales.length - 1, 0] });
-      const { sale } = enC(conSonda, MODULO, { ...caso, señales, bloques: fin + 10 + n, gestos }), p = canal(sale, CANAL.paso), ck = canal(sale, CANAL.reloj), m = canal(sale, CANAL.mando);
+      gestos.push(...[...puestas.values()].map(suelta => ({ b: fin, suelta })), ...[palanca(true), dormir(false), mando(10)].map(mensaje => ({ b: fin, mensaje })), ...[boton('masterReset'), boton('runForward')].map(mensaje => ({ b: fin + 10, mensaje })), { b: fin + 12, enchufa: [señales.length - 1, 0] });   // dos bloques después: si en ese momento va por su mitad alta, enchufarlo ya es un paso
+      const { sale } = enC(conSonda, MODULO, { ...caso, señales, bloques: fin + 12 + n, gestos }), p = canal(sale, CANAL.paso), ck = canal(sale, CANAL.reloj), m = canal(sale, CANAL.mando);
       for (let i = 0; i < p.length; i++) if (!(p[i] >= 0 && p[i] < PASOS && Number.isInteger(p[i]) && (ck[i] === 0 || ck[i] === ALTO / V) && m[i] <= 0 && m[i] >= MANDO / V)) assert.fail(`${que}: paso ${p[i]}, reloj ${ck[i]}, mando ${m[i]} en la muestra ${i}`);
       const luego = p.subarray((fin + 10) * 128); assert.equal(luego[0], 0, `${que}: Master Reset`); cerca(cambios(luego).length, 50, 1, `${que}: después cuenta`);
       cerca(ultimo(luego), cambios(luego).length, 0, `${que}: de uno en uno`); cerca(subidas(ck.subarray(fin * 128)).length, 51, 2, `${que}: y el reloj anda`);

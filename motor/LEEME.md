@@ -243,7 +243,7 @@ El 30-dic-2026 (N3d). `lector.h` lee una línea cada vez, en el hilo del taller,
 | Hechas | 1.341 | 1.150 |
 | Entendidas, para un módulo que falta | 69 | 69 |
 | Rechazadas | 0 | 0 |
-| Faltan y llegan a la salida | `sequencer` (1) | `sequencer` (1) |
+| Faltan y llegan a la salida | ninguno: del `sequencer` ya hay reloj y transporte (N12a) | ninguno |
 | Faltan y no llegan | `scope-capture` (1) | `scope-capture` (1) |
 
 - Los `AnalyserNode` (4 en cada una) dejan pasar lo que les llega y no miden: eso es N14. Salen también en `faltas`.
@@ -541,3 +541,14 @@ Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cam
 | `dos-voces` | 26,3 | 174,1 | 0,15 |
 
 - Sin comprobar: en WebAssembly, en un móvil y de oído.
+
+## Estado: N12, el reloj y el transporte del secuenciador
+
+Hecho el 1-ene-2027: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
+
+- **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y la tensión de Clock Rate. Contra la web, 50 semillas: los pasos y el reloj, en la misma muestra.
+- **Lo que no**: las doce salidas que dependen del paso dan 0, y Test O/P, grabar, la memoria con algo dentro y la sala se rechazan con error (N12b y N13). `setKnob` se acepta y **no se guarda**: N12b ha de guardarlo. La marca `/*sonda*/` de `pintar()` la usa la prueba.
+- **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley del mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms que se suaviza la tensión de Clock Rate.
+- **El gasto**, en ns por bloque, sin el del banco: suelto, 173 frente a 968 de la web; contando a 50 Hz, 281 frente a 1.173; con las cinco entradas, 691 frente a 2.148.
+- Saboteado de cinco maneras (el reloj un 1 % rápido, sin rebote, el pulso al 40 %, el umbral un 10 % alto y el Reset sin borrar): avisa en todas.
+- Hasta hoy los módulos de N10 y N11 no estaban en `FORMAS` (`lector.h`), y el lector no los habría creado en un sonido entero. Ya están, y lo vigila `lector.test.js`.

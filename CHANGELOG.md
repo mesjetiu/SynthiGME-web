@@ -301,6 +301,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 - Los módulos sin conectar gastan menos procesador.
 
 ### Corregido
+- **Las notas de una demo, a su hora aunque el aparato vaya cargado**: las teclas rápidas de «Te llamo» salían desiguales en una tableta, porque la página las lanzaba entre dibujo y dibujo. Ahora las notas, los mandos y los pines de una sesión se entregan al sonido un segundo antes, con su hora; si se toca encima, manda la mano. Lo que se toca en directo, por MIDI, OSC o la sala va como antes. De paso, un teclado que despertaba a media pieza ya no corta la nota ni la deja colgada (`utils/aSuHora.js`, `sesion/reproductor.js`).
 - **Con una ventana o una tarjeta delante, dos dedos ya no agrandan la página**: «¿Restaurar última sesión?», Ajustes, los diálogos, los tutoriales y la tarjeta de cada sonido. El gesto se lo llevaba el navegador, la página se
   quedaba agrandada y el sonido podía cortarse. A cambio, ahí no se puede agrandar la letra con los dedos. Si la página ya lo estaba, se puede volver (`navigation/paginaAgrandada.js`).
 - **El rótulo de un mando ya no se queda atrás** si, estando a la vista, lo gira MIDI u otro mensaje: antes seguía diciendo el valor de antes. Y si no cabe ni encima ni debajo del mando, va a un lado.

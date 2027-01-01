@@ -14,6 +14,8 @@ import { contarAdemas } from './rotuloDibujado.js';
 const SVG = 'http://www.w3.org/2000/svg';
 /** Cada cuánto cambian las cifras: más deprisa no se leen. */
 const CIFRAS_MS = 120;
+/** Y cada cuánto se pinta: cada fotograma que se pide cuesta diez veces lo que nuestras cuentas, y a unas veinte veces por segundo la curva se sigue igual. */
+const PINTA_MS = 40;
 /** Y lo que oye quien no ve, que no ha de cambiar a cada paso. */
 const LEIDO_MS = 2000;
 
@@ -44,7 +46,7 @@ export function seguirCables(rotulo, mando, cables, recolocar) {
   const conDibujo = !!cables.dibujo && showDrawingTooltip();
   const conCifras = !!cables.cifras && (showAudioTooltip() || showVoltageTooltip());
   if (!conDibujo && !conCifras) return;
-  const esta = aLaVista = { rotulo, mando, cables, recolocar, conDibujo, conCifras, sabe: new LoDeVerdad(performance.now()), piezas: [], dichas: 0, leido: 0 };
+  const esta = aLaVista = { rotulo, mando, cables, recolocar, conDibujo, conCifras, sabe: new LoDeVerdad(performance.now()), piezas: [], pintado: -Infinity, dichas: 0, leido: 0 };
   esta.sabe.ver(cables.marca(), performance.now());
   cables.mirilla.mirar(() => {
     esta.sabe.anotar(cables.mirilla.lo, performance.now());
@@ -52,13 +54,25 @@ export function seguirCables(rotulo, mando, cables, recolocar) {
   });
 }
 
-/** Algo se ha movido: un cable, este mando u otro del mismo módulo. Una vez por fotograma. */
+/**
+ * Algo se ha movido: un cable, este mando u otro del mismo módulo. Hasta que toque pintar no se pide el fotograma: pedirlo ya cuesta, aunque
+ * luego no se haga nada en él. Lo último que se mueva se pinta siempre.
+ */
 export function pedirCables() {
   const esta = aLaVista;
-  if (!esta || esta.pedido) return;
+  if (!esta || esta.pedido || esta.espera) return;
+  const falta = PINTA_MS - (performance.now() - esta.pintado);
+  if (falta > 0) esta.espera = setTimeout(pedirFotograma, falta, esta);
+  else pedirFotograma(esta);
+}
+
+function pedirFotograma(esta) {
+  esta.espera = 0;
   esta.pedido = requestAnimationFrame(() => {
     esta.pedido = 0;
-    if (aLaVista === esta) pintar(performance.now());
+    if (aLaVista !== esta) return;
+    esta.pintado = performance.now();
+    pintar(esta.pintado);
   });
 }
 
@@ -147,6 +161,7 @@ export function dejarCables(mando = aLaVista?.mando) {
   if (!aLaVista || aLaVista.mando !== mando) return;
   cancelAnimationFrame(aLaVista.pedido);
   clearTimeout(aLaVista.cuenta);
+  clearTimeout(aLaVista.espera);
   aLaVista.cables.mirilla.dejar();
   leer('');
   aLaVista = null;

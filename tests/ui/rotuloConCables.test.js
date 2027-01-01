@@ -74,7 +74,7 @@ describe('los cables en el rótulo de un mando', () => {
     [mandos, pedidos, cola, esperas, hora] = [[], [], [], new Map(), 1000];
     performance.now = () => hora;
     let n = 0;
-    globalThis.setTimeout = (f, ms = 0) => { esperas.set(++n, { f, a: hora + ms }); return n; };
+    globalThis.setTimeout = (f, ms = 0, ...con) => { esperas.set(++n, { f: () => f(...con), a: hora + ms }); return n; };
     globalThis.clearTimeout = (k) => esperas.delete(k);
   });
   afterEach(() => {
@@ -187,6 +187,30 @@ describe('los cables en el rótulo de un mando', () => {
     quitar(K.TOOLTIP_CABLES);
     m._rehacerRotulo();
     assert.ok(limpio(), 'apagado');
+  });
+
+  it('por mucho que se mueva no se piden más de veinticinco fotogramas por segundo, y lo último se pinta aunque nadie avise más', () => {
+    const m = filtro();
+    m._showTooltip();
+    suena(1);
+    let pedidosDeFotograma = 0;
+    const pedir = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (f) => { pedidosDeFotograma++; return pedir(f); };
+    try {
+      const vistas = new Set();
+      for (let i = 0; i < 62; i++) {
+        suena(t => 2 * Math.sin(t / 1000 * 2 * Math.PI * 0.3), 16);
+        vistas.add(pieza('real'));
+      }
+      assert.ok(pedidosDeFotograma <= 25, `${pedidosDeFotograma} en un segundo`);
+      assert.ok(vistas.size >= 15, `la curva, viva: ${vistas.size} distintas en un segundo`);
+    } finally { globalThis.requestAnimationFrame = pedir; }
+    suena(2, 3000);
+    suena(2.03, 16);
+    suena(2, 16);
+    for (let i = 0; i < 4; i++) fotograma();
+    assert.equal(pieza('real'), dibujoDePasoBajoReal(banco, { desde: 2, hasta: 2, response: 3 })[2][2].d);
+    m._hideTooltip();
   });
 
   it('se va el rótulo y no queda nada corriendo', () => {

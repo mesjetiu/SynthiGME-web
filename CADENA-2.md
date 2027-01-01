@@ -185,7 +185,7 @@ quedaba (secuenciador, segunda parte; idiomas; repaso final) sigue aquí.
 | D1a2 | Las demos, segunda parte: que el programa la abra y la toque (puntos 1 y 2), y el enlace `?demo=` | **hecho y publicado** (25-dic-2026) |
 | D1a3 | Las demos, tercera parte: la pestaña de Patches, ☰ y el escritorio | **hecho y publicado** (25-dic-2026) |
 | D1b | Las demos: la que cambia sola, y las demás | pendiente: espera a lo que diga Carlos de la primera |
-| D2a | **«Sobre un bajo de Bach»**, una demo de música electroacústica (`design/demos/sobre-un-bajo-de-bach.md`) | hecha y en el catálogo, en la rama `d2a`; sin publicar: espera a que Carlos la oiga |
+| D2a | **«Sobre un bajo de Bach»**, una demo de música electroacústica (`design/demos/sobre-un-bajo-de-bach.md`) | hecha y en el catálogo, en la rama `d2a`; sin publicar: espera a que Carlos la oiga. **Con el procesador frenado 4 veces no cabe**: el hilo de audio pide del 26 al 47 % de un núcleo (el rugido, lo peor; «Del pulso a la nota», 13 a 16 %) y el reloj baja al 51 % |
 | **S2** | **La pantalla de carga, que enseñe lo que carga de verdad** (lo pidió Carlos el 25-dic-2026) | **hecho** (25-dic-2026) |
 | S2b | El repaso del diseño entero, mirando juntas las capturas de todo lo que se abre (también suyo) | **hecho** (25-dic-2026) lo que más se nota: una sola familia de ventanas; lo que queda, en su sección |
 | **N1** | **Los nombres de las ventanas de los paneles: número y nombre** (los pidió Carlos el 25-dic-2026, y ese mismo día dijo que sí a los propuestos) | **hecho** (25-dic-2026) |

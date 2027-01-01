@@ -3,11 +3,13 @@
 // Uso: [FRENO=4] [CHROMIUM=ruta de uno que diga los cortes] node design/demos/freno.mjs <carpeta de la web compilada> <id…>
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { abrir } from '../tutoriales/servir.mjs';
 import { hilos } from '../coste/aplicacion.mjs';
 
-const [web, ...ids] = process.argv.slice(2);
+const [carpeta, ...ids] = process.argv.slice(2);
+const web = resolve(carpeta);
 const { FRENO, DENTRO, CHROMIUM } = process.env;
 if (FRENO && !DENTRO) {
   // El freno pide un grupo de procesos propio donde se pueda mandar

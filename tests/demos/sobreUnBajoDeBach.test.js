@@ -3,8 +3,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import obra, { TEMA, SUSPIROS, ARPEGIOS, PARTES, DURACION } from '../../design/demos/sobre-un-bajo-de-bach.mjs';
+import { escribirSesion, leerSesion } from '../../src/assets/js/sesion/fichero.js';
+import partitura, { TEMA, SUSPIROS, ARPEGIOS, PARTES, DURACION } from '../../design/demos/sobre-un-bajo-de-bach.mjs';
 
+// Lo que se toca es lo que lee el programa
+const obra = leerSesion(escribirSesion(partitura));
 const dice = (notas) => notas.map(({ b, n }) => `${b}:${n}`).join(' ');
 
 test('el tema, los suspiros y los arpegios son los cotejados', () => {

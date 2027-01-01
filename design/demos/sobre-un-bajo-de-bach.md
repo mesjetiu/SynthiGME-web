@@ -32,3 +32,11 @@ Con `sonar-partitura.mjs`, `partes-partitura.py` y `afinacion-partitura.py`, can
 - El rugido es lo más fuerte, unos 5 dB por encima de cualquier otra parte, en tramos de tres segundos y también por encima de 300 Hz.
 - El tema, a menos de 10 cents donde canta; en el soplo del principio, tres notas se van a 12-14, que es ruido. **Torcido adrede**: la primera nota del soplo, que aún cae; la cola de cada campana y las tres últimas;
   el latido, que gruñe con la modulación; el bajo del rugido desde la segunda vuelta; y las cuatro últimas del soplo final, que se vuelven aire.
+
+En la aplicación, con `entera.mjs`, `parecido.py` y `freno.mjs` (1-ene-2027), dos tomas en Chromium y dos en Firefox:
+
+- Como lo tocado en Node a menos de 1,5 dB en todos los tramos de tres segundos, menos entre 90 y 102 s: ahí los crujidos del hielo, que van al azar, caen cada vez en un sitio. En dos de
+  las cuatro tomas, uno cayó dentro del silencio de la parte 6.
+- **El gasto**: el hilo de audio, del 26 % de un núcleo (partes 1 y 2) al 46 % (el rugido; el peor segundo, 47 %). «Del pulso a la nota», 13 %. **Con el procesador frenado 4 veces no cabe en tiempo real en
+  ninguna parte**: el reloj del audio baja al 92-94 % en las dos primeras y al 51 % en el rugido, con cortes sin parar. La otra, al 100 %.
+- En Firefox, en una máquina sin tarjeta, huecos cortos: 107 y 337 en las dos tomas; con «Del pulso a la nota», 142.

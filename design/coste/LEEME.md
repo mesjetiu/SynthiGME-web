@@ -1609,9 +1609,43 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 
 **Sin hacer:** la demo ligera, la quinta y la sexta vuelta, el paso por el Android de mentira y la tableta. Las fotos se quitan callando a quien mira los paneles, así que ahí puede ir algo más que ellas.
 
+### De cerca: los pines que se ponen y se quitan (IMG3, 1-ene-2027; a medias)
+
+`pines.mjs`, con el panel 5 ampliado y nítido (comprobado con una captura): un pin cada 200 ms, a 1480×924 y densidad 2, sin tarjeta gráfica y sin demo sonando. **Una sola vuelta de 3 s**: vale el orden de magnitud, no la cifra.
+
+**Lo que se ve, según la intensidad** (fotos paradas y animaciones contadas):
+
+- **Normal, la de fábrica:** de cerca solo el destello, una mancha cálida que se encoge. **Círculos no hay ninguno**: `yaSeVe` los quita. Con la cuenta de `luzEscenario.js`, en «En escenario» pasa lo mismo.
+- **Para el público:** el destello y, encima, el círculo que se abre al poner o el azul que se cierra al quitar. Quien ve círculos de cerca lleva esta, o tiene el panel poco ampliado.
+
+| Por segundo | Fotogramas enseñados | El peor, ms | Veces que pinta | Teselas | Hilos que pintan, ms |
+|---|---|---|---|---|---|
+| Normal, tal cual | **16** | 438 | 39 | 34 | 114 |
+| Normal, sin el círculo (que no hay: es la misma medida) | 28 | 214 | 73 | 60 | 178 |
+| Normal, sin el destello | nada que enseñar | | 5 | 2 | 3 |
+| Público, tal cual | 59 | 33 | 83 | 127 | 432 |
+| Público, sin el destello | **60** | 37 | 17 | 8 | 8 |
+| Público, sin el círculo | 33 | 251 | 85 | 141 | 434 |
+
+- **Confirmado: el destello va a saltos y obliga a pintar.** Solo, sale de 16 a 33 veces por segundo; y de lo que se pinta de cerca con «Para el público», casi todo es suyo (432 ms de cada segundo contra 8).
+- **No confirmado: que eso frene el círculo.** Aquí va a 59-60 con destello y sin él. Pintar lo hacen otros hilos; en un aparato con tarjeta lo hace la misma que mueve el círculo, y ahí puede esperar detrás. Solo lo dice ese aparato: la misma prueba, `sin destello` contra `las dos`.
+- La página está ocupada de 655 a 890 ms de cada segundo, también sin luces; no se ha mirado en qué. El destello depende de ella y el círculo no.
+
+**El arreglo, pensado y sin escribir.** El precedente es `ui/brilloMando.js`, que ya hizo esto con el brillo que late:
+
+1. Una pieza por pin en `#viewportOuter`, encima de la vista, del tamaño del pin y ampliada como él. Dentro, un círculo con `--glow-flash-shadow` ya pintada, que va de opacidad 1 a 0 y de escala 1 a r/(r+S) (r, el radio del pin; S, lo que sale la sombra), con la duración y la curva de ahora. Así el borde es el mismo en todo momento; lo difuso se encoge algo menos (a la mitad, 0,58 en vez de 0,5 con r=5 y S=27).
+2. La pieza de fuera lleva un recorte con el hueco del pin, quieto: al encogerse el círculo, su hueco también, y la luz taparía el pin.
+3. `flashPinGlow` ofrece el pin a quien se apunte, y si no lo coge pone la clase de siempre. No lo coge fuera de la vista general, en perspectiva, con la vista en marcha, con el panel en el lienzo o si en el mismo fotograma cambian muchos (un patch). Las medidas, todas juntas en un `requestAnimationFrame`, antes de crear nada.
+4. Se quita al empezar a moverse la vista y cuando el pin enseña su cartelito; en modo rendimiento no sale.
+
+**Lo que puede no verse igual:** la luz quedaría encima de los pines puestos que vengan detrás en la matriz, que hoy la tapan, y no la cortaría el borde de la matriz. Hay que mirarlo en fotos.
+
+**Sin hacer:** el arreglo y su test, más vueltas, y los pasos de la demo de cerca (`imagen.mjs` aún no se acerca; `ACERCARSE`, en `imagen_pagina.mjs`, ya sirve). Las fotos de 200 ms en adelante no valen para el destello: el reloj lo quita antes. Los mandos llevan la misma clase de sombra (`glow-flash`); sin medir.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).
+- `pines.mjs`: los pines que se ponen y se quitan, con el panel ampliado: qué se ve y cuánto se pinta; con `FOTOS=`, las luces paradas.
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `demo_entera.mjs`: una demo de principio a fin: si le llegan todas las teclas, a qué hora, con cuántos huecos y si suena como en otra versión. Con `DONDE=1`, a qué segundo cae cada hueco; con `APARTE=10`, el sonido por delante de lo demás.
 - `hilos.mjs`: lo que usa el de arriba para saber si el hilo del sonido calculaba o esperaba turno. `huecos_donde.mjs` y `huecos_sospechas.mjs` leen lo que deja: dónde y por qué, y con qué coincide.

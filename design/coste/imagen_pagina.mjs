@@ -135,3 +135,22 @@ export function fotogramas(t, ms) {
 export const mediana = (v) => { const o = [...v].sort((a, b) => a - b), n = o.length; return n ? (o[(n - 1) >> 1] + o[n >> 1]) / 2 : NaN; };
 /** Lo que cambia al quitar una capa: cada pasada contra la entera de su misma vuelta. [mediana, la menor, la mayor] */
 export const frente = (con, sin) => { const d = sin.map((x, i) => x - con[i]); return [mediana(d), Math.min(...d), Math.max(...d)]; };
+
+// ── De cerca ────────────────────────────────────────────────────────────────
+
+/** Acerca la vista a un panel (null, el pupitre entero) y espera a que se quede quieta y nítida. Dice cómo ha quedado; falla si no llega. */
+export const ACERCARSE = async (id) => {
+  const quieto = (ms) => new Promise(s => setTimeout(s, ms)), fin = performance.now() + 30000;
+  await quieto(window.__synthAnimateToPanel(id) + 100);
+  const falta = () => {
+    const e = window.__synthVistaHibrida?.estado(), fuera = document.getElementById('viewportOuter');
+    if (e?.activa && (e.moviendo || e.enseñando || e.borradores || e.porPintar.length)) return 'la vista no para';
+    if (fuera.classList.contains('con-telon')) return 'sigue el telón';
+    if (id && /en-lienzo|en-pausa/.test(document.getElementById(id).className)) return 'el panel sigue en el lienzo';
+    return '';
+  };
+  let bien = 0;
+  while (bien < 5) { bien = falta() ? 0 : bien + 1; if (performance.now() > fin) throw new Error(`de cerca: ${falta()}`); await quieto(100); }
+  const c = id && document.getElementById(id).getBoundingClientRect();
+  return { escala: window.__synthViewTransform.scale, ancho: c ? Math.round(c.width) : null, vivos: [...document.querySelectorAll('.panel:not(.en-lienzo):not(.en-pausa)')].map(p => p.id).join(' ') };
+};

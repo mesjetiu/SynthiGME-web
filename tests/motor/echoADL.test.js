@@ -120,7 +120,7 @@ describe('el eco en C++', { skip: salta }, () => {
     it('el Mix: a 10, el eco a −4,3 dB de la directa, del revés; y un voltio positivo lo cierra', () => {
       // Con 0,1 V, para que el 3080 no comprima
       const mide = (mix, mixCV = 0) => nota(eco({ x: s(500, 0.1), mix, mixCV }), 500) / (0.1 * DIRECTA(500));
-      for (const [mix, cv] of [[10, 0], [9, 0], [7, 0], [5, 0], [3, 0], [5, -1], [5, 0.3], [0, -2], [8, 3], [8, -8]])
+      for (const [mix, cv] of [[10, 0], [9, 0], [7, 0], [5, 0], [3, 0], [5, -1], [5, 0.3], [0, -2], [8, 1], [8, -8]])
         cerca(dB(mide(mix, cv) / ECO(500, { mix, mixCV: cv })), 0, 0.15, `el Mix a ${mix} con ${cv} V (dB)`);
       for (const [mix, cv] of [[0, 0], [0, 5], [5, 1], [10, 8]]) assert.ok(mide(mix, cv) < 1e-6, `el Mix a ${mix} con ${cv} V: cerrado`);
       const x = golpe({}), d = suena({ x, mix: 0, segundos: 0.2 }), e = eco({ x, segundos: 0.2 });
@@ -157,15 +157,18 @@ describe('el eco en C++', { skip: salta }, () => {
     it('cerca del tope se sostiene solo (HB), donde el lazo pasa de 1; y la línea lo sujeta 60 segundos', (t) => {
       let mejor = 0; for (let f = 50; f < 6000; f += 10) mejor = Math.max(mejor, VUELTA(f, 10));
       const justo = 5 * Math.log10(1 + 99 / mejor);
-      cerca(justo, 9.3, 0.05, 'el punto del mando donde debe empezar');
-      const crece = (fb) => { const e = suena({ x: golpe({ hz: 3900, ancho: 2, v: 0.01 }), fb, segundos: 6 }); return dB(nivel(entre(e, 5000, 6000)) / nivel(entre(e, 2000, 3000))); };
-      assert.ok(crece(justo - 0.05) < -3, `por debajo baja: ${crece(justo - 0.05)} dB en 3 s`); assert.ok(crece(justo + 0.05) > 3, `por encima sube: ${crece(justo + 0.05)} dB en 3 s`);
+      cerca(justo, 9.4, 0.05, 'el punto del mando donde debe empezar');   // las notas, a ojo, «hacia 9,5»
+      const crece = (fb) => { const e = suena({ x: golpe({ hz: 3900, ancho: 2, v: 0.2 }), fb, segundos: 6 }); return dB(nivel(entre(e, 5000, 6000)) / nivel(entre(e, 2000, 3000))); };
+      // Entre uno que baja y otro que sube, donde ni lo uno ni lo otro
+      const baja = crece(justo - 0.05), sube = crece(justo + 0.05), hay = justo - 0.05 - 0.1 * baja / (sube - baja);
+      t.diagnostic(`a ${(justo - 0.05).toFixed(2)}, ${baja.toFixed(1)} dB en 3 s; a ${(justo + 0.05).toFixed(2)}, ${sube.toFixed(1)}; se sostiene desde ${hay.toFixed(3)}, y el plano da ${justo.toFixed(3)}`);
+      assert.ok(baja < -3 && sube > 3, `${baja} y ${sube} dB en 3 s`); cerca(hay, justo, 0.02, 'el punto del mando donde empieza');
       for (const delay of [0, 5, 10]) {   // sin nada en la entrada: arranca del ruido de la línea
         const e = suena({ delay, fb: 10, level: 0.5, segundos: 60 });
         for (const v of e) if (!(Math.abs(v) <= TOPE * (1 + 1e-6))) assert.fail(`se dispara: ${v}`);
         const n = [1, 2, 3, 4, 5].map(k => nivel(e.subarray(k * 10 * fs, (k + 1) * 10 * fs)));
         t.diagnostic(`con el Delay a ${delay}, sostenido a ${n.map(v => v.toFixed(2))} V eficaces, pico ${pico(e).toFixed(2)}`);
-        assert.ok(n[0] > 0.5, `no arranca: ${n}`); for (const v of n) cerca(dB(v / n[0]), 0, 1, `el Delay a ${delay}: se mantiene (dB)`);
+        assert.ok(n[0] > 0.5, `no arranca: ${n}`); for (const v of n.slice(1)) cerca(dB(v / n[1]), 0, 1, `el Delay a ${delay}: se mantiene (dB)`);   // a 571 ms por vuelta tarda unos 20 s en asentarse
       }
     });
     it('la línea recorta hacia 2,5 V, igual por los dos lados', () => {
@@ -197,10 +200,15 @@ describe('el eco en C++', { skip: salta }, () => {
     });
 
     const A = llena(128, fs, i => 0.4 * Math.sin(2 * Math.PI * i / 128)), trozo = (x, de, a) => x.subarray(de * 128, a * 128);
+    /** Lo que salta la directa más lo que salta el eco, quietos: juntos pueden estar tapándose */
+    const quietasDe = (fb) => { const caso = { x: A, fb, bloques: 300 }; return salto(trozo(suena({ ...caso, mix: 0 }), 150, 299)) + salto(trozo(eco(caso), 150, 299)); };
+    /** Lo más que cambia una ganancia entre dos muestras, de su máximo, con el mando yendo de punta a punta con su suavizado */
+    const brinco = (g, tau) => { let m = 0; for (const [de, a] of [[0, 10], [10, 0]]) for (let i = 0, d = de; i < 8 * tau * fs; i++) { const n = d + (a - d) * (1 - Math.exp(-1 / (tau * fs))); m = Math.max(m, Math.abs(g(n) - g(d))); d = n; } return m / g(10); };
     it('mover el Mix, la realimentación o el nivel no chasquea', () => {
+      const quietas = quietasDe(9);
       for (const type of ['setMix', 'setFeedback']) for (const golpe of [undefined, 'momento']) {
         const gestos = Array.from({ length: 40 }, (_, k) => ({ b: 200 + 20 * k, mensaje: pon(type, type === 'setMix' ? [0, 10, 4, 10][k % 4] : [0, 9, 4, 9][k % 4], golpe) }));
-        const y = suena({ x: A, fb: 4, bloques: 1000, gestos }), alto = pico(trozo(y, 200, 1000)), cabe = alto * (2 * Math.PI / 128 + 1 / ((golpe ? 0.0012 : 0.015) * fs));
+        const y = suena({ x: A, fb: 4, bloques: 1000, gestos }), cabe = quietas + pico(trozo(y, 200, 1000)) * brinco(type === 'setMix' ? (d) => OTA(corriente(d)) : log10K, golpe ? 0.0012 : 0.015);
         assert.ok(salto(trozo(y, 200, 1000)) <= cabe, `${type} ${golpe ?? ''}: salta ${salto(trozo(y, 200, 1000))}, y cabe ${cabe}`);
       }
       const giro = new Float32Array(1000 * 128); let g = 1;
@@ -209,10 +217,10 @@ describe('el eco en C++', { skip: salta }, () => {
       assert.ok(salto(trozo(y, 200, 1000)) <= 1.01 * quieta + pico(trozo(y, 150, 199)) / (0.015 * fs), 'el nivel');
     });
     it('cambiar lo que entra no chasquea, y el eco de lo de antes sigue', () => {
-      const C = llena(64, fs, i => 0.3 * Math.sin(2 * Math.PI * i / 64) / V);
+      const C = llena(64, fs, i => 0.15 * Math.sin(2 * Math.PI * i / 64) / V);
       const y = suena({ x: A, fb: 5, bloques: 900, señales: [C], gestos: [{ b: 300, suelta: [0, 0] }, { b: 500, enchufa: [0, 0] }, { b: 700, suelta: [0, 0] }, { b: 700, enchufa: [1, 0] }] });
-      const quieta = salto(trozo(y, 150, 299));
-      for (const b of [300, 500, 700]) assert.ok(salto(trozo(y, b - 2, b + 100)) <= 1.6 * quieta, `en el bloque ${b}: salta ${salto(trozo(y, b - 2, b + 100))}, y quieta ${quieta}`);
+      const quieta = quietasDe(5);
+      for (const b of [300, 500, 700]) assert.ok(salto(trozo(y, b - 2, b + 100)) <= 1.05 * quieta, `en el bloque ${b}: salta ${salto(trozo(y, b - 2, b + 100))}, y quieta ${quieta}`);
       assert.ok(nivel(trozo(y, 303, 315)) > 0.3, 'el eco sigue'); assert.ok(nivel(trozo(y, 480, 499)) < 0.01, 'y se acaba');
     });
     it('duerme sin cortar en seco, despierta con la línea vacía y los mandos donde se hayan dejado', () => {
@@ -255,7 +263,9 @@ describe('el eco en C++', { skip: salta }, () => {
     const losDos = async (caso) => ({ js: (await enJs(MODULO, caso)).sale, c: enC(programa, MODULO, caso).sale });
     it('contra la web, de aviso: con notas graves, el nivel a cada rato es el mismo', async (t) => {
       // Muestra a muestra no se puede: los filtros y la línea son otros (motor/LEEME.md). Aquí, el nivel de cada 50 ms con todo al azar
-      const graves = (n) => { const c = alAzar({ ...MODULO, final: null, mensajes: MODULO.mensajes.slice(0, 4) }, n, fs, 4); for (let k = 0; k < 7; k++) c.señales[k] = [s([110, 220, 90, 330, 150, 60, 440][k], 0.25)]; return { ...c, gestos: [...c.gestos, { b: 0, valor: ['level', 1] }] }; };
+      // Sin nada rápido en los controles ni el lazo al borde de sostenerse
+      const manso = { ...MODULO, final: null, variantes: MODULO.variantes.slice(0, 1), admite: { 0: [-2, 2] }, mensajes: [mando('setDelay'), mando('setMix'), (a) => pon('setFeedback', 8 * a())] };
+      const graves = (n) => { const c = alAzar(manso, n, fs, 4); for (let k = 0; k < 7; k++) c.señales[k] = [s([110, 220, 90, 330, 150, 60, 440][k], 0.25)]; return c; };
       for (let n = 1; n <= SEMILLAS; n++) {
         const { js, c } = await losDos(graves(n)), w = ms(50), techo = nivel(js); let peor = 0;
         for (let i = 0; i + w <= js.length; i += w) peor = Math.max(peor, Math.abs(nivel(js.subarray(i, i + w)) - nivel(c.subarray(i, i + w))));

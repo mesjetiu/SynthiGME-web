@@ -118,5 +118,5 @@ test('un micrófono de un solo canal, y una tarjeta con otros que los dichos', {
   assert.ok(s.lineas.some(l => /^n \d+ MediaStreamAudioSourceNode canales=2$/.test(l)));
 });
 test('sin nada enchufado, calla y lo dice', { skip }, async () => {
-  const s = await synthi(48000, [], { deFuera: 1 }); s.rutea(0, SI); s.nivel(0, 10); s.anda(0.2); assert.ok(s.suena()[0].every(x => x === 0)); assert.match(s.dicho, /calla MediaStreamAudioSourceNode/);
+  const s = await synthi(48000, [], { deFuera: 1 }); s.rutea(0, SI); s.nivel(0, 10); s.anda(0.2); assert.ok(s.suena()[0].every(x => x === 0)); assert.match(s.dicho(), /calla MediaStreamAudioSourceNode/);
 });

@@ -510,3 +510,14 @@ El 1-ene-2027. `pitchToVoltageConverter.h`, contra los planos D100-25 C1 y W1. `
 - Saboteado de once maneras: el logaritmo solo en los pasos, callar al dormir, C1 o A3 sin atender al dormir, dejar pasar los NaN o los infinitos, un polo menos, C18 quieto, el umbral al doble, no retener y un 1 por mil de más por octava. Las once avisan; la de A3 no lo hacía, y se añadió su prueba.
 - Como en la web: una nota muy fuerte (un seno de 8 V; con 4, no) cortada en seco en lo alto del ciclo puede subir, y no bajar, hasta una octava larga, por lo que queda en C1. No consta si la máquina lo hace.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero.
+
+## Estado: N11, el generador de tensión aleatoria
+
+El 1-ene-2027. `randomCV.h`, contra los planos D100-21 C1 y W1 y el Handbook. `tests/motor/randomCV.test.js`, escrito antes que el módulo. Las cifras, en la fila N11 de `MOTOR-NATIVO.md`. Lo que no es como en el worklet:
+
+- **El pulso de Key, entre muestras.** El disparo cae entre dos muestras, y la primera y la última guardan solo su trozo. Así dura 0,36 ms siempre, con la misma área (a menos del 0,3 %); allí son 17 muestras a 48.000 (0,354 ms) y 16 a 44.100 (0,363), y se queda en 9,2 V. Por eso, en los bordes del pulso, los dos no se parecen muestra a muestra.
+- **Dormido no corta a 0.** Voltage 1 y 2 se quedan donde estaban; Key, en su descanso, aunque lo pille a medio pulso (allí suelta el resto al despertar). El reloj se para, como allí, y sigue por donde iba.
+- **Los 5 µF, con su exponencial exacta** y no con la aproximación de una muestra: es lo que queda a −62 dB de la web.
+- **La semilla**, en la opción `azar`, distinta en cada módulo: sin ella, todos darían lo mismo.
+
+Para juzgar el azar, el test usa semillas fijas y márgenes escritos (Kolmogórov-Smirnov y correlación, uno de cada mil); de Variance, saca de cada espera el sorteo que la produjo. Saboteado de ocho maneras, avisa en siete; la otra, dejar pasar un NaN, no cambiaba nada, porque ya lo para el parámetro, y el filtro se ha quitado. Con `SEMILLAS=50 ASAN=1`, limpio.

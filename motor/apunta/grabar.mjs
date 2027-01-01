@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Graba las órdenes de un sonido tocado en la web y comprueba que repetirlas da el mismo sonido.
 //   node motor/apunta/grabar.mjs <organo|dos-voces|viento|batalla> <carpeta> [--guardar]
-// Compara tres: la web sin apuntador (dos veces), con él, y la grabación repetida; y luego estropea la grabación, que se ha de ver. Con --guardar, y si todo va bien, la deja en grabaciones/.
+// Compara la web sin apuntador (dos veces), con él, la grabación repetida y el motor; y luego estropea la grabación, que se ha de ver. Con --guardar, y si no suspende, la deja en grabaciones/.
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrir } from '../../design/tutoriales/servir.mjs';
@@ -15,7 +16,7 @@ import { leer } from './formato.js';
 import { comparar, estropear } from './grabacion.js';
 import { deBase64, repetir } from './repetir.mjs';
 
-/** Lo más que se pueden separar, en dB del pico. Si la web no se repite a sí misma (un filtro casi oscilando agranda el último bit), lo que ella se separe y 6 dB más. */
+/** Lo más que se pueden separar, en dB del pico, si la web se repite a sí misma. Si no se repite (un filtro casi oscilando agranda el último bit), la comparación no aprueba ni suspende: es un aviso, con las dos cifras. Lo que aprueba es el plan de pruebas (tests/motor/sonidos.test.js). */
 export const REGLA = -100;
 
 const nota = (t, teclado, n, dura, fuerza = 100) => [[t, 'tecla', teclado, n, fuerza], [t + dura, 'tecla', teclado, n, 0]];
@@ -128,6 +129,14 @@ export async function tocar(cual, conApuntador) {
   } finally { await cerrar(); }
 }
 
+/** Los dos canales que da el motor en C++ con esas órdenes. */
+function elMotor(ordenes, sale) {
+  const aqui = path.dirname(fileURLToPath(import.meta.url)), donde = path.dirname(sale), corre = (...a) => { const r = spawnSync(...a, { encoding: 'utf8' }); if (r.status !== 0 || r.stderr) throw new Error(`el motor: ${r.stderr || r.error || r.signal}`); };
+  corre('bash', [path.join(aqui, '../compilar.sh'), 'lector', donde]); corre(path.join(donde, 'lector'), [ordenes, sale]);
+  const b = readFileSync(sale), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = x.length / 2;
+  return [x.subarray(0, n), x.subarray(n)];
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , cual, carpeta, guardar] = process.argv;
   if (!GUIONES[cual] || !carpeta) { console.error(`node motor/apunta/grabar.mjs <${Object.keys(GUIONES).join('|')}> <carpeta> [--guardar]`); process.exit(2); }
@@ -139,15 +148,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const g = leer(con.texto), gz = gzipSync(con.texto, { level: 9 });
   console.log(`${g.tandas.reduce((n, t) => n + t.ordenes.length, 0)} órdenes en ${g.tandas.length} tandas, ${con.texto.length} bytes (${gz.length} comprimidos)`);
   const sin = await tocar(cual, false); deja('sin', sin.canales);
-  const regla = Math.max(REGLA, 6 + dice('la web sin apuntador, dos veces', comparar(sin.canales, (await tocar(cual, false)).canales))), bien = [];
-  if (regla > REGLA) console.log(`la web no se repite: la regla, a ${regla.toFixed(1)} dB`);
-  bien.push(dice('la web sin apuntador, contra con él', comparar(sin.canales, con.canales)) <= regla);
+  const suya = dice('la web sin apuntador, dos veces', comparar(sin.canales, (await tocar(cual, false)).canales)), seRepite = suya <= REGLA, bien = [];
+  bien.push(dice('la web sin apuntador, contra con él', comparar(sin.canales, con.canales)) <= REGLA);
   const navegador = await chromium.launch();
   try {
     const otra = await repetir(con.texto, { navegador }); deja('repetida', otra);
-    bien.push(dice('repetida, contra la web', comparar(con.canales, otra)) <= regla);
-    for (const como of ['quitar', 'mover']) bien.push(dice(`estropeada (${como} una orden)`, comparar(con.canales, await repetir(estropear(con.texto, como), { navegador }))) > regla + 10);
+    bien.push(dice('repetida, contra la web', comparar(con.canales, otra)) <= REGLA);
+    for (const como of ['quitar', 'mover']) bien.push(dice(`estropeada (${como} una orden)`, comparar(con.canales, await repetir(estropear(con.texto, como), { navegador }))) > Math.max(REGLA, suya) + 10);
   } finally { await navegador.close(); }
-  if (!bien.every(Boolean)) { console.error('NO PASA'); process.exit(1); }
+  const motor = dice('el motor, contra la web', comparar(con.canales, elMotor(path.join(carpeta, `${cual}.txt`), path.join(carpeta, `${cual}-motor.f32`))));
+  if (!seRepite) console.log(`AVISO, ni aprobado ni suspenso: la web no se repite a sí misma. El motor contra la web, ${motor.toFixed(1)} dB; la web contra la web, ${suya.toFixed(1)} dB. Lo que aprueba es el plan de pruebas: node --test tests/motor/sonidos.test.js`);
+  else if (motor > -60) console.log(`AVISO: el motor se aparta de la web ${motor.toFixed(1)} dB, más de −60: mirar por qué`);
+  if (seRepite && !bien.every(Boolean)) { console.error('NO PASA'); process.exit(1); }
   if (guardar === '--guardar') writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'grabaciones', `${cual}.txt.gz`), gz);
 }

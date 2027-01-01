@@ -475,3 +475,38 @@ El 1-ene-2027. `envelopeFollower.h`, contra los planos D100-14 C1 y W; los dos s
 - Saboteado de siete maneras: R11, C4 y C1 cambiados, los dos semiciclos iguales, el mando de golpe, C1 quieto al dormir y dejar pasar los NaN. Las siete avisan; la de C1 no lo hacía, y se arregló la prueba.
 - Sin modelar, como en la web: la T de R2, R3 y C2, y lo que hace A2 por dentro mientras está topada.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero.
+
+## Estado: N11, el conversor de altura en tensión
+
+El 1-ene-2027. `pitchToVoltageConverter.h`, contra los planos D100-25 C1 y W1. `tests/motor/pitchToVoltageConverter.test.js`, escrito antes que el módulo; con `WEB=1`, la misma vara para el worklet de hoy. A 48.000 y a 44.100 da lo mismo, menos donde se dice:
+
+| | El plano o la nota | El motor | La web |
+|---|---|---|---|
+| 0 V en 320 Hz y 1 V por octava, de 150 a 8.000 Hz, con seno, sierra y cuadrada | menos de un cent | 0,10 cents como mucho; a 44.100, 0,16 | hasta 15; a 44.100, hasta 24 |
+| A 100 y a 150 Hz tiembla | ±11 y ±2 cents | ±11,2 / 11,3 y ±1,8 | igual |
+| La fundamental, al 40 % de la energía, de 100 a 8.000 Hz | la sigue | a menos de 0,2 cents | a 44.100 se va en 8.000 Hz, 7 semitonos |
+| Un salto de 320 a 640 Hz | la mitad en 38 ms, casi todo en 54 | 37,6 y 54,4 | igual |
+| Un vibrato de ±60 cents a 6 Hz | entero | ±58,4; los cinco polos de la salida dejan 57,8 | igual |
+| La nota que se apaga | se guarda exacta | 1,0000 V | igual |
+| Cortada en seco, desde 1 V | baja unas décimas; 0,3 V | 0,32, con 2 V y al acabar un ciclo; en otro punto, de 0,13 a 0,33 | 0,30; de 0,13 a 0,30 |
+| Lo más flojo que oye | unos 20 mV | entre 17 y 24 | igual |
+| Pitch Spread | de 0 a 1 | a menos de un cent en siete posiciones; no invierte ni pasa de 1 | igual |
+
+- **Los 38 y 54 ms son el caso más lento**: según en qué punto del ciclo pille el salto, la mitad llega de 29 a 38 ms. Bajando una octava, en 18.
+- **Se aparta de la web en tres cosas:**
+  - **El logaritmo da su media entre paso y paso del filtro, y la señal va por su curva entre muestra y muestra.** La web solo lo mira en cuatro puntos en línea recta, y el golpe al cruzar el cero cae antes o después: por eso se le van los agudos.
+  - **Dormido retiene su tensión**, sin corte, y C1 sigue lo que haya fijo en la entrada. La web corta a 0 V. Si al despertar ya no hay señal, la nota guardada no se mueve.
+  - **Una muestra rota se toma por silencio**, y lo que pase de 120 V también se toma por roto: decisión nuestra, como en el seguidor.
+- De la web, de aviso: con un seno, de −40 a −48 dB hasta 1.280 Hz y de −20 a −27 a 5.120, todo por lo primero; deshaciéndolo, menos de −100. Con las semillas, de −10 a −28: llevan ruido, y ahí un disparo de más o de menos cambia la nota. La web se aparta de sí misma de −8 a −47 dB con solo sumarle a la entrada una pizca a −120.
+- Ni NaN, ni infinitos, ni se pasa de la rampa, ni se queda sordo, en 50 semillas de 10 s con AddressSanitizer y UBSan. Ni el mando, ni cambiar de entrada, ni dormir y despertar dan un salto mayor que lo que dejan los cinco polos.
+- **El gasto**, en ns por bloque de 128, mediana. Lo del motor lleva dentro unos 1.060 del banco de pruebas cuando hay algo enchufado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Una sierra de 640 Hz | 43.798 | 31.141 |
+| Despierto, sin nada | 654 | 386 |
+| Dormido, con señal | 142 | 1.424 |
+
+- Saboteado de once maneras: el logaritmo solo en los pasos, callar al dormir, C1 o A3 sin atender al dormir, dejar pasar los NaN o los infinitos, un polo menos, C18 quieto, el umbral al doble, no retener y un 1 por mil de más por octava. Las once avisan; la de A3 no lo hacía, y se añadió su prueba.
+- Como en la web: una nota muy fuerte (un seno de 8 V; con 4, no) cortada en seco en lo alto del ciclo puede subir, y no bajar, hasta una octava larga, por lo que queda en C1. No consta si la máquina lo hace.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero.

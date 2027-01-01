@@ -598,6 +598,8 @@ Hecho el 1-ene-2027 con la demo «Sobre un bajo de Bach» (2 min 32 s, 28.935 ó
     WEB=<src que tenga la demo> node motor/apunta/grabar.mjs demo:<id> <carpeta> --solo
     node motor/apunta/partes.mjs <carpeta>/<id>.txt <carpeta> <carpeta>/<id>-partes.json 3
 
+La primera tarda unos 6 minutos; con `CUENTA=1` dice por dónde va. **De tres veces, una se quedó parada más de 25 minutos, sin saber por qué**: ahora, si no avanza en dos minutos, da error con el bloque (ese aviso no se ha visto saltar). Se repite y ya está.
+
 La segunda deja la tabla y `gasto.json` (versión, procesador y huella de la grabación), que se compara entre aparatos y versiones si la huella es la misma.
 
 - **No falta nada que suene**: ninguna orden rechazada; callados, solo el osciloscopio y los analizadores. Ni NaN, y el nivel, cada 3 s, a 0,46 dB de la web como mucho.

@@ -17,6 +17,16 @@ export function moduloDeClave(clave) {
   return FAMILIA[tipo] ? `${FAMILIA[tipo]}/${cual - 1}` : null;
 }
 
+/** Cómo los llama el que los duerme (core/dormancyManager.js); los osciladores los cuenta desde 0. Los demás no llevan nada al despertar, y las teclas se ponen al día solas. */
+const DORMIDO = { osc: 'osc', lp: 'filter-lp', hp: 'filter-hp', anillo: 'ring-mod', ruido: 'noise' };
+
+/** El módulo de una clave, por su nombre para dormirlo; null, si no hace falta. */
+export function dormidoDeClave(clave) {
+  const [tipo, cual] = clave.split('/');
+  if (tipo === 'octava') return 'panel2-octave-filter-bank';
+  return DORMIDO[tipo] ? `${DORMIDO[tipo]}-${tipo === 'osc' ? cual - 1 : cual}` : null;
+}
+
 /** Lo que está por poner, y quién ha de esperarlo. */
 export class Espera {
   /** @param {{ audio?: object, control?: object }} matrices - sus mapas de filas y columnas, y los pines puestos (panelRouting.js) */

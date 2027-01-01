@@ -26,7 +26,7 @@ import { retenidaValida } from '../modules/keyboard.js';
 import { oscBridge } from '../osc/oscBridge.js';
 import { completarConFabrica } from '../stateSerializer.js';
 import { leerPin, PuenteSynthi } from '../sala/puenteSynthi.js';
-import { Espera, moduloDeClave } from './cables.js';
+import { dormidoDeClave, Espera, moduloDeClave } from './cables.js';
 import { CLAVE_PARTE, CLAVE_PATCH } from './fichero.js';
 
 const log = createLogger('Sesion');
@@ -281,6 +281,13 @@ export class Reproductor extends PuenteSynthi {
     if (tipo === 'tecla') this._app._keyboardModules?.[cual]?.ponerAlDia?.(Number(nota));
     else if (tipo === 'gate') this._app._envelopeShaperModules?.[cual - 1]?.sonarGate(this._pulsados.esta(clave));
     else { const mando = this._mandos.get(clave); desde('sesion', () => mando.sonar(mando.leer())); }
+  }
+
+  /** Un módulo que despierta lleva al sonido los mandos como los recuerda, que no es como los tenía entregados: los pone la página. */
+  alDespertar(modulo) {
+    if (this.estado !== 'sonando' || !this._entregados.size) return;
+    const suyas = [...this._entregados].map(i => this.sesion.claves[this.sesion.eventos[i][1]]).filter(c => dormidoDeClave(c) === modulo);
+    for (const clave of new Set(suyas)) this._laTocaOtro(clave);
   }
 
   /** ¿Hay algo suyo entregado, que siga valiendo y aún no se vea? */

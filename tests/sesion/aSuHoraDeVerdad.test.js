@@ -6,9 +6,15 @@ import { montar, pasar, dormir, reloj, nuevoReloj } from './_synthi.js';
 const SR = 48000, BLOQUE = 128;
 Object.assign(globalThis, { sampleRate: SR, currentTime: 0, currentFrame: 0 });
 globalThis.AudioWorkletProcessor ??= class { constructor() { this.port = { onmessage: null, postMessage() {} }; } };
-let Teclado;
+let Teclado, Envolvente;
 globalThis.registerProcessor = (_, clase) => { Teclado = clase; };
 await import('../../src/assets/js/worklets/keyboard.worklet.js');
+globalThis.registerProcessor = (_, clase) => { Envolvente = clase; };
+await import('../../src/assets/js/worklets/envelopeShaper.worklet.js');
+const { default: envelopeShaperConfig } = await import('../../src/assets/js/configs/modules/envelopeShaper.config.js');
+const { DormancyManager } = await import('../../src/assets/js/core/dormancyManager.js');
+const { sinSuavizar } = await import('../../src/assets/js/utils/deGolpe.js');
+const { sendWorkletMessage } = await import('../../src/assets/js/utils/audio.js');
 const { MS_MUESTRA } = await import('../../src/assets/js/sala/enlaceSynthi.js');
 const { setParamSmooth } = await import('../../src/assets/js/core/engine.js');
 
@@ -262,6 +268,122 @@ describe('Sesión con hora, y el teclado de verdad', () => {
       assert.equal(p._cola.length, 2);
       await correr(1000);
       assert.equal(flancos.length, 4); callado();
+    });
+  });
+
+  describe('un módulo que despierta con cosas entregadas', () => {
+    const NOTA = [[500, DO, 100], [700, DO, null], [900, DO, 100], [1000, DO, null]];
+    const despertar = (cual) => { app.dormancyManager._setModuleDormant(cual, true); return () => app.dormancyManager._setModuleDormant(cual, false); };
+    beforeEach(() => { app.sesiones = { reproductor: app.reproductor }; app.dormancyManager = new DormancyManager(app); app._keyboardModules.upper.engine = app.engine; });
+
+    test('un teclado, con la nota sonando y la página sin verla: no la corta', async () => {
+      const despierta = despertar('keyboard-upper');
+      await toca(sesion(NOTA)); await correr(450); parada(100);
+      despierta(); await correr(700);
+      cerca(flancos, [[550, 1, 9], [700, 0], [900, 1], [1000, 0]]);
+      callado();
+    });
+
+    test('un teclado, con la nota ya soltada y la página sin verlo: no la deja colgada', async () => {
+      const despierta = despertar('keyboard-upper');
+      await toca(sesion(NOTA)); await correr(550); parada(200);
+      despierta(); await correr(60);
+      assert.equal(p._keysPressed.size, 0);
+      await correr(500);
+      cerca(flancos.slice(-2), [[900, 1], [1000, 0]]);
+      callado();
+    });
+
+    test('un teclado, con la página al día: se queda con la pulsación que le tocaba con su Retrigger de ahora', async () => {
+      const teclado = app._keyboardModules.upper, despierta = despertar('keyboard-upper');
+      teclado.setRetrigger(1);
+      await toca(sesion([[100, DO, 30], [200, 'tecla/upper/62', 120], [900, DO, null], [900, 'tecla/upper/62', null]])); await correr(300);
+      assert.equal(p._currentVelocity, 30);
+      despierta();
+      assert.equal(p._currentVelocity, 120);
+      assert.equal(p._cola.length, 2, 'lo de después sigue entregado');
+      await correr(700); callado();
+    });
+
+    test('otro aparato suelta otra tecla mientras suena una que la página no ha visto: no la corta', async () => {
+      const teclado = app._keyboardModules.upper;
+      teclado.noteOn(50, 90, { ajena: true }); await toca(sesion(NOTA)); await correr(450); parada(100);
+      teclado.ponerRetenida('48/90'); teclado.noteOff(50, { ajena: true });
+      await correr(50);
+      assert.equal(flancos.at(-1)[1], 1);
+      await correr(600); callado();
+    });
+
+    for (const [que, despiertaAsi] of [
+      ['que al despertar se pone de golpe', (modulo) => sinSuavizar(() => modulo.poner(modulo.valor))],
+      ['que al despertar se pone como si lo moviera alguien', (modulo) => modulo.poner(modulo.valor)]
+    ]) test(`un mando de un módulo ${que}: acaba donde vaya la sesión, y no se adelanta`, async () => {
+      // Como los osciladores (panelRouting.js) y el banco de octavas: dormidos guardan el valor, y al despertar lo llevan
+      const modulo = { _isDormant: false, valor: 0, poner(v) { this.valor = v; if (!this._isDormant) setParamSmooth(param, v, ctx); },
+        setDormant(si) { this._isDormant = si; if (!si) despiertaAsi(this); } };
+      app._panelAudios = { 3: { nodes: [modulo] } };
+      app.knob(1).onChange = (v) => modulo.poner(v);
+      const vale = () => param.pedido.filter(q => q[0] <= ctx.currentTime + 0.01).sort((a, b) => a[0] - b[0]).at(-1)?.[1];
+      const despierta = despertar('osc-0');
+      await toca(sesion([[500, 'osc/1/sineLevel', 0.5], [700, 'osc/1/sineLevel', 0.7], [1000, 'osc/1/sineLevel', 0.9]]));
+      await correr(550); despierta();
+      assert.equal(vale(), 0.5, 'el de ahora, no el que viene');
+      await correr(200); assert.equal(vale(), 0.7);
+      await correr(400); assert.equal(vale(), 0.9);
+    });
+
+    test('y si despertó con la página atrasada, también', async () => {
+      const modulo = { _isDormant: true, valor: 0, poner(v) { this.valor = v; if (!this._isDormant) setParamSmooth(param, v, ctx); }, setDormant(si) { this._isDormant = si; if (!si) this.poner(this.valor); } };
+      app._panelAudios = { 3: { nodes: [modulo] } };
+      app.knob(1).onChange = (v) => modulo.poner(v);
+      const despierta = despertar('osc-0');
+      await toca(sesion([[500, 'osc/1/sineLevel', 0.5], [700, 'osc/1/sineLevel', 0.7]]));
+      await correr(550); parada(200); despierta(); await correr(300);
+      assert.equal(param.pedido.at(-1)[1], 0.7);
+    });
+  });
+
+  describe('la mano en el pulsador de una envolvente', () => {
+    const GATE = 'gate/3', VEZ = [[500, GATE, true], [700, GATE, null], [900, GATE, true], [1000, GATE, null]];
+    let e, pulsadores;
+    /** El hilo del sonido, envolvente incluida: cuándo sube y baja el botón (ms, por bloques). */
+    const conEnvolvente = async (ms) => {
+      for (let t = 0; t < ms; t += 5) {
+        await pasar(5);
+        for (const hasta = Math.floor((reloj() - 1000) / 1000 * SR / BLOQUE); bloques < hasta; bloques++) {
+          globalThis.currentFrame = bloques * BLOQUE;
+          e.process([[], [], [], []], [[new Float32Array(BLOQUE)], [new Float32Array(BLOQUE)]], {});
+          if (e.boton !== pulsadores.alta) { pulsadores.push([Math.round(currentFrame / SR * 1000), e.boton ? 1 : 0]); pulsadores.alta = e.boton; }
+        }
+      }
+    };
+    beforeEach(() => {
+      e = new Envolvente({ processorOptions: { circuito: envelopeShaperConfig.circuito, logBase: envelopeShaperConfig.signalLevelCurve.logBase, ramps: envelopeShaperConfig.ramps } });
+      pulsadores = []; pulsadores.alta = false;
+      const env = { workletNode: { port: { postMessage: (m) => e.port.onmessage({ data: m }) } }, sonarGate(si) { sendWorkletMessage(this.workletNode, { type: 'gate', value: si }); } };
+      app._envelopeShaperModules = [null, null, env];
+      app.pulsados.registrar('gate', { pulsar: () => env.sonarGate(true), soltar: () => env.sonarGate(false) });
+    });
+
+    test('sin mano, a su hora', async () => {
+      await toca(sesion(VEZ)); await conEnvolvente(1100);
+      cerca(pulsadores, [[500, 1, 3], [700, 0, 3], [900, 1, 3], [1000, 0, 3]]);
+    });
+
+    test('lo entregado no le corta la suya, y al soltar no queda pulsado', async () => {
+      await toca(sesion(VEZ)); await conEnvolvente(400);
+      app.pulsados.pulsar(GATE, true); await conEnvolvente(1000);
+      cerca(pulsadores, [[400, 1, 9]]);
+      app.pulsados.soltar(GATE); await conEnvolvente(50);
+      cerca(pulsadores, [[400, 1, 9], [1400, 0, 9]]);
+      assert.equal(e.cola.length, 0);
+    });
+
+    test('pulsado y soltado en medio de una de la sesión: sigue la de la sesión, y las de después', async () => {
+      await toca(sesion(VEZ)); await conEnvolvente(550);
+      app.pulsados.pulsar(GATE, true); await conEnvolvente(50); app.pulsados.soltar(GATE); await conEnvolvente(600);
+      cerca(pulsadores, [[500, 1, 3], [700, 0, 9], [900, 1, 9], [1000, 0, 9]]);
+      assert.equal(e.cola.length, 0);
     });
   });
 

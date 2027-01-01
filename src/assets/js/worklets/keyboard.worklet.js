@@ -313,7 +313,9 @@ class KeyboardProcessor extends AudioWorkletProcessor {
    * No ataca: el gate solo queda como corresponda a las teclas.
    * @param {{ teclas: number[], nota: number|null, velocidad: number }} memoria
    */
-  _ponerMemoria({ teclas, nota, velocidad }) {
+  _ponerMemoria({ teclas, nota, velocidad, porVer }) {
+    // Las notas entregadas que allí no han visto y aquí ya han sonado: esta cuenta es la buena
+    if (porVer && porVer !== this._cola.length) return;
     this._keysPressed = new Set(teclas);
     this._currentPitch = nota;
     this._currentVelocity = velocidad;

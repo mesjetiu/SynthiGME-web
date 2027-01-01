@@ -54,6 +54,7 @@
  * @module modules/keyboard
  */
 
+import { estaCallado } from '../utils/aSuHora.js';
 import { sinSuavizar } from '../utils/deGolpe.js';
 import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
@@ -113,6 +114,8 @@ export class KeyboardModule extends Module {
     // Lo que el worklet lleva por dentro: teclas pulsadas y la nota que suena,
     // que al soltar se queda (muestreo y retención)
     this._teclas = new Set();
+    /** Lo entregado con hora que aquí aún no se ha visto: de cada tecla, cuántas órdenes */
+    this._porVer = new Map();
     this._nota = null;
     this._velocidad = 0;
     /** La nota que ha de quedar al soltarlo todo, «nota/velocidad»: la que comparte la sala */
@@ -184,6 +187,7 @@ export class KeyboardModule extends Module {
       this._sendToWorklet('setVelocityLevel', this.values.velocityLevel);
       this._sendToWorklet('setGateLevel', this.values.gateLevel);
       this._sendToWorklet('setRetrigger', this.values.retrigger);
+      this._porVer.clear();
       this._enviarMemoria();
 
       log.info(`${this.id}] Audio nodes initialized (3 outputs)`);
@@ -205,6 +209,7 @@ export class KeyboardModule extends Module {
    */
   noteOn(note, velocity, { ajena = false } = {}) {
     if (!esTecla(note)) return;
+    this._vista(note);
     // La misma cuenta que hace el worklet (_handleNoteOn)
     const antes = this._nota;
     const ligada = this._teclas.size > 0;
@@ -227,6 +232,7 @@ export class KeyboardModule extends Module {
    * @param {{ ajena?: boolean }} [de] - ajena: la suelta otro aparato de la sala
    */
   noteOff(note, { ajena = false } = {}) {
+    this._vista(note);
     this._teclas.delete(note);
     if (this._teclas.size) this._nota = Math.max(...this._teclas);
     if (!ajena) this._retener();
@@ -245,7 +251,15 @@ export class KeyboardModule extends Module {
    */
   sonarNota(note, velocity) {
     if (!esTecla(note)) return;
+    this._porVer.set(note, (this._porVer.get(note) ?? 0) + 1);
     sendWorkletMessage(this.workletNode, velocity === null ? { type: 'noteOff', note } : { type: 'noteOn', note, velocity });
+  }
+
+  /** Una orden de una tecla, ya aquí. Si no era de las entregadas, el worklet tira las que tuviera de esa tecla. */
+  _vista(note) {
+    const quedan = estaCallado() ? (this._porVer.get(note) ?? 0) - 1 : 0;
+    if (quedan > 0) this._porVer.set(note, quedan);
+    else this._porVer.delete(note);
   }
 
   /**
@@ -254,6 +268,8 @@ export class KeyboardModule extends Module {
    * @param {number} [note]
    */
   ponerAlDia(note) {
+    if (note === undefined) this._porVer.clear();
+    else this._porVer.delete(note);
     if (note === undefined) this._enviarMemoria();
     else if (!this._programa) sendWorkletMessage(this.workletNode, { type: 'anular', note, pulsada: this._teclas.has(note), velocity: this._velocidad });
   }
@@ -273,6 +289,10 @@ export class KeyboardModule extends Module {
       // De grave a aguda: manda la más aguda, y así la altura no se mueve al soltar
       for (const note of [...this._teclas].sort((a, b) => a - b)) sendWorkletMessage(this.workletNode, { type: 'noteOff', note });
       this._programa = mandar;
+      if (this._porVer.size) {
+        sendWorkletMessage(this.workletNode, { type: 'anular' });
+        this.ponerAlDia();
+      }
       return;
     }
     for (const note of this._enElPrograma) this._programa(`fuera ${note}`);
@@ -317,7 +337,9 @@ export class KeyboardModule extends Module {
   _enviarMemoria() {
     // Desviado, ninguna: si no, la web sonaría a la vez que el programa
     const teclas = this._programa ? [] : [...this._teclas];
-    sendWorkletMessage(this.workletNode, { type: 'setMemoria', teclas, nota: this._nota, velocidad: this._velocidad });
+    // Con notas entregadas, el worklet puede ir por delante de esta cuenta: con las que aquí faltan por ver, lo sabe
+    const porVer = [...this._porVer.values()].reduce((a, b) => a + b, 0);
+    sendWorkletMessage(this.workletNode, { type: 'setMemoria', teclas, nota: this._nota, velocidad: this._velocidad, ...(porVer && { porVer }) });
   }
 
   // ─────────────────────────────────────────────────────────────────────────

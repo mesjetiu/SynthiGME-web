@@ -581,6 +581,7 @@ export class DormancyManager {
     
     if (module?.setDormant) {
       module.setDormant(dormant);
+      if (!dormant) this.app.sesiones?.reproductor.alDespertar(moduleId);
       
       // Acumular cambio para toast consolidado
       if (this._debugIndicators && this._pendingChanges) {

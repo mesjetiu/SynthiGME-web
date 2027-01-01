@@ -116,6 +116,8 @@ const _activeFlashTimers = new WeakMap();
 
 /** Quien quiere saber qué se toca. @type {Set<(el: Element, que: 'mueve'|'pone'|'quita') => void>} */
 const _oyentes = new Set();
+/** Quien pone el destello de un pin en una pieza aparte (ui/destelloPin.js). @type {((pin: Element, conClase: () => void) => boolean)|null} */
+let _destello = null;
 const _contar = (el, que) => { for (const f of _oyentes) f(el, que); };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -171,6 +173,18 @@ export function alBrillar(f) {
 
 /** La luz de lejos de la intensidad puesta, con lo que ya sale el brillo del mando (px de su panel); null si no lleva. */
 export const getLuz = () => _currentPreset.luz && { ..._currentPreset.luz, propio: _currentPreset.spread * _currentPreset.intensity };
+
+/**
+ * Ofrece cada destello de un pin antes de ponerle la clase.
+ * @param {((pin: Element, conClase: () => void) => boolean)|null} f devuelve si se encarga; si luego no puede, llama a conClase
+ */
+export function alDestellarPin(f) { _destello = f; }
+
+/** Lo que sale y lo que se difumina la sombra del destello (px del mando), y lo que dura (ms). */
+export function getDestello() {
+  const sale = Math.round(_currentPreset.spread * _currentPreset.intensity * 1.2);
+  return { sale, difumina: Math.round(sale * 0.9), dura: _currentPreset.duration };
+}
 
 /** Un mando que se está moviendo con la mano: ya lleva su brillo de encendido, así que no destella, pero se cuenta. */
 export function seMueve(element) {
@@ -235,6 +249,14 @@ export function flashPinGlow(pinBtn) {
   // Si ya tiene tooltip target activo, no sobreponer
   if (pinBtn.classList.contains('is-tooltip-target')) return;
   
+  if (!_destello?.(pinBtn, () => _destellarConClase(pinBtn))) { _destellarConClase(pinBtn); return; }
+  // Si aún llevaba la clase de un destello anterior, no van los dos
+  clearTimeout(_activeFlashTimers.get(pinBtn));
+  _activeFlashTimers.delete(pinBtn);
+  pinBtn.classList.remove('glow-flash-pin');
+}
+
+function _destellarConClase(pinBtn) {
   const prevTimer = _activeFlashTimers.get(pinBtn);
   if (prevTimer) {
     clearTimeout(prevTimer);
@@ -315,8 +337,7 @@ function _applyCSSVariables() {
     `0 0 0 0 ${rgba(p.opacity * 0.5)}`);
   
   // Flash (cambio programático) — animación más rápida y directa
-  const fSpread = Math.round(p.spread * p.intensity * 1.2);
-  const fBlur = Math.round(fSpread * 0.9);
+  const { sale: fSpread, difumina: fBlur } = getDestello();
   root.style.setProperty('--glow-flash-shadow',
     `0 0 ${fBlur}px ${fSpread}px ${rgba(p.opacity)}`);
   

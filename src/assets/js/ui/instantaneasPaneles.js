@@ -74,7 +74,7 @@ export function esDeLaVista(m) {
 }
 
 /** Lo que se enciende un momento en un mando (el cartelito, el destello): ni es su estado ni sale en la foto. */
-const CLASES_DE_PASO = ['is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'tooltip-visible', 'glow-flash', 'glow-flash-pin', EN_SU_CAPA];
+const CLASES_DE_PASO = ['is-tooltip-active', 'is-tooltip-target', 'brillo-aparte', 'tooltip-visible', 'glow-flash', 'glow-flash-pin', 'destello-aparte', EN_SU_CAPA];
 const clasesDe = (texto) => (texto || '').split(/\s+/).filter(c => c && !CLASES_DE_PASO.includes(c)).sort().join(' ');
 
 /**

@@ -3121,6 +3121,25 @@ body.render-performance .brillo-mando {
   animation: none;
 }
 
+/* El destello de un pin, fuera del panel (ui/destelloPin.js): la sombra se pinta una vez, y lo que cambia
+   es su opacidad y su escala. El recorte, en la de fuera, que está quieta */
+.destello-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.destello-pin__luz {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: var(--glow-flash-shadow);
+  will-change: transform, opacity;
+}
+
 /* Esconder con opacidad, en su propia capa, no tira lo que la tarjeta ya tiene pintado:
    volver a enseñarlo es gratis. Con visibility o content-visibility se vuelve a pintar,
    y mientras tanto la vista no sigue al dedo (ESTUDIO.md, «El tirón del arranque») */

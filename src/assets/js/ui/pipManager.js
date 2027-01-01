@@ -655,7 +655,7 @@ function sanitizePipPreviewTree(root) {
       current.removeAttribute('contenteditable');
       current.removeAttribute('data-tooltip');
       current.removeAttribute('title');
-      current.classList?.remove('is-tooltip-active', 'tooltip-visible', 'glow-flash', 'glow-flash-pin');
+      current.classList?.remove('is-tooltip-active', 'tooltip-visible', 'glow-flash', 'glow-flash-pin', 'destello-aparte');
       if (typeof current.style?.removeProperty === 'function') {
         current.style.removeProperty('cursor');
       }

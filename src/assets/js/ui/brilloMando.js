@@ -14,6 +14,7 @@
 
 import { hibridaActiva, getVistaHibrida } from './vistaHibrida.js';
 import { isGlowEnabled } from './glowManager.js';
+import { quitarDestello } from './destelloPin.js';
 import { isMueblePlano } from '../utils/muebleState.js';
 
 /** Quita la animación del mando: su brillo lo pone el elemento de aquí. */
@@ -29,6 +30,7 @@ const puestos = new Map();
  */
 export function iluminar(el, clase, si) {
   if (el.classList.contains(clase) !== si) el.classList.toggle(clase, si);
+  if (si) quitarDestello(el);
   if (!si) apagar(el);
   else if (!puestos.has(el)) encender(el);
 }

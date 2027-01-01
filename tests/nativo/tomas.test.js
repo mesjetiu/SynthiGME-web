@@ -1,6 +1,6 @@
 // Las dieciséis salidas y las catorce entradas del programa, con un JACK de mentira (jackDeMentira.cpp) que da un tono a cada entrada y apunta cada salida.
 // Con un PipeWire de verdad: node nativo/tomas.mjs. Compilado con VIGILAR: si el hilo del sonido pide memoria, aborta.
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -16,26 +16,27 @@ const tono = (k, t, hz) => Math.fround(0.5 * Math.fround(Math.sin(2 * Math.PI * 
 const db = (x) => 20 * Math.log10(x);
 
 describe('las tomas', { skip: salta }, () => {
-  let d, programa;
+  let d, programa; const hijos = [];
   before(() => {
     d = mkdtempSync(join(tmpdir(), 'synthi-tomas-')); programa = join(d, 'synthigme-sonido');
     const sin = process.env.ASAN ? '-fsanitize=address,undefined -g' : process.env.TSAN ? '-fsanitize=thread -g' : '-DVIGILAR';
     execFileSync('bash', ['nativo/compilar.sh', 'linux', d], { env: { ...process.env, OPCIONES: sin } });
     execFileSync('g++', ['-std=c++17', '-shared', '-fPIC', '-pthread', 'tests/nativo/jackDeMentira.cpp', '-o', join(d, 'libjack.so.0')]);
   });
+  afterEach(() => { for (const p of hijos.splice(0)) p.kill('SIGKILL'); });   // si una prueba falla, que no se quede esperando al programa
   after(() => rmSync(d, { recursive: true, force: true }));
 
   /** El programa en marcha y la ventana de mentira delante. `manda(hacer, ...antes)`: lo que se haga en el grafo, en una tanda, con esas órdenes del programa delante */
   async function abrir({ hz = 48000, canales = 2, ...env } = {}) {
     const g = mkdtempSync(join(d, 'g-')), l = []; let resto = '';
     const p = spawn(programa, ['--grafo', '--salida', 'jack', '--canales', String(canales)], { env: { ...process.env, LD_LIBRARY_PATH: d, JACK_GRABA: g, JACK_HZ: String(hz), ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
-    p.stdout.on('data', (x) => { const t = (resto + x).split('\n'); resto = t.pop(); l.push(...t.map(y => JSON.parse(y))); });
+    hijos.push(p); p.stdout.on('data', (x) => { const t = (resto + x).split('\n'); resto = t.pop(); l.push(...t.map(y => JSON.parse(y))); });
     const cerrado = new Promise(r => { p.on('close', r); });
     const llega = async (f) => { for (let i = 0; i < 500; i++) { const x = l.findLast(f); if (x) return x; await ms(10); } throw new Error(`no llega: ${JSON.stringify(l.filter(x => x.hora === undefined).slice(-5))}`); };
-    await llega(x => x.listo);
+    const { listo } = await llega(x => x.listo);
     let lineas = []; const c = CONTEXTO({ frecuencia: hz, canales, hora: () => 0, mandar: (x) => lineas.push(...x) }), ctx = new c.clases.AudioContext();
     return {
-      ctx, l, llega, caja: c.clases,
+      ctx, l, llega, listo, cerrado,
       manda(hacer, ...antes) { hacer(); c.vaciar(); p.stdin.write(`${[...antes, ...lineas].join('\n')}\n! ya\n`); lineas = []; },
       fuente: (n) => ctx.createMediaStreamSource({ getAudioTracks: () => [{ getSettings: () => ({ channelCount: n }) }] }),
       async cuentas() { const n = l.length; p.stdin.write('! cuentas\n'); return (await llega(x => x.cuentas && l.indexOf(x) >= n)).cuentas; },
@@ -98,6 +99,17 @@ describe('las tomas', { skip: salta }, () => {
     for (let i = nace + 1; i < suma.length; i++) { salto = Math.max(salto, Math.abs(suma[i] - suma[i - 1])); callado = suma[i] === 0 ? callado + 1 : 0; peor = Math.max(peor, callado); }
     assert.ok(salto <= 0.5 * Math.PI / 2 / 240 * 1.01, `un salto de ${salto}`);
     assert.ok(peor < 48000 * 0.06, `callado ${peor / 48} ms`); assert.equal(suma.at(-1), 0.5); assert.ok(b.subarray(0, n).some(x => x === 0.5), 'por Out 1 no ha llegado a salir');
+  });
+
+  it('la frecuencia, la de la tarjeta, y no la que se le pide: medio segundo a 44.100 dura lo suyo', async () => {
+    const v = await abrir({ hz: 44100, JACK_BLOQUE: '256', JACK_ANTES: '48000' }); assert.equal(v.listo.hz, 44100);
+    v.manda(() => { const j = v.ctx.createChannelMerger(2); j.connect(v.ctx.destination); for (const k of [0, 1]) { const f = v.ctx.createConstantSource(); f.offset.value = 0.5; f.connect(j, 0, k); f.start(0.5 + k / 2); } }); await ms(1300); await v.cierra();
+    const nace = (n) => v.sale(n).findIndex(x => x === 0.5), dura = nace('salida_2') - nace('salida_1'); assert.ok(Math.abs(dura - 22050) <= 1, `medio segundo dura ${dura} muestras`);
+  });
+
+  it('si la tarjeta cambia de frecuencia mientras suena, acaba y lo dice, en vez de desafinar', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100' }); assert.equal(await Promise.race([v.cerrado, ms(4000)]), 3);
+    assert.match(v.l.find(x => x.error).error, /frecuencia.*48000.*44100/);
   });
 
   it('el micrófono sin las tomas: dos entradas, que se abren y se cierran; y el bloque cambiando a mitad no lo deja mudo', async () => {

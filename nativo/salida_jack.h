@@ -15,10 +15,10 @@
 
 class SalidaJack final : public Tomas {
   static constexpr int BLOQUE_MAS = 8192;
-  void *lib_ = nullptr, *cliente_ = nullptr, *puerto_[CANALES]{}, *toma_[SALEN]{}; Nucleo* n_ = nullptr; int canales_ = 0, unidos_ = 0; std::atomic<bool> cayo_{false}; std::string trozo_;
+  void *lib_ = nullptr, *cliente_ = nullptr, *puerto_[CANALES]{}, *toma_[SALEN]{}; Nucleo* n_ = nullptr; int canales_ = 0, unidos_ = 0; std::atomic<bool> cayo_{false}; std::atomic<uint32_t> otraHz_{0}; std::string trozo_;
   // Lo que mira el hilo del sonido. Se cambia desde fuera, y antes de tirar nada se espera a que haya dado una vuelta (`vuelta`)
   struct Entra { grafo::ColaDeEntrada* cola = nullptr; void* puerto[ENTRAN]{}; uint32_t bloque = 0; } entra_[2];
-  std::atomic<Entra*> llega_{nullptr}; std::atomic<bool> hayTomas_{false}, cadaUna_{false}; std::atomic<uint32_t> vueltas_{0};
+  std::atomic<Entra*> llega_{nullptr}; std::atomic<bool> lista_{false}, hayTomas_{false}, cadaUna_{false}; std::atomic<uint32_t> vueltas_{0};
   float nadie_[BLOQUE_MAS]{};
   // Lo último que salió por cada puerto, para el cable que va de una salida nuestra a una entrada nuestra (`repone`)
   struct Boca { uint32_t hay = 0; float x[BLOQUE_MAS]; }; std::unique_ptr<Boca[]> bocas_{new Boca[CANALES + SALEN]};
@@ -36,6 +36,7 @@ class SalidaJack final : public Tomas {
   static int proceso(uint32_t n, void* yo) {
     auto& s = *static_cast<SalidaJack*>(yo); float *dos[CANALES], *todas[SALEN];
     if (n > BLOQUE_MAS) return 0;
+    if (!s.lista_.load()) { for (int c = 0; c < s.canales_; c++) std::memset(s.zona(s.puerto_[c], n), 0, n * sizeof(float)); s.vueltas_++; return 0; }   // todavía no se sabe la frecuencia
     const bool hay = s.hayTomas_.load(), cadaUna = hay && s.cadaUna_.load(); Entra* e = s.llega_.load();
     for (int c = 0; c < s.canales_; c++) { dos[c] = s.zona(s.puerto_[c], n); if (e) s.repone(c, dos[c], n); }
     if (hay) for (int c = 0; c < SALEN; c++) { todas[c] = s.zona(s.toma_[c], n); if (e) s.repone(CANALES + c, todas[c], n); }
@@ -69,7 +70,14 @@ class SalidaJack final : public Tomas {
     if (hay) llama<void>("jack_free", static_cast<void*>(hay));
     return unidos;
   }
+  /** La frecuencia, la que lleve la tarjeta cuando ya esté pidiendo: antes, PipeWire contesta la que va en PIPEWIRE_LATENCY, aunque vaya a otra, y se sonaría desafinado.
+   *  Si en un segundo no ha pedido nada, la que diga */
+  void empieza() {
+    const uint32_t v = vueltas_; const int64_t t = ahora(); while (vueltas_ - v < 5 && ahora() - t < 1000000000ll) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    hz = llama<uint32_t>("jack_get_sample_rate", cliente_); n_->prepara(hz); lista_ = true;
+  }
   static int hueco(void* yo) { static_cast<SalidaJack*>(yo)->n_->cuentas.avisos++; return 0; }
+  static int cambiaHz(uint32_t hz, void* yo) { auto& s = *static_cast<SalidaJack*>(yo); if (s.lista_ && hz != s.hz) s.otraHz_ = hz; return 0; }
   static void cae(void* yo) { static_cast<SalidaJack*>(yo)->cayo_ = true; }
 public:
   std::string tarjeta; int bloque = 0; double hz = 0;
@@ -85,14 +93,14 @@ public:
     if (!cliente_) return "no hay PipeWire ni JACK en marcha";
     disponible = true;
     memoria_ = reinterpret_cast<decltype(memoria_)>(dlsym(lib_, "jack_port_get_buffer")); sitio_ = reinterpret_cast<decltype(sitio_)>(dlsym(lib_, "jack_last_frame_time"));
-    hz = llama<uint32_t>("jack_get_sample_rate", cliente_); bloque = int(llama<uint32_t>("jack_get_buffer_size", cliente_)); n.prepara(hz);
-    llama<int>("jack_set_process_callback", cliente_, &proceso, static_cast<void*>(this)); llama<int>("jack_set_xrun_callback", cliente_, &hueco, static_cast<void*>(this)); llama<void>("jack_on_shutdown", cliente_, &cae, static_cast<void*>(this));
+    bloque = int(llama<uint32_t>("jack_get_buffer_size", cliente_));
+    llama<int>("jack_set_process_callback", cliente_, &proceso, static_cast<void*>(this)); llama<int>("jack_set_xrun_callback", cliente_, &hueco, static_cast<void*>(this)); llama<int>("jack_set_sample_rate_callback", cliente_, &cambiaHz, static_cast<void*>(this)); llama<void>("jack_on_shutdown", cliente_, &cae, static_cast<void*>(this));
     for (int c = 0; c < canales; c++) if (!(puerto_[c] = nace("salida_" + std::to_string(c + 1), 2))) return "no se ha podido crear la salida " + std::to_string(c + 1);
     if (llama<int>("jack_activate", cliente_)) return "PipeWire o JACK no deja arrancar";
-    if (trozo == "ninguna") return "";
+    if (trozo == "ninguna") { empieza(); return ""; }
     std::string otras; unidos_ = une(trozo, puerto_, canales, true, tarjeta, otras);
     if (!unidos_) return trozo.empty() ? "no hay ninguna tarjeta de sonido" : "no hay ninguna tarjeta con «" + trozo + "»; hay: " + (otras.empty() ? "ninguna" : otras);
-    return "";
+    empieza(); return "";
   }
   /** El bloque de verdad, el que pide la tarjeta: antes de activarse, PipeWire contesta el pedido aunque haya otro forzado.
    *  Al unirse a la tarjeta puede cambiar, y por eso no vale el primero. Falso si en un segundo no ha pedido ninguno. */
@@ -103,7 +111,7 @@ public:
     bloque = int(n_->cuentas.muestras); return true;
   }
   /** PipeWire no avisa de que la tarjeta se ha ido: solo suelta los cables. Con las dieciséis no importa: pueden ir a otro programa, o a nadie. */
-  bool sigue() { return !cayo_ && (!unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
+  bool sigue() { return !cayo_ && !otraHz_ && (!unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
 
   // --- Las tomas (tomas.h). De serie, como en electron/patchbay.cjs: las que quepan en la tarjeta, por orden, y el micrófono, a los primeros amplificadores
   std::string crea() override {
@@ -131,6 +139,7 @@ public:
     if (antes) for (auto& p : antes->puerto) tira(p);
     return "";
   }
+  std::string porque() { return otraHz_ ? "la tarjeta ha cambiado de frecuencia, de " + std::to_string(int(hz)) + " a " + std::to_string(otraHz_) + ": hay que volver a empezar" : "la tarjeta ha desaparecido, o PipeWire se ha cerrado"; }
   void cierra() { if (cliente_ && !cayo_) llama<int>("jack_client_close", cliente_); cliente_ = nullptr; }
 };
 #endif

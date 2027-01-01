@@ -122,7 +122,7 @@ int main(int cuantos, char** v) {
     if (ahora() - std::max(nace, nucleo.ultimo.load()) > 3000000000ll) { codigo = falla(3, "la tarjeta ha dejado de pedir sonido"); break; }
     if (parada) { codigo = falla(3, "la tarjeta se ha parado o ha desaparecido"); break; }
 #ifdef __linux__
-    if (conJack && !jack.sigue()) { codigo = falla(3, "la tarjeta ha desaparecido, o PipeWire se ha cerrado"); break; }
+    if (conJack && !jack.sigue()) { codigo = falla(3, jack.porque()); break; }
 #endif
   }
 #ifdef __linux__

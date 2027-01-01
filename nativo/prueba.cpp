@@ -31,6 +31,12 @@ int main() {
   n.cuentas.cero(); float a[480], b[480]; float* p[] = {a, b};
   n.bloque(p, 2, 480, 0); n.bloque(p, 2, 480, 480); n.bloque(p, 2, 480, 1440);
   VALE(n.cuentas.saltos == 1 && n.cuentas.perdidas == 480 && n.cuentas.bloques == 3);
+  // Al cambiar de tarjeta la hora es la de otro reloj, y la misma vuelta puede pedirse dos veces: ni hueco ni muestras perdidas. Y son 32 bits: a las 25 horas vuelve a empezar
+  n.cuentas.cero(); n.bloque(p, 2, 480, 3825522198); VALE(n.cuentas.saltos == 0 && n.cuentas.relojes == 1);
+  n.bloque(p, 2, 480, 3825522198); n.bloque(p, 2, 480, 512); n.bloque(p, 2, 480, 992); n.bloque(p, 2, 480, 90000000);
+  VALE(n.cuentas.saltos == 0 && n.cuentas.perdidas == 0 && n.cuentas.relojes == 4);
+  n.cuentas.cero(); n.bloque(p, 2, 480, 4294967200); n.cuentas.cero(); n.bloque(p, 2, 480, 384); VALE(n.cuentas.saltos == 0 && n.cuentas.relojes == 0);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100)); n.bloque(p, 2, 480, 864 + 4800); VALE(n.cuentas.saltos == 1 && n.cuentas.perdidas == 4800);   // parada de verdad
   manda("carga 50"); manda("cero"); suena(480, 20); VALE(n.cuentas.parte(.5) >= 50 && n.cuentas.bloques == 20);
   // La voz del Synthi: en el programa sale la de voz.h, sin tocarla (igual.mjs dice que es la de la web), y al volver al relleno cae y se calla
   for (const char* mal : {"motor", "motor 1", "motor otro", "onda", "onda 2", "onda sierra 1", "corte 11", "corte", "resonancia -1", "ataque 5 5"}) VALE(!lee(mal, o));

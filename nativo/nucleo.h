@@ -48,12 +48,12 @@ public:
 
 /** Escribe el hilo del sonido, lee otro. Lo que tarda cada bloque, en milésimas de lo que dura. */
 struct Cuentas {
-  std::atomic<uint32_t> casilla[4001]{}; std::atomic<uint32_t> bloques{0}, tarde{0}, avisos{0}, saltos{0}, muestras{0}; std::atomic<int64_t> perdidas{0}, espera{0};
+  std::atomic<uint32_t> casilla[4001]{}; std::atomic<uint32_t> bloques{0}, tarde{0}, avisos{0}, saltos{0}, relojes{0}, muestras{0}; std::atomic<int64_t> perdidas{0}, espera{0};
   void apunta(int64_t ns, int64_t dura, int n) {
     const int64_t m = ns * 1000 / dura; casilla[m > 4000 ? 4000 : m].fetch_add(1, std::memory_order_relaxed);
     bloques++; muestras = n; if (ns > dura) tarde++;
   }
-  void cero() { for (auto& c : casilla) c = 0; bloques = tarde = avisos = saltos = 0; perdidas = 0; }
+  void cero() { for (auto& c : casilla) c = 0; bloques = tarde = avisos = saltos = relojes = 0; perdidas = 0; }
   double parte(double q) const {     // en tanto por ciento del bloque
     const uint64_t quiero = uint64_t(q * (bloques.load() ? bloques.load() - 1 : 0)); uint64_t van = 0;
     for (int i = 0; i <= 4000; i++) if ((van += casilla[i]) > quiero) return i / 10.;
@@ -69,11 +69,14 @@ public:
   Fuente* otra = nullptr;
   Motor motor; Cola cola; Cuentas cuentas; std::atomic<int64_t> ultimo{0};
   void prepara(double hz) { hz_ = hz; motor.prepara(hz); if (otra) otra->prepara(hz); }
-  /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, o -1 si no la da. */
+  /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, de 32 bits, o -1 si no la da.
+   *  Un hueco no puede ser mayor que el tiempo que ha pasado: si lo parece, o va hacia atrás, es que la hora la da otra tarjeta (o que se ha repetido la vuelta) */
   void bloque(float* const* sale, int canales, int n, int64_t sitio = -1) {
     const int64_t t0 = ahora(), dura = int64_t(n * 1e9 / hz_), w0 = trabajado();
-    if (sitio >= 0 && sigue_ >= 0 && sitio != sigue_) { cuentas.saltos++; cuentas.perdidas += sitio - sigue_; }
-    sigue_ = sitio >= 0 ? sitio + n : -1;
+    if (const int32_t falta = sitio >= 0 && sigue_ >= 0 ? int32_t(uint32_t(sitio) - uint32_t(sigue_)) : 0) {
+      if (falta > 0 && falta <= (t0 - ultimo) * 1e-9 * hz_ + 2 * n + 0.005 * hz_) { cuentas.saltos++; cuentas.perdidas += falta; } else cuentas.relojes++;
+    }
+    sigue_ = sitio >= 0 ? int64_t(uint32_t(sitio + n)) : -1;
     for (Orden o; cola.quita(o);) {
       if (o.que == Que::carga) carga_ = o.a / 100; else if (o.que == Que::cero) cuentas.cero(); else motor.orden(o);
       cuentas.espera = t0 - o.cuando;

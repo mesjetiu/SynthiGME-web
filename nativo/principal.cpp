@@ -26,8 +26,8 @@ static int falla(int codigo, const std::string& por) { di("{\"error\":\"" + limp
 
 static void cuenta(const std::string& mas = "") {
   auto& c = nucleo.cuentas; char t[400];
-  std::snprintf(t, sizeof t, "{\"cuentas\":{\"bloque\":%u,\"bloques\":%u,\"gasto_mediana\":%.1f,\"gasto_999\":%.1f,\"gasto_peor\":%.1f,\"tarde\":%u,\"huecos_avisados\":%u,\"saltos\":%u,\"muestras_perdidas\":%lld,\"espera_ms\":%.2f",
-                c.muestras.load(), c.bloques.load(), c.parte(.5), c.parte(.999), c.parte(1), c.tarde.load(), c.avisos.load(), c.saltos.load(), (long long)c.perdidas.load(), c.espera.load() / 1e6);
+  std::snprintf(t, sizeof t, "{\"cuentas\":{\"bloque\":%u,\"bloques\":%u,\"gasto_mediana\":%.1f,\"gasto_999\":%.1f,\"gasto_peor\":%.1f,\"tarde\":%u,\"huecos_avisados\":%u,\"saltos\":%u,\"muestras_perdidas\":%lld,\"otro_reloj\":%u,\"espera_ms\":%.2f",
+                c.muestras.load(), c.bloques.load(), c.parte(.5), c.parte(.999), c.parte(1), c.tarde.load(), c.avisos.load(), c.saltos.load(), (long long)c.perdidas.load(), c.relojes.load(), c.espera.load() / 1e6);
   di(t + mas + "}}");
 }
 static void escucha() {

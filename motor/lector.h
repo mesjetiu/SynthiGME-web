@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <initializer_list>
 #include <stdio.h>
+#include "entrada.h"
 #include "modulos.h"
 
 namespace grafo {
@@ -95,6 +96,13 @@ struct Lector {
   template <class F> void decir(const Aviso& a, F&& linea) { if (Nudo* n = nodos.dame(a.de); n && n->ficha) decirAviso("id", a.de, *n->ficha, n->p, a, linea); }
   Pieza* piezaDeNodo(int id) { Nudo* n = nodos.dame(id); return n ? n->p : nullptr; }
 
+  /** De dónde viene lo de fuera (entrada.h): lo leen las entradas que haya y las que nazcan. nullptr, de ningún sitio. Una cola la lee una entrada, la última */
+  bool ponerTarjeta(ColaDeEntrada* c) {
+    tarjeta = c;
+    for (int i = 0; i < nodos.caben; i++) if (Nudo& n = nodos.a[i]; n.id >= 0 && n.clase == DE_FUERA) { if (!enchufar(t, (DeFuera*)n.p, c)) return false; if (c) n.falta = nullptr; }
+    return true;
+  }
+
   /** Como Taller::enviar, y además mira qué módulos de los que faltan llegan a la salida */
   bool enviar() {
     if (faltas && hayCables) { mirar(); hayCables = false; }
@@ -102,7 +110,8 @@ struct Lector {
   }
 
  private:
-  enum Clase { DESTINO, GANANCIA, CONFORMADOR, CONSTANTE, BIQUAD, RETARDO, REPARTIR, JUNTAR, ANALIZADOR, MODULO, CALLADO };
+  ColaDeEntrada* tarjeta = nullptr;
+  enum Clase { DESTINO, GANANCIA, CONFORMADOR, CONSTANTE, BIQUAD, RETARDO, REPARTIR, JUNTAR, ANALIZADOR, DE_FUERA, MODULO, CALLADO };
   struct Nudo {
     int id = -1; Clase clase = DESTINO; Pieza* p = nullptr; const Ficha* ficha = nullptr; Falta* falta = nullptr;
     int canales = 2; bool explicita = false, discreta = false;
@@ -320,7 +329,7 @@ struct Lector {
 
   bool nacer() {
     static const struct { const char* n; Clase c; } PIEZAS[] = {{"GainNode", GANANCIA}, {"WaveShaperNode", CONFORMADOR}, {"ConstantSourceNode", CONSTANTE}, {"BiquadFilterNode", BIQUAD},
-      {"DelayNode", RETARDO}, {"ChannelSplitterNode", REPARTIR}, {"ChannelMergerNode", JUNTAR}, {"AnalyserNode", ANALIZADOR}, {"worklet", MODULO}};
+      {"DelayNode", RETARDO}, {"ChannelSplitterNode", REPARTIR}, {"ChannelMergerNode", JUNTAR}, {"AnalyserNode", ANALIZADOR}, {"MediaStreamAudioSourceNode", DE_FUERA}, {"worklet", MODULO}};
     int id; const char* nombre;
     if (!trozos(3, INT_MAX)) return false;
     if (!entero(trozo[1], id)) return no("un número mal escrito");
@@ -329,10 +338,10 @@ struct Lector {
     for (const auto& p : PIEZAS) if (!strcmp(p.n, nombre = trozo[2])) x.clase = p.c;
     if (x.clase == DESTINO) return no("una pieza desconocida");
     if (x.clase == MODULO) return nacerModulo(id, x);
-    double numeros[2] = {6, 1};   // salidas o entradas; y lo más que retrasa
+    double numeros[2] = {x.clase == DE_FUERA ? 2.0 : 6.0, 1};   // salidas, entradas o canales; y lo más que retrasa
     int van = 3;
-    if (cuantos > 3 && (x.clase == REPARTIR || x.clase == JUNTAR || x.clase == RETARDO)) {
-      const char* clave = x.clase == REPARTIR ? "numberOfOutputs=" : x.clase == JUNTAR ? "numberOfInputs=" : "maxDelayTime=";
+    if (cuantos > 3 && (x.clase == REPARTIR || x.clase == JUNTAR || x.clase == RETARDO || x.clase == DE_FUERA)) {
+      const char* clave = x.clase == REPARTIR ? "numberOfOutputs=" : x.clase == JUNTAR ? "numberOfInputs=" : x.clase == DE_FUERA ? "canales=" : "maxDelayTime=";
       if (!strncmp(trozo[3], clave, strlen(clave))) { if (!numero(trozo[3] + strlen(clave), numeros[x.clase == RETARDO])) return no("un número mal escrito"); van = 4; }
     }
     if (cuantos > van) return no("algo que esa pieza no trae al nacer: va aparte, con «v» o «p»");
@@ -347,6 +356,12 @@ struct Lector {
       case REPARTIR: x.p = repartir(t, n); x.canales = n; x.explicita = x.discreta = true; break;
       case JUNTAR: x.p = juntar(t, n); x.canales = 1; x.explicita = true; break;
       case ANALIZADOR: x.p = analizador(t); x.ficha = &ANALIZADOR_FICHA; break;
+      case DE_FUERA: {
+        DeFuera* p = deFuera(t, n); x.p = p;
+        if (p && tarjeta && !enchufar(t, p, tarjeta)) return no("la tarjeta no se ha podido enchufar");
+        if (!tarjeta && !(x.falta = apuntarFalta(nombre))) return false;   // calla, y se dice
+        break;
+      }
       default: x.p = ganancia(t);
     }
     return guardar(id, x);

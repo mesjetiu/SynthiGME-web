@@ -174,6 +174,16 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     }
   }
 
+  /** Lo que entra de fuera. El sonido no pasa por la página: lo mete el programa (motor/entrada.h). De lo que da el navegador solo se mira cuántos canales trae */
+  class MediaStreamAudioSourceNode extends AudioNode {
+    constructor(contexto, { mediaStream } = {}) {
+      const pista = mediaStream?.getAudioTracks?.()[0];
+      if (!pista) throw new DOMException('no hay ninguna pista de sonido', 'InvalidStateError');
+      super(contexto, `MediaStreamAudioSourceNode canales=${pista.getSettings?.().channelCount || 2}`, true);
+      this.mediaStream = mediaStream; this.numberOfInputs = 0; this.numberOfOutputs = 1;
+    }
+  }
+
   // --- Los módulos
   class AudioWorkletNode extends AudioNode {
     constructor(contexto, nombre, o = {}) {
@@ -226,6 +236,7 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     createBiquadFilter() { return new BiquadFilterNode(this); }
     createAnalyser() { return new AnalyserNode(this); }
     createDelay(maxDelayTime) { return new DelayNode(this, { maxDelayTime }); }
+    createMediaStreamSource(mediaStream) { return new MediaStreamAudioSourceNode(this, { mediaStream }); }
     createChannelSplitter(numberOfOutputs) { return new ChannelSplitterNode(this, { numberOfOutputs }); }
     createChannelMerger(numberOfInputs) { return new ChannelMergerNode(this, { numberOfInputs }); }
   }
@@ -239,13 +250,13 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
     for (const k of cualidades.split(' ').filter(Boolean)) Object.defineProperty(C.prototype, k, { configurable: true, get: () => nada(`${C.name}.${k}`), set: () => nada(`${C.name}.${k}`) });
   };
   falta(BaseAudioContext, 'createOscillator createConvolver createDynamicsCompressor createStereoPanner createPanner createPeriodicWave createBuffer createBufferSource createIIRFilter createScriptProcessor decodeAudioData '
-    + 'createMediaStreamSource createMediaStreamDestination createMediaElementSource getOutputTimestamp', 'listener');
+    + 'createMediaStreamDestination createMediaElementSource getOutputTimestamp', 'listener');
   falta(AudioParam, 'linearRampToValueAtTime exponentialRampToValueAtTime setValueCurveAtTime cancelAndHoldAtTime', 'automationRate');
   falta(BiquadFilterNode, 'getFrequencyResponse', 'detune gain');
   falta(AnalyserNode, 'getByteTimeDomainData getFloatFrequencyData getByteFrequencyData', 'minDecibels maxDecibels frequencyBinCount');
   const clases = { AudioContext, webkitAudioContext: AudioContext, BaseAudioContext, OfflineAudioContext, AudioNode, AudioParam, AudioWorkletNode, Worklet, AudioWorklet: Worklet, AudioParamMap: Map,
-    GainNode, WaveShaperNode, ConstantSourceNode, BiquadFilterNode, AnalyserNode, DelayNode, ChannelSplitterNode, ChannelMergerNode };
-  const OTRAS = ['OscillatorNode', 'ConvolverNode', 'DynamicsCompressorNode', 'StereoPannerNode', 'PannerNode', 'PeriodicWave', 'AudioBuffer', 'AudioBufferSourceNode', 'IIRFilterNode', 'MediaStreamAudioSourceNode', 'MediaStreamAudioDestinationNode', 'MediaElementAudioSourceNode'];
+    GainNode, WaveShaperNode, ConstantSourceNode, BiquadFilterNode, AnalyserNode, DelayNode, ChannelSplitterNode, ChannelMergerNode, MediaStreamAudioSourceNode };
+  const OTRAS = ['OscillatorNode', 'ConvolverNode', 'DynamicsCompressorNode', 'StereoPannerNode', 'PannerNode', 'PeriodicWave', 'AudioBuffer', 'AudioBufferSourceNode', 'IIRFilterNode', 'MediaStreamAudioDestinationNode', 'MediaElementAudioSourceNode'];
   for (const k of OTRAS) clases[k] = { [k]: class { constructor() { nada(k); } } }[k];
 
   return {

@@ -30,20 +30,20 @@ El Synthi no tiene nave. Tocada en él, la llamada cae en nada. Así que **la na
 - Las dos manos en octavas son dos voces distintas, una a cada lado. Al principio, juntas, una sola. Después **la de abajo llega tarde**: 50 milésimas, 130, medio segundo, tres. Esa octava que se retrasa es el eco, y es la nave. Lo que
   le reprocharon a la pieza es de lo que está hecha esta.
 - Donde las dos se pisan, el modulador en anillo las multiplica, y suena algo que no toca ninguna: la piedra. Cuando van juntas no se nota; cuanto más tarde llega la sombra, más suena.
-- (Cambiado con el bronce: hay muelle y eco desde el principio, y el silencio está habitado. La parte 4 tendrá que abrir la nave de otra manera.)
+- (Cambiado con el bronce: hay muelle y eco desde el principio, y el silencio está habitado. La parte 4 abre la nave de otra manera: el eco y el muelle, en bucle.)
 
 Contra el susto de película: no empieza con un golpe, sino pequeña y cerca, como quien prueba a ver si hay alguien. Lo que asusta de la pieza son los acordes; aquí, el acorde es lo que se abre y dentro está claro. Ningún timbre de órgano.
 
 ## La forma
 
-Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena. En la 2 y la 3, ya hechas, lo medido: eficaz en bruto de cada lado, en tramos de dos segundos.
+Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), en tramos de tres segundos; en la 1 y la 3, las del gesto mientras suena. En la 2, la 3 y la 4, ya hechas, lo medido: eficaz en bruto de cada lado, en tramos de dos segundos.
 
 | | Cuándo | Bach | Qué se oye | Dinámica, y con qué |
 |---|---|---|---|---|
 | 1 | 0:00 | 1–2 | **Hay alguien.** El bronce: un arco sobre el borde de una campana. Tres llamadas, cada una más abajo y más grande; lo que cae se queda en el aire hecho acorde, con el metal torciéndose a los dos lados. En la última, el do♯ y el re se pelean hasta que son uno. Debajo queda un re | *mp*, *mf*, *f*. Con el arco, que aprieta, y con el filtro, que abre el metal. Entre una y otra no hay silencio: queda el bronce |
 | 2 | 0:23 | 2–3 | **El montón.** El bronce no se desmonta. Las seis barras van llegando por el acorde de Bach, cada una con la mordida de la llamada, y ya no se van: respiran, se tuercen, y el metal va de lado a lado en oleadas cada vez más seguidas, hasta el rugido. Y el metal, que no era nada de nadie, resbala hasta ser los armónicos del re: lo que había dentro era re mayor, y la luz pasa de una barra a otra. Por encima, clara, **la llamada entera** | De −32 a −15 en catorce segundos, y a −26 en dos. Con densidad, con el filtro y con modulación de frecuencia |
 | 3 | 0:45 | 4–10 | **Las carreras.** Cuatro colores se pasan los tresillos: bronce golpeado, que se queda sonando; lengüeta; aire, que es una nota hecha de ruido; y el metal, que los sigue. La primera se cuenta nota a nota, se embala, cae en el gong, y la sombra, de aire, sigue sola y se va. La segunda es una cinta con las barras en bandada, que arriba se juntan en **la llamada, de bronce**. Lo que cae detrás es la caída de Bach, de lado a lado, hasta el fondo | De −25 a −17; de −17 a −15; de −17 a −29. Con velocidad: de 4 notas por segundo a 30 |
-| 4 | 1:09 | 10–15 | **Ya hay nave.** El acorde, de golpe, lejísimos: ahora el sitio contesta. Un la que no para, como una gotera, y la melodía que baja contra él tres octavas, y cada nota vuelve varias veces | *mp* a *pp*: −14 a −24. Se aleja: menos directo y más muelle |
+| 4 | 1:09 | 10–15 | **Ya hay nave.** El eco vuelve al muelle y el muelle al eco: lo que entra da vueltas y tarda en irse. El sitio toma aire, y el acorde, de golpe, lejos; contesta una vez más arriba, y la rúbrica cae en re menor. La gota, que es un filtro que canta solo, llama (la sol la) y ya no para; contra ella baja la melodía, tres octavas, en bronce y aire, y cada nota vuelve una octava arriba y luego en el eco. Abajo, el do♯ y el re se frotan, y las gotas corren hasta la 5 | De −17 en el golpe a −29 abajo, y a −24 al salir (eficaz en bruto). Se aleja: menos directo y más muelle |
 | 5 | 1:39 | 16–21 | **Contestan.** Lo que se toca cerca vuelve de lejos, y cada vez vuelve otra cosa: otro timbre, otra octava, hasta que contesta antes de que le pregunten | Escalones, como los teclados de un órgano: −9 cerca, −19 lejos; los de lejos suben hasta igualarse |
 | 6 | 2:05 | 22–28 | **El temblor.** El acorde solo, en seis voces que trinan; baja al fondo, y desde abajo sube apretando hasta que los tresillos se funden en un tono. Y cuatro golpes, con toda la nave; y entre golpe y golpe, su silencio lleno | *cresc.*: −13 a 0, hacia 2:29. Densidad, velocidad, registro. Los golpes: 0, −1, −3, −6 |
 | 7 | 2:37 | 28–30 | **El pedal, solo.** La nave se apaga de una vez y queda la línea del bajo, seca, a un palmo. La cadencia: sol, fa, mi, fa. No es el re mayor de la parte 2 | *mp*: −15 a −20; de mil voces a una |
@@ -117,3 +117,14 @@ Quitando piezas de una en una, en el bronce (30,1 entero; la medida baila medio 
 
 No se ha aligerado nada: **todo lo que ahorra se oye**, y lo que no se oye (los pines) no ahorra. Las cuatro piezas juntas serían unos nueve puntos, y quedaría en 20 o 21, sin su metal ni su espacio. «Te llamo», que sí cabe con el freno, gasta 14. En Node los módulos
 suman un 15 %: la otra mitad es lo que pone el navegador alrededor, y está fuera de la partitura.
+
+### La parte 4
+
+De 1:09 a 1:38, tocada en Node, y **sin oírla nadie**. Las tres primeras, iguales que estaban (la diferencia, a −110 dB).
+
+- **La nave es un bucle**, y el mando que la hace grande o pequeña es el nivel del eco, con el pin morado de vuelta al muelle y casi un cuarto de segundo de retardo: hasta 4 se apaga sola; a 4,1 aguanta un acorde muchos segundos; de 4,5 para arriba
+  ya no se calla, y crece. Para la parte 6, ahí está el silencio lleno; para la 7, apagarla de una vez.
+- **La gota** es el filtro cantando (resuena solo desde 4), y la envolvente detrás: sube hasta el la y se queda a menos de 40 cents. Con más envolvente en el filtro bajaba tres semitonos, y no se sabía qué nota era.
+- **La vida de dentro**, de 1,0 a 3,2 (media, unos 2), con 13 a 22 tercios llenos. Lo más bajo entre la 3 y la 4, −42 dB un instante.
+- **No topa**: pico en bruto, 0,51. El del rugido (0,88) sigue siendo el mayor de la pieza, y el clímax tendrá que pasarle en cuerpo y en brillo, no en pico.
+- **El gasto**: 29,5 y 30,7 % de un núcleo en dos medidas; el peor segundo, 33,1. La caña se desenchufa en cuanto el filtro canta solo.

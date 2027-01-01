@@ -62,13 +62,13 @@ describe('sin SYNTHIGME_MOTOR, la aplicación de siempre', () => {
 });
 
 describe('con SYNTHIGME_MOTOR=1', () => {
-  it('la ventana lo pide, el servidor da el guion, y ni la voz suelta ni el multicanal van a la vez', async () => {
+  it('la ventana lo pide, el servidor da el guion, y las dieciséis salidas las pone él, sin la voz suelta ni volver a abrir', async () => {
     const { oye, prefs, da } = await aplicacion({ SYNTHIGME_MOTOR: '1', SYNTHIGME_SONIDO: join(datos, 'no-está') });
     assert.deepEqual(prefs.additionalArguments, ['--synthigme-motor']);
     const g = da('/motor.js?1'); assert.equal(g.codigo, 200); assert.equal(g.tipo, 'application/javascript'); assert.doesNotMatch(g.texto, /^export /m); new vm.Script(g.texto);
     const e = {}; await oye['motor:abrir'](e); assert.deepEqual(e.returnValue, { error: 'no está el programa' });
     const { window } = preload(['electron', '--synthigme-motor']);
-    assert.equal(window.motorAPI.hz, 44100); assert.equal(window.sonidoNativoAPI.posible, false); assert.equal(window.multicanalAPI.posible || window.multicanalAPI.activo, false);
+    assert.equal(window.motorAPI.hz, 44100); assert.equal(window.sonidoNativoAPI.posible, false); assert.ok(window.motorAPI.tomas && window.multicanalAPI.posible && window.multicanalAPI.activo); await assert.rejects(window.multicanalAPI.abrirEntradas(), { message: /catorce entradas/ });
   });
   it('el guion va antes que nada de la web, y en el instalador también', () => {
     const html = new Motor({ env: {} }).pagina(readFileSync('src/index.html'));

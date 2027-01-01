@@ -127,7 +127,7 @@ public:
         media_.append(llega, i, j - i); fin = linea(media_); media_.clear();
       }
       if (cerrada && !fin) { if (!media_.empty()) linea(media_); fin = true; }
-      if (fin || (abierta_ && a - ultima_ >= ms(2))) manda();   // quien no cierra sus tandas: con 2 ms de silencio se da por entera
+      if (fin || (abierta_ && a - ultima_ >= (cambiando_ == 1 ? ms(500) : ms(2)))) manda();   // quien no cierra sus tandas: con 2 ms de silencio se da por entera. Callado por un cambio de tomas, se espera a lo que viene detrás
       if (a >= toca) { late(); toca = std::max(toca + ms(5), a); }
     }
     for (const int64_t t = ahora(); vistas_ < g_.escritas && ahora() - t < 1000000000ll;) std::this_thread::sleep_for(ms(1));   // lo último, que llegue a sonar

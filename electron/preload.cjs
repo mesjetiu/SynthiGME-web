@@ -84,9 +84,14 @@ if (process.argv.includes('--synthigme-motor')) {
     alDecir: (callback) => ipcRenderer.on('motor:dice', (event, dichos) => callback(dichos)),
     alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo))
   };
-  // Suena todo por él: ni la voz suelta a la vez, ni los 16 canales por el navegador (MOTOR-NATIVO.md, N16)
+  // Suena todo por él: ni la voz suelta a la vez, ni las tarjetas virtuales de multicanal.cjs. Las 16 salidas las pone el programa, sin volver a abrir
+  // la aplicación (motor/ventana.js): por eso están «activas» desde el principio. Las entradas, todavía no, y se dice
   window.sonidoNativoAPI.posible = false;
-  Object.assign(window.multicanalAPI, { posible: false, activo: false });
+  const tomas = window.motorAPI.tomas = process.platform === 'linux' && !window.motorAPI.error;
+  Object.assign(window.multicanalAPI, {
+    posible: tomas, activo: tomas,
+    abrirEntradas: () => Promise.reject(new Error('las catorce entradas todavía no van con el motor nuevo'))
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

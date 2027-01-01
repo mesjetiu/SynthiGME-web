@@ -4,6 +4,7 @@
 //   mandar(lineas)       una tanda: la primera, «@ bloque»; se llama al acabar cada tarea de JavaScript, con sus promesas
 //   hora()               la del motor, en segundos. Aquí no corre ningún reloj
 //   c.aviso(id, datos)   lo que contesta un módulo: le llega a su `port` como `e.data`
+//   c.orden(linea)       una que no es del grafo («! tomas no»), en su sitio de la tanda
 //   c.vaciar()           manda ya lo que haya;  c.piezas(), las que siguen vivas
 
 export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latencia = 0, hastaSonar = 0, modulos = (url) => import(new URL(url, globalThis.document?.baseURI).href) }) {
@@ -260,7 +261,7 @@ export function CONTEXTO({ mandar, hora, frecuencia = 48000, canales = 2, latenc
   for (const k of OTRAS) clases[k] = { [k]: class { constructor() { nada(k); } } }[k];
 
   return {
-    clases, vaciar, piezas: () => nudos.size - 1,
+    clases, vaciar, orden: di, piezas: () => nudos.size - 1,
     poner(donde) { for (const [k, C] of Object.entries(clases)) Object.defineProperty(donde, k, { configurable: true, writable: true, value: C }); },
     aviso(id, d) {
       const p = nudos.get(id)?.puerto?.deref(); if (!p) return;   // ya no lo escucha nadie

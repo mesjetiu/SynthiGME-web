@@ -8,6 +8,7 @@ y este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- **Una demo nueva, «Una nave que no existe»** (☰ → Demos): tres minutos de música electroacústica sobre la tocata en re menor de Bach, sin la fuga. La pieza está escrita para que una iglesia llene sus silencios; aquí la nave la va haciendo la música, y luego se va. En ocho partes, que va diciendo qué se oye en cada una. Pide un aparato potente: en un móvil puede cortarse.
 - **Una demo nueva, «Te llamo»** (☰ → Demos): tres minutos de música electroacústica sobre el coral «Ich ruf zu dir» de Bach. Sus tres voces son una voz que llama, agua y un corazón, y lo que cambia es la distancia que hay entre ellas; en ocho partes, que va diciendo qué se oye en cada una.
 - **Una demo nueva, «Sobre un bajo de Bach»** (☰ → Demos): dos minutos y medio de música electroacústica sobre el tema de la Passacaglia en do menor, en ocho partes, que va diciendo qué se oye en cada una.
 - **Que se vea de lejos lo que se toca**: con el Synthi entero en pantalla, cada mando que se mueve lleva alrededor una luz que no encoge con él, sigue encendida mientras se mueve y se apaga despacio; un pin que se pone es un fogonazo que se

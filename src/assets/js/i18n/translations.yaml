@@ -8026,6 +8026,96 @@ demos.ichRufZuDir.8:
   pt: "A resposta: outra vez o chamamento, de longe e com outra voz; onde havia um lá bemol, há um lá natural. Duas batidas, uma gota, e alguém solta o ar."
   cs: "Odpověď: znovu volání, zdálky a jiným hlasem; kde bylo as, je teď a. Dva údery srdce, kapka a někdo vydechne."
 
+demos.tocataEnRe.name:
+  en: "A Nave That Isn't There"
+  es: "Una nave que no existe"
+  fr: "Une nef qui n'existe pas"
+  de: "Ein Kirchenschiff, das es nicht gibt"
+  it: "Una navata che non esiste"
+  pt: "Uma nave que não existe"
+  cs: "Chrámová loď, která není"
+
+demos.tocataEnRe.hear:
+  en: "Bach's Toccata in D minor, without the fugue. It was written for the nave of a church to fill its silences; here the music makes the nave, and then it is gone. It needs a powerful device: on a phone it may drop out."
+  es: "La tocata en re menor de Bach, sin la fuga. Está escrita para que la nave de una iglesia llene sus silencios; aquí la nave la hace la música, y luego se va. Pide un aparato potente: en un móvil puede cortarse."
+  fr: "La toccata en ré mineur de Bach, sans la fugue. Elle est écrite pour que la nef d'une église remplisse ses silences ; ici, c'est la musique qui fait la nef, puis la nef s'en va. Elle demande un appareil puissant : sur un téléphone, le son peut se couper."
+  de: "Bachs Toccata in d-Moll, ohne die Fuge. Sie ist so geschrieben, dass ein Kirchenschiff ihre Pausen füllt; hier baut die Musik das Kirchenschiff selbst, und dann ist es fort. Sie braucht ein starkes Gerät: Auf einem Handy kann der Ton aussetzen."
+  it: "La toccata in re minore di Bach, senza la fuga. È scritta perché la navata di una chiesa ne riempia i silenzi; qui la navata la fa la musica, e poi se ne va. Richiede un dispositivo potente: su un telefono il suono può interrompersi."
+  pt: "A tocata em ré menor de Bach, sem a fuga. Está escrita para que a nave de uma igreja encha os seus silêncios; aqui é a música que faz a nave, e depois a nave vai-se. Pede um aparelho potente: num telemóvel o som pode falhar."
+  cs: "Bachova toccata d moll, bez fugy. Je psaná tak, aby její ticho vyplnila chrámová loď; tady tu loď vytváří sama hudba, a pak zmizí. Potřebuje výkonné zařízení: na telefonu může zvuk vypadávat."
+
+demos.tocataEnRe.1:
+  en: "Someone is there: the three calls, in bronze. Each note is a bar that is bowed and goes on ringing, with the metal twisting on both sides."
+  es: "Hay alguien: las tres llamadas, en bronce. Cada nota es una barra que se frota y se queda sonando, con el metal torciéndose a los dos lados."
+  fr: "Il y a quelqu'un : les trois appels, en bronze. Chaque note est une barre que l'on frotte et qui continue de sonner, et le métal se tord des deux côtés."
+  de: "Da ist jemand: die drei Rufe, in Bronze. Jede Note ist ein Stab, der gestrichen wird und weiterklingt, und auf beiden Seiten windet sich das Metall."
+  it: "C'è qualcuno: le tre chiamate, in bronzo. Ogni nota è una barra che si sfrega e continua a suonare, con il metallo che si torce ai due lati."
+  pt: "Há alguém: os três chamamentos, em bronze. Cada nota é uma barra que se fricciona e fica a soar, com o metal a torcer-se dos dois lados."
+  cs: "Někdo tu je: tři volání v bronzu. Každý tón je tyč, po které se táhne smyčcem a která zní dál, a kov se na obou stranách kroutí."
+
+demos.tocataEnRe.2:
+  en: "The pile: Bach's chord rises note by note and does not leave. It grows to a roar, and what was inside it was D major."
+  es: "El montón: el acorde de Bach se levanta nota a nota y ya no se va. Crece hasta un rugido, y lo que había dentro era re mayor."
+  fr: "L'amas : l'accord de Bach s'élève note à note et ne s'en va plus. Il grandit jusqu'au rugissement, et ce qu'il y avait dedans, c'était ré majeur."
+  de: "Der Haufen: Bachs Akkord baut sich Ton für Ton auf und geht nicht mehr weg. Er wächst bis zum Brüllen, und was darin steckte, war D-Dur."
+  it: "Il mucchio: l'accordo di Bach si alza nota dopo nota e non se ne va più. Cresce fino a un ruggito, e quello che c'era dentro era re maggiore."
+  pt: "O monte: o acorde de Bach ergue-se nota a nota e já não se vai embora. Cresce até um rugido, e o que havia lá dentro era ré maior."
+  cs: "Hromada: Bachův akord se zvedá tón po tónu a už neodejde. Roste až k řevu, a to, co bylo uvnitř, bylo D dur."
+
+demos.tocataEnRe.3:
+  en: "The runs: bronze, reed, air and metal pass the triplets to one another, from 4 notes a second to 30, until everything falls to the bottom."
+  es: "Las carreras: bronce, lengüeta, aire y metal se pasan los tresillos, de 4 notas por segundo a 30, hasta que todo cae al fondo."
+  fr: "Les courses : bronze, anche, air et métal se passent les triolets, de 4 notes par seconde à 30, jusqu'à ce que tout tombe au fond."
+  de: "Die Läufe: Bronze, Zungenklang, Luft und Metall reichen sich die Triolen weiter, von 4 Noten pro Sekunde bis 30, bis alles in die Tiefe fällt."
+  it: "Le corse: bronzo, ancia, aria e metallo si passano le terzine, da 4 note al secondo a 30, finché tutto cade in fondo."
+  pt: "As corridas: bronze, palheta, ar e metal passam as tercinas uns aos outros, de 4 notas por segundo a 30, até que tudo cai no fundo."
+  cs: "Běhy: bronz, jazýček, vzduch a kov si předávají trioly, od 4 tónů za sekundu po 30, až všechno spadne na dno."
+
+demos.tocataEnRe.4:
+  en: "Now there is a nave: the echo feeds the reverberation and the reverberation feeds the echo. A drop, which is a filter singing by itself, repeats an A, and the melody descends against it."
+  es: "Ya hay nave: el eco vuelve a la reverberación y la reverberación al eco. Una gota, que es un filtro cantando solo, repite un la, y contra ella baja la melodía."
+  fr: "Voilà la nef : l'écho revient à la réverbération et la réverbération à l'écho. Une goutte, qui est un filtre chantant tout seul, répète un la, et la mélodie descend contre elle."
+  de: "Jetzt ist das Kirchenschiff da: Das Echo speist den Nachhall und der Nachhall das Echo. Ein Tropfen, ein von selbst singendes Filter, wiederholt ein A, und dagegen sinkt die Melodie."
+  it: "Ora la navata c'è: l'eco torna al riverbero e il riverbero all'eco. Una goccia, che è un filtro che canta da solo, ripete un la, e contro di lei scende la melodia."
+  pt: "Já há nave: o eco volta à reverberação e a reverberação ao eco. Uma gota, que é um filtro a cantar sozinho, repete um lá, e contra ela desce a melodia."
+  cs: "Teď tu loď je: ozvěna se vrací do dozvuku a dozvuk do ozvěny. Kapka, filtr, který zpívá sám, opakuje tón a a proti ní klesá melodie."
+
+demos.tocataEnRe.5:
+  en: "They answer: the chords are close, and from far away they come back as something else, air, water or metal. The answer comes sooner each time, until you cannot tell who is asking."
+  es: "Contestan: cerca, los acordes; de lejos vuelven hechos otra cosa, aire, agua o metal. Cada vez contestan antes, hasta que no se sabe quién pregunta."
+  fr: "On répond : les accords sont tout près, et de loin ils reviennent changés, en air, en eau ou en métal. La réponse vient de plus en plus tôt, et l'on ne sait plus qui demande."
+  de: "Sie antworten: Nah sind die Akkorde, und von fern kommen sie verwandelt zurück, als Luft, Wasser oder Metall. Die Antwort kommt immer früher, bis man nicht mehr weiß, wer fragt."
+  it: "Rispondono: vicino, gli accordi; da lontano tornano fatti d'altro, aria, acqua o metallo. Rispondono sempre prima, finché non si sa più chi domanda."
+  pt: "Respondem: perto, os acordes; de longe voltam feitos outra coisa, ar, água ou metal. Respondem cada vez mais cedo, até não se saber quem pergunta."
+  cs: "Odpovídají: akordy jsou blízko a zdálky se vracejí proměněné ve vzduch, vodu nebo kov. Odpověď přichází pokaždé dřív, až není jasné, kdo se ptá."
+
+demos.tocataEnRe.6:
+  en: "The tremor: a single trilling chord sinks to the bottom and climbs back, tightening. Then four blows, and between them the nave holds on alone."
+  es: "El temblor: un solo acorde que trina, baja al fondo y sube apretando. Luego, cuatro golpes, y entre uno y otro la nave aguanta sola."
+  fr: "Le tremblement : un seul accord en trille descend au fond et remonte en se serrant. Puis quatre coups, et entre eux la nef tient toute seule."
+  de: "Das Beben: ein einziger trillernder Akkord sinkt in die Tiefe und steigt drängend wieder auf. Dann vier Schläge, und dazwischen klingt das Kirchenschiff allein weiter."
+  it: "Il tremito: un solo accordo che trilla scende in fondo e risale stringendo. Poi quattro colpi, e tra l'uno e l'altro la navata regge da sola."
+  pt: "O tremor: um só acorde em trilo desce ao fundo e sobe a apertar. Depois, quatro golpes, e entre um e outro a nave aguenta sozinha."
+  cs: "Chvění: jediný trylkující akord klesne na dno a naléhavě stoupá zpět. Pak čtyři údery a mezi nimi zní loď dál sama."
+
+demos.tocataEnRe.7:
+  en: "The pedal, alone: the nave closes and only the bass line is left, right beside you. When it is over, its shadow repeats it."
+  es: "El pedal, solo: la nave se cierra y queda la línea del bajo, a un palmo. Cuando ya se ha acabado, su sombra la repite."
+  fr: "Le pédalier, seul : la nef se referme et il reste la ligne de basse, toute proche. Quand elle est finie, son ombre la répète."
+  de: "Das Pedal, allein: Das Kirchenschiff schließt sich, und es bleibt die Basslinie, ganz nah. Als sie schon zu Ende ist, wiederholt sie ihr Schatten."
+  it: "Il pedale, da solo: la navata si chiude e resta la linea del basso, a un palmo. Quando è già finita, la sua ombra la ripete."
+  pt: "A pedaleira, sozinha: a nave fecha-se e fica a linha do baixo, a um palmo. Quando já acabou, a sua sombra repete-a."
+  cs: "Pedál sám: loď se zavře a zůstane jen basová linka, docela blízko. Když už skončila, zopakuje ji její stín."
+
+demos.tocataEnRe.8:
+  en: "No one is there: the call again, made of air and from far away. Someone breathes in and says nothing. A D remains, which is two, until it is one."
+  es: "No hay nadie: la llamada otra vez, de aire y de lejos. Alguien toma aire y no dice nada. Queda un re, que son dos, hasta que es uno."
+  fr: "Il n'y a personne : l'appel de nouveau, fait d'air et venu de loin. Quelqu'un prend son souffle et ne dit rien. Reste un ré, qui est deux, jusqu'à n'être qu'un."
+  de: "Niemand ist da: noch einmal der Ruf, aus Luft und von fern. Jemand holt Luft und sagt nichts. Es bleibt ein D, das zwei ist, bis es eines ist."
+  it: "Non c'è nessuno: di nuovo la chiamata, d'aria e da lontano. Qualcuno prende fiato e non dice nulla. Resta un re, che sono due, finché è uno."
+  pt: "Não há ninguém: outra vez o chamamento, de ar e de longe. Alguém toma ar e não diz nada. Fica um ré, que são dois, até ser um."
+  cs: "Nikdo tu není: znovu volání, ze vzduchu a zdálky. Někdo se nadechne a nic neřekne. Zůstává tón d, který je dvojí, až je jeden."
+
 # CÓMO ESTÁ EL SYNTHI (estado/)
 # ═══════════════════════════════════════════════════════════════════════════════
 

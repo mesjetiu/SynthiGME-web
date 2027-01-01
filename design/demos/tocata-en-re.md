@@ -149,3 +149,5 @@ De 2:29 a 3:02, tocadas en Node, y **sin oírlas nadie**. Las seis primeras, eve
 - **La vida de dentro**: la 7, de 0,8 a 2,5 (media, unos 2), con 14 a 23 tercios llenos; la 8, de 1,1 a 2, con 12 a 20, hasta que se apaga.
 - **El final se apaga solo**: de −31 a −77 en cuatro segundos y medio, y luego nada. Cuando ya no suena, todo lo que da sonido queda a cero, los filtros sin resonar, el eco y el muelle cerrados, y no hay ningún pin puesto.
 - **El gasto**: 29,7 % de un núcleo la 7 y 29,6 la 8; el peor segundo, 31,1.
+- **Afinación** (`afinacion-partitura.py`), a menos de 10 cents: el gong, 18 de 18; la cuerda, 17 de 18 (la otra, a 11); la sombra de aire, 16 de 17 en la 7 y 5 de 5 en la 8; el re del final, a 0. La que falta es un re de tres décimas a 2:31: en la nota entera
+  manda el re (294 Hz), y en media nota el ruido parte la cima en dos.

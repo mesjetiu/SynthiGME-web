@@ -588,6 +588,8 @@ const RE7 = x7; pisa(RE7, midi('re3'), 3.1, 0.95, { arco: 0.1, abre: 1900, r: 5 
 [['sol4', 0.5, 0.33], ['fa4', 0.83, 0.33], ['mi4', 1.16, 0.55], ['fa4', 1.71, 1.1]].forEach(([n, x, d], i) => { asoma(RE7 + x, n, 0.72 - 0.05 * i, d * 1.9, 3 + i % 2, 0.04); AIRE7.push({ b: P7 + RE7 + x + 1.25, n: midi(n) + 12, d: d * 1.03 }); });
 p.gesto(P7 + RE7 + 0.5, P7 + RE7 + 1.65, 'salida/8/level', 7); p.pin(P7 + RE7 + 1.7, 'audio', 'env/2', 'reverb');   // la sombra ya no está aquí: entra por el muelle
 repica(SIETE, [1, 2, 3, 4], P7 - 1, P8 + 0.3); gong(PEDAL7, P8 + 0.94); teclea('lower', AIRE7);
+PEDAL7.forEach(([t, n, , d], i) => SUENA.push(['7 gong', t + 0.05, t + d, hercios(n), 6], ['7 cuerda', t + 0.05, t + d, hercios(n + 12), 1 + i % 2]));
+SUENA.push(...AIRE7.filter(({ d }) => d > 0.25).map(({ b, n, d }) => ['7 sombra', b, b + d, hercios(n), 5]));
 // El metal va con la voz: salta con cada nota, se abre, y se tuerce un poco mientras dura
 LUZ.forEach(([s, d, f, a], i) => {
   p.gesto(s - 0.02, s + 0.03, 'osc/7/frequency', hz(f)).gesto(s + 0.05, s + d - 0.03, 'osc/7/frequency', hz(f * (i % 2 ? 1.07 : 0.94)));
@@ -619,6 +621,7 @@ for (const [o, r] of [[3, -0.6], [4, 0.9]]) OCHO.push({ o, s: TOMA + 0.1, n: mid
 // El re, que son dos
 OCHO.push({ o: 1, s: TOMA - 1, n: midi('re3'), a: 0.42, sube: 1.6, aguanta: 2.2, cola: CALLA8 - TOMA - 0.7 }, { o: 2, s: TOMA - 0.6, n: midi('re3'), a: 0.42, sube: 1.6, aguanta: 1.8, cola: CALLA8 - TOMA - 1.1, roza: 1.5, va: [CALLA8 - TOMA - 1, -0.177] });
 repica(OCHO, [3, 4, 1, 2], P8 + 0.32, CALLA8 - 0.1); teclea('lower', AIRE8);
+SUENA.push(...AIRE8.filter(({ d }) => d > 0.25).map(({ b, n, d }) => ['8 sombra', b, b + d, hercios(typeof n === 'string' ? midi(n) : n), 5]), ['8 re', SOLO + 0.5, SOLO + 2.5, hercios(midi('re3')), 1]);
 va('osc/9/sineLevel', [[P8 + 0.95, 0], [T8 + 0.6, niv(0.3)], [T8 + 2.6, niv(0.14)], [T8 + 4.6, niv(0.32)], [TOMA, niv(0.12)], [TOMA + 1.4, niv(0.3)], [SOLO + 1.5, niv(0.4)], [CALLA8 - 0.1, 0]], recto);
 for (const [c, x] of [[1, -1], [2, 1]]) { va(`salida/${c}/level`, [[P8 + 0.31, 0], [T8, 7.9], [TOMA, 7.9], [SOLO, 8.2], [CALLA8 - 0.1, 7.6]]); va(`salida/${c}/pan`, [[P8 + 0.3, 0], [T8 + 1, x * 0.9], [TOMA, x * 0.8], [CALLA8, 0]]); }
 va('salida/3/level', [[P8 - 0.3, 0], [T8, 8.1], [T8 + 2, 8.3], [T8 + 5, 8.1], [TOMA, 7.9], [TOMA + 1.4, 8.3], [SOLO, 7], [CALLA8 - 0.5, 5]]); va('salida/3/pan', [[P8 + 0.1, 0], [T8 + 2.5, -0.8], [TOMA, 0.7], [CALLA8, 0]]);

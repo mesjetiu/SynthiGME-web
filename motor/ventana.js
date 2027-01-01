@@ -62,10 +62,17 @@ export function VENTANA(CONTEXTO, api) {
   };
   /** Ya no se va a las dieciséis: lo guardado, fuera */
   const dejar = () => { abriendo = false; const l = guardado; guardado = null; if (l?.length) api.mandar(`${l.join('\n')}\n! ya\n`); };
+  // En estéreo, la web tiene que ver lo mismo que sin las dieciséis: su latencia, sus tarjetas y nada con que cambiarlas. Que se quieren lo dice lo guardado, que
+  // Ajustes escribe antes de llamar a quien las pone. Y se siguen dando por puestas hasta que se ha vuelto a la tarjeta, que es lo último que hace la web
+  let dado = false, puestas = false, fallado = false;
+  const elegidas = () => localStorage.getItem('synthigme-output-mode') === 'multichannel';
+  const activo = () => { if (fallado) return false; if (dado && elegidas()) puestas = true; return puestas || elegidas(); };
   const irA = async ({ destination }, id) => {
     if (id === CANALES) { c.vaciar(); abriendo = true;   // lo de antes, con su destino
       destination.maxChannelCount = 8; return; }
-    if (id !== '') throw new DOMException('el motor suena por la tarjeta del sistema', 'NotFoundError');
+    // De vuelta, cualquiera es la del sistema: en estéreo no se ha podido elegir otra
+    if (!elegidas()) puestas = false;
+    else if (id !== '') throw new DOMException('el motor suena por la tarjeta del sistema', 'NotFoundError');
     destination.maxChannelCount = canales;
   };
   class Muda extends EventTarget { port = { postMessage() {} }; connect() {} disconnect() {} }
@@ -84,21 +91,23 @@ export function VENTANA(CONTEXTO, api) {
     } };
     return sale;
   };
+  if (api.tomas) Object.defineProperty(window.multicanalAPI, 'activo', { configurable: true, enumerable: true, get: activo, set: (si) => { fallado = !si; } });
   if (api.tomas && globalThis.navigator?.mediaDevices) {
     const { mediaDevices } = navigator, lista = mediaDevices.enumerateDevices.bind(mediaDevices);
     const nuestras = [[CANALES, 'SynthiGME Out 1-8'], [MEZCLAS, 'SynthiGME Pan+Send']].map(([deviceId, label]) => ({ kind: 'audiooutput', deviceId, label, groupId: 'synthigme' }));
-    mediaDevices.enumerateDevices = async () => [...await lista(), ...nuestras];
+    mediaDevices.enumerateDevices = async () => { const van = activo(), suyas = await lista(); return van ? [...suyas, ...nuestras] : suyas; };
   }
 
   // El del Synthi es el nuestro, y es el que se pide con su colchón y nada más (core/engine.js). El de la prueba de latencia, que llega después, el de las
   // entradas multicanal y el del huevo de Pascua, el del navegador; y las piezas, según de qué contexto sean
   const suyas = Object.fromEntries(Object.keys(c.clases).map(k => [k, window[k]])), { AudioContext } = c.clases;
   c.poner(window);
-  let dado = false;
   const abrir = { construct(C, [o = {}]) {
     if (api.tomas && o.sinkId === MEZCLAS) return new Otro();
     if (dado || !('latencyHint' in o) || 'sinkId' in o || 'sampleRate' in o) return new suyas.AudioContext(o);
-    dado = true; const ctx = new C(o); if (api.tomas) ctx.setSinkId = (id) => irA(ctx, id); return ctx;
+    dado = true; const ctx = new C(o), pon = (id) => irA(ctx, id);
+    if (api.tomas) Object.defineProperty(ctx, 'setSinkId', { configurable: true, get: () => (activo() || puestas ? pon : undefined) });
+    return ctx;
   } };
   const segunCual = (k) => ({ construct(C, a) {
     if (k === 'AudioWorkletNode' && a[0] instanceof Otro) return new Muda();

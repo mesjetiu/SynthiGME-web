@@ -68,7 +68,7 @@ describe('con SYNTHIGME_MOTOR=1', () => {
     const g = da('/motor.js?1'); assert.equal(g.codigo, 200); assert.equal(g.tipo, 'application/javascript'); assert.doesNotMatch(g.texto, /^export /m); new vm.Script(g.texto);
     const e = {}; await oye['motor:abrir'](e); assert.deepEqual(e.returnValue, { error: 'no está el programa' });
     const { window } = preload(['electron', '--synthigme-motor']);
-    assert.equal(window.motorAPI.hz, 44100); assert.equal(window.sonidoNativoAPI.posible, false); assert.ok(window.motorAPI.tomas && window.multicanalAPI.posible && window.multicanalAPI.activo); await assert.rejects(window.multicanalAPI.abrirEntradas(), { message: /catorce entradas/ });
+    assert.equal(window.motorAPI.hz, 44100); assert.equal(window.sonidoNativoAPI.posible, false); assert.ok(window.motorAPI.tomas && window.multicanalAPI.posible); assert.equal(window.multicanalAPI.activo, false, 'en estéreo, hasta que se elijan (motor/ventana.js)'); await assert.rejects(window.multicanalAPI.abrirEntradas(), { message: /catorce entradas/ });
   });
   it('el guion va antes que nada de la web, y en el instalador también', () => {
     const html = new Motor({ env: {} }).pagina(readFileSync('src/index.html'));

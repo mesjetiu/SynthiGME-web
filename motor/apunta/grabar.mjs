@@ -145,7 +145,15 @@ export async function tocar(cual, conApuntador) {
   const { page, errores, cerrar } = await abrir({ antes, ...process.env.WEB && { web: path.resolve(process.env.WEB) }, ancho: 1000, alto: 600, almacen: { 'synthigme-efectos-forzados': 'performance', 'synthigme-ask-before-restore': 'false' } });
   try {
     await conApuntador?.conPagina?.(page, { bloques });
-    const r = await page.evaluate(TOCAR, { gestos, bloques, cada });
+    // Si se queda parada, que lo diga, en vez de esperar para siempre
+    let va = -1, quieta = 0, vigila;
+    const parada = new Promise((_, mal) => { vigila = setInterval(async () => {
+      const b = await Promise.race([page.evaluate(() => window.__lleva?.b ?? 0), new Promise(r => setTimeout(r, 15000, 'la página no contesta'))]).catch(e => e.message);
+      if (process.env.CUENTA) console.error(`${new Date().toISOString().slice(11, 19)} bloque ${b} de ${bloques}`);
+      quieta = b === va || typeof b === 'string' ? quieta + 1 : 0; va = b;
+      if (quieta >= 6) mal(new Error(`la grabación lleva dos minutos parada: ${b} de ${bloques}`));
+    }, 20000); });
+    const r = await Promise.race([page.evaluate(TOCAR, { gestos, bloques, cada }), parada]).finally(() => clearInterval(vigila));
     // Del montaje, no del Synthi: src/ no trae el service worker, y aquí además va bloqueado
     const suyos = [...r.errores, ...errores.filter(e => !/status of 404|\[ServiceWorker\]/.test(e))];
     if (suyos.length) throw new Error(`la web falla: ${suyos.slice(0, 5).join('\n')}`);

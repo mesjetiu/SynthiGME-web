@@ -1690,6 +1690,17 @@ Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos 
 dejaba paneles enteros negros o a medio pintar durante un fotograma. Grabando la pantalla, 18 s, dos veces de cada: con la capa, 2 y 1 fotogramas con trozos negros; sin ella, ninguno. El porqué, sin comprobar: lo que va
 por encima del mando en el panel puede acabar en capas suyas, y no caber en la memoria de la tarjeta. **Las imágenes por segundo no bastan para dar por bueno un arreglo así: hay que grabar la pantalla y buscar lo negro.** Se queda lo de `:has()`.
 
+### Los mandos que giran, aparte (IMG2, 1-ene-2027; a medias, sin publicar)
+
+`ui/mandosQueGiran.js`. El reparto de un mando redondo:
+
+- **Gira** la falda con su escala (en los de diez vueltas, el rotor). **No giran** el capuchón con su luz, el aro y la cifra, que van encima, ni el sector negro del panel 3, que se queda en la foto.
+- **214 mandos** en los paneles 1 a 4, con **44 dibujos** distintos contando las cifras de 0 a 10. Una lámina de 2000×444: 3,6 MB sin comprimir, sin contar sus reducciones. Dos piezas por mando, y solo mientras gira.
+- El primer cambio rehace la foto, como siempre; al segundo seguido, esa foto sale sin el mando y se pinta encima. Al parar (1,5 s), una foto con él. Un patch sigue costando una.
+- **Fuera:** el panel 7 (perillas y faders), porque su foto es también la piel del relieve, y los lienzos sin WebGL.
+
+**Todavía no se ve igual** (`mandos_que_giran.mjs`, cinco ángulos, 1480×924, densidad 2; de 0 a 255, media y el peor píxel, el máximo de los cinco). Pintado aparte contra su foto: de 1,5 a 5,4, y hasta 102. Dos fotos del mismo mando: hasta 0,05, y 3. Los de 19 a 39 px del panel 2 son los peores. La causa no está mirada. **Lo que ahorra tampoco está medido**: `imagen.mjs` ya sabe alternarlo (`CAPAS=girar`).
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

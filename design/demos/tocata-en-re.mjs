@@ -1,6 +1,6 @@
 /**
  * «Una nave que no existe»: música electroacústica sobre la tocata en re menor, BWV 565, sin la fuga. La forma, las dinámicas y de
- * dónde son las notas, en tocata-en-re.md. De momento, hasta la parte 7.
+ * dónde son las notas, en tocata-en-re.md.
  *
  * Seis barras de bronce (osc/1-6, a los lados), que por dos senos ajenos (osc/7 y 8) son metal (salida/3 y 4) y por un ruido muy grave,
  * roce (salida/5); el gong de debajo (osc/9), el muelle y el eco. No se desmonta: en la 2 las barras se quedan y se hacen acorde, y en la 3
@@ -586,7 +586,8 @@ pisa(x7, midi('la2'), 1.6, 0.85, { arco: 0.07, abre: 2600, r: 6 }); asoma(x7 + 0
 // Re. Y arriba, sol, fa, mi, fa: menor. La sombra lo repite cuando ya se ha acabado
 const RE7 = x7; pisa(RE7, midi('re3'), 3.1, 0.95, { arco: 0.1, abre: 1900, r: 5 });
 [['sol4', 0.5, 0.33], ['fa4', 0.83, 0.33], ['mi4', 1.16, 0.55], ['fa4', 1.71, 1.1]].forEach(([n, x, d], i) => { asoma(RE7 + x, n, 0.72 - 0.05 * i, d * 1.9, 3 + i % 2, 0.04); AIRE7.push({ b: P7 + RE7 + x + 1.25, n: midi(n) + 12, d: d * 1.03 }); });
-repica(SIETE, [1, 2, 3, 4], P7 - 1, P8 + 0.3); gong(PEDAL7, P8 + 1.2); teclea('lower', AIRE7);
+p.gesto(P7 + RE7 + 0.5, P7 + RE7 + 1.65, 'salida/8/level', 7); p.pin(P7 + RE7 + 1.7, 'audio', 'env/2', 'reverb');   // la sombra ya no está aquí: entra por el muelle
+repica(SIETE, [1, 2, 3, 4], P7 - 1, P8 + 0.3); gong(PEDAL7, P8 + 0.94); teclea('lower', AIRE7);
 // El metal va con la voz: salta con cada nota, se abre, y se tuerce un poco mientras dura
 LUZ.forEach(([s, d, f, a], i) => {
   p.gesto(s - 0.02, s + 0.03, 'osc/7/frequency', hz(f)).gesto(s + 0.05, s + d - 0.03, 'osc/7/frequency', hz(f * (i % 2 ? 1.07 : 0.94)));
@@ -597,7 +598,43 @@ va('salida/5/level', [[P7, 0], [P7 + 0.3, 8.5], [P7 + 5.4, 8.6], [P7 + 7.4, 8.2]
 for (const [c, x] of [[1, -1], [2, 1]]) { va(`salida/${c}/level`, [[P7 + 5.5, 0], [P7 + 7.5, 8.8], [P7 + RE7, 8.6], [P8, 7.6]]); va(`salida/${c}/pan`, [[P7 + 2, 0], [P7 + RE7, x * 0.12]]); }
 va('salida/6/level', [[P7 + 7.4, 0], [P7 + RE7, 8.9], [P8, 8.4]]);
 
-export const FIN = P8;
+// ── 8. No hay nadie ─────────────────────────────────────────────────────────
+// La nave, otra vez abierta y ya sin nadie. Llama la sombra, de aire y muy lejos, y lo que toca se queda en el bronce, hecho acorde. Del
+// otro lado alguien toma aire, y no dice nada. Queda un re, que son dos, hasta que es uno
+p.parte(P8 - 0.05);
+const T8 = P8 + 1.3, TOMA = T8 + 7.1, SOLO = TOMA + 2.1, CALLA8 = SOLO + 6, FIN = CALLA8 + 2, OCHO = [], AIRE8 = [];
+p.pines(P8 + 0.34, [...[1, 2, 3, 4].map(o => ['audio', `osc/${o}/sineSaw`, 'reverb']), ['audio', 'eco', 'reverb', 'PURPLE']], 0.01);
+va('eco/level', [[P8 - 0.2, 0], [T8, 4.05], [SOLO, 4.05], [SOLO + 3.5, 3.75], [CALLA8 - 0.3, 0]]);
+va('salida/8/level', [[P8 - 0.2, 0], [T8, 7.1], [TOMA, 7.1], [SOLO, 7.5], [CALLA8 - 0.2, 7.1]]); va('salida/7/level', [[P8 - 0.2, 0], [T8, 7.3], [TOMA, 7.2], [SOLO, 7.7], [CALLA8 - 0.2, 7.2]]);
+va('salida/7/pan', [[P8, 0], [T8 + 3, -0.8], [TOMA, 0.8], [CALLA8, 0]]); va('salida/8/pan', [[P8, 0], [T8 + 3, 0.5], [TOMA, -0.5], [CALLA8, 0]]);
+// La llamada, entera y sin prisa
+dicho('la5 .17,sol5 .16,la5 1.95,- .75,sol5 .2,fa5 .21,mi5 .23,re5 .28,do+5 .85,re5 1.5').forEach(([x, n, d], i) => {
+  AIRE8.push({ b: T8 + x, n, d: d * 1.03 });
+  OCHO.push({ s: T8 + x + (d > 0.18 ? 0.18 : 0.03), n: n - 12, a: d > 0.8 ? 0.34 : 0.26, sube: Math.min(0.9, d * 0.5), aguanta: d * 0.5, cola: d > 0.8 ? 2.6 : 1.6, roza: i % 2 ? 0.7 : -0.7, raspa: 0.6, va: [3, i % 2 ? 0.2 : -0.25] });
+});
+// Alguien toma aire: el arco se apoya en el la de la otra mano, aprieta, y se levanta
+p.poner(TOMA - 0.1, { 'env/2/attack': 6.6 });
+AIRE8.push({ b: TOMA, n: midi('la3'), d: 1.5 });
+for (const [o, r] of [[3, -0.6], [4, 0.9]]) OCHO.push({ o, s: TOMA + 0.1, n: midi('la3'), a: 0.5, sube: 1.35, aguanta: 0.02, cola: 0.5, roza: r, raspa: 1 });
+// El re, que son dos
+OCHO.push({ o: 1, s: TOMA - 1, n: midi('re3'), a: 0.42, sube: 1.6, aguanta: 2.2, cola: CALLA8 - TOMA - 0.7 }, { o: 2, s: TOMA - 0.6, n: midi('re3'), a: 0.42, sube: 1.6, aguanta: 1.8, cola: CALLA8 - TOMA - 1.1, roza: 1.5, va: [CALLA8 - TOMA - 1, -0.177] });
+repica(OCHO, [3, 4, 1, 2], P8 + 0.32, CALLA8 - 0.1); teclea('lower', AIRE8);
+va('osc/9/sineLevel', [[P8 + 0.95, 0], [T8 + 0.6, niv(0.3)], [T8 + 2.6, niv(0.14)], [T8 + 4.6, niv(0.32)], [TOMA, niv(0.12)], [TOMA + 1.4, niv(0.3)], [SOLO + 1.5, niv(0.4)], [CALLA8 - 0.1, 0]], recto);
+for (const [c, x] of [[1, -1], [2, 1]]) { va(`salida/${c}/level`, [[P8 + 0.31, 0], [T8, 7.9], [TOMA, 7.9], [SOLO, 8.2], [CALLA8 - 0.1, 7.6]]); va(`salida/${c}/pan`, [[P8 + 0.3, 0], [T8 + 1, x * 0.9], [TOMA, x * 0.8], [CALLA8, 0]]); }
+va('salida/3/level', [[P8 - 0.3, 0], [T8, 8.1], [T8 + 2, 8.3], [T8 + 5, 8.1], [TOMA, 7.9], [TOMA + 1.4, 8.3], [SOLO, 7], [CALLA8 - 0.5, 5]]); va('salida/3/pan', [[P8 + 0.1, 0], [T8 + 2.5, -0.8], [TOMA, 0.7], [CALLA8, 0]]);
+va('lp/2/frequency', [[P8 + 0.1, 0], [T8 + 1.2, filtro(1900)], [T8 + 3, filtro(700)], [T8 + 4.6, filtro(1700)], [TOMA, filtro(600)], [TOMA + 1.4, filtro(3200)], [SOLO, filtro(500)], [CALLA8 - 0.5, filtro(260)]]);
+va('osc/7/frequency', [[P8 + 0.1, 0], [T8 + 2.5, hz(1187)], [TOMA, hz(1290)], [TOMA + 1.5, hz(1109)], [CALLA8 - 0.5, hz(880)]]);
+va('salida/5/level', [[P8 + 0.05, 0], [T8 - 0.05, 7.4], [T8 + 5, 7.4], [TOMA, 7.3], [TOMA + 1.4, 8.1], [SOLO, 6]]); va('salida/5/pan', [[P8, 0], [T8 - 0.1, 0.8], [T8 + 4, 0.5], [TOMA - 0.05, -0.8]]);
+va('salida/6/level', [[P8 + 0.1, 0], [T8 + 1, 8.1], [SOLO, 8.1], [CALLA8 - 0.3, 7.7]]);
+// Y todo, en paz: lo que da sonido, a cero; los filtros, sin resonar; el muelle y el eco, cerrados; y los pines, fuera
+for (const c of [1, 2, 3, 4, 5, 6, 7, 8]) p.gesto(CALLA8 - 0.05, CALLA8 + 0.7, `salida/${c}/level`, 0);
+p.poner(CALLA8 + 0.8, {
+  ...Object.assign({}, ...[1, 2, 3, 4, 5, 6, 9].map(o => de(`osc/${o}`, { sineLevel: 0, sawtoothLevel: 0 }))), 'osc/7/pulseLevel': 0, 'osc/8/pulseLevel': 0, 'osc/12/sineLevel': 0, 'ruido/1/level': 0,
+  ...de('eco', { level: 0, feedback: 0, mix: 0 }), ...de('reverb', { level: 0, mix: 0 }), ...Object.assign({}, ...['lp/1', 'lp/2', 'lp/3'].map(f => de(f, { response: 0, level: 0 }))), ...Object.assign({}, ...[1, 2, 3].map(a => ({ [`anillo/${a}/level`]: 0 })))
+});
+p.despeja(CALLA8 + 0.9);
+
+export { FIN };
 export const SITIOS = { P2, RUGE, VACIO, CALLA2, P3, F1, P3B, F2, P3C, F3, P4, Q, FONDO, P5, P6, ABAJO, SUBE6, ARRIBA, G1, P7, P8, FIN };
 
-export default p.sesion({ nombre: 'Una nave que no existe', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN + 1.2 });
+export default p.sesion({ nombre: 'Una nave que no existe', fecha: '2027-01-01T12:00:00.000Z', duracion: FIN });

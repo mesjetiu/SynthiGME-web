@@ -50,11 +50,10 @@ function mirarElAparato() {
 
 /** El lector del motor, solo, en un núcleo de los grandes: lo que tarda cada bloque y lo que gasta cada pieza */
 function aFichero() {
-  const aqui = `${CARPETA}/carga.txt`, f64 = `${CARPETA}/carga.f64`; writeFileSync(aqui, texto);
+  const aqui = `${CARPETA}/carga.txt`, f64 = `${CARPETA}/carga.f64`, hasta = Math.min(+QUIETA, bloques); writeFileSync(aqui, texto.replace(/^(motor \S+ \S+) \d+/, `$1 ${hasta}`));
   const abi = alli('getprop ro.product.cpu.abi'), ultimo = +alli('ls -d /sys/devices/system/cpu/cpu[0-9]* | wc -l') - 1, mascara = (2 ** ultimo).toString(16);
   alli(`mkdir -p ${ALLI}`); adb('push', `${CARPETA}/${abi}/lector`, `${CARPETA}/${abi}/piezas`, aqui, `${ALLI}/`);
   const en = `cd ${ALLI} && chmod +x lector piezas && taskset ${mascara}`;
-  const hasta = Math.min(+QUIETA, bloques);
   const piezas = JSON.parse(alli(`${en} ./piezas carga.txt ${DESDE} ${hasta}`));
   alli(`${en} ./lector carga.txt perfil 1 carga.f64 2>/dev/null >/dev/null`); adb('pull', `${ALLI}/carga.f64`, f64);
   const x = readFileSync(f64), todos = new Float64Array(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)), v = [...todos.slice(+DESDE, hasta)].sort((a, b) => a - b), por = (p) => redondo(v[Math.min(v.length - 1, Math.floor(v.length * p))]);

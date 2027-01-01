@@ -13,7 +13,7 @@ export function margen(escalones) {
 
 /** `PAGINA`, el ensayo sin aparato: la dirección del depurador de un Chromium de aquí con la página de la prueba */
 export function aparato(SERIE, { ADB = `${homedir()}/.local/share/platform-tools/adb`, PAGINA } = {}) {
-  const adb = (...a) => execFileSync(ADB, ['-s', SERIE, ...a], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const adb = (...a) => execFileSync(ADB, ['-s', SERIE, ...a], { encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const alli = (o) => adb('shell', o);
 
   /** La página del APK, por el depurador de su WebView (o la del ensayo) */

@@ -11,6 +11,9 @@ fuera del navegador, por AAudio. No es la aplicación.
 | `jni.cpp`, `MotorOrden.java` | La salida por AAudio (baja latencia, dos ráfagas) y la orden de adb que la empieza y la para. Las cuentas, cada 10 s en el registro, con la etiqueta `N22a` |
 | `apk.sh` | Compila todo: hacen falta el SDK, el NDK y Java 21. El APK lleva otro identificador que el del Synthi, y no lo pisa |
 | `medir.mjs` | La medida entera, de una orden |
+| `carga.mjs`, `carga.h` | La prueba de carga, también de una orden: un trozo de una grabación, entera, y con osciladores y filtros de más hasta que corta. Cómo se pide, en su cabecera |
+| `aparato.mjs` | Lo que comparten las dos: adb, la página, y devolver el aparato como estaba |
+| `../../tests/motor/piezas.prueba.cpp` | Lo que gasta cada clase de pieza |
 
     motor/android/apk.sh <carpeta>
     g++ -std=c++17 -O2 -ffp-contract=off -DSIN_VIGILAR tests/motor/lector.prueba.cpp -o lector     # lo que sale en el ordenador, para comparar
@@ -51,3 +54,11 @@ acabar desinstala el APK.
 - **Quieto, la peor orden pasa de 40 ms** (96,9, 81,6 y 99,7 con una, dos y tres copias). Sin investigar; podría ser el arranque, que cae en esa parte.
 - **El hilo que manda las órdenes se retrasa a veces**: la peor, 28 bloques (75 ms). La cuenta de arriba empieza cuando la orden sale, así que ese retraso no está dentro.
 - Una tanda de cada cosa, en un solo aparato. La primera medida larga de la web se cortó y se repitió entera: al acabar estaba delante la tienda de aplicaciones.
+
+## Con lo más cargado: el trozo peor de «Sobre un bajo de Bach» (1-ene-2027, a medias)
+
+El mismo móvil, **solo a fichero, en un núcleo grande, con la pantalla apagada**; la grabación no está en el repo. Falta tocarlo en directo.
+
+- **µs por bloque, de 8.488: mediana 1.911, p99 2.253, peor 2.855; caben 2.667.** No cabe uno. En el ordenador, 479 de media.
+- **El reloj de los núcleos grandes se leyó a 1,2 GHz todo el rato**, también cargándolos; su máximo es 2,4. Con la pantalla encendida puede ser otro, y estas cifras, mejores: sin medir.
+- **Lo más caro**: los 7 filtros, 733; los 11 osciladores, 455; las 152 ganancias, 301; los 8 canales de salida, 267; la reverberación, 160; el eco, 102. Lo demás, 317 entre todo.

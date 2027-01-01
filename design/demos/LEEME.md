@@ -15,6 +15,7 @@ Hacer una: `<id>.mjs` es su partitura, con lo de `partitura.mjs`. Luego:
 | `escritorio.mjs` | Lo mismo, desde el menú de la aplicación de escritorio |
 | `gasto.mjs` | Cuánto procesador gasta |
 | `freno.mjs` | El hilo de audio, parte por parte, y con el procesador frenado, como en un móvil |
+| `vivo-partitura.py` | Cuánta vida hay dentro del sonido, segundo a segundo, para comparar una demo con otra |
 | `entera.mjs`, `parecido.py` | La toca entera, graba lo que sale por la tarjeta y lo compara con otra toma; la para a medias, la deshace y abre otro sonido encima |
 
 Lo que haga falta para cada guion, en su primera línea. Los del navegador van sobre lo compilado (`npm run build:web`), servido por http.

@@ -30,6 +30,7 @@ export class Partitura {
     this._van = new Map();
     this._parte = 0;
     this._grabado = [];
+    this._pines = new Map();
   }
 
   _a(s, clave, valor) {
@@ -51,7 +52,9 @@ export class Partitura {
   pin(s, matriz, origen, destino, color = matriz === 'audio' ? 'WHITE' : 'GREY') {
     const c = celdaDe([matriz, origen, destino]);
     if (!c) throw new Error(`no hay pin ${matriz} ${origen} → ${destino}`);
-    return this._a(s, `${matriz}/${c.r}/${c.c}`, color);
+    const clave = `${matriz}/${c.r}/${c.c}`;
+    if (color) this._pines.set(clave, [matriz, origen, destino]); else this._pines.delete(clave);
+    return this._a(s, clave, color);
   }
 
   /** Lleva un mando de donde esté a `hasta`. Los gestos de un mismo mando, en orden. */
@@ -69,6 +72,23 @@ export class Partitura {
   }
 
   quita(s, matriz, origen, destino) { return this.pin(s, matriz, origen, destino, null); }
+
+  /** Muchos pines seguidos, uno cada `paso` segundos: ['audio', 'eco', 'salida/3', 'CYAN'] */
+  pines(s, lista, paso = 0.016) { lista.forEach((x, i) => this.pin(s + i * paso, ...x)); return this; }
+
+  /** Quita todos los que hay puestos, menos los que se digan. Dice cuándo ha acabado. */
+  despeja(s, menos = [], paso = 0.012) {
+    const quedan = new Set(menos.map(x => x.join(' ')));
+    for (const x of [...this._pines.values()]) if (!quedan.has(x.join(' '))) { this.quita(s, ...x); s += paso; }
+    return s;
+  }
+
+  /** Quita los de esos módulos, uno cada `paso` segundos. */
+  despejaDe(s, modulos, paso = 0.016) {
+    const es = (x) => modulos.some(m => x === m || x.startsWith(`${m}/`));
+    for (const x of [...this._pines.values()]) if (es(x[1]) || es(x[2])) { this.quita(s, ...x); s += paso; }
+    return s;
+  }
 
   /** Un toque a un botón del secuenciador: runForward, stop, masterReset, resetSequence… */
   boton(s, nombre) { return this._a(s, `boton/${nombre}`, true); }
@@ -132,6 +152,11 @@ export const lento = (f) => redondo(6 + Math.log2(f / 0.678) / 1.6);
 export const canal = (n, level, pan = 0) => ({ [`salida/${n}/power`]: true, [`salida/${n}/level`]: level, [`salida/${n}/pan`]: pan });
 export const de = (modulo, mandos) => Object.fromEntries(Object.entries(mandos).map(([k, v]) => [`${modulo}/${k}`, v]));
 
+/** El segundo de cada negra cuando el reloj va de p0 a p1 negras por minuto con un solo giro del mando, que es exponencial. */
+export const acelera = (s, p0, p1, negras) => {
+  const k = (p1 - p0) / (60 * negras);
+  return Object.assign((b) => s + Math.log(1 + k * 60 * b / p0) / k, { s, p0, p1, negras, fin: s + Math.log(p1 / p0) / k });
+};
 /** El mando del reloj del secuenciador para esas negras por minuto. */
 export const reloj = (ppm, pasosPorNegra = 4) => redondo(10 * Math.log(ppm * pasosPorNegra / 60 / 0.1) / Math.log(500));
 /** El mando de frecuencia de un filtro: 2,4 octavas por unidad; resonando, canta a 1017 Hz en el 5 (medido). */

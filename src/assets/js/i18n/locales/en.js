@@ -871,7 +871,7 @@ export default {
   "demos.sobreUnBajoDeBach.7": "The ice: the notes of the theme, all at once and still. One by one they slide into C major.",
   "demos.sobreUnBajoDeBach.8": "The breath again, backwards: it whistles the whole theme and turns back into air.",
   "demos.ichRufZuDir.name": "I Call to Thee",
-  "demos.ichRufZuDir.hear": "A chorale by Bach, “Ich ruf zu dir”, has three voices. Here they are a voice that calls, water and a heart, and what changes is how far away each one is. It needs a powerful device: on a phone it may drop out.",
+  "demos.ichRufZuDir.hear": "A chorale by Bach, “Ich ruf zu dir”, has three voices. Here they are a voice that calls, water and a heart, and what changes is how far away each one is.",
   "demos.ichRufZuDir.1": "The call: someone breathes in and calls. The voice is a sawtooth with noise, and the octave filter bank shapes its vowels.",
   "demos.ichRufZuDir.2": "The trio: the chorale as it is. The voice above, a drop of water for each fast note, and a heart below.",
   "demos.ichRufZuDir.3": "Under water: the same verses. The voice goes up an octave and moves away until only its echo is left, while the water and the heart come closer.",

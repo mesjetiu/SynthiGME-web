@@ -871,7 +871,7 @@ export default {
   "demos.sobreUnBajoDeBach.7": "Led: tóny tématu, všechny najednou a nehybně. Jeden po druhém sklouzávají do C dur.",
   "demos.sobreUnBajoDeBach.8": "Znovu dech, tentokrát obráceně: zapíská celé téma a opět se změní ve vzduch.",
   "demos.ichRufZuDir.name": "Volám k tobě",
-  "demos.ichRufZuDir.hear": "Bachův chorál „Ich ruf zu dir“ má tři hlasy. Tady je to hlas, který volá, voda a srdce, a mění se to, jak daleko který je. Potřebuje výkonné zařízení: na telefonu může zvuk vypadávat.",
+  "demos.ichRufZuDir.hear": "Bachův chorál „Ich ruf zu dir“ má tři hlasy. Tady je to hlas, který volá, voda a srdce, a mění se to, jak daleko který je.",
   "demos.ichRufZuDir.1": "Volání: někdo se nadechne a zavolá. Hlas je pila se šumem a samohlásky vyslovuje oktávová banka filtrů.",
   "demos.ichRufZuDir.2": "Trio: chorál tak, jak je. Nahoře hlas, uprostřed kapka vody za každou rychlou notu, dole srdce.",
   "demos.ichRufZuDir.3": "Pod vodou: tytéž verše. Hlas vystoupí o oktávu a vzdaluje se, až z něj zbude jen ozvěna; voda a srdce se přibližují.",

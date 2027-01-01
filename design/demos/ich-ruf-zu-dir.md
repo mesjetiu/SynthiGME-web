@@ -1,6 +1,6 @@
 # «Te llamo»: la forma
 
-Música electroacústica para el Synthi 100 sobre «Ich ruf zu dir, Herr Jesu Christ», BWV 639, del *Orgelbüchlein*. Unos 3 min 15 s. Segunda del
+Música electroacústica para el Synthi 100 sobre «Ich ruf zu dir, Herr Jesu Christ», BWV 639, del *Orgelbüchlein*. Tres minutos. Segunda del
 homenaje a Bach, después de [«Sobre un bajo de Bach»](sobre-un-bajo-de-bach.md). Allí lo que se transforma es un tema; aquí, **tres voces y la distancia que hay entre ellas**.
 
 ## La pieza de Bach
@@ -34,8 +34,8 @@ Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), e
 | 4 | 1:00 | **La fe.** El verso más alto | Tres voces que no están del todo de acuerdo | Cristal, por el anillo | A contratiempo | *mf*: −8 a −4; densidad |
 | 5 | 1:22 | **Sin aire.** El bajo cromático. Todo se hunde | Solo el soplo: la boca sin la voz | Deshecho, cada nota se queda colgada | Se salta golpes | *dim.*: −10 a −20; se quitan capas |
 | 6 | 1:46 | **El ruego.** mi♭, la♭ la♭, si♭ si♭, do: cada nota repetida insiste más. Por una vez, las tres voces están a la misma distancia: encima | Grita y se rompe en el do | Una corriente | El pulso, desbocado, es un temblor | *cresc.*: −10 a 0; filtro, fader y densidad. No triunfa: se queda sin voz |
-| 7 | 2:08 | **Sin peso.** El corazón se ha parado. El último verso, muy despacio y muy lejos, y la cadencia que no termina | Un hilo de seno, arriba | Una nube quieta | Falta | *pp*: −20 a −26 |
-| 8 | 2:42 | **La respuesta.** La llamada otra vez, pero viene de lejos, y es do–la natural: fa mayor. Dos latidos. Alguien suelta el aire | Otro | Una gota | Dos golpes | *ppp*: −24 a nada |
+| 7 | 2:04 | **Sin peso.** El corazón se ha parado. El último verso, muy despacio y muy lejos, y la cadencia que no termina | Un hilo de seno, arriba | Una nube quieta | Falta | *pp*: −20 a −26 |
+| 8 | 2:40 | **La respuesta.** La llamada otra vez, pero viene de lejos, y es do–la natural: fa mayor. Dos latidos. Alguien suelta el aire | Otro | Una gota | Dos golpes | *ppp*: −24 a nada |
 
 **La tensión**: sube despacio de 1 a 4, se queda sin suelo en 5, llega arriba en 6 (hacia 2:05) y no se resuelve: se para. Lo que se resuelve, en 8, es la pregunta del principio.
 
@@ -71,5 +71,15 @@ Las partes 4 a 6 (de 0:57 a 2:03), medidas igual y tampoco oídas por quien las 
 - **Dinámicas**, con el cero en el do (−11 dB): la fe, de −9 a −5; sin aire, de −11 a −22; el ruego, de −11 a 0, y en tres segundos, nada.
 - **Afinación**, a menos de 10 cents: el canto, 19 de 20 en la fe y 13 de 17 en el ruego (suenan tres voces a la vez); el hilo, todas las medidas; el paso, 35 de 40.
 - No topa (pico, 0,94). Por encima de 9 kHz, un solo golpe, a −56 dB, en una gota de 1:15, y el arranque de un soplo.
-- **El gasto**: la 4, 15,9 %; la 5, 13,1 %; la 6, 15,6 %; el peor segundo, 16,8. Pasan en un punto de lo que se quería: lo que queda se oye, y quitarlo sería quitar una voz o el cristal (4) o el filtro que se abre (6). Sin medir con el
-  procesador frenado.
+- **El gasto**: la 4, 15,9 %; la 5, 13,1 %; la 6, 15,6 %; el peor segundo, 16,8. Pasan en un punto de lo que se quería: lo que queda se oye, y quitarlo sería quitar una voz o el cristal (4) o el filtro que se abre (6).
+
+Las partes 7 y 8 (de 2:04 a 3:00), medidas igual y tampoco oídas por quien las ha hecho:
+
+- **Cómo se ha hecho lo escrito.** La 7: se quita la boca y vuelve la reverberación, que es casi lo único que se oye. El canto son dos senos casi iguales que resbalan de nota en nota con el limitador de pendiente; las semicorcheas,
+  seis veces más lentas; debajo, otros dos senos van de acorde en acorde por las voces de dentro. En la cadencia el canto se queda en el sol, sus dos senos se separan y baten, y la nube en mi y si♭. La 8: fa y la, que es donde iban. La
+  otra garganta es de pulsos, dos octavas más abajo de lo escrito, y solo se le oye el eco: do–la natural, resbalando. La gota y el aire vuelven a estar cerca.
+- **Dinámicas**, con el mismo cero (−11 dB): sin peso, de −20 a −30, y se apaga; la respuesta, de −21 a −28, y nada.
+- **Afinación**, a menos de 10 cents: el canto, 6 de 8 (las dos primeras, a 11); el hilo, 34 de 34; la otra voz y los dos latidos, todo; la gota, a 11.
+- Ni un golpe por encima de 9 kHz. El de 1:15, en la parte 4, es el ataque de una gota cuando la anterior aún suena fuerte.
+- **El gasto**: la 7, 14,7 %; la 8, 14,5 %; el peor segundo, 15,4. **Con el procesador frenado 4 veces**, la pieza entera: entre 13 y 17 %, y el reloj del audio, del 99,8 al 100 % en las ocho partes: cabe. En un móvil de verdad,
+  sin medir.

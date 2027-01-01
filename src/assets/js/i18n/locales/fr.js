@@ -871,7 +871,7 @@ export default {
   "demos.sobreUnBajoDeBach.7": "La glace : les notes du thème, toutes à la fois et immobiles. Une à une, elles glissent vers un do majeur.",
   "demos.sobreUnBajoDeBach.8": "Le souffle de nouveau, à l'envers : il siffle tout le thème et redevient de l'air.",
   "demos.ichRufZuDir.name": "Je t'appelle",
-  "demos.ichRufZuDir.hear": "Un choral de Bach, « Ich ruf zu dir », a trois voix. Ici, ce sont une voix qui appelle, de l'eau et un cœur, et ce qui change, c'est la distance de chacune. Elle demande un appareil puissant : sur un téléphone, le son peut se couper.",
+  "demos.ichRufZuDir.hear": "Un choral de Bach, « Ich ruf zu dir », a trois voix. Ici, ce sont une voix qui appelle, de l'eau et un cœur, et ce qui change, c'est la distance de chacune.",
   "demos.ichRufZuDir.1": "L'appel : quelqu'un prend son souffle et appelle. La voix est une dent de scie avec du bruit, et le banc de filtres d'octaves dit les voyelles.",
   "demos.ichRufZuDir.2": "Le trio : le choral tel quel. En haut, la voix ; au milieu, une goutte d'eau pour chaque note rapide ; en bas, un cœur.",
   "demos.ichRufZuDir.3": "Sous l'eau : les mêmes vers. La voix monte d'une octave et s'éloigne jusqu'à n'être plus que son écho ; l'eau et le cœur se rapprochent.",

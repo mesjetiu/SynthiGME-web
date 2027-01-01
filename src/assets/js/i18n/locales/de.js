@@ -871,7 +871,7 @@ export default {
   "demos.sobreUnBajoDeBach.7": "Das Eis: die Noten des Themas, alle zugleich und reglos. Eine nach der anderen gleiten sie nach C-Dur.",
   "demos.sobreUnBajoDeBach.8": "Wieder der Hauch, umgekehrt: Er pfeift das ganze Thema und wird wieder zu Luft.",
   "demos.ichRufZuDir.name": "Ich ruf zu dir",
-  "demos.ichRufZuDir.hear": "Ein Choral von Bach, „Ich ruf zu dir“, hat drei Stimmen. Hier sind es eine rufende Stimme, Wasser und ein Herz, und was sich ändert, ist ihre Entfernung. Sie braucht ein starkes Gerät: Auf einem Handy kann der Ton aussetzen.",
+  "demos.ichRufZuDir.hear": "Ein Choral von Bach, „Ich ruf zu dir“, hat drei Stimmen. Hier sind es eine rufende Stimme, Wasser und ein Herz, und was sich ändert, ist ihre Entfernung.",
   "demos.ichRufZuDir.1": "Der Ruf: Jemand holt Luft und ruft. Die Stimme ist ein Sägezahn mit Rauschen, und die Oktavfilterbank formt die Vokale.",
   "demos.ichRufZuDir.2": "Das Trio: der Choral, wie er ist. Oben die Stimme, in der Mitte ein Wassertropfen für jede schnelle Note, unten ein Herz.",
   "demos.ichRufZuDir.3": "Unter Wasser: dieselben Verse. Die Stimme steigt eine Oktave und entfernt sich, bis nur ihr Echo bleibt; Wasser und Herz kommen näher.",

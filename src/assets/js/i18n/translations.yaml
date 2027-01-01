@@ -7946,13 +7946,13 @@ demos.ichRufZuDir.name:
   cs: "Volám k tobě"
 
 demos.ichRufZuDir.hear:
-  en: "A chorale by Bach, “Ich ruf zu dir”, has three voices. Here they are a voice that calls, water and a heart, and what changes is how far away each one is. It needs a powerful device: on a phone it may drop out."
-  es: "Un coral de Bach, «Ich ruf zu dir», tiene tres voces. Aquí son una voz que llama, agua y un corazón, y lo que cambia es a qué distancia está cada una. Pide un aparato potente: en un móvil puede cortarse."
-  fr: "Un choral de Bach, « Ich ruf zu dir », a trois voix. Ici, ce sont une voix qui appelle, de l'eau et un cœur, et ce qui change, c'est la distance de chacune. Elle demande un appareil puissant : sur un téléphone, le son peut se couper."
-  de: "Ein Choral von Bach, „Ich ruf zu dir“, hat drei Stimmen. Hier sind es eine rufende Stimme, Wasser und ein Herz, und was sich ändert, ist ihre Entfernung. Sie braucht ein starkes Gerät: Auf einem Handy kann der Ton aussetzen."
-  it: "Un corale di Bach, «Ich ruf zu dir», ha tre voci. Qui sono una voce che chiama, acqua e un cuore, e a cambiare è la distanza di ciascuna. Richiede un dispositivo potente: su un telefono il suono può interrompersi."
-  pt: "Um coral de Bach, «Ich ruf zu dir», tem três vozes. Aqui são uma voz que chama, água e um coração, e o que muda é a distância de cada uma. Pede um aparelho potente: num telemóvel o som pode falhar."
-  cs: "Bachův chorál „Ich ruf zu dir“ má tři hlasy. Tady je to hlas, který volá, voda a srdce, a mění se to, jak daleko který je. Potřebuje výkonné zařízení: na telefonu může zvuk vypadávat."
+  en: "A chorale by Bach, “Ich ruf zu dir”, has three voices. Here they are a voice that calls, water and a heart, and what changes is how far away each one is."
+  es: "Un coral de Bach, «Ich ruf zu dir», tiene tres voces. Aquí son una voz que llama, agua y un corazón, y lo que cambia es a qué distancia está cada una."
+  fr: "Un choral de Bach, « Ich ruf zu dir », a trois voix. Ici, ce sont une voix qui appelle, de l'eau et un cœur, et ce qui change, c'est la distance de chacune."
+  de: "Ein Choral von Bach, „Ich ruf zu dir“, hat drei Stimmen. Hier sind es eine rufende Stimme, Wasser und ein Herz, und was sich ändert, ist ihre Entfernung."
+  it: "Un corale di Bach, «Ich ruf zu dir», ha tre voci. Qui sono una voce che chiama, acqua e un cuore, e a cambiare è la distanza di ciascuna."
+  pt: "Um coral de Bach, «Ich ruf zu dir», tem três vozes. Aqui são uma voz que chama, água e um coração, e o que muda é a distância de cada uma."
+  cs: "Bachův chorál „Ich ruf zu dir“ má tři hlasy. Tady je to hlas, který volá, voda a srdce, a mění se to, jak daleko který je."
 
 demos.ichRufZuDir.1:
   en: "The call: someone breathes in and calls. The voice is a sawtooth with noise, and the octave filter bank shapes its vowels."

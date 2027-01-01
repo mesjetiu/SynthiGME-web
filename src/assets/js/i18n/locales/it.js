@@ -871,7 +871,7 @@ export default {
   "demos.sobreUnBajoDeBach.7": "Il ghiaccio: le note del tema, tutte insieme e ferme. A una a una scivolano verso un do maggiore.",
   "demos.sobreUnBajoDeBach.8": "Di nuovo il soffio, al contrario: fischia tutto il tema e torna a essere aria.",
   "demos.ichRufZuDir.name": "Ti chiamo",
-  "demos.ichRufZuDir.hear": "Un corale di Bach, «Ich ruf zu dir», ha tre voci. Qui sono una voce che chiama, acqua e un cuore, e a cambiare è la distanza di ciascuna. Richiede un dispositivo potente: su un telefono il suono può interrompersi.",
+  "demos.ichRufZuDir.hear": "Un corale di Bach, «Ich ruf zu dir», ha tre voci. Qui sono una voce che chiama, acqua e un cuore, e a cambiare è la distanza di ciascuna.",
   "demos.ichRufZuDir.1": "La chiamata: qualcuno prende fiato e chiama. La voce è un dente di sega con del rumore, e le vocali le dice il banco di ottave.",
   "demos.ichRufZuDir.2": "Il trio: il corale così com'è. In alto la voce, in mezzo una goccia d'acqua per ogni nota veloce, in basso un cuore.",
   "demos.ichRufZuDir.3": "Sott'acqua: gli stessi versi. La voce sale di un'ottava e si allontana finché ne resta solo l'eco; l'acqua e il cuore si avvicinano.",

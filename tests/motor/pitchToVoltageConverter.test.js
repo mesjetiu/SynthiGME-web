@@ -177,6 +177,9 @@ describe('el conversor de altura en tensión en C++', { skip: salta }, () => {
         for (const s of trozo(1, 2.6)) cerca(s, 2, 3 * CENT, 'dormido');
         for (const [a, b] of [[2.75, 2.85], [3.3, 3.5]]) cerca(media(trozo(a, b)), 3, 2 * CENT, `despierto, sobre ${centro} V, a los ${Math.round((a - 2.6) * 1e3)} ms`);
       }
+      // Y si al despertar ya no hay nada, se queda en su nota: no es una nota cortada en seco
+      const y = await suena({ x: ONDAS.sierra(fs, 1280), segundos: 2, gestos: [dormir(B(1), true), { b: B(1.1), suelta: [0, 0] }, dormir(B(1.5), false)] });
+      for (const s of y.subarray(B(1) * 128)) cerca(s, 2, 3 * CENT, 'dormido, suelto y despierto');
     });
 
     /** Después de lo que sea, una nota limpia: ha de dar la suya */
@@ -206,6 +209,9 @@ describe('el conversor de altura en tensión en C++', { skip: salta }, () => {
       for (let n = 1; n <= SEMILLAS; n++) await sigueVivo(alAzar(DUERME, n, fs, SEMILLAS > 9 ? 10 : 2), `al azar ${n}`);
     });
     it('contra la web, de aviso', { skip: !!WEB }, async (t) => {
+      // Con notas, de −40 a −47 dB hasta 1.280 Hz y de −20 a −27 a 5.120: la media entre pasos y la curva entre muestras; sin eso, menos de −100.
+      // Aquí hay también ruido, y con ruido un disparo de más o de menos cambia la nota: la web se aparta de sí misma de −8 a −47 dB si a la
+      // entrada se le suma una pizca a −120
       let suenan = 0;
       for (let n = 1; n <= SEMILLAS; n++) {
         const r = await comparar(programa, MODULO, alAzar(MODULO, n, fs, SEMILLAS > 9 ? 10 : 2));

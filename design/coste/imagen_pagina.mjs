@@ -13,7 +13,7 @@ export const CAPAS = {
 /** Antes que nada de la web. Va entero a la página: no puede usar nada de fuera. */
 export const GANCHOS = (trozo) => {
   const sin = window.__sin = new Set(), VIVO = '.voltmeter__needle, .freq-meter-display, .seq-7seg, .envelope-shaper__led, .regleta-piloto, .gould-screen';
-  const hechos = window.__hechos = { escenas: 0, fotos: 0, luces: 0, tubo: 0 };
+  const hechos = window.__hechos = { escenas: 0, fotos: 0, prendidas: 0, tubo: 0 };
   // La demo, solo el trozo: lo pide la propia web, con su ventana y todo
   const pide = window.fetch;
   window.fetch = function (u, ...x) { return String(u?.url ?? u).includes(`/demos/${trozo.id}.sesion.json`) ? Promise.resolve(new Response(JSON.stringify(trozo.sesion), { headers: { 'content-type': 'application/json' } })) : pide.call(this, u, ...x); };
@@ -41,7 +41,7 @@ export const GANCHOS = (trozo) => {
   for (const m of ['stroke', 'fill', 'fillRect', 'clearRect', 'drawImage']) { const era = dibuja[m]; dibuja[m] = function (...a) { if (sin.has('tubo') && esTubo(this.canvas)) return; return era.apply(this, a); }; }
   window.addEventListener('dibujado', (e) => { hechos.tubo++; if (sin.has('tubo')) e.stopImmediatePropagation(); }, true);
   const anima = Element.prototype.animate;
-  Element.prototype.animate = function (...a) { if (this.className?.startsWith?.('luz-escenario')) hechos.luces++; return anima.apply(this, a); };
+  Element.prototype.animate = function (...a) { if (this.className?.startsWith?.('luz-escenario')) hechos.prendidas++; return anima.apply(this, a); };
   addEventListener('DOMContentLoaded', () => document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.sin-luz .luces-escenario, .sin-ventana .ventana--sesion { display: none !important; }' })));
 };
 

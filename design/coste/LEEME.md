@@ -1552,8 +1552,51 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 - El pulsador de la envolvente entra por bloques: se desvía hasta 2,6 ms. El prototipo está en la rama `reg1`, sin publicar.
 - **Sin medir:** una tableta o un móvil (aquí pinta el procesador, y allí la tarjeta gráfica: las cifras no se trasladan), Firefox y WebKit, y a qué hora llegan los mandos.
 
+### En qué se va la imagen mientras suena una demo (IMG1, 1-ene-2027; a medias)
+
+`imagen.mjs` toca un trozo y quita las capas de una en una, desde fuera. «Tocata», de 131 a 136 s (unos 675 eventos por segundo, unos 30 mandos y faders moviéndose), a 1480×924 y densidad 2, todos los efectos, en Chromium sin tarjeta gráfica.
+
+**Lo que ocupa a la página son las fotos de los mandos que giran.** De lejos los paneles son texturas, y cada mando que cambia obliga a rehacer la foto de su trozo (`ui/instantaneasPaneles.js`). Cuatro vueltas alternadas (se pidieron seis; la tanda se cortó a los diez minutos), **con el mueble sin pintar en todas**, que sin tarjeta lo tapa todo. Mediana (menor a mayor):
+
+| | Fotogramas/s | Página, ms de cada s | Rato seguido ocupada, p95, ms | El peor, ms |
+|---|---|---|---|---|
+| Todo | 36 (32-39) | 983 (981-984) | 1448 (1201-2537) | 1822 (1472-2537) |
+| Sin las fotos | **60** | **279** (256-522) | **4,9** (4,7-15) | 75 (50-93) |
+| Sin las luces de lo que se toca | 41 (29-42) | 985 (978-991) | 1497 (991-2025) | 1944 (1568-3289) |
+| Sin agujas, cifras ni pilotos | 35 (20-42) | 984 (978-992) | 1478 (1147-2096) | 1876 (1147-2540) |
+| Sin la ventana de la sesión | 35 (29-40) | 986 (981-992) | 2274 (1419-4919) | 2274 (1419-4919) |
+| Sin nada de eso | 60 | 273 (222-331) | 4,8 (3,1-6,9) | 31 (19-43) |
+
+- De los 983 ms: código 781, estilo 51, colocar 18, pintar 16, componer 7, sin identificar 107. Sin las fotos, código 166 y estilo 33. El rato ocupado suma las tareas separadas por menos de 1 ms.
+- Las demás capas, una a una, no salen de la dispersión. Con la página llena, lo que ahorra una se lo come otra: no quiere decir que no cuesten nada.
+- **Con el mueble pintándose, 3,4 fotogramas/s** (una vuelta), y 40 al no pintarlo. Aquí lo pinta el procesador: **esa cifra no dice nada de una tableta**. Se pinta entero cada vez que se mueve una aguja.
+- **Huecos del sonido:** sin conclusión. Van de 0 a 7 con todo y de 0 a 245 sin las fotos; la máquina estaba ocupada.
+- El osciloscopio no se dibujó en ese trozo: no está medido.
+
+**Lo que se mueve:**
+
+| Qué | Cómo se pinta | Cuánto |
+|---|---|---|
+| Mandos y faders | HTML escondido, y foto de su trozo a una textura | unos 30 a la vez; cada panel, una vez cada 400 ms como mucho |
+| Agujas, cifras, pilotos | trozos de una lámina, en WebGL (`ui/capasVivas.js`) | cada cambio repinta el mueble entero, hasta uno por fotograma |
+| Osciloscopio | lienzo 2D, subido a una textura | cada fotograma, con señal |
+| Luces de lo que se toca | un elemento por luz, tres sombras difusas; solo cambia la opacidad (`ui/luzEscenario.js`) | hasta 24 mandos y 12 pines; cuántas a la vez, sin contar |
+| Halos del flujo de señal | sombras y opacidad (`ui/haloLienzo.js`) | solo con un módulo señalado |
+| Ventana de la sesión | HTML | cada 250 ms |
+
+**La propuesta, viéndose igual, por orden de ahorro** (nada de esto está probado):
+
+1. **Los mandos que giran, como las agujas**: cada mando dibujado una vez en la lámina y girado al pintar el mueble, sin foto. Los faders, igual, desplazados. La foto, solo al parar. Lo más que puede ahorrar, aquí: unos 700 ms de cada segundo. Además se movería en cada fotograma, y no cada 400 ms.
+2. **El mueble, repintar solo lo que cambia**, o dejar lo quieto en una textura ya compuesta. Lo que ahorra lo dirá la tableta.
+3. **Las luces, una imagen ya difuminada** por tamaño, en vez de tres sombras por luz; o dentro del propio WebGL. Lo mismo: falta la tableta.
+
+**Cambiaría el aspecto, y lo decide Carlos:** hacer las fotos menos a menudo mientras suena una pieza, bajar la densidad del mueble o poner menos luces a la vez.
+
+**Sin hacer:** la demo ligera, la quinta y la sexta vuelta, el paso por el Android de mentira y la tableta. Las fotos se quitan callando a quien mira los paneles, así que ahí puede ir algo más que ellas.
+
 ## Los guiones
 
+- `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
 - `notas_a_su_hora.mjs`: a qué hora le llega al sonido cada tecla de una demo, con la página frenada, y en qué estaba la página.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.

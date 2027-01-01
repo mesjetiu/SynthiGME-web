@@ -121,7 +121,8 @@ public:
     if (unidos_) { std::string cual = tarjeta, otras; une(tarjeta, toma_, SALEN, true, cual, otras); }
     return "";
   }
-  void quita() override { hayTomas_ = false; vuelta(); for (auto& p : toma_) tira(p); }
+  /** La primera `vuelta`, para que les haya dado silencio: la que vio `reparte` pudo empezar antes del cambio, y un puerto que no se escribe repite lo último que dio */
+  void quita() override { vuelta(); hayTomas_ = false; vuelta(); for (auto& p : toma_) tira(p); }
   void reparte(bool cadaUna) override {
     if (!cadaUna && unidos_ && llama<int>("jack_port_connected", puerto_[0]) <= 0) { std::string cual, otras; if (const int k = une(trozo_, puerto_, canales_, true, cual, otras)) { unidos_ = k; tarjeta = cual; } }   // se fue mientras: la que haya
     cadaUna_ = cadaUna; vuelta();

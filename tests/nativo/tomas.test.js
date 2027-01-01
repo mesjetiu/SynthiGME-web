@@ -101,6 +101,13 @@ describe('las tomas', { skip: salta }, () => {
     assert.ok(peor < 48000 * 0.06, `callado ${peor / 48} ms`); assert.equal(suma.at(-1), 0.5); assert.ok(b.subarray(0, n).some(x => x === 0.5), 'por Out 1 no ha llegado a salir');
   });
 
+  it('quitadas justo al callar, no repiten lo último que dieron', async () => {
+    execFileSync('g++', ['-std=c++17', '-O1', '-pthread', '-D_USE_MATH_DEFINES', 'tests/nativo/quitarTomas.cpp', '-o', join(d, 'quitar'), '-ldl']);
+    const g = mkdtempSync(join(d, 'g-')); execFileSync(join(d, 'quitar'), { env: { ...process.env, LD_LIBRARY_PATH: d, JACK_GRABA: g, JACK_BLOQUE: '4096' } });
+    const b = readFileSync(join(g, 'Out 1.f32')), x = new Float32Array(b.buffer, b.byteOffset, b.length >> 2); let veces = 0; for (let i = 1; i < x.length; i++) if (x[i] && !x[i - 1]) veces++;
+    assert.equal(veces, 1, `«Out 1» ha empezado a sonar ${veces} veces`);
+  });
+
   it('la frecuencia, la de la tarjeta, y no la que se le pide: medio segundo a 44.100 dura lo suyo', async () => {
     const v = await abrir({ hz: 44100, JACK_BLOQUE: '256', JACK_ANTES: '48000' }); assert.equal(v.listo.hz, 44100);
     v.manda(() => { const j = v.ctx.createChannelMerger(2); j.connect(v.ctx.destination); for (const k of [0, 1]) { const f = v.ctx.createConstantSource(); f.offset.value = 0.5; f.connect(j, 0, k); f.start(0.5 + k / 2); } }); await ms(1300); await v.cierra();

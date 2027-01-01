@@ -14,7 +14,7 @@ dom.window.HTMLElement.prototype.animate = function (curva, { duration }) {
   return a;
 };
 
-const { LuzEscenario, medidasDeLaLuz, yaSeVe, loQueSeEnciende, TOPE, BULTO, TRAS_BULTO_MS, QUIETA_MS } = await import('../../src/assets/js/ui/luzEscenario.js');
+const { LuzEscenario, medidasDeLaLuz, yaSeVe, porDondeSigue, TOPE, TOPE_PINES, BULTO, TRAS_BULTO_MS, QUIETA_MS, SUBE_MS, REPASO_MS } = await import('../../src/assets/js/ui/luzEscenario.js');
 const { GLOW_PRESETS, alBrillar, flashGlow, flashPinGlow, seMueve, setGlowPreset, getLuz } = await import('../../src/assets/js/ui/glowManager.js');
 const leer = (f) => readFileSync(new URL(`../../src/assets/${f}`, import.meta.url), 'utf8');
 
@@ -80,7 +80,7 @@ describe('La luz de lo que se toca', () => {
     assert.equal(luces().length, 1);
   });
 
-  it('mientras se mueve es la misma luz, y vuelve a empezar; al acabar no queda nada', () => {
+  it('mientras se mueve es la misma luz, y vuelve a estar entera; al acabar no queda nada', () => {
     const r = montar();
     const m = mando();
     r.luz.encender(m);
@@ -90,7 +90,8 @@ describe('La luz de lo que se toca', () => {
     a.currentTime = 1200;
     r.luz.encender(m);
     r.fotograma();
-    assert.deepEqual([luces().length, luces()[0] === una, a.currentTime], [1, true, 0]);
+    assert.deepEqual([luces().length, luces()[0] === una], [1, true]);
+    assert.ok(a.currentTime > 0 && a.currentTime < SUBE_MS);
     a.onfinish();
     assert.equal(document.querySelector('.luces-escenario'), null);
     assert.equal(r.luz.encendidas, 0);
@@ -111,12 +112,66 @@ describe('La luz de lo que se toca', () => {
     assert.equal(luces().length, 1);
   });
 
-  it('hay un tope, y se quedan las últimas', () => {
-    assert.deepEqual(loQueSeEnciende([1, 2, 3]), [1, 2, 3]);
+  it('la que vuelve a medio apagar sube desde donde estaba, sin saltar; y con los cambios seguidos no se toca a cada uno', () => {
+    assert.equal(porDondeSigue(SUBE_MS + REPASO_MS - 1, 2000), null);
+    assert.equal(porDondeSigue(SUBE_MS + QUIETA_MS, 2000), SUBE_MS);
+    assert.equal(porDondeSigue(SUBE_MS + QUIETA_MS + 1000, 2000), SUBE_MS / 2);
+    assert.equal(porDondeSigue(1e6, 2000), 0);
+    assert.ok(REPASO_MS < QUIETA_MS / 2);
+  });
+
+  it('con veinte mandos moviéndose a la vez no parpadea: cada uno se enciende una vez, y nadie le quita el sitio', () => {
     const r = montar();
-    for (let i = 0; i < TOPE + 3; i++) { r.luz.encender(mando(i)); r.fotograma(); }
+    const mandos = Array.from({ length: 20 }, (_, i) => mando(i));
+    const vistas = new Set();
+    for (let vuelta = 0; vuelta < 40; vuelta++) {
+      // No cambian todos en el mismo fotograma: de tres en tres
+      for (let i = 0; i < 20; i += 3) {
+        for (const m of mandos.slice(i, i + 3)) r.luz.encender(m);
+        r.fotograma();
+        r.ahora += 16;
+        for (const l of luces()) vistas.add(l);
+      }
+      assert.equal(luces().length, 20);
+    }
+    assert.equal(vistas.size, 20);
+  });
+
+  it('el que llega con todo ocupado espera: entra cuando una se apaga sola, si se sigue moviendo', () => {
+    const r = montar();
+    const mandos = Array.from({ length: TOPE }, (_, i) => mando(i));
+    for (const m of mandos) { r.luz.encender(m); r.fotograma(); }
+    const primeras = luces();
+    const tarde = mando(99);
+    const moverTarde = () => { r.luz.encender(tarde); r.fotograma(); };
+    moverTarde();
+    assert.deepEqual(luces(), primeras);
+    primeras[0].firstChild.animadas[0].onfinish();
+    moverTarde();
     assert.equal(luces().length, TOPE);
-    assert.ok(luces()[0].style.transform.startsWith('translate(3.0px'));
+    assert.ok(luces().at(-1).style.transform.startsWith('translate(99.0px'));
+  });
+
+  it('los pines tienen su sitio aunque los mandos lo llenen; si sobran, el más viejo se va deprisa, sin saltar', () => {
+    const r = montar();
+    for (let i = 0; i < TOPE; i++) { r.luz.encender(mando(i)); r.fotograma(); }
+    for (let i = 0; i < TOPE_PINES + 1; i++) { r.luz.encender(mando(100 + i), 'pone'); r.fotograma(); }
+    const pines = [...document.querySelectorAll('.luz-escenario--pone')];
+    assert.equal(luces().length, TOPE + TOPE_PINES + 1);
+    assert.deepEqual(pines.map(l => l.animadas?.length ?? 0), [1, ...new Array(TOPE_PINES).fill(0)]);
+    assert.deepEqual(pines[0].animadas[0].curva.map(c => c.opacity), [1, 0]);
+    pines[0].animadas[0].onfinish();
+    assert.equal(luces().length, TOPE + TOPE_PINES);
+  });
+
+  it('muchos mandos que empiezan juntos y siguen no son un patch: se encienden enseguida', () => {
+    const r = montar();
+    const mandos = Array.from({ length: BULTO + 4 }, (_, i) => mando(i));
+    for (; r.ahora < TRAS_BULTO_MS; r.ahora += 50) { for (const m of mandos) r.luz.encender(m); r.fotograma(); }
+    assert.equal(luces().length, 0);
+    for (const m of mandos) r.luz.encender(m);
+    r.fotograma();
+    assert.equal(luces().length, BULTO + 4);
   });
 
   it('un patch entero no es un espectáculo, ni lo que llega pegado detrás', () => {

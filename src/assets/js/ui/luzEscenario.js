@@ -20,14 +20,24 @@ import { proyeccionDe } from './proyeccionPanel.js';
 import { cajaDe, cajaEnPanel } from '../tutoriales/sitio.js';
 import { suelto } from '../tutoriales/aparte.js';
 
-/** Las que puede haber a la vez: con más, todo es luz y no se mira a ningún sitio. Se van las que llevan más sin moverse. */
-export const TOPE = 8;
-/** Si en un fotograma cambian más que estos, no es alguien tocando: es un patch que se pone. */
+/**
+ * Los mandos que pueden ir encendidos a la vez: más de los que se mueven juntos en la demo más cargada. El que llega con todo
+ * ocupado no echa a nadie, que se quitarían el sitio unos a otros varias veces por segundo: espera a que una se apague sola.
+ */
+export const TOPE = 24;
+/** Y los pines, aparte, que son un momento: con más, el más viejo se va, deprisa pero sin saltar. */
+export const TOPE_PINES = 12;
+const PRISA_MS = 250;
+/** Si en un fotograma se ponen a cambiar más que estos, no es alguien tocando: es un patch que se pone. */
 export const BULTO = 12;
 /** Y lo que llega pegado detrás es del mismo (ms). */
 export const TRAS_BULTO_MS = 400;
 /** Lo que sigue encendida del todo después del último cambio (ms). Más que lo que va de un destello al siguiente (sala/puenteSynthi.js). */
 export const QUIETA_MS = 600;
+/** Lo que tarda en encenderse, para que la que vuelve a medio apagar suba y no salte (ms) */
+export const SUBE_MS = 100;
+/** Con los cambios seguidos de un mando, cada cuánto se vuelve a empezar la cuenta (ms) */
+export const REPASO_MS = 100;
 /** Lo que asoma por lo menos alrededor del mando, px de la ventana, y el lado más corto de una luz en una ventana pequeña. */
 const ASOMA = 8;
 const LADO_MIN = 26;
@@ -46,15 +56,19 @@ export function medidasDeLaLuz({ x, y, w, h }, lado) {
 export const yaSeVe = ({ w, h }, escala, { propio }, lado) => Math.min(w, h) + 2 * propio * escala >= lado;
 
 /**
- * De lo que ha cambiado en un fotograma, lo que se enciende: lo último, hasta el tope; y nada, si es un bulto.
- * @template T @param {T[]} nuevos por orden
- * @returns {T[]}
+ * Por dónde sigue la luz de un mando que se ha vuelto a mover.
+ * @param {number} t por dónde va (ms) @param {number} dura lo que tarda en apagarse (ms)
+ * @returns {number|null} null, si acaba de empezar y no hace falta tocarla
  */
-export const loQueSeEnciende = (nuevos) => (nuevos.length > BULTO ? [] : nuevos.slice(-TOPE));
+export function porDondeSigue(t, dura) {
+  if (t < SUBE_MS + REPASO_MS) return null;
+  const apagada = Math.max(0, t - SUBE_MS - QUIETA_MS) / dura;
+  return SUBE_MS * (1 - Math.min(1, apagada));
+}
 
-/** La curva de cada pieza de luz. `quieta` es la parte del tiempo que va encendida del todo. */
+/** La curva de cada pieza de luz. Encendida del todo va de `sube` a `baja`, en partes de lo que dura. */
 const CURVAS = {
-  foco: (quieta) => [{ opacity: 1 }, { opacity: 1, offset: quieta }, { opacity: 0 }],
+  foco: (sube, baja) => [{ opacity: 0 }, { opacity: 1, offset: sube }, { opacity: 1, offset: baja }, { opacity: 0 }],
   onda: () => [{ opacity: 1, transform: 'scale(0.3)' }, { opacity: 0.9, transform: 'scale(1)', offset: 0.5 }, { opacity: 0, transform: 'scale(1.5)' }],
   aro: () => [{ opacity: 1, transform: 'scale(1.7)' }, { opacity: 1, transform: 'scale(1)', offset: 0.65 }, { opacity: 0, transform: 'scale(0.35)' }]
 };
@@ -68,8 +82,10 @@ export class LuzEscenario {
     Object.assign(this, { _doc: doc, _proyectar: proyectar, _medir: medir, _pedir: pedir, _reloj: reloj });
     /** Lo que ha cambiado desde el último fotograma: mando → qué ha hecho */
     this._pedidas = new Map();
-    /** Las que hay, de la que lleva más sin moverse a la última. @type {Map<Element, object>} */
+    /** Las que hay, por orden de llegada. @type {Map<Element, object>} */
     this._luces = new Map();
+    /** Cuándo cambió cada mando por última vez. @type {WeakMap<Element, number>} */
+    this._movido = new WeakMap();
     /** Dónde está cada mando en su panel, que no cambia. @type {WeakMap<Element, object>} */
     this._zonas = new WeakMap();
     this._bulto = -Infinity;
@@ -79,8 +95,6 @@ export class LuzEscenario {
   /** @param {Element} el @param {'mueve'|'pone'|'quita'} que */
   encender(el, que = 'mueve') {
     if (!getLuz() || this._doc.hidden) return;
-    // El último vuelve a la cola: es el que manda
-    this._pedidas.delete(el);
     this._pedidas.set(el, que);
     if (this._pedidas.size === 1) this._pedir(() => this._pintar());
   }
@@ -92,23 +106,45 @@ export class LuzEscenario {
     this._pedidas.clear();
     const luz = getLuz();
     if (!luz) return;
+    const ahora = this._reloj();
     const nuevas = [];
+    let deGolpe = 0;
     for (const [el, que] of pedidas) {
+      const mueve = que === 'mueve';
+      // El que ya se venía moviendo y espera sitio no es un patch que se pone
+      if (!mueve || !(ahora - this._movido.get(el) <= QUIETA_MS)) deGolpe++;
+      this._movido.set(el, ahora);
       const ya = this._luces.get(el);
-      if (ya && ya.que === que && que === 'mueve') this._reavivar(el, ya);
+      if (ya && mueve) this._reavivar(ya);
       else nuevas.push([el, que]);
     }
-    if (!nuevas.length) return;
-    const ahora = this._reloj();
-    if (nuevas.length > BULTO) this._bulto = ahora;
+    if (deGolpe > BULTO) this._bulto = ahora;
     if (ahora - this._bulto < TRAS_BULTO_MS) return;
-    for (const [el, que] of loQueSeEnciende(nuevas)) this._poner(el, que, luz);
+    for (const [el, que] of nuevas) this._poner(el, que, luz);
   }
 
-  _reavivar(el, suya) {
-    this._luces.delete(el);
-    this._luces.set(el, suya);
-    for (const a of suya.animaciones) a.currentTime = 0;
+  _reavivar({ animaciones, luz }) {
+    for (const a of animaciones) {
+      const t = porDondeSigue(a.currentTime, luz.dura);
+      if (t !== null) a.currentTime = t;
+    }
+  }
+
+  /** ¿Cabe otra? Los mandos esperan; los pines hacen sitio. */
+  _hayaSitio(que) {
+    const mueve = que === 'mueve';
+    const suyas = [...this._luces].filter(([, l]) => (l.que === 'mueve') === mueve && !l.seVa);
+    if (mueve) return suyas.length < TOPE;
+    if (suyas.length >= TOPE_PINES) this._despedir(...suyas[0]);
+    return true;
+  }
+
+  _despedir(el, suya) {
+    suya.seVa = true;
+    const a = suya.raiz.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: PRISA_MS, fill: 'forwards' });
+    if (!a) { this._quitar(el); return; }
+    suya.animaciones.push(a);
+    a.onfinish = () => { if (this._luces.get(el) === suya) this._quitar(el); };
   }
 
   _poner(el, que, luz) {
@@ -126,14 +162,14 @@ export class LuzEscenario {
     suya.raiz = this._doc.createElement('div');
     suya.raiz.className = `luz-escenario luz-escenario--${que}`;
     if (!this._colocarUna(suya)) return;
-    while (this._luces.size >= TOPE) this._quitar(this._luces.keys().next().value);
+    if (!this._hayaSitio(que)) return;
     this._abrirCapa();
-    const quieta = QUIETA_MS / (QUIETA_MS + luz.dura);
+    const dura = SUBE_MS + QUIETA_MS + luz.dura;
     for (const pieza of PIEZAS[que]) {
       const i = this._doc.createElement('i');
       i.className = `luz-escenario__${pieza}`;
       suya.raiz.append(i);
-      const a = i.animate?.(CURVAS[pieza](quieta), { duration: pieza === 'onda' ? ONDA_MS : QUIETA_MS + luz.dura, easing: 'linear', fill: 'forwards' });
+      const a = i.animate?.(CURVAS[pieza](SUBE_MS / dura, (SUBE_MS + QUIETA_MS) / dura), { duration: pieza === 'onda' ? ONDA_MS : dura, easing: 'linear', fill: 'forwards' });
       if (!a) continue;
       suya.animaciones.push(a);
       if (pieza !== 'onda') a.onfinish = () => { if (this._luces.get(el) === suya) this._quitar(el); };

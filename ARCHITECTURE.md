@@ -3134,11 +3134,11 @@ El brillo es una sombra del mando en px de su panel: con el Synthi entero en una
 
 - **Se entera** por `alBrillar(f)` de glowManager, que cuenta cada mando que cambia (`'mueve'`) y cada pin que se pone (`'pone'`) o se quita (`'quita'`), venga de la mano, de la sala, de una demo, de MIDI o de OSC. `flashGlow()` y `flashPinGlow()` ya avisan; lo que se arrastra con la mano, que no destella, avisa con `seMueve(el)`. Quien quiera enseñar otra cosa de lo que se toca (su valor en grande) se engancha ahí.
 - **Sigue encendida** mientras el mando se mueve, y se apaga despacio desde el último cambio. El pin puesto es un fogonazo con un aro que se abre; el quitado, un aro frío que se cierra. Va alrededor del mando, sin taparlo.
-- **Con muchos a la vez**, las ocho últimas. Si en un fotograma cambian más de doce, es un patch y no se enciende nada.
+- **Con muchos a la vez** no parpadea: caben 24 mandos (`TOPE`), y el que llega con todo ocupado no echa a otro, espera a que una luz se apague sola. Los pines tienen doce sitios aparte; si sobran, el más viejo se va deprisa, sin saltar. Si en un fotograma se ponen a cambiar más de doce, es un patch y no se enciende nada.
 - **De cerca** no sale, porque ya se ve el brillo del mando; con «Para el público», sí.
 - **No cuesta en reposo**: se animan opacidad y escala, y al apagarse la última se quita la capa.
 
-La intensidad es un ajuste de cada aparato: no viaja por la sala. Se mide con `design/publico/medir.mjs` (lo que se ve, a 1920×1080) y `design/publico/gasto.mjs` (lo que cuesta). Tests: `tests/ui/luzEscenario.test.js`.
+La intensidad es un ajuste de cada aparato: no viaja por la sala. Se mide con `design/publico/medir.mjs` (lo que se ve, a 1920×1080), `design/publico/parpadeo.mjs` (si alguna se apaga y vuelve) y `design/publico/gasto.mjs` (lo que cuesta). Tests: `tests/ui/luzEscenario.test.js`.
 
 ---
 

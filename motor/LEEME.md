@@ -41,7 +41,7 @@ static const Ficha ECO = {"echo-adl", PARAMS, 1, VUELTAS, 2, nacer<Eco>, Eco::en
 
 - **En `tocar`**, como en `process`: `entra[i].unida()` (si no, allí llega vacía) y `entra[i].ve->c[canal]`, con `ve->canales`; `sale[i].c[canal]`, ya a cero; `param[i].v`, siempre con sus 128 valores, y `param[i].largo`, 1 si en el bloque no cambia. Las señales, en `float`; dentro, `double`.
 - **`mensaje` y `tocar` van en el hilo del sonido**: ni pedir memoria, ni esperar, ni escribir. La memoria, toda en `montar`. Un mensaje llega antes del bloque en que entra su tanda, en su orden; lleva hasta cuatro números (`x`) y un bloque de datos (`datos`, `octetos`) que solo vive lo que dura la llamada. `deGolpe` lo pone quien lee.
-- **Avisar**: `avisar(número, …)`, hasta seis números. Va por una cola que la ventana vacía; si nadie la vacía se pierde y se cuenta (`avisos.perdidos`). Un texto no cabe: se manda el número y lo escribe la ventana.
+- **Avisar**: `avisar(número, …)`, hasta seis números. Va por una cola que la ventana vacía; si nadie la vacía se pierde, `avisar` da falso y se cuenta (`avisos.perdidos`). Un campo es un número; si la ventana espera otra cosa, la ficha lo dice, `{"value", Ficha::SI_NO}`: sí o no, `HEXA` (un texto de cuatro cifras) u `OCHO` (ocho octetos, en una lista, que gastan dos números). Lo compone fuera del sonido `AvisoEnJson`, el único que los escribe.
 - **El azar**: donde el worklet llama a `Math.random`, un `Azar` propio (`azar.h`), sembrado en `montar` con `azar.sembrar(o.num("azar"))`. Quien crea el módulo le da esa opción, distinta a cada uno.
 - **Compararlo** con su worklet, abajo: «Cómo se compara un módulo».
 
@@ -547,7 +547,7 @@ Hecho el 1-ene-2027. 18 s de cada uno, grabados en la web tocando, girando y cam
 Hecho el 1-ene-2027, en dos partes: `sequencer.h` y `tests/motor/sequencer.test.js`, contra `module_research/sequencer/`, a 48.000 y a 44.100.
 
 - **Lo que hay**: el reloj interno y el de fuera, los botones y las entradas del transporte, el contador de 1.024 pasos con su «ofof» en los dos extremos, y las doce salidas: Clock Rate, las seis pistas (de 0 a 7 V, 256 escalones), las cuatro teclas (de −5 a +5 V) y el reloj. Y Test O/P, los dos Reset, los mandos y la memoria de un patch ya grabado, entera o a trozos.
-- **Lo que no, y da error**: llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Los avisos del visor no salen, sin error. Todo ello, N13; grabar, ya hecho, abajo. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
+- **Lo que no, y da error**: llevar o seguir a otro en una sala (`setPapel` con `maestro` o `seguidor`, `seguir`). Es N13; grabar y los avisos a la ventana, ya hechos, abajo. La marca `/*sonda*/` de `pintar()` la usa la prueba para ver el contador; no quitarla.
 - **Contra la web**, 50 semillas con la memoria al azar: los pasos, el reloj y las doce salidas, idénticos, menos lo que tarda en llegar un mando (15 ms; en la web salta). Mientras llega se aparta hasta −1,2 dB del pico; quitado eso, ni una muestra distinta.
 - **Decisión nuestra, porque no consta**: el tope del reloj (50 Hz; el de verdad, de 25 a 45 según el integrado), la ley de su mando, los 0,5 V de vuelta, los 0,5 ms de rebote y los 15 ms de los mandos; que el nivel sea recto y a 9 dé lo grabado justo (el Handbook solo dice «alrededor de 9»); que las teclas nazcan a 0 V; que al encender todo esté a 0 V hasta el primer paso; que con «ofof» se quede lo último; y que Test O/P pase por los mandos.
 - **El gasto**, en ns por bloque, sin el del banco: suelto, 270 frente a 957 de la web; las diez salidas sonando a 50 Hz, 671 frente a 1.285; y con sus diez mandos girando sin parar, 1.196 frente a 1.379; con las cinco entradas, 674 frente a 2.131; dormido, 272 frente a 496.
@@ -564,7 +564,7 @@ El primer sonido con secuenciador: 18 s en la web girando el reloj, los niveles 
 
 ## Estado: N13, primera parte: grabar con el secuenciador
 
-Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGrabar.test.js`, a 48.000 y a 44.100. Faltan los avisos a la ventana y la sala.
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGrabar.test.js`, a 48.000 y a 44.100. Los avisos a la ventana, debajo; falta la sala.
 
 - **Lo que hay**: las siete palancas (`setSwitch`), cada una con sus pistas, sus llaves y su entrada (A·C·E, B·D·F y Key); de 0 a 7 V en 256 escalones, al más cercano y con tope; encima de lo que hubiera, adelante, atrás, a pasos o en marcha; en el paso al que se llega, y suena ya lo nuevo; sin pin, borra; con «ofof», nada. Dormido, igual.
 - **Cuándo mira las entradas, distinto de la web**: en la muestra del pulso. La web lee lo **último de su mismo bloque**, hasta 2,7 ms después del pulso (lo del bloque de antes solo lo lee con los botones). Un botón llega antes de saber qué entra en su bloque: el paso se apunta, y se graba en la primera muestra, no con lo último que se oyó.
@@ -576,3 +576,17 @@ Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerGra
 - **El gasto**, en ns por bloque, sin el del banco, a 50 pasos por segundo y con las tres entradas puestas: grabándolo todo, unos 530 frente a 1.180 de la web (0,45 veces), y el bloque más caro, 850 frente a 21.500; sin grabar, 330 frente a 1.080. Hasta N13b aquí ponía 4.580 y 0,12 veces: la prueba medía la web con la sonda que enseña su memoria puesta.
 - Saboteado de 26 maneras, y avisa en todas. Una callaba al principio, leer los botones al final del bloque en vez de al principio, y la prueba ya lo ve.
 - Sin comprobar: de oído, y con el sintetizador entero.
+
+## Estado: N13, segunda parte: lo que el secuenciador le cuenta a la ventana
+
+Hecho el 1-ene-2027, en `sequencer.h`; las pruebas, en `tests/motor/sequencerAvisos.test.js`, a 48.000 y a 44.100. Falta la sala (`setPapel` con `maestro` o `seguidor`, y `seguir`), que sigue dando error.
+
+- **Qué sale**: `tick`, `counter`, `overflow`, `reset`, `testMode`, `grabado`, `marcha` y `quieto`, con la forma que espera `sequencerModule.js`. Una tabla de 29 casos la cumplen los dos, la web y el motor; en los que se graba, lo grabado va siempre antes que la marcha de ese paso.
+- **Con pasos de botón por grabar**, lo que se cuente después espera a que empiece el bloque y se grabe: si no, la ventana sabría que va por un paso antes de saber qué hay en él. Hasta 2.048 cosas en un bloque.
+- **La ventana lo entiende**: con `sequencerModule.js`, el contexto de mentira y el motor detrás, pone el contador, «ofof» y «CAll», y guarda lo grabado. Los octetos le llegan en una lista y no en un `Uint8Array`: la memoria sale igual. Un patch que se abre con un aviso de camino no se pisa: la `tanda` vuelve con lo grabado.
+- **La cola**: caben 4.096. Grabando con pulsos tan seguidos como los admite salen hasta 12 por bloque, y 15 si entran por las cinco tomas: 0,7 s sin que nadie lea, y el programa lee cada 5 ms. Mil pasos de botón en un bloque son 3.000. La comparten todos los módulos.
+- **Si no cabe**, se cuenta en `avisos.perdidos` y el programa lo dice. Lo grabado no se pierde: el secuenciador se acuerda de qué pasos no ha contado y los manda en cuanto hay sitio, y detrás, cómo está el visor y por dónde va. Los pasos intermedios del visor, sí se pierden. Hasta acabar no dice que está quieto. Probado con una cola de 64.
+- **Contra la web**, todo al azar, con pulsos por las cinco tomas y patches que se abren a medias: los mismos avisos, en el mismo bloque y en el mismo orden, quitando lo grabado; y con ello también, si el motor mira las entradas cuando las mira la web, con tres semillas. Con 50 y ASAN, la memoria limpia, pero en la 21, en las dos frecuencias, la web cuenta algo grabado que el motor no: **sin cerrar**.
+- **El gasto**, en ns por bloque, sin el del banco: a 50 pulsos por segundo, 330 frente a 1.110 de la web sin grabar, y 530 frente a 1.190 grabándolo todo; a 900, 750 frente a 26.000. El bloque más caro, 1.000 frente a 290.000. Tres pasadas.
+- Saboteado: a medias.
+- Sin comprobar: con el sintetizador entero en la ventana de verdad.

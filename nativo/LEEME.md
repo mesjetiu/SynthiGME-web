@@ -21,7 +21,7 @@ El mismo programa, con las mismas salidas, opciones y códigos, pero en vez de l
 - **Sale**, un JSON por línea:
   - `{"listo":{…}}`, como sin el grafo. `hz` es la frecuencia de la tarjeta, y a esa calcula el grafo.
   - `{"hora":1234}`, los bloques de 128 ya calculados. Se mira cada 5 ms y se dice si ha cambiado; nunca va hacia atrás.
-  - `{"id":12,"type":"quieto","turno":1}`, los avisos de los módulos, con los campos de su ficha. Uno que no sea un número va como `null`.
+  - `{"id":12,"type":"quieto","turno":1}`, los avisos de los módulos, con los campos de su ficha y como los espera la ventana: números, sí o no, textos o, lo grabado en el secuenciador, una lista de ocho octetos. Un `NaN` o un infinito va como `null`.
   - `{"faltan":["sequencer"]}`, los módulos sin hacer que han llegado a la salida, cuando cambia la lista. Solo crece: no se quita el que se suelte después.
   - `aviso`, `error` y `cuentas`, como sin el grafo; `cuentas` lleva además `espera_peor_ms` (de llegar una tanda a entrar), `piezas`, `memoria` (octetos del grafo) y `avisos_perdidos`.
 - Sale con 1, además de los códigos de siempre, si al cerrar no se ha podido guardar algo o queda memoria sin soltar.

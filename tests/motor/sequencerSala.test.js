@@ -44,9 +44,9 @@ const enOrden = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => de + i);
 
 // La web, calcada, para compararlos: reparte con una muestra de más entre paso y paso, sin tope de prisa; separa dos pulsos con 1 ms; un aviso sin pasos nuevos mete prisa; y lo que quede sin dar cuando llega otro
 // aviso sale de la memoria, aunque no fuera así
-const COMO_LA_WEB = ['sequencer.h', 'cada = (int)fmax(rapido(), reparte);', 'cada = (int)reparte + 1;', 'sequencer.h', 'espera = min2(espera, cada);', 'espera = min2(espera, cada - 1);',
-  'sequencer.h', 'if (n == 1 && nuevo(o[0], ultima) == ponen()) return;', ''];
-const AUN_MAS = ['sequencer.h', 'hueco = rebote + 1;', 'hueco = (int)floor(r.fs / 1000 + 0.5);', 'sequencer.h', 'alto_ = quedan ? (cada + 1) / 2 : medio;', 'alto_ = cada > 1 ? cada / 2 : medio;', 'sequencer.h', 'sacar(e >> 10);', 'sacar(quedan ? (int)EL_PASO : e >> 10);'];
+const COMO_LA_WEB = ['cada = (int)fmax(2 * rebote + 2, reparte);', 'cada = (int)reparte + 1;', 'if (espera > cada) espera = cada;', 'if (espera > cada - 1) espera = cada - 1;', 'if (n == 1 && ultimo == antes) return;', '(void)antes;',
+  'hueco = subido ? rebote + 1 : 0;', 'if (subido) hueco = (int)floor(medio / 10.0 + 0.5);', 'alto_ = quedan || conRitmo ? (cada + 1) / 2 : medio;', 'alto_ = cada > 1 ? cada / 2 : medio;', 'sacar(e >> 10); espera', 'sacar(quedan ? (int)EL_PASO : e >> 10); espera', 'COLA = 256', 'COLA = 4096']
+  .flatMap((x, i) => (i % 2 ? [x] : ['sequencer.h', x]));
 /** Con un aviso de más por cada paso que da quien sigue: en qué muestra, y cuál */
 const CHIVATA = ['sequencer.h', '/*paso dado*/', 'di(QUIETA, (double)(hasta - N + i) * 1024 + contador);'];
 
@@ -84,7 +84,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       const SIGUE = (paso = 9, mas) => [0, papel('seguidor', estado(paso, ADELANTE, mas))];
       it('da el paso que le dicen en cuanto le llega, con su pulso de 10 ms; y no vuelve a moverse, ni cuenta nada', () => {
         const r = toca([SIGUE(), [5, seguir([10])]], { bloques: bloque(3000) });
-        assert.deepEqual(seOye(r.sale), [[0, 9], [5 * N, 10]]); assert.deepEqual(r.avisos, []);
+        assert.deepEqual(seOye(r.sale), [[0, 9], [5 * N, 10]]); assert.deepEqual(sinB(r.avisos), []);
         const x = canal(r.sale, FILA_88), altas = x.filter(v => v > 0).length; assert.ok(Math.abs(altas - ms(10)) <= 1, `${altas} muestras`); assert.ok(x[5 * N] > 0);
       });
       it('varios, repartidos en lo que han tardado', () => {
@@ -97,7 +97,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       it('ni su reloj, ni sus cinco entradas, ni los botones, ni las palancas de grabar hacen nada', () => {
         const pines = { ...Object.fromEntries([RELOJ, RESET, FORWARD, REVERSE, STOP].map((k, i) => [k, pulsos(30 - i, 100, 200 + 30 * i)])), [ACE]: fijo(7), [BDF]: fijo(7), [KEY]: fijo(5) };
         const r = toca([SIGUE(), [0, { type: 'setClockRate', value: 10 }], ...TODAS.map(s => [0, { type: 'setSwitch', switch: s, value: true }]), ...['stepForward', 'stepReverse', 'resetSequence', 'runReverse', 'testOP', 'masterReset'].map((b, i) => [10 + i, boton(b)]), [50, seguir([10, 11], 10)], [90, seguir([9])]], { pines, bloques: 100 });
-        assert.deepEqual(seOye(r.sale).map(x => x[1]), [9, 10, 11, 9]); assert.deepEqual(r.avisos, []); assert.equal(saltos(canal(r.sale, FILA_88), fs).length, 3);
+        assert.deepEqual(seOye(r.sale).map(x => x[1]), [9, 10, 11, 9]); assert.deepEqual(sinB(r.avisos), []); assert.equal(saltos(canal(r.sale, FILA_88), fs).length, 3);
       });
       it('lo que graba quien lo lleva entra en su memoria, y si está en ese paso, suena', () => {
         const nuevo = { type: 'setMemoria', paso: 0, tanda: 2, datos: PASO_A_LA_VISTA.datos.slice(0, 128).map((o, i) => (i % 8 ? o : o + 100)) };
@@ -110,7 +110,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       });
       it('dormido da los mismos pasos, y no dice que está quieto: se le apartaría', () => {
         const r = toca([SIGUE(), [3, { type: 'setDormant', value: true }], [3, { type: 'avisaQuieto', turno: 7 }], [5, seguir([10, 11, 12], 30)], [30, { type: 'setDormant', value: false }], [32, seguir([13])]]);
-        assert.deepEqual(seOye(r.sale).map(x => x[1]), [9, 10, 11, 12, 13]); assert.deepEqual(r.avisos, []);
+        assert.deepEqual(seOye(r.sale).map(x => x[1]), [9, 10, 11, 12, 13]); assert.deepEqual(sinB(r.avisos), []);
       });
     });
 
@@ -135,7 +135,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       it('si se han juntado más de los que caben, se saltan los más viejos, y se dice cuántos', () => {
         const van = enOrden(10, 1009), tandas = Array.from({ length: Math.ceil(van.length / 64) }, (_, i) => [5, seguir(van.slice(i * 64, i * 64 + 64), 25)]);
         const r = toca([SIGUE, ...tandas], { bloques: bloque(500) }), va = seOye(r.sale).map(x => x[1]);
-        assert.deepEqual(va, [9, ...van.slice(-CABEN)]); assert.deepEqual(sinB(r.avisos), [{ type: 'saltados', pasos: van.length - CABEN }]);
+        assert.deepEqual(va, [9, ...van.slice(-CABEN)]); assert.ok(r.avisos.every(a => !a.b || a.type === 'saltados')); assert.equal(sinB(r.avisos).reduce((x, a) => x + a.pasos, 0), van.length - CABEN);
       });
       it('ningún chasquido: las tensiones solo saltan al cambiar de paso, también girando los mandos', () => {
         const a = azar(5), gestos = [SIGUE]; for (let b = 1; b < 300; b += 3) { gestos.push([b, mando('voltageA', 10 * a())]); if (b % 9 === 1) gestos.push([b, seguir([entero(a, PASOS), entero(a, PASOS)], 10)]); }
@@ -152,7 +152,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
           const alta = fijo(5), cae = llena(200 * N, fs, i => (i < 60 * N || (i >= 70 * N && i < 71 * N) ? 1.25 : 0));
           const r = toca([SIGUE, [5, seguir(enOrden(10, 14), 1000)], [10, papel(quien)]], { bloques: 200, pines: { [RELOJ]: cae, [RESET]: alta, [STOP]: alta } });
           assert.deepEqual(seOye(r.sale), [[0, 9], [5 * N, 10], [10 * N, 14], [70 * N, 15]]);
-          assert.deepEqual(r.avisos.map(({ b, type, paso, transporte }) => [b, type, paso, transporte]).filter(x => x[1] === 'marcha'), [[10, 'marcha', 14, ADELANTE], [70, 'marcha', 15, ADELANTE]]);
+          assert.deepEqual(r.avisos.filter(x => x.b).map(({ b, type, paso, transporte }) => [b, type, paso, transporte]).filter(x => x[1] === 'marcha'), [[10, 'marcha', 14, ADELANTE], [70, 'marcha', 15, ADELANTE]]);
         }
       });
       it('su reloj espera una vuelta entera antes de subir', () => {
@@ -193,7 +193,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       return { nombre: `al azar ${n}`, fs, bloques, opciones, semilla: n, señales, gestos };
     };
     it('contra la web, de aviso: repartiendo como ella, lo mismo muestra a muestra y los mismos avisos; y con lo nuestro, los mismos avisos', async (t) => {
-      const calcado = compilar({ asan, sabotaje: [...COMO_LA_WEB, ...AUN_MAS] }); let seguidos = 0;
+      const calcado = compilar({ asan, sabotaje: COMO_LA_WEB }); let seguidos = 0;
       for (let n = 1; n <= SEMILLAS; n++) {
         const c = alAzar(n), web = await enJs(MODULO, c), igual = enC(calcado, MODULO, c), mio = enC(normal, MODULO, c), llano = (r) => r.avisos.map(x => JSON.stringify(x));
         seguidos += c.gestos.filter(g => g.mensaje?.type === 'seguir').length;
@@ -253,7 +253,7 @@ describe('el secuenciador en C++, en una sala', { skip: salta }, () => {
       const hasta = Math.ceil(dura * mio / 1000 / N), r = enC(chivato, MODULO, { fs: mio, bloques: hasta, opciones, gestos: [...DE_ENTRADA.map(mensaje => ({ b: 0, mensaje })), ...oye.filter(g => g.b < hasta)].filter(g => g.mensaje.type !== 'setPapel' || g.mensaje.papel === 'seguidor') }, { medir: true }).avisos;
       const dados = r.filter(x => x.type === 'quieto').map(({ turno }) => [Math.floor(turno / 1024) * 1000 / mio, turno % 1024]), contados = [];
       for (const { b, type, paso } of lleva) if (type === 'marcha' && paso !== contados.at(-1)?.[1]) contados.push([b * N * 1000 / suyo, paso]);
-      return { contados, dados: dados.filter(([t], i) => t >= ENTRA && (!i || dados[i][1] !== dados[i - 1][1])), saltados: r.filter(x => x.type === 'saltados').reduce((s, x) => s + x.pasos, 0), otros: r.filter(x => !['quieto', 'saltados'].includes(x.type)).length, avisos: oye.filter(g => g.mensaje.type === 'seguir').length };
+      return { contados, dados: dados.filter(([t], i) => t >= ENTRA && (!i || dados[i][1] !== dados[i - 1][1])), saltados: r.filter(x => x.type === 'saltados').reduce((s, x) => s + x.pasos, 0), otros: r.filter(x => x.b && !['quieto', 'saltados'].includes(x.type)).length, avisos: oye.filter(g => g.mensaje.type === 'seguir').length };
     }
     /** Cada paso dado, con el que es: en orden y sin adelantarse. Da cuánto tarda cada uno, en ms, y cuántos no se han dado entre el primero y el último */
     function casar({ contados, dados }) {

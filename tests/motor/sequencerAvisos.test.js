@@ -243,6 +243,11 @@ describe('lo que cuenta el secuenciador en C++', { skip: salta }, () => {
       s.sec.pressButton('resetSequence'); s.sec.pressButton('stepReverse'); s.sec.pressButton('testOP'); s.anda(); assert.deepEqual(s.visor.slice(3), ['0000', 'ofof', 'CAll']);
       s.sec.pressButton('masterReset'); s.anda(); assert.equal(s.visor.at(-1), '0000'); assert.deepEqual(s.sec.marcha, estado(0, PARADO, { salida: CERO }));
     });
+    it('en una sala: sigue a otro, con 64 pasos en un aviso, sin contar nada suyo; al soltarlo, desde ahí; y si lo lleva, cuenta su marcha', async () => {
+      const s = await abrir(), van = []; s.sec.onMarcha = (m) => van.push(m.paso); s.sec.setPapel('seguidor'); s.avisos.length = 0;
+      s.sec.seguir({ pasos: Array.from({ length: 64 }, (_, i) => i + 1), ms: 20, ...estado(0, ADELANTE) }); s.anda(30); s.pulso(); assert.deepEqual(s.avisos, []);
+      s.sec.setPapel('maestro'); s.anda(); assert.equal(s.avisos.at(-1).paso, 64); s.pulso(); assert.deepEqual(van, [64, 65]); assert.deepEqual(s.sec.marcha, estado(65, ADELANTE));
+    });
     it('un patch que se abre mientras se graba: lo grabado antes, con la tanda vieja, no lo pisa', async () => {
       const s = await abrir(), otro = new SequencerModule({ audioCtx: null }, 'otro'); otro._handleWorkletMessage({ type: 'grabado', paso: 1, bytes: [1, 2, 3, 4, 5, 6, 7, 0], tanda: 0 }); const texto = otro.getMemoria();
       s.pon[ACE](7); s.sec.setSwitch('abKey1', true); s.sec.pressButton('stepForward');

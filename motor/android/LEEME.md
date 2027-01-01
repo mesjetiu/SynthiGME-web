@@ -55,10 +55,51 @@ acabar desinstala el APK.
 - **El hilo que manda las órdenes se retrasa a veces**: la peor, 28 bloques (75 ms). La cuenta de arriba empieza cuando la orden sale, así que ese retraso no está dentro.
 - Una tanda de cada cosa, en un solo aparato. La primera medida larga de la web se cortó y se repitió entera: al acabar estaba delante la tienda de aplicaciones.
 
-## Con lo más cargado: el trozo peor de «Sobre un bajo de Bach» (1-ene-2027, a medias)
+## Con lo más cargado: «Sobre un bajo de Bach» (1-ene-2027)
 
-El mismo móvil, **solo a fichero, en un núcleo grande, con la pantalla apagada**; la grabación no está en el repo. Falta tocarlo en directo.
+El mismo móvil, enchufado, con la pantalla encendida; la grabación no está en el repo. El trozo es el peor de la pieza y luego se queda
+sonando: un minuto cada turno, salvo la pieza entera (152 s). **Una tanda de cada cosa, en un solo aparato.**
 
-- **µs por bloque, de 8.488: mediana 1.911, p99 2.253, peor 2.855; caben 2.667.** No cabe uno. En el ordenador, 479 de media.
-- **El reloj de los núcleos grandes se leyó a 1,2 GHz todo el rato**, también cargándolos; su máximo es 2,4. Con la pantalla encendida puede ser otro, y estas cifras, mejores: sin medir.
-- **Lo más caro**: los 7 filtros, 733; los 11 osciladores, 455; las 152 ganancias, 301; los 8 canales de salida, 267; la reverberación, 160; el eco, 102. Lo demás, 317 entre todo.
+**Cabe en directo, y justo**: con cuatro ráfagas, la pieza entera moviendo la vista, ni un hueco. Con dos ráfagas, no cabe.
+
+| | huecos | bloque, µs (mediana, p99, peor; caben 2667) | de la orden a la salida, ms (mediana, peor) |
+|---|---|---|---|
+| A fichero, en un núcleo grande | — | 801; 895; 1037 | — |
+| El trozo, 2 ráfagas, quieto | **822** | 2536; 6807; 7898 | 23,3; 46,8 |
+| El trozo, 2 ráfagas, moviendo la vista | 195 | 2410; 5350; 7914 | 21,7; 33,6 |
+| El trozo, 4 ráfagas, moviéndola | **0** | 2381; 5242; 7925 | 31,8; 39,4 |
+| Igual, con la pista del reloj (ADPF) | 0 | 2315; 5224; 7917 | 31,9; 41,1 |
+| La pieza entera, 4 ráfagas, moviéndola | **0** | 1985; 4744; 8116 | 32,1; **78,9** |
+| El trozo, 2 ráfagas, en los núcleos grandes, moviéndola | 2 | 1115; 2977; 3323 | 22,2; 25,3 |
+| El trozo, 4 ráfagas, en los grandes, moviéndola | 0 | 1137; 3016; 3520 | 32,9; 43,1 |
+
+La regla de los 40 ms de la orden a la salida no se cumple en el peor caso: en la pieza entera, alguna orden ha tardado 79.
+
+**La carga**, sumando osciladores con su filtro, 15 s cada escalón, con 4 ráfagas y moviendo la vista:
+
+- Tal cual: **aguanta 2 de más y corta con 3**. Sobre nada, aguanta 12 y corta con 14.
+- En los núcleos grandes, de 4 en 4: **aguanta 4 y corta con 8**.
+- El margen va en módulos porque el tanto por ciento que da el guion no sirve aquí: el reloj cambia mientras se mide, y la mediana con él.
+  Por lo que gasta cada uno en el ordenador, 2 serían un 16 % y 4 un 32 % más de cálculo: es una estimación.
+
+**El cálculo no es lo que aprieta**: a fichero sobra más de la mitad del tiempo. En directo Android lleva el hilo del sonido por los ocho núcleos, también
+los pequeños, y les baja el reloj (se han leído desde 650 MHz; el tope es 2,0 y 2,4 GHz). Quieto es peor que moviendo la vista: sin el dedo, baja más.
+La temperatura no ha llegado a contar: de 29 a 31 °C en la batería.
+
+**Lo más caro**, en µs por bloque: los 7 filtros, 300; los 11 osciladores, 138; los 8 canales de salida, 82; las 152 ganancias, 64; la reverberación, 62; el eco, 37.
+
+**Con la pantalla apagada, no cabe**: a fichero, mediana 1.911, p99 2.253 y peor 2.855, con los núcleos grandes a 1,2 GHz.
+
+### Lo que se propone, sin hacer
+
+1. **Cuatro ráfagas y el sonido en los núcleos grandes**, de serie: es lo que más da y ya está probado (`-grandes`). Cuesta unos 10 ms de latencia.
+2. **Compilar de otra manera.** En el ordenador, con el compilador de Android, el trozo: `-O2`, 500 µs; `-O3`, 488; `-O3` juntando producto y suma
+   (`-ffp-contract=fast`) y con AVX2, 423, un 15 % menos. En el móvil, sin medir. Juntar cuentas cambia los últimos decimales: habría que pasar el plan de pruebas.
+3. **Dos hilos**: con los filtros y los osciladores en el segundo saldrían de los 801 µs unos 440. No se ha probado, y mientras el sistema mueva los hilos
+   de núcleo no quitaría los picos: antes, lo de arriba.
+
+### Cuidado al medir
+
+- **Nada encima de la aplicación.** La primera tanda no valió: el diálogo de permiso de notificaciones la quitaba del primer plano. Ya no pide ninguno, y `carga.mjs`
+  comprueba que está delante. No se sabe si pasó también en la medida del 31-dic-2026. Con el diálogo y sin él salió parecido: no era la causa de los huecos.
+- `CIEGA=1` ensaya los turnos con el aparato bloqueado; sus cifras no valen.

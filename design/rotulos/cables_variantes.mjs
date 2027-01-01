@@ -47,7 +47,7 @@ export const PONER = async (caso) => {
   if (caso === 'worklet') suyos.mirilla.mirar(() => {});
   await new Promise(r => setTimeout(r, 800));
 };
-/** Un rato quieto o girando el mando en cada fotograma. Quieto no pide fotogramas: cuenta los que haya. */
+/** Un rato quieto o girando el mando en cada fotograma. Quieto no pide fotogramas: cuenta los que haya. `cadencia`, los fotogramas por segundo al paso más corriente, sin los tropiezos. */
 export const RATO = async (gira, ms) => {
   const { m } = window.__cables, c = window._synthApp.engine.audioCtx, p = c.playbackStats;
   const cuenta = () => ({ h: p?.underrunEvents ?? null, d: p?.underrunDuration ?? null, r: c.currentTime, t: performance.now() });
@@ -59,7 +59,7 @@ export const RATO = async (gira, ms) => {
   } else { const ojo = setInterval(mira, 50); await new Promise(r => setTimeout(r, ms)); clearInterval(ojo); }
   const b = cuenta(), f = o([...window.__f.ms.values()]); o(cada);
   const s = (b.t - a.t) / 1000;
-  return { huecos: b.h === null ? null : b.h - a.h, mudo: b.d === null ? null : Math.round(1000 * (b.d - a.d)), reloj: +(100 * (b.r - a.r) / s).toFixed(1), fps: +((gira ? cada.length : f.length) / s).toFixed(1),
+  return { huecos: b.h === null ? null : b.h - a.h, mudo: b.d === null ? null : Math.round(1000 * (b.d - a.d)), reloj: +(100 * (b.r - a.r) / s).toFixed(1), fps: +((gira ? cada.length : f.length) / s).toFixed(1), cadencia: gira ? +(1000 / cada[cada.length >> 1]).toFixed(1) : null,
     fotograma: +(f[f.length >> 1] ?? 0).toFixed(2), p95: +(f[Math.floor(f.length * .95)] ?? 0).toFixed(2), dibujos: dib.size, tapada: !!window.__tapada || document.hidden };
 };
 export const SOLTAR = () => { const { m, suyos, falsa, de0 } = window.__cables; m._hideTooltip(); falsa.dejar(); m.cables = suyos; m.setValue(de0); };

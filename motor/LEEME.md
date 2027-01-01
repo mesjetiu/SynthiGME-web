@@ -661,6 +661,15 @@ El 1-ene-2027. **El programa las tiene** (`! tomas`, `! entradas`; cómo, en `na
 
 - En `entrada.h` cambia una cosa: `meter` admite también cada canal por su lado, que es como lo da JACK. Las catorce van en una sola cola: entran a la vez o no entra ninguna.
 - Con un JACK de mentira y bloques de 64 a 2.048, a 48.000 y a 44.100: cada tono sale por su toma y nada por las demás (menos de 1e-7), todas en la misma muestra; de entrada a salida, 0 muestras si el bloque es múltiplo de 128, y menos de 255 si no.
+- **El gasto** de la llamada entera, con la pieza `organo`, las dieciséis con señal y las catorce con ganancia y tope; mediana de tres vueltas alternadas, en µs y en parte del bloque:
+
+  | bloque | estéreo | las 16 | las 16 y las 14 |
+  |---|---|---|---|
+  | 128 | 372 (14,0 %) | 481 (18,0 %) | 534 (20,0 %) |
+  | 256 | 677 (12,7 %) | 817 (15,3 %) | unos 935 (17,5 %) |
+
+  Ningún bloque tarde. A 128, entre vueltas bailan menos de 10 µs; a 256, una de las de estéreo dio 201 y no se ha averiguado por qué.
+- La comparación, saboteada de tres maneras (dos tomas cruzadas, una con una muestra de retraso, otra con el nivel una diezmilésima más bajo): avisan las tres, con el JACK de mentira y con PipeWire.
 - Con PipeWire y tarjetas nulas, 48.000 y bloque de 256: se cuela −173 dB, y de `Out 1` a `input_amp_1` por un cable, 5,3 ms (la web, 61).
 
 ## Estado: una pieza entera, como prueba de carga

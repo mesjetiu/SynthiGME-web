@@ -439,3 +439,39 @@ El 1-ene-2027. `echoADL.h`, contra los planos (`module_research/echo/NOTAS.md`).
 - En 50 semillas, con AddressSanitizer y UBSan, sin avisos. Seis sabotajes, y los seis avisan.
 - **El gasto**, en ns por bloque de 128, mediana: quieto, 16.649 frente a 57.598 del worklet; con los mandos girando, 30.217 frente a 68.140.
 - Sin comprobar: en WebAssembly, y dentro de un sonido entero.
+
+## Estado: N11, el seguidor de envolvente
+
+El 1-ene-2027. `envelopeFollower.h`, contra los planos D100-14 C1 y W; los dos se crean iguales. `tests/motor/envelopeFollower.test.js`, escrito antes que el módulo. A 48.000 y a 44.100 da lo mismo:
+
+| | El plano | El motor |
+|---|---|---|
+| Lo que da, con el mando a 10 | 1,2 mV → 1,6 V; 1 V → 9,9 V; tope en 10,5 V | 1,64 y 9,94 V; cada nivel, a menos de 0,02 V de la fórmula; topa en 10,5 |
+| Por cada 6 dB | unos 0,9 V | de 0,92 a 0,88 V, de 1 V a 16 mV. Más abajo el diodo se tuerce, también en el plano: 0,74 entre 4 y 2 mV |
+| De 50 a 15.000 Hz, con 1 V | lo mismo | a 0,014 / 0,019 V como mucho, y sin bailar |
+| Ruido blanco de 0,2 V eficaces | 7,89 V | 7,87 |
+| El mando | 2·mando/10 − 1; a 5, nada | a menos de 0,02 V en nueve posiciones |
+| Los dos polos, 33 y 41 Hz | sube al 50 % en 7,29 ms y al 90 % en 16,96 | 7,38 y 17,06; al bajar, 7,50 y 17,77, que aún se descarga C1 |
+| El rizado de una nota de 40 Hz y 0,1 V | 80 Hz por los dos polos; 40 Hz, solo por el de 33 | 0,224 y 0,217 V, a menos del 3 % |
+| El acoplo | −3 dB a 1,45 Hz | a menos de 0,03 V, ahí y a 0,145 Hz; 5 V fijos no dan nada |
+
+- **Pesa más el semiciclo negativo, un 7,5 %, y no el positivo.** La corriente que entra va por D1 al nodo superior, que gana 28,2; la que sale, por D4 al inferior, que gana 30,3. La frase de `module_research/envelope_followers/NOTAS.md`, y la del worklet, lo dicen al revés que sus propias cifras. La web hace lo de las cifras, y el motor también. **Por confirmar en el plano que los diodos miran hacia donde dicen las notas.**
+- **Se aparta de la web en tres cosas:**
+  - **El rectificador da su media entre muestra y muestra, a 2x.** La web solo mira el logaritmo en cada muestra, y según dónde caigan, una nota de 1 V que debería dar 9,94 V quietos se mueve: a 48.000, de 8,96 a 10,24 V con 8.001 Hz y de 8,21 a 10,40 con 12.001. El motor, de 9,92 a 9,94.
+  - **Al dormirse se descarga, sin corte**, en una décima de segundo, y C1 sigue lo que haya fijo en la entrada. La web corta, y al despertar suelta lo que guardaba.
+  - **Una muestra rota se toma por silencio**; allí lo vaciaba todo. Y lo que pase de 120 V en la entrada se toma por roto: decisión nuestra.
+- De la web, de aviso: de −31 a −37 dB, todo por el rectificador. Mirándolo aquí también solo en las muestras, a −97.
+- Ni NaN, ni infinitos, ni pasa del tope, ni se queda mudo, en 50 semillas de 10 s con AddressSanitizer y UBSan. Ni el mando, ni cambiar de entrada, ni dormir y despertar dan un salto mayor que lo que dejan los dos polos.
+- **El gasto**, en ns por bloque de 128, mediana. Lo del motor lleva dentro unos 1.060 del banco de pruebas, que repite la señal, menos donde no hay nada enchufado:
+
+| | Worklet en Node | Motor |
+|---|---|---|
+| Dormido, sin nada / con señal | 239 / 131 | 107 / 1.265 |
+| Despierto, sin nada | 3.719 | 105 |
+| Un seno de 1.000 Hz | 6.929 | 5.805 |
+| Ruido | 7.770 | 6.300 |
+| Girando el mando | 6.742 | 5.689 |
+
+- Saboteado de siete maneras: R11, C4 y C1 cambiados, los dos semiciclos iguales, el mando de golpe, C1 quieto al dormir y dejar pasar los NaN. Las siete avisan; la de C1 no lo hacía, y se arregló la prueba.
+- Sin modelar, como en la web: la T de R2, R3 y C2, y lo que hace A2 por dentro mientras está topada.
+- Sin comprobar: en WebAssembly, y dentro de un sonido entero.

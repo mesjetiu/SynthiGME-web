@@ -102,10 +102,10 @@ decir('Free Run, girando', r);
 comprobar(r.mediana <= 1, 'más de 1 ms por fotograma, girando');
 await page.evaluate(() => clearInterval(window.gira));
 
-// El sonido parado: ni punto ni avisos; y al volver, otra vez
+// El sonido parado: ni punto ni avisos; y al volver, otra vez. Se para después de tocar, que un toque despierta el sonido
+await otraVez('attack');
 await page.evaluate(() => window._synthApp.engine.audioCtx.suspend());
 await page.waitForTimeout(500);
-await otraVez('attack');
 r = await mirar(800);
 decir('parado', r);
 comprobar(r.avisos === 0 && r.sin === r.de && r.de > 0, 'parado, el punto sigue ahí');
@@ -128,7 +128,9 @@ await tocar('release');
 await page.waitForTimeout(600);
 const punto = () => page.evaluate(() => { const p = document.querySelector('.knob-tooltip.is-visible .punto'); return p && p.getAttribute('visibility') === 'visible' ? [+p.getAttribute('cx'), +p.getAttribute('cy')] : null; });
 const gate = (si) => page.evaluate((v) => window._synthApp._envelopeShaperModules[0].setGate(v), si);
-const reposo = await punto();
+// En reposo también sale, sin esperar a que se mueva. Lo que tarda lo dice el guion
+let reposo = await punto(), espera = 600;
+while (!reposo && espera < 3000) { await page.waitForTimeout(100); espera += 100; reposo = await punto(); }
 await gate(true);
 await page.waitForTimeout(2500);
 const meseta = await punto();
@@ -139,7 +141,7 @@ await gate(false);
 await page.waitForTimeout(4000);
 await otraVez('release');
 const final = await punto();
-console.log(`${NAVEGADOR} ${pantalla} Gated: reposo ${reposo}, meseta ${meseta} (${quieta.avisos} avisos), final ${final}`);
+console.log(`${NAVEGADOR} ${pantalla} Gated: reposo ${reposo} (a los ${espera} ms), meseta ${meseta} (${quieta.avisos} avisos), final ${final}`);
 comprobar(reposo?.[0] === 0 && meseta?.[0] > 100 && meseta[1] < 40 && final?.[0] === 0, 'el pulsador no lo lleva');
 comprobar(quieta.avisos === 0, 'quieta, sigue contando');
 await navegador.close();

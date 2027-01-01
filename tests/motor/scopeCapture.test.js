@@ -268,6 +268,14 @@ describe('el osciloscopio en C++', { skip: salta }, () => {
       console.log(fs, { imagenes, otras, sueltos, todos, lejos }, peores.filter(Boolean).join(' | '));
     }
   });
+  it('no gasta más que el worklet', { skip: !GASTO }, async () => {
+    const fs = 48000, dos = [{ b: 0, enchufa: [0, 0] }, { b: 0, enchufa: [1, 1] }], caso = (c, mas = []) => ({ fs, bloques: 1500, opciones: opciones(banco(c)), señales: [[seno(fs, 440, 0.6)], [seno(fs, 1000, 0.4)]], gestos: [...dos, ...mas] });
+    for (const [que, c, mas] of [['apagado', { intensity: 0 }], ['dormido', {}, [{ b: 1, mensaje: dormir(true) }]], ['un canal, 1 ms/cm', {}], ['dos alternados, 0,2 ms/cm', { mode: MODO.dual, timebase: tiempo(0.0002) }],
+      ['dos troceados, 2 ms/cm', { mode: MODO.dual, timebase: tiempo(0.002) }], ['suma, 20 ms/cm', { mode: MODO.add, timebase: tiempo(0.02) }], ['0,5 µs/cm', { timebase: tiempo(5e-7) }], ['X-Y', { mode: MODO.xy }]]) {
+      const g = await gasto(compilar(), MODULO, caso(c, mas)); console.log(que, JSON.stringify(g));
+      if (!/apagado|dormido/.test(que)) assert.ok(g.motor.mediana - g.banco.mediana <= g.worklet.mediana, que);
+    }
+  });
   it('las hojas: con dos hilos, cada una entera, en orden, y las que no da tiempo a leer, contadas', () => {
     const d = mkdtempSync(path.join(tmpdir(), 'synthi-hojas-'));
     try {

@@ -56,7 +56,9 @@ int main(int argc, char** argv) {
   // Uno detrás de otro: leyendo a tiempo no se tira ninguna; sin leer, quedan las últimas
   for (int i = 0; i < 1000; i++) { g.bloque(); lee(0); } cuadra(); DEBE(leidas == 1000); DEBE(avisos == 1000);
   for (int i = 0; i < 1000; i++) g.bloque();
-  DEBE(Hojas::esperan(p->hojas->estado) == ESPERAN + 1); leidas = 1000; avisos = 0; const int antes = ultima; lee(0);
+  DEBE(Hojas::esperan(p->hojas->estado) == ESPERAN + 1); leidas = 1000; avisos = 0; const int antes = ultima;
+  for (int i = 0; i <= ESPERAN; i++) DEBE((int)p->hojas->hoja[p->hojas->estado >> 4 * i & 15].enteros[0] == 2000 - ESPERAN + i);   // las tiradas, las más viejas
+  lee(0);
   DEBE(avisos == 1); DEBE(ultima == 2000); DEBE(leidas == 1000 + ESPERAN + 1); DEBE(antes == 1000); cuadra();
   // Con la cola de los avisos llena, la hoja espera, y se avisa en cuanto cabe
   while (g.avisos.hueco()) g.avisos.poner({0, 7, {}});
@@ -65,10 +67,11 @@ int main(int argc, char** argv) {
 
   // A la vez
   std::atomic<bool> sigue{true}; const int desde = leidas, tiradas = g.avisos.hojasTiradas;
-  std::thread sonido([&] { uint32_t s = 1; while (sigue) { sonando = true; g.bloque(); sonando = false; s ^= s << 13; s ^= s >> 17; s ^= s << 5; for (volatile int i = s % 4000; i > 0; i = i - 1) {} } });
-  const auto fin = std::chrono::steady_clock::now() + std::chrono::duration<double>(segundos); uint32_t s = 7;
-  while (std::chrono::steady_clock::now() < fin) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; lee(s % 3 ? 0 : s % 60); if (s % 11 == 0) std::this_thread::sleep_for(std::chrono::microseconds(s % 300)); }
-  sigue = false; sonido.join(); lee(0); cuadra();
+  const auto fin = std::chrono::steady_clock::now() + std::chrono::duration<double>(segundos);   // lo mira quien escribe: quien lee puede no ver nunca la cola vacía
+  std::thread sonido([&] { uint32_t s = 1; while (std::chrono::steady_clock::now() < fin) { sonando = true; g.bloque(); sonando = false; s ^= s << 13; s ^= s >> 17; s ^= s << 5; for (volatile int i = s % 4000; i > 0; i = i - 1) {} } sigue = false; });
+  uint32_t s = 7;
+  while (sigue) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; lee(s % 3 ? 0 : s % 60); if (s % 11 == 0) std::this_thread::sleep_for(std::chrono::microseconds(s % 300)); }
+  sonido.join(); lee(0); cuadra();
   DEBE(leidas > desde); DEBE((int)g.avisos.hojasTiradas > tiradas);
   printf("%d hojas: %d leídas y %u tiradas\n", p->van, leidas, g.avisos.hojasTiradas);
   t.cerrar(); DEBE(!t.enUso);

@@ -3,6 +3,8 @@
  * el congelado (referencia/), y lo que sale ha de ser lo mismo, muestra a muestra y sin tolerancia. También los avisos del
  * secuenciador y de la envolvente (de ellos viven el visor, los pilotos y la memoria), en el mismo bloque y en el mismo orden.
  *
+ * A la envolvente, además, se la mira (utils/mirilla.js) a ratos: entonces cuenta por dónde va, y suena igual; sin mirarla, ni un aviso de más.
+ *
  * Si algún día se cambia el sonido a propósito, este test ha de fallar: se copia entonces el worklet nuevo a referencia/.
  */
 import { describe, it, before, beforeEach, after } from 'node:test';
@@ -50,11 +52,11 @@ function comparar(nombre, opciones, canales, bloques, bloque, tam = BLOQUE) {
   const total = forma.reduce((a, b) => a + b);
   const gemelos = [deAntes, deAhora].map(c => new c[nombre]({ processorOptions: opciones }));
   const dados = azar(77);
-  let frame = 0, pico = 0;
-  const avisos = [], sonado = Array.from({ length: total }, () => new Set());
+  let frame = 0, pico = 0, mirada = false;
+  const avisos = [], vistas = [], sonado = Array.from({ length: total }, () => new Set());
   Object.defineProperty(globalThis, 'currentFrame', { configurable: true, get: () => frame });
   for (let b = 0; b < bloques; b++) {
-    const { inputs = [[]], parameters = {}, mensajes = [], salta = 0 } = bloque(b);
+    const { inputs = [[]], parameters = {}, mensajes = [], salta = 0, mira } = bloque(b);
     const desde = dados.s;
     const [antes, ahora] = gemelos.map((p) => {
       dados.s = desde;
@@ -62,6 +64,7 @@ function comparar(nombre, opciones, canales, bloques, bloque, tam = BLOQUE) {
       const sale = forma.map(k => Array.from({ length: k }, () => new Float32Array(tam).fill(9)));   // 9: lo que no se escriba, canta
       if (p.port.sent) p.port.sent.length = 0;
       for (const m of mensajes) p.port.onmessage({ data: structuredClone(m) });
+      if (mira !== undefined && p === gemelos[1]) p.port.onmessage({ data: { type: 'mirar', value: mira } });
       if (salta) p.port.sent?.push('salta');
       const vive = p.process(inputs, sale, parameters);
       return { sale: sale.flat(), vive, tirados: dados.s, avisos: p.port.sent ? [...p.port.sent] : [] };
@@ -77,11 +80,14 @@ function comparar(nombre, opciones, canales, bloques, bloque, tam = BLOQUE) {
     }
     assert.equal(ahora.vive, antes.vive);
     assert.equal(ahora.tirados, antes.tirados, `bloque ${b}: no han tirado los mismos dados`);
-    assert.deepEqual(ahora.avisos, antes.avisos, `bloque ${b}`);
+    mirada = mira ?? mirada;
+    const suyas = mirada ? ahora.avisos.filter(m => m.type === 'aqui') : [];
+    vistas.push(...suyas);
+    assert.deepEqual(ahora.avisos.filter(m => !suyas.includes(m)), antes.avisos, `bloque ${b}`);
     avisos.push(...antes.avisos);
     frame += tam * (1 + salta);
   }
-  return { pico, avisos, sonado };
+  return { pico, avisos, sonado, vistas };
 }
 
 const llena = (f) => Float32Array.from({ length: BLOQUE }, (_, i) => f(i));
@@ -257,10 +263,18 @@ describe('la envolvente hace lo mismo que antes, muestra a muestra y aviso a avi
   const seno = (hz, v) => (n) => v * Math.sin(2 * Math.PI * hz * n / FS);
 
   /** `tomas`: por entrada, una función de la muestra. `mensajes`: por bloque, o una función del bloque. */
-  const correr = (bloques, tomas = {}, mensajes = {}, tam = BLOQUE) => comparar('envelope-shaper', opciones, [1, 1], bloques, (b) => ({
-    inputs: Array.from({ length: 8 }, (_, k) => (tomas[k] ? [Float32Array.from({ length: tam }, (_, i) => tomas[k](b * tam + i))] : [])),
-    mensajes: typeof mensajes === 'function' ? mensajes(b) : mensajes[b] ?? []
-  }), tam);
+  const correr = (bloques, tomas = {}, mensajes = {}, tam = BLOQUE) => {
+    const una = (mira) => comparar('envelope-shaper', opciones, [1, 1], bloques, (b) => ({
+      inputs: Array.from({ length: 8 }, (_, k) => (tomas[k] ? [Float32Array.from({ length: tam }, (_, i) => tomas[k](b * tam + i))] : [])),
+      mensajes: typeof mensajes === 'function' ? mensajes(b) : mensajes[b] ?? [],
+      mira: mira(b)
+    }), tam);
+    const sola = una(() => undefined);
+    const conMirilla = una((b) => (b % 90 === 3 ? true : b % 90 === 80 ? false : undefined));
+    assert.ok(conMirilla.vistas.length > 2, 'mirándola, no cuenta nada');
+    assert.equal(sola.vistas.length, 0);
+    return sola;
+  };
   const pilotos = (avisos) => avisos.filter(m => m.type === 'active').length;
   /** Que la prueba pruebe algo: han salido la envolvente y la señal, y el piloto ha cambiado. */
   const haSonado = ({ avisos, sonado }, { senal = true, piloto = 2 } = {}) => {

@@ -416,7 +416,8 @@ export function buildPanel1(app) {
           },
           getTooltipInfo: def.tooltip,
           tooltipLabel: def.label,
-          getDibujo: knobType === 'selector' ? null : () => dibujoDeEnvolvente(mandosDeEnvolvente(), def.key)
+          getDibujo: knobType === 'selector' ? null : () => dibujoDeEnvolvente(mandosDeEnvolvente(), def.key),
+          mirilla: esModule.mirilla
         });
 
         // Aplicar tamaño del blueprint

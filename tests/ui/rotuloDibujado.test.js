@@ -18,10 +18,10 @@ const { sitioDelRotulo } = await import('../../src/assets/js/ui/tooltipManager.j
 const { STORAGE_KEYS } = await import('../../src/assets/js/utils/constants.js');
 
 let mandos, pintados;
-const conDibujo = (dar) => {
+const conDibujo = (dar, mirilla) => {
   const el = document.body.appendChild(document.createElement('div'));
   el.innerHTML = '<div class="knob-inner"></div>';
-  const mando = new Knob(el, { min: 0, max: 10, initial: 5, getTooltipInfo: () => 'algo', getDibujo: dar });
+  const mando = new Knob(el, { min: 0, max: 10, initial: 5, getTooltipInfo: () => 'algo', getDibujo: dar, mirilla });
   mandos.push(mando);
   return mando;
 };
@@ -99,6 +99,34 @@ describe('el dibujo del rótulo', () => {
     assert.match(a.rootEl.getAttribute('aria-description'), /^va a /);
     a._hideTooltip();
     assert.equal(a.rootEl.hasAttribute('aria-description'), false);
+  });
+
+  it('con una mirilla lleva un punto: se mira solo con el dibujo a la vista, y al moverse no se dibuja nada más', () => {
+    const mirilla = { lo: null, avisa: null, mirar(f) { this.avisa = f; }, dejar() { this.avisa = this.lo = null; } };
+    const a = conDibujo(() => {
+      pintados++;
+      return { clase: 'envolvente', ancho: 10, alto: 10, texto: 'va', piezas: [['path', 'trazo', { d: 'M0 0' }]], punto: ({ v }) => ({ x: v, y: 2 * v }) };
+    }, mirilla);
+    assert.equal(mirilla.avisa, null);
+    a._showTooltip();
+    const punto = elDibujo().querySelector('.punto');
+    assert.equal(punto.getAttribute('visibility'), 'hidden', 'sin saber por dónde va, no hay punto');
+    const antes = pintados;
+    for (const v of [1, 2, 3]) { mirilla.lo = { v }; mirilla.avisa(); }
+    assert.equal(cola.length, 1);
+    fotograma();
+    assert.deepEqual(['visibility', 'cx', 'cy'].map(k => punto.getAttribute(k)), ['visible', '3', '6']);
+    assert.equal(pintados, antes);
+    mirilla.lo = null;
+    mirilla.avisa();
+    fotograma();
+    assert.equal(punto.getAttribute('visibility'), 'hidden');
+    a._hideTooltip();
+    assert.equal(mirilla.avisa, null);
+
+    localStorage.setItem(STORAGE_KEYS.TOOLTIP_DRAWINGS, 'false');
+    a._showTooltip();
+    assert.equal(mirilla.avisa, null, 'sin dibujo no se mira');
   });
 
   it('sigue ahí si el rótulo cambia de forma', () => {

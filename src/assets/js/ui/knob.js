@@ -35,6 +35,8 @@ export class Knob {
       getTooltipInfo = null,
       // El dibujo de lo que hace, para el rótulo (ui/dibujosDeMandos.js)
       getDibujo = null,
+      // Por dónde va de verdad lo dibujado (utils/mirilla.js)
+      mirilla = null,
       // Tiempo de auto-ocultado del tooltip en móvil (ms)
       tooltipAutoHideDelay = 3000,
       // Offset angular para SVGs con rotación interna (ej: knob-0-center.svg = -150)
@@ -68,6 +70,7 @@ export class Knob {
     // Función para info adicional en tooltip
     this.getTooltipInfo = getTooltipInfo;
     this.getDibujo = getDibujo;
+    this.mirilla = mirilla;
 
     // Label para mostrar en tooltip (ej: "LEVEL: 4.09")
     // Si no se proporciona, se intenta leer del DOM automáticamente.
@@ -241,7 +244,7 @@ export class Knob {
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'knob-tooltip';
     this.tooltip.innerHTML = htmlDelRotulo(lineas);
-    ponerDibujo(this.tooltip, this.rootEl, this.getDibujo);
+    ponerDibujo(this.tooltip, this.rootEl, this.getDibujo, this.mirilla);
     document.body.appendChild(this.tooltip);
     this._positionTooltip();
     

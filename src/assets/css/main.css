@@ -2275,6 +2275,7 @@ body.render-performance .flujo-halo {
 .rotulo-dibujo .cifra--izquierda { text-anchor: start; }
 .rotulo-dibujo .cifra--marca { fill: #ffeb3b; font-size: 11px; font-weight: 700; }
 .rotulo-dibujo .cifra--realce { fill: #ff9d5c; font-size: 11px; font-weight: 700; }
+.rotulo-dibujo .punto { fill: #fff; stroke: #000; stroke-width: 1.2; }
 .rotulo-dibujo .tramo { fill: rgba(255, 235, 59, 0.13); }
 .rotulo-dibujo .tocado { fill: none; stroke: #ffeb3b; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
 /* Las cifras de los tramos van juntas: la letra de ancho fijo no cabe */

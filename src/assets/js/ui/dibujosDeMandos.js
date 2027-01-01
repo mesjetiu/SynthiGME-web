@@ -7,6 +7,8 @@
  * `[etiqueta, clase, atributos, letra?]`, y siempre las mismas y en el mismo orden, para que al girar el mando solo cambien los
  * atributos: la que ahora no hace falta va con `d` o la letra en blanco.
  *
+ * Si lo que se dibuja se mueve, `punto(lo)`: dónde va ahora, `{ x, y }`, según lo que cuente su worklet (utils/mirilla.js).
+ *
  * Los que vengan (banco de octavas): otra función como estas, y `getDibujo` en las opciones de su mando.
  *
  * @module ui/dibujosDeMandos
@@ -240,8 +242,24 @@ export function dibujoDeEnvolvente(mandos, mando) {
   const aparte = senal ? (muda ? t('dibujo.envolvente.muda') : t('dibujo.envolvente.senal', { db: `${conNivel(tope.alto) < 0 ? '−' : '+'}${Math.abs(conNivel(tope.alto)).toFixed(0)}` }))
     : matriz ? t('dibujo.envolvente.matriz', { pico: conNivel(tope.alto).toFixed(1).replace('-', '−') }) : '';
 
+  /**
+   * Dónde va el punto. La altura es la que hay. De ancho, lo que llevaría la curva para estar a esa altura: así va por ella aunque el ataque
+   * empiece a medias o un cable cambie los tiempos. Si al soltar iba más alta que el sustain, cae desde donde iba.
+   */
+  const punto = ({ tramo, v, avance, saleDe }) => {
+    const fase = [null, 'delay', 'attack', 'decay', 'release'][tramo];
+    if (!fase) return { x: 0, y: f(altura(0)) };
+    const sitio = sitios[fase];
+    const { desde, meta, tau } = tramos[tramo - 1];
+    const sale = fase === 'release' ? Math.max(desde, saleDe) : desde;
+    const veces = (sale - meta) / (v - meta);
+    const lleva = fase === 'delay' ? avance * sitio.dura : veces > 0 && veces < Infinity ? Math.max(0, tau * Math.log(veces)) : Infinity;
+    // Acabada la caída, a esperar al principio
+    return { x: f(sitioDe(fase, lleva) ?? (periodo ? sitio.x1 : 0)), y: f(altura(v)) };
+  };
+
   return {
-    clase: 'envolvente', ancho, alto, sitioDe,
+    clase: 'envolvente', ancho, alto, sitioDe, punto,
     texto: `${t(`dibujo.envolvente.${TEXTO_DEL_MODO[mandos.mode]}`, { ...dice, nivel: voltios, periodo: vuelta })}${aparte && `. ${aparte}`}`,
     piezas: [
       ['path', 'tramo', { d: tocado ? `M${f(tocado.x0)} ${y0}H${f(tocado.x1)}V${y1}H${f(tocado.x0)}Z` : '' }],

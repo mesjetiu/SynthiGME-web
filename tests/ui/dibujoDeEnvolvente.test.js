@@ -21,7 +21,7 @@ const NOMBRES = { [GATED_FR]: 'Gated F/R', [FREE_RUN]: 'Free Run', [GATED]: 'Gat
 const MANDOS = [
   { delay: 0, attack: 0, decay: 0, sustain: 0, release: 0 },
   { delay: 0, attack: 3, decay: 4, sustain: 5, release: 3 },
-  { delay: 0.3, attack: 5, decay: 2, sustain: 2.5, release: 4 },
+  { delay: 0.8, attack: 5, decay: 2, sustain: 2.5, release: 4 },
   { delay: 0.1, attack: 1, decay: 5, sustain: 10, release: 1 },
   { delay: 0, attack: 4.4, decay: 3, sustain: 7.5, release: 5 }
 ];
@@ -168,5 +168,69 @@ describe('el dibujo de la envolvente', () => {
   it('cada modo se cuenta con sus palabras', () => {
     const textos = [0, 1, 2, 3, 4].map(mode => dibujoDeEnvolvente({ mode, ...MANDOS[1], envelopeLevel: 5, signalLevel: 5 }, 'attack').texto);
     assert.equal(new Set(textos).size, 5);
+  });
+});
+
+/** El worklet, mirado como lo mira el rótulo; `cada(vistazo)`, lo que cuenta y cuándo. */
+function mirar(mandos, segundos, tomas, cada) {
+  const e = nuevaEnvolvente(mandos);
+  const avisa = e.procesador.port.postMessage;
+  let t = 0;
+  e.procesador.port.postMessage = (m) => (m.type === 'aqui' ? cada(m, t) : avisa(m));
+  e.procesador.port.onmessage({ data: { type: 'mirar', value: true } });
+  for (; t < segundos; t += 128 / FS) { const ahora = t; e.pasar(128 / FS, Object.fromEntries(Object.entries(tomas).map(([k, f]) => [k, () => f(ahora)]))); }
+  return e;
+}
+
+describe('el punto va por donde va la envolvente', () => {
+  const NIVELES = { envelopeLevel: 5, signalLevel: 10 };
+  for (const mode of Object.values(ENV_MODES)) it(`${NOMBRES[mode]}: sobre la curva, y pasa por todos los tramos en su orden`, () => {
+    const mandos = { mode, delay: 0.8, attack: 5, decay: 4, sustain: 5, release: 4, ...NIVELES };
+    const dibujo = dibujoDeEnvolvente(mandos, 'attack');
+    const [trazo, tenue] = ['trazo', 'trazo trazo--tope'].map(c => puntosDe(pieza(dibujo, c)[2].d));
+    const entera = mode === HOLD ? [...trazo, ...tenue] : trazo;
+    const pasos = [];
+    let fuera = 0;
+    mirar(mandos, 3, { puerta: (t) => (mode === TRIGGERED ? t < 0.3 : t < 1.5) ? 5 : 0 }, (lo) => {
+      if (pasos.at(-1) !== lo.tramo) pasos.push(lo.tramo);
+      const { x, y } = dibujo.punto(lo);
+      if (lo.tramo && !(lo.tramo === 4 && x === 0)) { if (Math.abs(alturaEn(entera, x) - y) > 1) fuera++; }
+    });
+    assert.ok(fuera === 0, `${fuera} veces fuera de la curva`);
+    const orden = pasos.join('');
+    assert.match(orden, { [GATED]: /^01234/, [HOLD]: /^0123$/, [TRIGGERED]: /^01234/ }[mode] ?? /^0?12341234/);
+  });
+
+  it('en la meseta se para al final y calla; en reposo, al principio', () => {
+    const mandos = { mode: GATED, delay: 0, attack: 1, decay: 1, sustain: 5, release: 1, ...NIVELES };
+    const dibujo = dibujoDeEnvolvente(mandos, 'attack');
+    const vistos = [];
+    mirar(mandos, 2, { puerta: (t) => (t < 1.5 ? 5 : 0) }, (lo, t) => vistos.push({ ...lo, t, ...dibujo.punto(lo) }));
+    const meseta = vistos.filter(v => v.tramo === 3).at(-1);
+    assert.ok(meseta.t < 0.8, `sigue contando a los ${meseta.t} s`);
+    assert.equal(meseta.x, +dibujo.sitioDe('decay', Infinity).toFixed(1));
+    assert.equal(vistos.at(-1).tramo, 0);
+    assert.deepEqual([vistos.at(-1).x, vistos.at(-1).y], [0, ENVOLVENTE.y1]);
+  });
+
+  it('soltada a media subida o a media bajada, cae desde donde iba, sin dar saltos', () => {
+    for (const suelta of [0.02, 0.1, 0.3]) {
+      const mandos = { mode: GATED, delay: 0, attack: 4, decay: 6, sustain: 1, release: 5, ...NIVELES };
+      const dibujo = dibujoDeEnvolvente(mandos, 'attack');
+      const caida = [];
+      mirar(mandos, 1.5, { puerta: (t) => (t < suelta ? 5 : 0) }, (lo) => { if (lo.tramo === 4) caida.push(dibujo.punto(lo)); });
+      const xs = caida.map(c => c.x).filter(Boolean);
+      assert.ok(xs.length > 10 && xs.every((x, i) => !i || x >= xs[i - 1]), `soltada a los ${suelta}: ${xs.slice(0, 9)}`);
+      assert.ok(caida.every((c, i) => !i || c.y >= caida[i - 1].y));
+    }
+  });
+
+  it('un golpe de cinco milisegundos también se ve', () => {
+    for (let en = 0; en < 6; en++) {
+      let alto = 0;
+      mirar({ mode: TRIGGERED, delay: 0, attack: 0, decay: 0, sustain: 0, release: 0, ...NIVELES }, 0.2,
+        { puerta: (t) => (t >= 0.05 + en * 128 / FS && t < 0.055 + en * 128 / FS ? 5 : 0) }, ({ v }) => { alto = Math.max(alto, v); });
+      assert.ok(alto > 1, `el ${en}, ${alto} V`);
+    }
   });
 });

@@ -14,6 +14,7 @@ import { Module } from '../core/engine.js';
 import { createLogger } from '../utils/logger.js';
 import { attachProcessorErrorHandler, sendWorkletMessage, safeDisconnectAll } from '../utils/audio.js';
 import { Toma } from '../utils/tomas.js';
+import { Mirilla } from '../utils/mirilla.js';
 import { envelopeShaperConfig } from '../configs/index.js';
 
 const log = createLogger('EnvelopeShaperModule');
@@ -48,6 +49,8 @@ export class EnvelopeShaperModule extends Module {
 
     // Lo llama el piloto: encendido mientras la puerta está abierta
     this.onActiveChange = null;
+    // Por dónde va la envolvente, mientras un rótulo la enseña
+    this.mirilla = new Mirilla();
 
     // Gate manual (botón en panel)
     this._manualGateActive = false;
@@ -97,6 +100,8 @@ export class EnvelopeShaperModule extends Module {
           this.onActiveChange(msg.value);
         }
       };
+
+      this.mirilla.enchufar(ctx, this.workletNode);
 
       // Las tomas de la matriz
       ENTRADAS.forEach(({ id }, i) => {
@@ -243,6 +248,7 @@ export class EnvelopeShaperModule extends Module {
   stop() {
     if (!this.isStarted || !this.workletNode) return;
     try {
+      this.mirilla.desenchufar();
       sendWorkletMessage(this.workletNode, { type: 'stop' });
       safeDisconnectAll(this.workletNode, this.envGain, this.audioGain, this._keepaliveGain);
 

@@ -31,6 +31,12 @@ const [GATED_FR, FREE_RUN, GATED, TRIGGERED] = [0, 1, 2, 3];   // y 4, HOLD
 const PULSACION_MINIMA = 256;
 /** Cada cuántas muestras se mira si hay que avisar del piloto. */
 const CADA_AVISO = 1024;
+/** Y cada cuántas, mientras alguien la mira, si hay que contar por dónde va: un fotograma. */
+const CADA_VISTAZO = 768;
+/** Por debajo de esto (V) se da por caída. */
+const ABAJO = 0.05;
+/** Los tramos, como se cuentan (ui/dibujosDeMandos.js) */
+const [REPOSO, ESPERA, SUBE, BAJA, CAE] = [0, 1, 2, 3, 4];
 
 /** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
 class Tope {
@@ -150,11 +156,20 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.encendidoAlgo = false;
     this.sinAvisar = 0;
 
+    // Si alguien la mira (utils/mirilla.js): lo que se ha contado, lo más alto desde entonces y de dónde salió la caída
+    this.mirada = false;
+    this.sinContar = 0;
+    this.dicho = { tramo: -1, v: 0, avance: 0 };
+    this.cima = { tramo: REPOSO, v: 0 };
+    this.tramoVisto = REPOSO;
+    this.saleDe = 0;
+
     this.parado = false;
     this.quieta = false;         // en reposo y sin nada enchufado: el bloque que viene sería igual que este
     this.turno = 0;              // la pregunta por contestar (utils/latido.js)
     this.port.onmessage = (e) => {
       if (e.data.type === 'avisaQuieto') this.turno = e.data.turno;
+      else if (e.data.type === 'mirar') this.mirar(e.data.value);
       else this.mensaje(e.data);
     };
   }
@@ -478,7 +493,9 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     const suelta = !(senal || alterna || puerta || cvDelay || cvAttack || cvDecay || cvSustain || cvRelease);
     if (suelta && this.quieta) {
       this.avisarPiloto(n);
+      if (this.mirada) this.contar(n);
       if (this.turno && !this.piloto && !this.encendidoAlgo) {
+        if (this.mirada) this.decir(REPOSO, this.v);   // que tras contestar puede no volver a entrar
         this.port.postMessage({ type: 'quieto', turno: this.turno });
         this.turno = 0;
       }
@@ -513,6 +530,7 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
     this.ic6.sanear();
     this.quieta = suelta && this.enReposo();
     this.avisarPiloto(n);
+    if (this.mirada) this.contar(n);
     return true;
   }
 
@@ -533,6 +551,55 @@ class EnvelopeShaperProcessor extends AudioWorkletProcessor {
       this.piloto = encendido;
       this.port.postMessage({ type: 'active', value: encendido });
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // POR DÓNDE VA, PARA QUIEN LA MIRA. Solo lee: no toca nada de lo que suena
+  // ─────────────────────────────────────────────────────────────────────────
+
+  tramoDeAhora() {
+    if (this.nudo) return this.subiendo ? SUBE : BAJA;
+    return this.enDelay ? ESPERA : (this.v > 0 ? CAE : REPOSO);
+  }
+
+  mirar(value) {
+    this.mirada = !!value;
+    if (!this.mirada) return;
+    this.sinContar = 0;
+    this.cima.v = 0;
+    this.dicho.tramo = -1;       // la primera vez, aunque esté quieta
+    this.tramoVisto = this.tramoDeAhora();
+    this.saleDe = 0;            // si ya estaba cayendo, no se sabe desde dónde
+    this.decir(this.tramoVisto, this.v);
+  }
+
+  contar(n) {
+    const tramo = this.tramoDeAhora();
+    if (tramo !== this.tramoVisto) {
+      this.tramoVisto = tramo;
+      this.saleDe = tramo === CAE ? this.v : 0;
+    }
+    const { cima, dicho } = this;
+    if (this.v > cima.v) {
+      cima.tramo = tramo;
+      cima.v = this.v;
+    }
+    if ((this.sinContar += n) < CADA_VISTAZO) return;
+    this.sinContar = 0;
+    // Si entre dos vistazos ha subido y ya va de bajada, primero su punto más alto: así un golpe muy corto también se ve
+    if (dicho.v < ABAJO && cima.v > this.v) this.decir(cima.tramo, cima.v);
+    else this.decir(tramo, this.v);
+    cima.v = 0;
+  }
+
+  /** `v`, los voltios del condensador; `avance`, lo que lleva del Delay, de 0 a 1; `saleDe`, desde dónde cae. Si no ha cambiado nada, calla. */
+  decir(tramo, v) {
+    const { dicho } = this;
+    const { reposo } = this.c.delay;
+    const avance = tramo === ESPERA ? entre((reposo - this.integrador) / (reposo - this.umbralDelay), 0, 1) : 0;
+    if (tramo === dicho.tramo && v === dicho.v && avance === dicho.avance) return;
+    Object.assign(dicho, { tramo, v, avance });
+    this.port.postMessage({ type: 'aqui', tramo, v, avance, saleDe: this.saleDe });
   }
 }
 

@@ -30,7 +30,7 @@ Las dinámicas, en decibelios por debajo del momento más fuerte (la parte 6), e
 |---|---|---|---|---|---|---|
 | 1 | 0:00 | **La llamada.** Alguien toma aire, muy cerca, y llama: do–la♭. Nada. Otra vez, más larga. De lejos cae una gota | Una voz que dice las vocales de la letra, seca, al oído | Tres o cuatro gotas perdidas | — | *pp*: −22 a −15. Cada llamada, más aire y más voz; silencio de verdad entre una y otra |
 | 2 | 0:15 | **El trío.** La pieza, como es, y nada es lo que era | La voz, cerca | Agua: cada semicorchea, una gota que sube hasta su nota, a los dos lados | Un corazón, de dos en dos: fuerte, flojo | *p* a *mp*: −14 a −9. Cada verso crece hasta su nota alta y cede en el calderón; con el fader y con la boca, que se abre |
-| 3 | 0:37 | **Bajo el agua.** Los mismos versos, y la distancia cambia | Se aleja: sube una octava y se queda en su eco | Se acerca: las gotas se pegan y corren | Más hondo, más fuerte | *mp* a *mf*: −10 a −6. El canto baja seis decibelios mientras lo demás sube: con los faders y el filtro del agua |
+| 3 | 0:37 | **Bajo el agua.** Los mismos versos, y la distancia cambia | Se aleja: sube una octava y se queda en su eco | Se acerca: las gotas se pegan y corren | Más hondo, más fuerte | *mp* a *mf*: −10 a −6. El canto baja seis decibelios mientras lo demás sube: con los faders y el brillo del agua |
 | 4 | 1:00 | **La fe.** El verso más alto | Tres voces que no están del todo de acuerdo | Cristal, por el anillo | A contratiempo | *mf*: −8 a −4; densidad |
 | 5 | 1:22 | **Sin aire.** El bajo cromático. Todo se hunde | Solo el soplo: la boca sin la voz | Deshecho, cada nota se queda colgada | Se salta golpes | *dim.*: −10 a −20; se quitan capas |
 | 6 | 1:46 | **El ruego.** mi♭, la♭ la♭, si♭ si♭, do: cada nota repetida insiste más. Por una vez, las tres voces están a la misma distancia: encima | Grita y se rompe en el do | Una corriente | El pulso, desbocado, es un temblor | *cresc.*: −10 a 0; filtro, fader y densidad. No triunfa: se queda sin voz |
@@ -50,3 +50,15 @@ voz con el MIDI de [jsbach.net](http://www.jsbach.net/midi/midi_organ.html). El 
 | 4, segunda vez, 5 y 6 | Hilo | — | unas doce notas más abajo | Mutopia: lo otro está leído en clave de fa, y sale fuera del acorde |
 | 10, segundo tiempo | Hilo | sol | fa | sol: es del acorde; mirar el facsímil antes de la parte 5 |
 | 11, segundo tiempo, segunda corchea | Paso | mi♭ | fa | mi♭: el pedal va de dos en dos |
+
+## Lo medido
+
+Las tres primeras partes (62 s), tocadas en Node con `OBRA=ich-ruf-zu-dir` y `sonar-partitura.mjs`; sin oírlas nadie todavía:
+
+- **Dinámicas**, con el cero puesto en −10,5 dB, que es el sitio que se le guarda a la parte 6: la llamada, de −27 a −17, más baja de lo escrito entre una y otra; el trío, de −14 a −8, y cede a −12 en los dos calderones; bajo el
+  agua, de −13 a −7. El canto, en la 3, va unos 5 dB por encima del agua al entrar y unos 10 por debajo al final.
+- **Afinación**, a menos de 10 cents: el canto, 50 de 60 notas (las demás, las fugas del adorno, que van con portamento); las gotas, 119 de 132 (las cuatro primeras de la parte 3, mientras se pegan); el paso, 62 de 66.
+  La gota y el latido nacen doblados por su envolvente, y el mando lo compensa: suenan en su nota y se van de ella al apagarse.
+- No topa (pico, 0,60) ni hay chasquidos por encima de 9 kHz en ningún canal.
+- **El gasto**, con `freno.mjs` en Chromium: 13,2, 13,7 y 13,8 % de un núcleo; el peor segundo, 14,4. Con el procesador frenado 4 veces, el reloj al 100 %: cabe. El agua iba por un filtro, que gastaba lo que la
+  reverberación (la parte 3, al 16-17 %); su brillo lo pone ahora el diente de sierra del oscilador. Las partes 4 a 6 tienen que quitar antes de poner.

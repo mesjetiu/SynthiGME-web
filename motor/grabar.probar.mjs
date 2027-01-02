@@ -1,30 +1,23 @@
 #!/usr/bin/env node
 // Grabar con el botón de siempre en la aplicación de escritorio de verdad, con el motor nuevo y un PipeWire de verdad. Antes: node scripts/build.mjs --outdir=dist-app
 //   xvfb-run -a node motor/grabar.probar.mjs <carpeta> [sabotaje]
-// Una tarjeta nula de dieciséis y un tono por salida. De cada fichero guardado, cada pista contra lo que le ha llegado a la tarjeta (pw-record, en otro programa), sumado según la
+// Una tarjeta nula de dieciséis y un tono por salida. De cada fichero guardado, cada pista contra lo que el motor le ha dado a la tarjeta (testigo.mjs), sumado según la
 // matriz de Ajustes y pasado a 16 bits como la web. Cuándo se ha pulsado lo dicen dos escalones en los Send, que no se graban y van en la misma tanda que el «start» y el «stop».
+// Los chasquidos, en eso mismo; y aparte, lo que pierde cada uno de los que oyen la tarjeta. El control sin el motor, motor/testigo.probar.mjs. VECES, de cada; SOLO=graba, nada más.
 // Con «sabotaje», un bit cambiado en una muestra de una pista: tiene que salir con error. LLENO=<programa que se llena>: solo el disco lleno.
 // Hacen falta pw-cli, pw-link, pw-metadata y pw-record, y que no sea el PipeWire con el que se trabaja. SONIDOS, dónde se graba: en memoria.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { abridor } from './ventana.abrir.mjs';
+import { puertos, resumen, testigo } from './testigo.mjs';
 
-const donde = path.resolve(process.argv[2]), sabotaje = process.argv[3] === 'sabotaje', { dormir, abrir } = abridor(donde), HZ = 48000, TARJETA = 'Interfaz16', VUELTA = HZ / 10;
-const corre = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8' }), puertos = (q) => corre('pw-link', q).split('\n').map(x => x.trim()).filter(Boolean);
+const donde = path.resolve(process.argv[2]), sabotaje = process.argv[3] === 'sabotaje', { dormir, abrir } = abridor(donde), HZ = 48000, TARJETA = 'Interfaz16';
+const corre = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8' }), PRIMERA = 2;   // los puertos del motor: las dos de siempre, y las dieciséis
 let mal = 0; const mira = (bien, que) => { if (!bien) mal++; console.log(`${bien ? 'bien' : 'MAL '}  ${que}`); };
 const bajan = path.join(donde, 'bajan'), guardan = path.join(donde, 'guardan'); for (const d of [bajan, guardan]) { if (fs.existsSync(d)) fs.chmodSync(d, 0o755); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); }
 
-async function oreja() {
-  const f = path.join(process.env.SONIDOS ?? '/dev/shm', `n16c-${process.pid}.wav`), antes = new Set(puertos('-i')); let suyos = [];
-  const p = spawn('pw-record', ['--target', '0', '--channels', '16', '--format', 'f32', '--rate', String(HZ), f], { stdio: 'inherit' });
-  for (let i = 0; i < 300 && suyos.length < 16; i++) { await dormir(10); suyos = puertos('-i').filter(x => !antes.has(x)); }
-  puertos('-o').filter(x => x.startsWith(`${TARJETA}:`)).forEach((x, k) => corre('pw-link', x, suyos[k])); await dormir(700);
-  return async () => {
-    await new Promise(r => { p.on('close', r); p.kill('SIGINT'); }); const b = fs.readFileSync(f), i0 = b.indexOf('data') + 8, n = Math.floor((b.length - i0) / 64); fs.rmSync(f);
-    const c = Array.from({ length: 16 }, () => new Float32Array(n)); for (let i = 0; i < n; i++) for (let k = 0; k < 16; k++) c[k][i] = b.readFloatLE(i0 + (i * 16 + k) * 4); return c;
-  };
-}
 /** Graves, y con vueltas enteras en VUELTA: en calma, cada muestra es la de una vuelta antes. El de Out 8 y el de Pan 5-8 R no las dan, para que solo case en un sitio; los Send, los escalones */
 const TONOS = Array.from({ length: 12 }, (_, k) => (k === 11 ? 203.37 : k === 3 ? 131.71 : 100 + 10 * k));
 const suena = (page) => page.evaluate((hz) => {
@@ -43,18 +36,12 @@ const pide = (app) => app.evaluate(() => globalThis.__pide);
 const leer = (f) => { const b = fs.readFileSync(f), canales = b.readUInt16LE(22); return { canales, hz: b.readUInt32LE(24), n: b.readUInt32LE(40) / 2 / canales, x: new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length)), cuadra: b.readUInt32LE(40) === b.length - 44 }; };
 const a16 = (v) => { v = Math.max(-1, Math.min(1, v)); return Math.round(v < 0 ? v * 32768 : v * 32767); };
 const matriz = (page, pistas) => page.evaluate((n) => {
-  const r = window._synthApp._recordingEngine; r.format = n === 2 ? 'webm-opus' : 'wav'; if (n > 2) { r.trackCount = n; for (let f = 0; f < 12; f++) for (let p = 0; p < n; p++) r.setRouting(f, p, p === (f + 5) % 12 || (f === 2 && p === 0)); }
+  const r = window._synthApp._recordingEngine; r.format = n === 2 ? 'webm-opus' : 'wav'; if (n > 2) r.trackCount = n; for (let f = 0; f < 12; f++) for (let p = 0; p < n; p++) r.setRouting(f, p, n === 2 ? p === f % 2 : p === (f + 5) % 12 || (f === 2 && p === 0));   // siempre puesta: si no, con dos queda la de doce
   return Array.from({ length: 12 }, (_, f) => Array.from({ length: r.trackCount }, (_, p) => r.getRouting(f, p)));
 }, pistas);
 
-/** Chasquidos: lo que se aparta de una vuelta antes, desde 0,2 s antes de pulsar hasta 0,2 s después de parar, contra lo de antes */
-function chasca(c) {
-  const sube = (k) => c[k].findIndex(x => Math.abs(x) > 0.001), pulsado = sube(12), parado = sube(13);
-  const aparta = (de, a) => { let x = 0; for (let k = 0; k < 11; k++) if (k !== 3) for (let i = de; i < a; i++) x = Math.max(x, Math.abs(c[k][i] - c[k][i - VUELTA])); return x; }, calma = aparta(pulsado - 24000, pulsado - 9600), va = aparta(pulsado - 9600, Math.min(c[0].length, parado + 9600));
-  return { bien: va <= calma * 2 + 1e-6, calma, va };
-}
-
-/** El fichero, contra lo que le ha llegado a la tarjeta */
+/** El fichero, contra lo que ha dado el motor: sus vueltas en fila, diga lo que diga el reloj de la tarjeta */
+const enFila = (E) => Array.from({ length: 16 }, (_, k) => { const x = new Float32Array(E.length * 256); E.forEach((e, i) => x.set(e.x[PRIMERA + k], i * 256)); return x; });
 function compara(w, c, m, como) {
   const sube = (k) => c[k].findIndex(x => Math.abs(x) > 0.001), pulsado = sube(12), parado = sube(13), toca = (i, p) => { let s = 0; for (let f = 0; f < 12; f++) if (m[f][p]) s = Math.fround(s + c[f][i]); return a16(s); };
   if (sabotaje) w.x[(w.n >> 1) * w.canales + 1] ^= 1;
@@ -68,6 +55,7 @@ function compara(w, c, m, como) {
 }
 
 if (!process.env.LLENO) { corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${TARJETA} node.description=${TARJETA} media.class=Audio/Sink object.linger=true audio.position=[ ${Array.from({ length: 16 }, (_, k) => `AUX${k}`).join(' ')} ] monitor.channel-volumes=false }`); corre('pw-metadata', '0', 'default.configured.audio.sink', JSON.stringify({ name: TARJETA }), 'Spa:String:JSON'); await dormir(1000); }
+const t = process.env.LLENO ? null : testigo(donde, path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const a = await abrir(process.env.LLENO ? {} : { salida: 'jack', opciones: `--tarjeta ${TARJETA}` }), { app, page } = a; let abierta = true;
 try {
   await suena(page);
@@ -78,18 +66,19 @@ try {
     await caso('lleno', { hacer: async (r) => { await pulsar(page); const dice = await espera(() => letrero(page), 15000), hay = await espera(() => fs.existsSync(r)); mira(/no queda sitio/.test(dice) && hay && leer(r).cuadra && !await estado(page), `disco lleno: «${dice}»; guardado, ${hay && leer(r).n} muestras`); } });
   } else {
     await page.evaluate(() => window._synthApp.audioSettingsModal.setOutputMode('multichannel')); await page.waitForFunction(() => window._synthApp._multichannelActive, null, { timeout: 10000 }); await dormir(2500);
-    const saltos = async () => (await a.cuentas()).saltos, resumen = (t) => `${t.filter(x => x.bien).length} de ${t.length}; se aparta ${Math.max(...t.map(x => x.va)).toExponential(1)}, y en calma ${Math.max(...t.map(x => x.calma)).toExponential(1)}; saltos de la tarjeta en cada una: ${t.map(x => x.saltos)}`;
-    /** Lo mismo con grabación y sin ella: el testigo dice qué es de la máquina */
-    const una = async (ms, pulsa, guardado) => { await fuera(page); await dormir(300); const para = await oreja(), antes = await saltos(); await dormir(800); await pulsa(0); await dormir(ms); await pulsa(1); await guardado(); await dormir(500); const van = await saltos() - antes, c = await para(); return { c, saltos: van, ...chasca(c) }; };
-    const tomas = [], testigo = [];
-    for (const [pistas, veces] of sabotaje ? [[2, 1], [12, 1]] : [[2, 5], [12, 5]]) for (let v = 1; v <= veces; v++) {
-      await caso(`${pistas}-${v}`, { hacer: async (r) => {
-        const m = await matriz(page, pistas), { c, ...t } = await una(v === 1 ? 5000 : 1500, (k) => pulsar(page, k), () => espera(() => fs.existsSync(r)));
-        if (v === 1) console.log(`  el diálogo ofrece ${path.basename((await pide(app))[0])}`); compara(leer(r), c, m, `${pistas} pistas, ${v}.ª`); tomas.push(t);
+    /** Lo mismo grabando y sin grabar, por turnos. El primer puerto de las dieciséis es el tercero del motor; cada pasada dice la carga y los saltos del reloj */
+    const una = async (ms, pulsa, guardado) => { await fuera(page); await dormir(300); const para = await t.escucha(TARJETA, a.pid(), PRIMERA); await dormir(300); await pulsa(0); await dormir(ms); await pulsa(1); await guardado(); await dormir(300); const o = await para(); return { o, r: resumen(t, o, PRIMERA) }; };
+    const tomas = [], testigos = [], bien = (r) => r.m.va < 1e-6 && !r.saltan.length, cuenta = (l) => `${l.filter(r => r.m.va < 1e-6).length} de ${l.length} en lo que da el motor; ${l.filter(bien).length} de ${l.length} contando también los saltos del reloj; lo que da se aparta hasta ${Math.max(...l.map(r => r.m.va)).toExponential(1)}`;
+    t.limpia([a.pid()]);
+    for (let v = 1; v <= (sabotaje ? 1 : +process.env.VECES || 10); v++) for (const pistas of [2, 12]) {
+      await caso(`${pistas}-${v}`, { hacer: async (ruta) => {
+        const m = await matriz(page, pistas), { o, r } = await una(v === 1 ? 5000 : 1500, (k) => pulsar(page, k), () => espera(() => fs.existsSync(ruta)));
+        if (v === 1) console.log(`  el diálogo ofrece ${path.basename((await pide(app))[0])}`); compara(leer(ruta), enFila(o.E), m, `${pistas} pistas, ${v}.ª`); tomas.push(r); console.log(`    grabando: ${r.dice}`); fs.rmSync(ruta);
       } });
-      const { c, ...t } = await una(v === 1 ? 5000 : 1500, (k) => page.evaluate((k) => window.__pulsa(k), k), () => dormir(200)); testigo.push(t);
+      const { r } = await una(v === 1 ? 5000 : 1500, (k) => page.evaluate((k) => window.__pulsa(k), k), () => dormir(200)); testigos.push(r); console.log(`  sin grabar: ${r.dice}`);
     }
-    mira(tomas.every(x => x.bien), `sin chasquidos al empezar ni al parar, ${resumen(tomas)}`); console.log(`  sin grabar, ${resumen(testigo)}`);
+    mira(tomas.every(bien), `sin chasquidos al empezar ni al parar: ${cuenta(tomas)}`); console.log(`  sin grabar: ${cuenta(testigos)}`);
+    if (process.env.SOLO === 'graba') throw new Error('hasta aquí, lo de grabar');
     if (sabotaje) throw new Error('hasta aquí el sabotaje');
     await fuera(page);
     await caso('cancelar', { ruta: null, hacer: async () => { await graba(); const d = await espera(() => letrero(page)), f = fs.readdirSync(bajan); mira(/no se ha borrado/.test(d) && f.length === 1 && d.includes(f[0]), `cancelar: «${d}»`); } }); await otraVez('cancelar');
@@ -100,10 +89,11 @@ try {
     await caso('caida', { hacer: async (r) => { await pulsar(page); await espera(() => estado(page)); await dormir(1000); process.kill(a.pid(), 'SIGKILL'); const d = await espera(() => letrero(page)); const hay = await espera(() => fs.existsSync(r)); mira(/Lo que se estaba grabando está en/.test(d) && hay && leer(r).n > 24000 && !await estado(page), `el motor se cae: «${d}»; guardado, ${hay && leer(r).n} muestras de unas 48000`); } });
     await page.reload(); await page.waitForFunction(() => window._synthApp?.sesiones && !document.querySelector('#splash:not(.hidden)'), null, { timeout: 90000 }); await page.evaluate(() => window._synthApp.engine.ensureWorkletReady()); await dormir(4000); await suena(page); await otraVez('caerse, y volver a cargar');
     await dialogo(app, null); await app.evaluate(({ dialog }, f) => { const fs = process.getBuiltinModule('fs'); dialog.showMessageBox = async () => ({ response: 0 }); dialog.showMessageBoxSync = (...x) => { fs.appendFileSync(f, `${x.at(-1).message}\n`); return 0; }; }, path.join(donde, 'dicho.txt')); fs.rmSync(path.join(donde, 'dicho.txt'), { force: true });
+    page.on('dialog', (d) => d.accept().catch(() => {}));   // el de irse a media grabación lo contesta la aplicación: Playwright llega tarde, y si no se le recoge el error se muere el guion
     const antes = new Set(fs.readdirSync(bajan)); await pulsar(page); await espera(() => estado(page)); await dormir(1000); const suyo = a.pid(); app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {}); abierta = false;
     await espera(() => !fs.existsSync(`/proc/${suyo}`), 10000); await dormir(800); const nuevos = fs.readdirSync(bajan).filter(x => !antes.has(x)), dicho = fs.existsSync(path.join(donde, 'dicho.txt')) ? fs.readFileSync(path.join(donde, 'dicho.txt'), 'utf8') : '';
     mira(nuevos.length === 1 && dicho.includes(nuevos[0]) && leer(path.join(bajan, nuevos[0])).cuadra, `cerrar la ventana grabando: «${dicho.trim().replace(/\n/g, ' / ')}»`); app.process().kill('SIGKILL');
   }
 } catch (e) { mal++; console.log(`MAL   ${e.message}\n  ${a.consola.slice(-6).join('\n  ')}\n  ${await letrero(page).catch(() => '')}`);
-} finally { if (abierta) await a.cerrar().catch(e => console.log(e.message)); if (!process.env.LLENO) { corre('pw-metadata', '-d', '0', 'default.configured.audio.sink'); corre('pw-cli', 'destroy', TARJETA); } }
+} finally { if (abierta) await a.cerrar().catch(e => console.log(e.message)); if (!process.env.LLENO) { corre('pw-metadata', '-d', '0', 'default.configured.audio.sink'); corre('pw-cli', 'destroy', TARJETA); t.limpia(); } }
 console.log(mal ? `${mal} mal` : 'todo bien'); process.exit(mal ? 1 : 0);

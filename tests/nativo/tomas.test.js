@@ -3,7 +3,7 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONTEXTO } from '../../motor/contexto.js';
@@ -191,6 +191,57 @@ describe('las tomas', { skip: salta }, () => {
     it('unos cascos con el nombre de su micrófono: entra el micrófono, y no lo que suena', async () => {
       assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR', ...dos('Cascos')], '2 Cascos'), { dice: { de: 'Cascos', iguales: 1, orden: 1 }, unidos: une(...dos('Cascos')) });
       assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR'], '2 Cascos'), { dice: { de: '', iguales: 0, orden: 0 }, unidos: [] });
+    });
+  });
+
+  // Cada micrófono da su continua («mic_a», 0,5; «mic_b», 0,25; «mic_c», 0,17), y los puertos no se pueden llamar como otro que ya esté, igual que en JACK y en PipeWire
+  describe('el micrófono que cambia sonando', () => {
+    const TODOS = ['*mic_a', 'mic_b', 'mic_c'], RAMPA = 0.5 * Math.PI / 2 / 240 * 1.01, oido = (x) => Math.fround(0.5 / (1 + 'abc'.indexOf(x)));
+    const abre = async (env = {}) => {
+      const f = join(mkdtempSync(join(d, 'm-')), 'micros'), hay = (...l) => writeFileSync(f, l.flatMap(x => [`${x}:capture_FL`, `${x}:capture_FR`]).join('|'));
+      hay(...TODOS); const v = await abrir({ JACK_BLOQUE: '256', JACK_CABLES: '1', JACK_MICROS: `@${f}`, ...env }); let mirado = v.cables().length;
+      v.manda(() => v.fuente(2).connect(v.ctx.destination));
+      return Object.assign(v, {
+        hay, cambios: () => { const c = v.cables(), x = c.slice(mirado); mirado = c.length; return x.map(y => y.replaceAll('SynthiGME:', '')); },
+        /** Lo que contesta, que ha de ser en menos de 2 s; y se deja sonar */
+        async pide(orden) { const n = v.l.length, h = performance.now(); v.p.stdin.write(`! entradas ${orden}\n`); const x = await v.llega(y => y.entradas !== undefined && v.l.indexOf(y) >= n); assert.ok(performance.now() - h < 2000, `${orden}: tarda`); await ms(200); return x; },
+        async acaba() { v.p.stdin.write('! fin\n'); assert.equal(await v.cerrado, 0); const a = v.sale('salida_1'); let salto = 0; for (let i = 1; i < a.length; i++) salto = Math.max(salto, Math.abs(a[i] - a[i - 1])); assert.ok(salto <= RAMPA, `chasquea: un salto de ${salto}`); return a; }
+      });
+    };
+    /** Por qué niveles ha ido pasando, sin las rampas */
+    const pasa = (a) => { const r = []; for (let i = 480; i < a.length; i += 480) if (a[i] === a[i - 480] && a[i] !== r.at(-1)) r.push(a[i]); return r; };
+    const es = (n) => ({ entradas: 2, de: n, iguales: 1, orden: 1 }), unida = (n) => [`une ${n}:capture_FL > entrada_1`, `une ${n}:capture_FR > entrada_2`];
+
+    it('entra el nuevo, solo, por las mismas entradas, y sin chasquido', async () => {
+      const v = await abre(); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a')); v.cambios();
+      for (const n of ['mic_b', 'mic_c', 'mic_a']) { assert.deepEqual(await v.pide(`2 ${n}`), es(n)); assert.deepEqual(v.cambios(), ['suelta entrada_1', 'suelta entrada_2', ...unida(n)]); }
+      assert.deepEqual(v.l.filter(x => x.aviso), []); assert.deepEqual(pasa(await v.acaba()).filter(x => x), [...'abca'].map(oido));
+    });
+    it('al que ya está puesto: no se toca nada', async () => {
+      const v = await abre(); await v.pide('2 mic_b'); v.cambios(); assert.deepEqual(await v.pide('2 mic_b'), es('mic_b')); assert.deepEqual(v.cambios(), []);
+      assert.deepEqual(v.l.filter(x => x.aviso), []); const a = await v.acaba(); assert.ok(a.subarray(a.findIndex(x => x === 0.25)).every(x => x === 0.25), 'se ha oído');
+    });
+    it('si el nuevo no está, o no se deja, sigue el de antes y se dice cuál', async () => {
+      for (const [n, env] of [['mic_x', {}], ['mic_c', { JACK_TERCO: 'mic_c' }]]) {
+        const v = await abre(env); await v.pide('2 mic_b'); assert.deepEqual(await v.pide(`2 ${n}`), { entradas: false, sigue: 'mic_b' }); assert.match(v.l.find(x => x.aviso).aviso, new RegExp(`«${n}»`));
+        assert.equal((await v.cuentas()).entradas.canales, 2); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a'));   // y se puede seguir cambiando
+        assert.deepEqual(pasa(await v.acaba()).filter((x, i, l) => x && x !== l.slice(0, i).findLast(y => y)), [...'ba'].map(oido));
+      }
+    });
+    it('desenchufado: entra el que queda; si no queda nadie, lo dice; y si vuelve el mismo, entra', async () => {
+      const v = await abre(); await v.pide('2 mic_b'); v.hay('*mic_a'); await ms(100); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a'));
+      v.hay(); await ms(100); assert.deepEqual(await v.pide('2'), { entradas: 2, de: '', iguales: 0, orden: 0 }); v.cambios();
+      v.hay('*mic_a'); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a')); v.hay(); await ms(100); v.hay('*mic_a'); v.cambios(); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a'));
+      v.p.stdin.write('! fin\n'); assert.equal(await v.cerrado, 0); assert.equal(v.sale('salida_1').at(-1), 0.5);
+    });
+    it('de las dos a las catorce y vuelta, una vez y otra, con otro micrófono o con el mismo', async () => {
+      const v = await abre(); await v.pide('2 mic_b'); v.cambios();
+      for (const n of ['mic_b', 'mic_c']) {
+        assert.equal((await v.pide('14')).entradas, 14); let c = v.cambios(); assert.deepEqual(c.filter(x => /^(entra|quita)/.test(x)), [...TOMAS.entradas.map(x => `entra ${x}`), 'quita entrada_1', 'quita entrada_2']);
+        assert.equal((await v.pide('14')).entradas, 14); assert.deepEqual(v.cambios(), []);
+        assert.deepEqual(await v.pide(`2 ${n}`), es(n)); c = v.cambios(); assert.deepEqual(c, ['entra entrada_1', 'entra entrada_2', ...unida(n), ...TOMAS.entradas.map(x => `quita ${x}`)]);
+      }
+      assert.equal((await v.pide('0')).entradas, 0); assert.deepEqual(v.l.filter(x => x.aviso), []); assert.deepEqual(pasa(await v.acaba()).filter(x => x), [...'babac'].map(oido));
     });
   });
 

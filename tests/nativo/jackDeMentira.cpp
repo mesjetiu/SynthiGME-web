@@ -4,6 +4,8 @@
 // «jack», su búfer, tal como esté al leerlo; «pipewire», igual, pero en silencio si en esta vuelta no se ha pedido todavía ese «Out 1»; «pipewire2», lo mismo con dos búferes que se turnan.
 // (Lo de PipeWire, leído en su pipewire-jack.c, de la 1.0.5 a la 1.4.2, y visto con la 1.0.5: nativo/LEEME.md.)
 // JACK_MICROS: los puertos de los aparatos que dan sonido, en vez del de siempre, por orden y separados por «|»; el que empieza por «*» es de una tarjeta de verdad.
+// Con «@<fichero>» se leen de ahí cada vez, para enchufar y desenchufar sonando. JACK_TERCO=<trozo>: a los que lo lleven en el nombre no se les puede unir nada.
+// JACK_CABLES: cada entrada da lo que tenga unido, y si no, silencio: una continua de 0,5 si el aparato acaba en «a», 0,25 si en «b»…
 #include <atomic>
 #include <algorithm>
 #include <chrono>
@@ -15,12 +17,21 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 struct Puerto { std::string nombre; bool entra = false, vivo = false; int orden = 0; FILE* f = nullptr; bool pedida = false; int turno = 0; float dos[2][8192]; float* zona = dos[0]; };
 static int (*proceso)(uint32_t, void*); static void* suyo; static Puerto puertas[512]; static int cuantas = 0, entradas = 0; static std::atomic<uint32_t> va{0};
 static const char* vuelta() { return std::getenv("JACK_VUELTA"); }
 static std::mutex m;                                       // entre apuntar un puerto y la vuelta, que aquí puede esperar
 static const char* salidas[] = {"Tarjeta:playback_1", "Tarjeta:playback_2", nullptr}; static const char* micros[] = {"Micro:capture_1", "Micro:capture_2", nullptr};
+static std::vector<std::pair<std::string, Puerto*>> cables;  // de un aparato a una entrada nuestra
+static std::vector<std::string> aparatos() {               // con su «*» delante, si es de verdad
+  std::string s = std::getenv("JACK_MICROS"); std::vector<std::string> r;
+  if (s[0] == '@') { FILE* f = std::fopen(s.c_str() + 1, "r"); char x[4096]; s.assign(x, f ? std::fread(x, 1, sizeof x, f) : 0); if (f) std::fclose(f); }
+  for (size_t i = 0, j; i < s.size(); i = j + 1) { j = std::min(s.find('|', i), s.size()); r.push_back(s.substr(i, j - i)); }
+  return r;
+}
+static bool sigueAhi(const std::string& p) { if (!std::getenv("JACK_MICROS")) return true; for (const auto& x : aparatos()) if (x == p || x == "*" + p) return true; return false; }
 static const char* carpeta() { return std::getenv("JACK_GRABA"); }
 static void apunta(const std::string& s) { if (!carpeta()) return; FILE* f = std::fopen((std::string(carpeta()) + "/cables").c_str(), "a"); std::fprintf(f, "%s\n", s.c_str()); std::fclose(f); }
 extern "C" {
@@ -45,6 +56,7 @@ void jack_on_shutdown(void*, void (*)(void*), void*) {}
 void* jack_port_register(void*, const char* nombre, const char*, unsigned long que, unsigned long) {
   std::lock_guard<std::mutex> l(m); if (cuantas == 512) return nullptr;
   if (const char* sin = std::getenv("JACK_SIN"); sin && !std::strcmp(sin, nombre)) return nullptr;
+  for (const auto& o : puertas) if (o.vivo && o.nombre == std::string("SynthiGME:") + nombre) return nullptr;   // ni JACK ni PipeWire dejan dos con el mismo nombre
   Puerto& p = puertas[cuantas++]; p.nombre = std::string("SynthiGME:") + nombre; p.entra = que & 1; p.orden = p.entra ? ++entradas : 0; p.vivo = true; apunta((p.entra ? "entra " : "sale ") + p.nombre);
   if (carpeta() && !p.entra) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "r+b");
   if (carpeta() && !p.entra && !p.f) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "w+b");
@@ -53,17 +65,27 @@ void* jack_port_register(void*, const char* nombre, const char*, unsigned long q
 int jack_port_unregister(void*, void* q) {
   std::lock_guard<std::mutex> l(m); auto& p = *static_cast<Puerto*>(q); p.vivo = false; for (auto& z : p.dos) for (float& x : z) x = NAN; if (p.f) { std::fclose(p.f); p.f = nullptr; }
   if (p.entra) entradas--;
+  cables.erase(std::remove_if(cables.begin(), cables.end(), [&](const auto& c) { return c.second == &p; }), cables.end());
   apunta("quita " + p.nombre); return 0;
 }
 const char* jack_port_name(void* p) { return static_cast<Puerto*>(p)->nombre.c_str(); }
 const char** jack_get_ports(void*, const char*, const char*, unsigned long que) {
-  const char* hay = std::getenv("JACK_MICROS"); if (!(que & 2) || !hay) return que & 2 ? micros : salidas;
-  static std::vector<std::string> nombres; static std::vector<const char*> lista; nombres.clear(); lista.clear(); std::string s = hay;
-  for (size_t i = 0, j; i <= s.size(); i = j + 1) { j = std::min(s.find('|', i), s.size()); const bool deVerdad = s[i] == '*'; if (deVerdad || !(que & 4)) nombres.push_back(s.substr(i + deVerdad, j - i - deVerdad)); }
+  if (!(que & 2) || !std::getenv("JACK_MICROS")) return que & 2 ? micros : salidas;
+  static std::vector<std::string> nombres; static std::vector<const char*> lista; nombres.clear(); lista.clear();
+  for (const auto& x : aparatos()) { const bool deVerdad = x[0] == '*'; if (deVerdad || !(que & 4)) nombres.push_back(x.substr(deVerdad)); }
   for (const auto& x : nombres) lista.push_back(x.c_str());
   lista.push_back(nullptr); return lista.data();
 }
-int jack_connect(void*, const char* a, const char* b) { apunta(std::string("une ") + a + " > " + b); return 0; }
+int jack_connect(void*, const char* a, const char* b) {
+  if (const char* t = std::getenv("JACK_TERCO"); t && std::strstr(a, t)) return -1;
+  std::lock_guard<std::mutex> l(m); for (auto& p : puertas) if (p.vivo && p.entra && p.nombre == b) cables.push_back({a, &p});
+  apunta(std::string("une ") + a + " > " + b); return 0;
+}
+int jack_port_connected_to(void* p, const char* a) { std::lock_guard<std::mutex> l(m); for (const auto& c : cables) if (c.second == p && c.first == a) return sigueAhi(a); return 0; }
+int jack_port_disconnect(void*, void* p) {
+  std::lock_guard<std::mutex> l(m); cables.erase(std::remove_if(cables.begin(), cables.end(), [&](const auto& c) { return c.second == p; }), cables.end());
+  apunta("suelta " + static_cast<Puerto*>(p)->nombre); return 0;
+}
 int jack_port_connected(void*) { return 1; }
 void jack_free(void*) {}
 int jack_activate(void*) {
@@ -76,6 +98,10 @@ int jack_activate(void*) {
       {
         std::lock_guard<std::mutex> l(m); if (!proceso) return;
         for (auto& p : puertas) if (!vuelta() && p.vivo && p.entra) for (uint32_t i = 0; i < n; i++) p.zona[i] = 0.5f * float(std::sin(2 * M_PI * std::fmod(110. * p.orden * (va + i) / hz, 1)));
+        if (std::getenv("JACK_CABLES")) for (auto& p : puertas) if (p.vivo && p.entra) {
+          float x = 0; for (const auto& c : cables) if (c.second == &p && sigueAhi(c.first)) x += 0.5f / float(1 + c.first[c.first.rfind(':') - 1] - 'a');
+          std::fill(p.zona, p.zona + n, x);
+        }
         for (auto& p : puertas) p.pedida = false;
         proceso(n, suyo);
         for (auto& p : puertas) if (p.vivo && p.f) { std::fseek(p.f, long(va) * 4, SEEK_SET); std::fwrite(p.zona, 4, n, p.f); }

@@ -1692,6 +1692,8 @@ por encima del mando en el panel puede acabar en capas suyas, y no caber en la m
 
 ### Los mandos que giran, aparte (IMG2, 1-ene-2027; a medias, sin publicar)
 
+**Solo, no llega, y por eso se paró. Junto con los faders del panel 7 (IMG4, el apartado siguiente), sí: las cifras, en IMG5.**
+
 `ui/mandosQueGiran.js`. El reparto de un mando redondo:
 
 - **Gira** la falda con su escala (en los de diez vueltas, el rotor). **No giran** el capuchón con su luz, el aro y la cifra, que van encima, ni el sector negro del panel 3, que se queda en la foto.
@@ -1745,7 +1747,7 @@ En el panel 7, y en una del 3, casi todas salen sin causa apuntada: lo que las p
 
 **El arreglo, hecho** (IMG2d, 2-ene-2027): `esSinVerse`, en `ui/instantaneasPaneles.js`. Ya no piden foto los `aria-value*`, que se siguen escribiendo igual, ni el número de un mando si está escondido; donde se ve, sí. Su test gira un mando de verdad, y fallaba antes.
 
-**No llega a la regla, así que IMG2 se para.** Seis vueltas alternadas (dos tandas de tres), la tocata de 131 a 137 s, sin escena, en Chromium; medianas, y de la menor a la mayor:
+**Solo, no llega a la regla, y aquí IMG2 se paró.** Seis vueltas alternadas (dos tandas de tres), la tocata de 131 a 137 s, sin escena, en Chromium; medianas, y de la menor a la mayor:
 
 | | Fotos por segundo | Código, ms por segundo | Contra «sin girar» |
 |---|---|---|---|
@@ -1757,11 +1759,11 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 
 - **El arreglo hace lo suyo, y no se nota.** Ni `aria-value*` ni el número escondido piden ya ninguna foto. Pero la entera pasa de 2,5-2,6 a 3,2 fotos por segundo, y de 801-805 a 776 ms de código. Ojo: lo de antes son dos pasadas de otra tanda, no vueltas alternadas con estas.
 - **El sitio libre lo ocupan otras**, como se temía: el panel 7 pasa de 0,66 a 1,33 por segundo. Las demás son casi todas de mandos que paran, trozos de un 2 a un 5 % del panel.
-- **Lo que pesa es el panel 7**: callarlo quita unos 355 ms de código por segundo y sube de unos 41 a unos 56 fotogramas. Es otro trabajo, porque su foto es también la piel del relieve.
+- **Lo que pesa es el panel 7**: callarlo quita unos 355 ms de código por segundo y sube de unos 41 a unos 56 fotogramas, **con los mandos ya aparte**: sin ellos, callarlo no ahorra nada (IMG4). Es otro trabajo, porque su foto es también la piel del relieve: lo hizo IMG4, y juntos sí llegan.
 
 ### Los faders y los panoramas del panel 7, sin su foto (IMG4, 2-ene-2027; prototipo, sin publicar)
 
-**Solo, no llega. Junto con los mandos que giran de IMG2 (rama `img1`), sí.** Las cifras, al final.
+**Solo, no llega. Junto con los mandos que giran de IMG2 (el apartado anterior), sí.** Las cifras, al final, y las de los dos ya en la misma rama, en IMG5.
 
 **Qué cuesta la foto entera del 7** (página quieta, 1480×924, densidad 2, Chromium sin tarjeta; mediana de ocho; el lado, 1520 px):
 
@@ -1795,7 +1797,7 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 | Solo IMG2 | 768 (751-796) | 38,8 (26-42) | 1,33 | 22 menos; 0,7 menos: no llega |
 | **IMG2 y el prototipo** | **456** (442-462) | **55,8** (55-57) | 0,17 | **333 menos; 16,3 más: llega** |
 
-- **Por qué no llega solo:** el techo de 421 ms se midió con IMG2 puesto. Sobre main, ni callando el 7 entero se ahorra: el sitio lo ocupan las fotos del 3 (de 0,8 a 1,3 por segundo) y las del 1. Con los dos, las del 1 y del 3 siguen siendo otras tantas, pero acaban antes (133 y 152 ms, contra 347 y 635).
+- **Por qué no llega solo:** el techo de «sin siete» (421 ms, en IMG2) se midió con los mandos que giran ya aparte. Sobre main, ni callando el 7 entero se ahorra: el sitio lo ocupan las fotos del 3 (de 0,8 a 1,3 por segundo) y las del 1. Con los dos, las del 1 y del 3 siguen siendo otras tantas, pero acaban antes (133 y 152 ms, contra 347 y 635).
 - «Como main», en la tanda 2, lleva también el arreglo de lo que no se ve (`esSinVerse`); da lo mismo que main.
 - La del 7 que queda (0,17) es una por pasada. No se ha mirado quién la pide.
 
@@ -1806,7 +1808,7 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 - Ese peor píxel: de dónde sale, mando a mando. La tapa de la perilla se gira con su luz dibujada, y el asa se reduce aparte.
 - **La vista plana**: no hay relieve y todo va como antes, pero al pasar a ella la foto hecha inclinada no lleva asas hasta que algo la pida. Hay que pedirla al cambiar.
 - La perilla del reloj, las teclas, los interruptores y los joysticks siguen con su foto.
-- Lo que queda de IMG2, que también tiene que verse igual. Las dos ramas chocan solo en `leer` y en `aparte`, en `ui/vistaHibrida.js`.
+- Lo que queda de IMG2, que también tiene que verse igual. Las dos chocaban solo en `leer` y en `aparte`, en `ui/vistaHibrida.js`; ya están juntas (IMG5).
 - Con el mueble pintándose y con tarjeta, sin medir.
 
 ## Los guiones

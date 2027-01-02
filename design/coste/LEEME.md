@@ -1826,3 +1826,10 @@ Ahora despierta al acabar la tarea en curso, que agrupa igual los pines; dormir 
 - **La regla, puesta antes** (Chromium más 10 ms): se cumple en la mediana, 4 ms; no en la peor de las octavas, 21 ms contra 0.
 - **Queda sin explicar**: en WebKit, despertándolas en el acto, las octavas tardaron alguna vez 44 y hasta 105 ms (con la versión de antes, el paso bajo 41). Puede ser la máquina, que estaba ocupada; sin comprobar.
 - **Sin probar**: un aparato de Apple de verdad, un móvil, y los demás módulos uno a uno.
+
+**Las copias con la luz de su panel, en la tableta (2-ene-2027).** De cerca y sonando, la tocata pasa de 6-9
+dibujados por segundo a 56-59, y «Te llamo», de 15-32 a 52-60. La tarjeta queda por debajo de 600 ms/s en once de
+las doce medidas; en una de la tocata, quieta, subió a 633, así que ahí la regla no se cumple del todo. Grabadas
+las dos piezas (seis tandas de 18 s y nueve arranques), los comprobadores no ven negro ni nada encima de las
+matrices. Al arrancar sigue saliendo el fotograma de las matrices sin agujeros, como hoy, pero ya no faltan mandos en
+él. Sin medir todavía: el sitio de estas copias al píxel, los deslizadores en imagen, el cambio de zoom y la memoria.

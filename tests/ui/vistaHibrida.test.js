@@ -1272,6 +1272,48 @@ describe('Vista híbrida', () => {
       assert.deepEqual(gordo.slice(antes).filter(x => x !== 'mandos'), ['foto panel-output', 'textura panel-output'], 'y en cuanto hay calma, al día');
     });
 
+    it('al quedar plano pide la foto con las asas, que inclinado las pone el relieve; y mientras llega, las sigue poniendo', async () => {
+      hibrida.destruir();
+      montar({ lamina: async () => ({ width: 10, height: 10 }), trozo: async () => {} });
+      Object.assign(pintor, { conRelieve: true, moverMandos(v) { this.movidos = v; } });
+      salida().insertAdjacentHTML('beforeend', '<div class="output-channel-module"><div class="knob"><input class="output-channel__slider" type="range" min="0" max="10" value="0"><span class="output-channel__value"></span></div></div>');
+      const asas = () => [!pintor.mandos.asa[0].aparte, fotografiado.get('panel-output').querySelector('.output-channel__slider').style.visibility !== 'hidden'];
+      const fotos = () => gordo.filter(x => x === 'foto panel-output').length;
+      const correr = async (valor) => {
+        salida().querySelector('.output-channel__slider').value = valor;
+        salida().querySelector('.output-channel__value').textContent = valor;
+        await espera(0);
+      };
+      hibrida.pintada(lejos);
+      await quieta();
+      assert.deepEqual(asas(), [false, false]);
+      let antes = fotos();
+      await correr(4);
+      await quieta();
+      assert.equal(fotos(), antes, 'inclinado, se corre en el relieve');
+
+      estadoMueble.setAplanado(1);
+      hibrida.pintada({ ...lejos, x: 1 });
+      assert.equal(relieve().length, 1, 'hasta que llega la foto');
+      assert.ok(relieve()[0][1] < 0.001, 'sin sobresalir');
+      await quieta();
+      assert.equal(fotos(), antes + 1, 'una, y sin que se mueva nada');
+      assert.deepEqual(asas(), [true, true]);
+      assert.equal(enTextura(), sitio(4));
+      assert.deepEqual(relieve(), []);
+
+      // De vuelta vale la que hay; al primer fader, la entera, sin asas: un trozo dejaría las de los otros
+      estadoMueble.setAplanado(0);
+      hibrida.pintada({ ...lejos, x: 2 });
+      await quieta();
+      assert.equal(fotos(), antes + 1);
+      await correr(7);
+      await quieta();
+      assert.equal(fotos(), antes + 2);
+      assert.ok(!gordo.some(x => x.startsWith('trozo panel-output')));
+      assert.deepEqual(asas(), [false, false]);
+    });
+
     it('sin textura no hay relieve, y se ve vivo aunque esté inclinado', async () => {
       pintor.texturas.delete('panel-output');
       hibrida.pintada({ ...lejos, x: 5 });

@@ -55,7 +55,13 @@ Hecho: `module_research/invertor_buffer/NOTAS.md`.
 ### 1.9 «Option 1», del panel 4
 
 Un mando dibujado que no hace nada, y así era: el *Handbook* (PDF 17) dice que el mando y los dos enchufes OPTION «are not wired», y que se ponen por si el estudio quiere añadir algo. En Cuenca
-se usó el enchufe 1 para un segundo teclado: lleva pegado «KEYBOARD B». **No hay nada que hacer.**
+se usó el enchufe 1 para otra cosa: lleva una caja enchufada y pegado «KEYBOARD B».
+
+**Los dos enchufes de teclado** (Carlos pregunta por ellos el 2-ene-2027). Por DOUBLE KEYBOARD, el de fábrica, van ya los **dos** teclados enteros: alimentación y, de cada uno, altura, disparo y fuerza (plano
+D100-15W1/2, 13 patas). Así que KEYBOARD B no hacía falta para tener dos. El manual técnico llama «B» al segundo teclado del doble en el circuito de la pulsación, y eso apunta a que es **el de abajo, con cable propio**
+(una reparación o un cambio hecho en Cuenca), y no un tercer teclado; pero es una suposición: ningún libro lo dice y en las fotos no se ve a dónde va el cable.
+Hoy, en la web, tocar la caja de DOUBLE KEYBOARD lleva al teclado; la de KEYBOARD B no hace nada. Propuesto, por hacer: que en cada caja se elija **qué teclado MIDI se enchufa**, el de DOUBLE KEYBOARD al de arriba (o a
+los dos, si solo hay uno) y el de KEYBOARD B al de abajo, y que se pueda desenchufar. Hoy eso se hace con MIDI Learn, desde el menú del teclado.
 
 ### 1.10 Los dos amplificadores de micrófono
 
@@ -75,7 +81,7 @@ Donde los papeles callan se ha puesto lo más razonable. Se resuelve delante del
 | Reverberación | cómo son los muelles: el plano solo trae su dibujo |
 | Filtros | dónde dejaron el ajuste de fábrica de la frecuencia |
 | Secuenciador | el tope exacto del reloj, y si Master Reset borra lo grabado |
-| Teclados | cuánto cae el disparo al volver a disparar |
+| Teclados | cuánto cae el disparo al volver a disparar; y a dónde va el cable de la caja KEYBOARD B (1.9) |
 | Convertidor de altura | dos ajustes de la placa, hallados aquí por ordenador |
 
 El detalle de cada una, en la carpeta del módulo.

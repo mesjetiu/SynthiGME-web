@@ -34,14 +34,19 @@ const { page, cerrar, errores, parada, espera } = await abrir({ web: E.WEB ?? '.
 try {
   await page.addStyleTag({ content: '.luces-escenario, .knob-tooltip, .toast { visibility: hidden !important }' });
   await page.waitForFunction(() => window.synthEscenaLista, null, { timeout: 90000 });
-  const sitios = await page.evaluate(() => {
+  const sitios = await page.evaluate(async () => {
+    // Inclinado, el sitio en la página no es el del lienzo
+    const { objeto } = (await import('/assets/js/ui/proyeccionPanel.js')).proyeccionDe('panel-output', 40), panel = document.getElementById('panel-output');
     const tres = (q) => { const l = [...document.querySelectorAll(`#panel-output ${q}`)]; return [l[0], l[l.length >> 1], l.at(-1)]; }, lista = [];
-    const pon = (el, clase, m) => { const c = el.getBoundingClientRect(); el.dataset.prueba = lista.length; lista.push({ clase, x: c.left - m, y: c.top - m - 6, width: c.width + 2 * m, height: c.height + 2 * m + 6 }); };
+    const pon = (el, clase, m) => { let [x, y] = [0, 0]; for (let e = el; e && e !== panel; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+      const q = objeto({ x, y, w: el.offsetWidth, h: el.offsetHeight }), [a, b] = ['x', 'y'].map(c => q.map(p => p[c])), [x0, y0] = [Math.min(...a) - m, Math.min(...b) - m];
+      el.dataset.prueba = lista.length; lista.push({ clase, x: x0, y: y0, width: Math.max(...a) + m - x0, height: Math.max(...b) + m - y0 }); };
     tres('.output-channel__slider').forEach((e, i) => pon(e, `fader ${i + 1}`, 6));
     tres('.output-channel-module .knob').forEach((e, i) => pon(e, `perilla ${i + 1}`, 5));
     window.__ponA = (p, g) => {
       for (const el of document.querySelectorAll('[data-prueba]')) {
-        if (el.matches('input')) { el.value = +el.min + (el.max - el.min) * p; el.dispatchEvent(new Event('input', { bubbles: true })); }
+        // Sin el suceso `input`: sin la mano encima, el fader lo toma por un toque fuera del asa y vuelve a su sitio
+        if (el.matches('input')) { el.value = +el.min + (el.max - el.min) * p; el.closest('.output-channel__slider-wrap').querySelector('.output-channel__value').textContent = (p * 10).toFixed(2); }
         else { el.querySelector('.knob-inner').style.transform = `rotate(${g}deg)`; el.setAttribute('aria-valuenow', String(g)); }
       }
     };
@@ -50,7 +55,8 @@ try {
   writeFileSync(path.join(C, 'sitios.json'), JSON.stringify(sitios));
   const estado = () => page.evaluate(() => { const e = window.__synthVistaHibrida.inst?.estado.get('panel-output'); return e ? [e.deCuando, e.parcheado, e.sucio && !e.leve] : null; });
   const vaciar = () => page.evaluate(() => window.__siete.pide.splice(0));
-  const foto = async (n) => writeFileSync(path.join(C, `${n}.png`), await page.screenshot());
+  // `caret`: si no, la captura le cambia el estilo a cada fader, y eso pide una foto
+  const foto = async (n) => writeFileSync(path.join(C, `${n}.png`), await page.screenshot({ caret: 'initial' }));
   const quieto = async () => { await espera(1600); await parada(); await espera(400); };
   const mia = await page.evaluate(() => !!window.__synthVistaHibrida.inst);
   const rehacer = async () => { if (mia) await page.evaluate(() => window.__synthVistaHibrida.inst.rehacerEsos('panel-output')); await quieto(); };

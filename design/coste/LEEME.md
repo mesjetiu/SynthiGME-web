@@ -1690,7 +1690,7 @@ Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos 
 dejaba paneles enteros negros o a medio pintar durante un fotograma. Grabando la pantalla, 18 s, dos veces de cada: con la capa, 2 y 1 fotogramas con trozos negros; sin ella, ninguno. El porqué, sin comprobar: lo que va
 por encima del mando en el panel puede acabar en capas suyas, y no caber en la memoria de la tarjeta. **Las imágenes por segundo no bastan para dar por bueno un arreglo así: hay que grabar la pantalla y buscar lo negro.** Se queda lo de `:has()`.
 
-### Los mandos que giran, aparte (IMG2, 1-ene-2027; a medias, sin publicar)
+### Los mandos que giran, aparte (IMG2, 1-ene-2027; publicado con IMG5)
 
 **Solo, no llega, y por eso se paró. Junto con los faders del panel 7 (IMG4, el apartado siguiente), sí: las cifras, en IMG5.**
 
@@ -1784,7 +1784,7 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 - **El sitio libre lo ocupan otras**, como se temía: el panel 7 pasa de 0,66 a 1,33 por segundo. Las demás son casi todas de mandos que paran, trozos de un 2 a un 5 % del panel.
 - **Lo que pesa es el panel 7**: callarlo quita unos 355 ms de código por segundo y sube de unos 41 a unos 56 fotogramas, **con los mandos ya aparte**: sin ellos, callarlo no ahorra nada (IMG4). Es otro trabajo, porque su foto es también la piel del relieve: lo hizo IMG4, y juntos sí llegan.
 
-### Los faders y los panoramas del panel 7, sin su foto (IMG4, 2-ene-2027; prototipo, sin publicar)
+### Los faders y los panoramas del panel 7, sin su foto (IMG4, 2-ene-2027; publicado con IMG5)
 
 **Solo, no llega. Junto con los mandos que giran de IMG2 (el apartado anterior), sí.** Las cifras, al final, y las de los dos ya en la misma rama, en IMG5.
 
@@ -1834,7 +1834,19 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 - Lo que queda de IMG2, que también tiene que verse igual. Las dos chocaban solo en `leer` y en `aparte`, en `ui/vistaHibrida.js`; ya están juntas (IMG5).
 - Con el mueble pintándose y con tarjeta, sin medir.
 
-### Los dos, en la misma rama (IMG5, 2-ene-2027; sin publicar)
+### Los dos, en la misma rama (IMG5, 2-ene-2027; publicado)
+
+**La medida entera, con todo puesto** (`61587990` contra `a561fd16`, vueltas alternadas, mediana y de la menor a la mayor). Es la que vale; lo de abajo es el camino:
+
+| | main | la rama |
+|---|---|---|
+| un mando, del cambio a verse | 152 ms (150-183) | **69** (68-98) |
+| trece a la vez | 347 ms (152-838) | **80** (70-100) |
+| la tocata, código por segundo | 798 ms (789-806) | **371** (350-390) |
+| la tocata, fotogramas/s | 40 (39-42) | **60** (59-60) |
+| parpadeo, fotogramas raros | | 0 |
+
+El tope puesto para los trece era 80 ms y no se cumple en todas las vueltas: Carlos lo da por bueno así (2-ene-2027).
 
 Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. Cada uno solo no ahorra: el sitio que deja lo ocupan las fotos del otro.
 
@@ -1915,8 +1927,14 @@ Una vez en marcha, la rama va mejor: del primer cambio al segundo, 114 ms contra
 - **La tocata, sin cifra**: de 131 a 137 s casi todos los mandos giran sin parar desde antes, y el guion solo contaba los que arrancaban después. Corregido para contar la
   entrada, y también que un giro de pasitos se compare con lo último visto; las dos correcciones, sin correr.
 
-**Los faders del panel 7 que el guion no encontraba**: el panel se llama `panel-output` en la página, y `parpadeo.mjs` con `QUE=siete` busca `#panel-7`. `siete.mjs` ya lo busca bien
-(pieza contra foto, quién pide la foto, y el paso a plano y la vuelta), pero **está sin correr**, y le falta `siete.py`, que haría la lámina.
+**El panel 7, pieza contra foto** (IMG5g, 2-ene-2027; `siete.mjs` y `siete.py`, tres faders y tres perillas, cuatro posturas, inclinado, densidad 2). **Se ve igual**; media y el peor píxel, de 255:
+
+- **Faders** contra los de main: de 0,25 a 0,43, y 74, en el canto del asa. De una punta a otra del recorrido cambian 12: se mueven. **Perillas** contra su foto: de 0,3 a 0,7, y 69. A tamaño real no se distingue.
+- **Al moverlos, ni una foto**, ni entera ni a trozos. **La que nadie sabía quién pedía la pedía la prueba**: al capturar, Playwright esconde el cursor de texto y le cambia el estilo a cada fader. Con `caret: 'initial'`, no.
+- A plano: dos dibujos distintos, el de antes y el de la foto nueva; nada en medio. De vuelta, uno. Al volver las asas siguen en la foto, como en main, hasta que se mueve algo: ese primer movimiento sí pide una.
+- El guion no los movía: sin la mano encima, un `input` en el fader es un toque fuera del asa, y vuelve a su sitio. Y buscaba los mandos donde los pone la página, que inclinado no es donde los dibuja el lienzo.
+
+**Los mandos contra su foto, con las chapas** (IMG5g; `mandos_que_giran.mjs` con `DE=12`, 98 mandos a la vez, entre ellos los doce osciladores con su vecino a 0,5 px): media hasta 4,0, y 72 el peor píxel. Girar con el vecino no añade nada: solos salen los mismos 71.
 
 ## Los guiones
 

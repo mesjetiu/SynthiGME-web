@@ -1,5 +1,8 @@
 # Lo que guarda parpadeo.mjs: python3 parpadeo.py <carpeta> [tope del peor píxel, de serie 3]. ¿Es cada fotograma uno de los sabidos?
 # Los que no, a <carpeta>/raros-*.png, con el de antes y el de después. Acaba en 1 si hay alguno.
+# Los mandos aparte, para la pantalla, se toman del lienzo y no de su captura: se hace después, y con la máquina cargada
+# algunos ya han vuelto a la foto; faltaba entonces una postura sabida y los fotogramas buenos salían por raros (36 en una pasada).
+# Las de la foto sí tienen que ser iguales que su lienzo. Si no, o si al leerlo no iban todos aparte, la prueba no vale: acaba en 2.
 import glob,json,os,sys
 import numpy as np
 from PIL import Image
@@ -16,7 +19,16 @@ def tira(ims,sale):
     for k,i in enumerate(ims): L.paste(i.resize((i.width*3,i.height*3),0),(k*(w*3+8),0))
     L.save(sale)
 sab=sorted(os.path.basename(f)[:-5] for f in glob.glob(f'{c}/sabido-*.json')); vueltas=sorted(os.path.basename(f)[:-5] for f in glob.glob(f'{c}/vuelta-*.json'))
-fot={n:np.asarray(Image.open(f'{c}/{n}.png').convert('RGB')).astype(np.int16) for n in sab}
+fot={n:np.array(Image.open(f'{c}/{n}.png').convert('RGB')).astype(np.int16) for n in sab}
+malas=[]
+for n in sab:
+    van=json.load(open(f'{c}/{n}.json'))['t'][-1][1]
+    if 'aparte' in n and S[0]['clase'].startswith('panel-') and van<len(S): malas.append(f'{n[7:]}: {van} aparte de {len(S)}')
+    for i,s in enumerate(S):
+        u=serie(n,i)[1][-1]; k=fot[n].shape[1]/1480; x,y=round(s['x']*k),round(s['y']*k); q=fot[n][y:y+u.shape[0],x:x+u.shape[1]]
+        if 'aparte' in n: q[:]=u
+        elif (d:=int(np.abs(q-u).max()))>TOPE: malas.append(f"{n[7:]}, {s['clase']}: la captura no es su lienzo, {d}")
+if malas: print('NO VALE:',' | '.join(malas)); sys.exit(2)
 peli=sorted(glob.glob(f'{c}/pelicula/*.png')); H,W=next(iter(fot.values())).shape[:2]
 P=[]
 if peli:

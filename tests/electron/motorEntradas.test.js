@@ -116,12 +116,12 @@ describe('las catorce entradas con el motor nuevo', () => {
 
 /** Un PipeWire de mentira: lo que cuenta `pw-dump -m`. Los micrófonos, { nodo: descripción }, en el orden en que llegan; los números van al revés, que se vuelven a usar */
 class PwDump extends EventEmitter {
-  constructor(micros, puesto) { super(); this.micros = micros; this.stdout = Object.assign(new EventEmitter(), { setEncoding() {} }); this.veces = 0; setTimeout(() => this.cuenta([...Object.keys(micros).flatMap(k => this.nodo(k)), ...this.suena(), this.puesto(puesto)]), 5); }
+  constructor(micros, puesto, mas = {}) { super(); this.micros = micros; this.mas = mas; this.stdout = Object.assign(new EventEmitter(), { setEncoding() {} }); this.veces = 0; setTimeout(() => this.cuenta([...Object.keys(micros).flatMap(k => this.nodo(k)), ...this.suena(), this.puesto(puesto)]), 5); }
   cuenta(lista) { this.stdout.emit('data', `${JSON.stringify(lista, null, 2)}\n`); }
   num(nodo) { return 900 - 10 * Object.keys(this.micros).indexOf(nodo); }
   de(id, nodo, descripcion, serie, mas = {}) { return [{ id, type: 'PipeWire:Interface:Node', info: { props: { 'node.name': nodo, 'node.description': descripcion, 'media.class': 'Audio/Source' } } },
     ...['FL', 'FR'].map((c, k) => ({ id: id + 1 + k, type: 'PipeWire:Interface:Port', info: { direction: 'output', props: { 'node.id': id, 'port.name': `capture_${c}`, 'port.id': k, 'format.dsp': '32 bit float mono audio', 'object.serial': serie + k, ...mas } } }))]; }
-  nodo(k) { return this.de(this.num(k), k, this.micros[k], 2000 - this.num(k) + 1000 * this.veces); }
+  nodo(k) { return this.de(this.num(k), k, this.micros[k], 2000 - this.num(k) + 1000 * this.veces, this.mas); }
   /** Lo que suena por unos cascos, que se llaman como un micrófono: no es un micrófono */
   suena() { return this.de(300, 'cascos', 'Micro  B', 1, { 'port.monitor': true }); }
   puesto(nodo) { return { id: 5, type: 'PipeWire:Interface:Metadata', metadata: [{ key: 'default.audio.source', value: { name: nodo } }] }; }
@@ -174,7 +174,7 @@ describe('el micrófono con el motor nuevo', () => {
     });
     describe('el de por defecto es el que tiene puesto el sistema', () => {
       const DEFECTO = [micro('default', 'Default'), micro('a', 'Micro A'), micro('b', 'Micro B')]; let pw = null;
-      const con = (micros, puesto) => { sistema = new MicroDelSistema({ alCambiar: (el) => cambia(el), lanzar: () => (pw = new PwDump(micros, puesto)) }); };
+      const con = (...a) => { sistema = new MicroDelSistema({ alCambiar: (el) => cambia(el), lanzar: () => (pw = new PwDump(...a)) }); };
       it('con dos, entra el segundo si es el puesto, y no se dice nada', async () => {
         con({ a: 'Micro A', b: 'Micro  B' }, 'b'); assert.deepEqual(await elige('default', DEFECTO, dice('Micro B')), ['! entradas 2 Micro B']);
         await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro B'], 'y una sola vez');
@@ -196,6 +196,12 @@ describe('el micrófono con el motor nuevo', () => {
       });
       it('si hay otro que se llama igual, se pide por su orden de llegada, y se dice', async () => {
         con({ a: 'Par', x: 'Otro', b: 'Par' }, 'b'); const [o, m] = await elige('default', DEFECTO, dice('Par', 2, 2)); assert.equal(o, '! entradas 2:2 Par'); assert.match(m, /Hay 2 micrófonos que se llaman «Par».*entra el 2\.º/);
+      });
+      it('si no se ve ni el puesto ni el que lo sustituye, se dice las dos veces; y si no cambia, no se repite', async () => {
+        // Un null-audio-sink hecho micrófono da por monitores las tomas por las que se le oye, y esas no se cuentan
+        con({ a: 'Micro A', b: 'Micro B' }, 'b', { 'port.monitor': true }); const [o, m] = await elige('default', DEFECTO, dice('', 0, 0)); assert.equal(o, '! entradas 2'); assert.match(m, /no se encuentra el de por defecto/);
+        await espera(500); letreros.length = 0; pw.cuenta([pw.puesto('a')]); await espera(500); assert.equal(letreros.length, 1); assert.match(letreros[0], /no se encuentra el de por defecto/);
+        pw.cuenta([pw.puesto('b')]); pw.cuenta([pw.puesto('a')]); await espera(500); assert.equal(letreros.length, 1);
       });
       it('sin pw-dump, entra el que dé el programa y se dice cuál; y se vuelve a probar la próxima vez', async () => {
         const dice0 = console.error; console.error = () => {}; let veces = 0;

@@ -69,12 +69,18 @@ class MicroDelSistema {
     }, CALMA_MS);
   }
 
-  /** Dos veces el mismo es con los mismos puertos: uno que se ha desenchufado y ha vuelto hay que unirlo otra vez. */
+  /**
+   * Dos veces el mismo es con los mismos puertos: uno que se ha desenchufado y ha vuelto hay que unirlo otra vez. Del que no se ven
+   * los puertos (un null-audio-sink los da por monitores) queda lo que dice el sistema: pasar a otro así también es un cambio.
+   */
   _decir() {
     const { cosas, foto } = this.bay, el = foto.defecto.entradas;
     const puertos = el ? el.sitios.map(s => foto.puertos.get(s.id)) : [];
     this.clave = puertos.map(num => serie(num, cosas.get(num))).join(' ');
-    if (!el) return null;
+    if (!el) {
+      this.clave = JSON.stringify([...cosas.values()].flatMap(c => c.metadata ?? []).find(m => m.key === 'default.audio.source')?.value ?? '');
+      return null;
+    }
     const suyo = cosas.get(puertos[0]).props['node.id'], nombre = nombreDe(cosas.get(suyo).props), llego = new Map();
     for (const [num, cosa] of cosas) {
       const { tipo, sale, props } = cosa, de = props?.['node.id'];

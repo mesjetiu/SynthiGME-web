@@ -670,6 +670,7 @@ El 1-ene-2027. **El programa las tiene** (`! tomas`, `! entradas`; cómo, en `na
 
   Ningún bloque tarde. A 128, entre vueltas bailan menos de 10 µs; a 256, una de las de estéreo dio 201 y no se ha averiguado por qué.
 - La comparación, saboteada de tres maneras (dos tomas cruzadas, una con una muestra de retraso, otra con el nivel una diezmilésima más bajo): avisan las tres, con el JACK de mentira y con PipeWire.
+- Lo que entra, cuando la tarjeta cambia de frecuencia o se va y vuelve a otra, con un PipeWire: `node motor/entraOtraFrecuencia.probar.mjs <programa> [veces | largo]`. Da los tonos y graba a la frecuencia de la tarjeta, con un testigo que no pasa por el motor; `CONTROL=1`, lo mismo sin motor. Las cifras, en `nativo/LEEME.md`.
 - Con PipeWire y tarjetas nulas, 48.000 y bloque de 256: se cuela −173 dB, y de `Out 1` a `input_amp_1` por un cable, 5,3 ms (la web, 61).
 
 ## Estado: una pieza entera, como prueba de carga

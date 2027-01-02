@@ -135,6 +135,8 @@ const PESO_FOTO = 3;
 
 /** Los que llevan cabeceras fijas (ui/cabecerasMatriz.js). */
 const MATRICES = ['panel-5', 'panel-6'];
+/** El relieve del panel 7 en la vista plana, mientras llega su foto con las asas: se dibuja, pero no sobresale. */
+const SIN_ALZADO = 1e-6;
 /**
  * El botón de las cabeceras fijas, que cambia de color al ponerlas: por eso no merece la pena llevar la
  * matriz entera viva en el arrastre siguiente. Y las agujas y las cifras, por si no pueden ir en su capa.
@@ -276,6 +278,8 @@ export function iniciarVistaHibrida({
   const trozos = {
     cuando: (id, e) => {
       if (!pintor.tiene(id)) return null;
+      // Un trozo con asas en una foto sin ellas, o al revés, deja la mitad mal: la entera
+      if (id === PANEL_EN_RELIEVE && sinAsas() !== mandosAparte()) return null;
       if (moviendo || punteros.size || porSubir.has(id)) return Infinity;
       // Su foto nueva está hecha y aún no se ha apuntado para subir: el trozo sería a otra resolución
       if (tomadas.get(id)?.deCuando !== e.deCuando) return Infinity;
@@ -433,8 +437,18 @@ export function iniciarVistaHibrida({
   let mandos = null;
   /** Alguno se ha movido desde lo último que se pintó. */
   let mandosMovidos = false;
+  /** ¿Le faltan las asas de los faders a la foto que está en la tarjeta? Las pone el relieve. */
+  const sinAsas = () => !!mandos?.asa?.some(a => a.aparte);
+  let asasPedidas = false;
+  /** Plano no hay relieve que las ponga: a la foto. Mientras llega, el relieve sigue, sin alzado. */
+  function pedirAsas() {
+    if (asasPedidas || !isMueblePlano() || !sinAsas()) return;
+    asasPedidas = true;
+    inst.rehacerEsos(PANEL_EN_RELIEVE);
+  }
   function ponerMandos(valores) {
     mandos = valores;
+    asasPedidas = false;
     pintor.ponerMandos(valores);
     mandosMovidos = mandosAparte();
   }
@@ -508,6 +522,7 @@ export function iniciarVistaHibrida({
       mandosMovidos = false;
       pintor.moverMandos(leerMandos(panel(PANEL_EN_RELIEVE)));
     }
+    pedirAsas();
     const { g } = geometriaVista();
     const escena = escenaMueble(g, {
       aplanado: getAplanado(),
@@ -519,6 +534,7 @@ export function iniciarVistaHibrida({
     // Las cabeceras fijas, y la fila y la columna encendidas, también con la vista en marcha: no pueden esperar a que pare
     escena.piezas = escena.piezas.flatMap(p => (MATRICES.includes(p.id)
       ? [p, ...cabecerasEnTextura(p, vista, isMueblePlano()).map(f => ({ ...p, ...f }))] : [p]));
+    if (isMueblePlano() && sinAsas()) for (const p of escena.piezas) if (p.id === PANEL_EN_RELIEVE) p.relieve = SIN_ALZADO;
     girando?.componer(pintor, seVe);
     escena.piezas = escena.piezas.flatMap(conLoVivo);
     pintor.pintar(escena, { ...vista, dpr: globalThis.devicePixelRatio || 1 });

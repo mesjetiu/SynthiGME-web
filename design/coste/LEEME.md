@@ -1855,6 +1855,12 @@ Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. 
 - Cada fotograma se compara con los ya conocidos de ese mando (cuatro posturas, aparte y en la foto). Leído el lienzo nada más pintarse, ninguno se aparta más de 2 de 255 en el peor píxel; en la película de la pantalla (80 fotogramas, a densidad 1), tampoco. El brillo no se sale del de los conocidos. La prueba avisa: con el mando borrado, 175; un 2 % más oscuro, 4; el tope es 3.
 - **El salto de 70 a 171 de `mandos_que_giran.mjs` era el lienzo vacío.** El lienzo es opaco: vaciado se lee negro, no transparente, y el guion no lo descartaba. Leído en un fotograma cualquiera, está vacío más de nueve de cada diez veces. El «salto» era el brillo medio de cada mando.
 - Con los trece girando a la vez, aquí tardan en moverse 2,3 s de mediana (de 0,0 a 3,5): hasta que llega la foto sin ellos, se ve la de antes, quieta. Sin comparar con main.
+- **Con el arreglo de IMG5f2, tampoco** (IMG5f3, 2-ene-2027). Una pasada de cinco vueltas dio 36 fotogramas raros, y eran de la prueba, no del dibujo: la captura de referencia
+  de los mandos aparte se hizo tarde, con cinco de ellos ya en la foto, y esa postura faltaba entre las sabidas. En el lienzo no había ninguno. Recontada con la referencia
+  buena, esa misma pasada da 0. `parpadeo.py` toma ahora esa referencia del lienzo, y acaba en 2 si la captura de la foto no es igual que el suyo.
+  - Repetido, alternando, tres vueltas por pasada: con el arreglo (`90b84c15`), 0 y 0; sin él (`991a509d`), 0 y 0. Había otras cosas corriendo en la máquina (carga de 4 a 6).
+  - Saboteado, sin los mandos de un panel una de cada once veces que se pide lo suyo, da 78.
+  - La película son unos 27 fotogramas por vuelta, sin tarjeta gráfica: lo que dure menos en la pantalla no se vería ahí; el lienzo sí se lee en cada pintado.
 - **Decidido: los mandos quietos, aparte y en la foto, se dan por iguales.** A tamaño real no se distinguen; los bordes corridos menos de un píxel se aceptan, y no se redondea nada.
 - **Los faders y las perillas del panel 7, sin probar**: el guion (`QUE=siete`) no encuentra los faders dentro de la ventana y se para.
 

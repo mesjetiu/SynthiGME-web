@@ -1625,6 +1625,16 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 | Panel 4, diez vueltas, 60 px | 3,51 / 71 | 2,41 / 69 |
 | Panel 4, 65 px | 1,85 / 38 | 2,18 / 39 |
 
+**¿Redondea el navegador a px entero? Sí, pieza a pieza** (IMG5b, 2-ene-2027; `mandos_redondeo.mjs`, corriendo un mando de octavo en octavo de px). Aquí no se ha arreglado nada todavía: la tabla de arriba sigue valiendo.
+
+- **La falda y el rotor**, a 0 y a 37 grados: ni un píxel cambia hasta que el sitio pasa de medio px, y entonces saltan 1 px entero. Medido en los dos de diez vueltas (paneles 3 y 4), en un oscilador y en uno del osciloscopio. **Para lo que gira sobra la fracción.**
+- **El capuchón** redondea por su cuenta, porque empieza a un cuarto del mando: salta en otros puntos que la falda. Lo que no gira sí depende de la fracción, pero solo de a qué lado caen esos saltos.
+- **Lo que no gira en los de diez vueltas** cambia muy poco (0,03 a 0,24 de media) antes del salto. Seguramente es la cifra, que es texto; no se ha mirado aparte.
+
+**Dónde cae cada mando** (`mandos_en_su_px.mjs`: las piezas en px entero sobre la chapa, sin tarjeta, en las cuatro casillas posibles, contra la foto). En 200 de los 214 gana la casilla que sale de redondear su sitio. Los otros 14 son del panel 3 y están a medio px justo en vertical: caen arriba y no abajo, así que su sitio de verdad debe de ser algo menos de lo que dice `getBoundingClientRect`. En los doce de diez vueltas del panel 3, con la fracción en la lámina como ahora, sale peor que en su casilla: 12,1 a 14,6 de media contra 8,2 a 11,8. Apunta a la causa de su 71, sin probarlo. En los seis del panel 4, no: de media quedan casi igual (uno, peor), y el peor píxel es menor con la fracción en cuatro (37 a 39 contra 131 a 230). Así que **quitarla de lo que no gira puede estropear esos**: primero, solo de lo que gira.
+
+**Sin explicar:** ese guion deja de 4 a 9 de media y 30 o más de peor píxel hasta en los mandos que caen en px entero. Puede ser un fallo suyo o una diferencia de verdad entre la lámina y la foto. Hasta saberlo, sirve para comparar casillas, no para la regla.
+
 **Lo que ha empeorado:** con la fracción, los dibujos pasan de 44 a 316 y la lámina a 2048×2960, 24 MB sin comprimir. Si el navegador redondea a px entero, sobra esa fracción y se vuelve a 44. **Sin hacer:** otros tamaños y densidades, el paso de girar a la foto, y lo que ahorra (`CAPAS=girar`).
 
 **Por qué no ahorra ninguna foto** (IMG2c, 2-ene-2027). Con los mandos aparte las fotos siguen siendo las mismas: el giro ya no las pide, pero **cada vez que un mando gira cambian también dos cosas que no se ven**, y esas sí. Son `aria-valuenow`, en el propio mando, y el texto de `.knob-value`, que en los paneles 2, 3 y 7 está con `display: none`. `esGirar` solo reconoce el giro y la cifra de los de diez vueltas; lo demás lo da por un cambio del dibujo.

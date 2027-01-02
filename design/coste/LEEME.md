@@ -1686,6 +1686,10 @@ Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos 
 
 **Sin comprobar:** lo de la tabla se midió poniendo lo mismo desde fuera en la página publicada, no con la rama; faltan la rama en la tableta, de lejos y sin pieza, y las capturas de antes y después. Ahí hay algo que mirar: en su capa el mando se pinta el último, y su destello puede caer sobre el mando de al lado, que antes lo tapaba.
 
+**Retirado el mismo día lo de poner el mando en su capa** (`ui/mandoSolo.js`, en la historia). En la tableta, en la web publicada, subía de 14 a 47-49 imágenes dibujadas por segundo y bajaba la tarjeta de 892 a 507 ms/s, pero
+dejaba paneles enteros negros o a medio pintar durante un fotograma. Grabando la pantalla, 18 s, dos veces de cada: con la capa, 2 y 1 fotogramas con trozos negros; sin ella, ninguno. El porqué, sin comprobar: lo que va
+por encima del mando en el panel puede acabar en capas suyas, y no caber en la memoria de la tarjeta. **Las imágenes por segundo no bastan para dar por bueno un arreglo así: hay que grabar la pantalla y buscar lo negro.** Se queda lo de `:has()`.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

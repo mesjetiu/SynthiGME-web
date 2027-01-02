@@ -1700,6 +1700,8 @@ por encima del mando en el panel puede acabar en capas suyas, y no caber en la m
 
 **La tocata, con los deslizadores en capa propia (2-ene-2027):** cumple la fluidez en tres medidas de cada: 56 a 59 dibujados/s y 307 a 380 ms/s de tarjeta quieta, 57 a 59 y 396 a 409 desplazando (hoy, 7 a 9 y 957 a 991). Las agujas no necesitan capa. Las copias, en su sitio (0,0005 px la peor). Pero **la luz no sale como la de hoy**: la perilla copiada se ve más clara y su destello más vivo, sin el cerco oscuro. Lo más probable, sin probar: el velo que oscurece cada panel con la luz de la sala va dentro del panel, y la copia, por encima. Hay que arreglarlo antes de llevarlo a la web. Sin comprobar: que no salga nada negro con la tocata, los deslizadores en imagen, el zoom con las copias puestas y la memoria.
 
+**Por qué la luz no sale igual (2-ene-2027, en un navegador sin pantalla, con la tocata):** es el velo del panel. Con la sala a oscuras, la perilla copiada se separa de la de hoy 5,5 niveles de 255 de media sin destello y 21,5 al empezar el destello; con toda la luz, sin velo, 0,8 y 2,8. Lo que queda con destello será el cerco oscuro, sin probar. El arreglo está escrito y sin ejecutar. Sin medir: la otra pieza.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

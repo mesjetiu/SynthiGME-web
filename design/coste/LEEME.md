@@ -1762,6 +1762,31 @@ Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. 
 - **Decidido: los mandos quietos, aparte y en la foto, se dan por iguales.** A tamaño real no se distinguen; los bordes corridos menos de un píxel se aceptan, y no se redondea nada.
 - **Los faders y las perillas del panel 7, sin probar**: el guion (`QUE=siete`) no encuentra los faders dentro de la ventana y se para.
 
+**¿Tardan los mandos en empezar a moverse más que antes? Uno solo, no; trece a la vez, sí: NO LLEGA a la regla** (IMG5e, 2-ene-2027; `arranque.mjs`, del cambio de
+valor al primer fotograma del lienzo en que su dibujo es otro). Prueba corta, dos veces por caso y una carga por árbol, no las cinco vueltas alternadas. Mediana (menor-mayor), en ms:
+
+| | `main` | la rama |
+|---|---|---|
+| uno, con el mueble dibujado solo donde se mira (`BARATO=1`) | 160 (140-181) | 162 (138-185) |
+| trece a la vez, así | 364 (171-811) | **1094 (170-2586)** |
+| uno, dibujándolo entero sin tarjeta | 202 (182-222) | 227 (180-274) |
+| trece a la vez, entero | 663 (188-1543) | **2397 (186-4664)** |
+
+Una vez en marcha, la rama va mejor: del primer cambio al segundo, 114 ms contra 743 con los trece (`BARATO=1`).
+
+- **Lo que se ve**: en `main` los trozos de un panel se hacen seguidos y se enseñan juntos (183, 364, 626 y 811 ms, un panel cada vez). En la rama salen de uno en uno, a uno por
+  fotograma: panel 1 a los 187, y el último del 4 a los 2586.
+- **Por qué, deducido de esos tiempos y del código, sin probar quitándolo**: en cuanto el primero va aparte, cada movimiento suyo pide fotograma (`alGirar`), y se mete un fotograma
+  entero entre trozo y trozo. El retraso es el número de trozos por lo que cueste un fotograma: aquí unos 100 ms. En un aparato con tarjeta será menos; sin medir.
+- **El arreglo que se propone, sin hacer**: que mientras `instantaneasPaneles.js` está haciendo una tanda de trozos (`conTrozos`), lo que gira no pida fotograma, salvo que lleve
+  unos 300 ms sin pintarse. No vale frenarlo mientras haya alguno «esperando foto»: con una pieza sonando casi siempre lo hay, y se vería a saltos. Cambia lo que se pinta, así
+  que pide el test visto fallar y las tres vueltas contra `img5`.
+- **La tocata, sin cifra**: de 131 a 137 s casi todos los mandos giran sin parar desde antes, y el guion solo contaba los que arrancaban después. Corregido para contar la
+  entrada, y también que un giro de pasitos se compare con lo último visto; las dos correcciones, sin correr.
+
+**Los faders del panel 7 que el guion no encontraba**: el panel se llama `panel-output` en la página, y `parpadeo.mjs` con `QUE=siete` busca `#panel-7`. `siete.mjs` ya lo busca bien
+(pieza contra foto, quién pide la foto, y el paso a plano y la vuelta), pero **está sin correr**, y le falta `siete.py`, que haría la lámina.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

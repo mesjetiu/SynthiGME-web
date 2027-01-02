@@ -31,7 +31,7 @@ import { haciaLaOscilacion, polo, voltiosDeFrecuencia } from './filtroD100.js';
 const K = STORAGE_KEYS;
 /** Los que hacen falta ahora mismo aunque estén quitados. Solo aquí: lo guardado en Ajustes no se toca. */
 const prestados = new Set();
-const conRotulos = (clave) => prestados.has(clave) || (leerSiNo(K.TOOLTIPS, true) && leerSiNo(clave, true));
+const conRotulos = (clave, deFabrica = true) => prestados.has(clave) || (leerSiNo(K.TOOLTIPS, true) && leerSiNo(clave, deFabrica));
 
 /** Lo que se dice en `synth:settingChanged` al tocar cada interruptor de Ajustes, y qué préstamos acaba: el general, todos. */
 const AL_TOCAR = {
@@ -69,8 +69,8 @@ export const showPositionTooltip = () => conRotulos(K.TOOLTIP_SHOW_POSITION);
 /** ¿Se enseña el dibujo de lo que hace? */
 export const showDrawingTooltip = () => conRotulos(K.TOOLTIP_DRAWINGS);
 
-/** ¿Se enseña lo que hacen los cables? Va en el dibujo y en las cifras: solo, no enseña nada. */
-export const showCablesTooltip = () => conRotulos(K.TOOLTIP_CABLES);
+/** ¿Se enseña lo que hacen los cables? Va en el dibujo y en las cifras: solo, no enseña nada. Apagado de fábrica: en un móvil no está claro que no corte el sonido. */
+export const showCablesTooltip = () => conRotulos(K.TOOLTIP_CABLES, false);
 
 /** ¿Hay algo que enseñar? El nombre del mando va con cualquiera de los otros cuatro. */
 export const hayRotulos = () => showPositionTooltip() || showVoltageTooltip() || showAudioTooltip() || showDrawingTooltip();

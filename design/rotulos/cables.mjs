@@ -19,7 +19,7 @@ let mal = 0;
 const comprobar = (si, que) => { if (!si) { mal++; console.log('  ✗', que); } };
 page.on('pageerror', e => { if (/setPointerCapture|object can not be found/i.test(e.message)) return; mal++; console.log('  ✗ error en la página:', e.message); });
 await page.addInitScript(() => {
-  for (const [k, v] of Object.entries({ language: 'es', 'telemetry-enabled': 'false', 'invitacion-vista': 'true', 'encender-al-abrir': 'true', 'vista-general': 'plana' })) localStorage.setItem(`synthigme-${k}`, v);
+  for (const [k, v] of Object.entries({ language: 'es', 'telemetry-enabled': 'false', 'invitacion-vista': 'true', 'encender-al-abrir': 'true', 'vista-general': 'plana', 'tooltip-cables': 'true' })) localStorage.setItem(`synthigme-${k}`, v);
   const pedir = window.requestAnimationFrame.bind(window);
   window.fotogramas = new Map();
   window.requestAnimationFrame = (f) => pedir((t) => {

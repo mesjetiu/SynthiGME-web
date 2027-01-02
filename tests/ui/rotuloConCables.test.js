@@ -18,6 +18,7 @@ const { setLocale } = await import('../../src/assets/js/i18n/index.js');
 const { filterConfig } = await import('../../src/assets/js/configs/index.js');
 const { voltiosDeFrecuencia, polo } = await import('../../src/assets/js/utils/filtroD100.js');
 const { formatFrequencyHz, getFilterFrequencyTooltipInfo } = await import('../../src/assets/js/utils/tooltipUtils.js');
+const { CATALOGO } = await import('../../src/assets/js/ui/ajustes/catalogo.js');
 const { dibujoDePasoBajo, dibujoDePasoBajoReal, cifrasDelCorteReal, textoDelCorteReal } = await import('../../src/assets/js/ui/dibujosDeMandos.js');
 await setLocale('es', false);
 
@@ -71,6 +72,7 @@ describe('los cables en el rótulo de un mando', () => {
     document.body.innerHTML = '';
     CLAVES.forEach(k => localStorage.removeItem(k));
     quitar(K.TOOLTIP_SHOW_VOLTAGE);
+    localStorage.setItem(K.TOOLTIP_CABLES, 'true');
     [mandos, pedidos, cola, esperas, hora] = [[], [], [], new Map(), 1000];
     performance.now = () => hora;
     let n = 0;
@@ -81,6 +83,17 @@ describe('los cables en el rótulo de un mando', () => {
     mandos.forEach(m => m._hideTooltip());
     Object.assign(performance, { now: deVerdad.ahora });
     Object.assign(globalThis, { setTimeout: deVerdad.espera, clearTimeout: deVerdad.quita });
+  });
+
+  it('de fábrica, apagado, también en Ajustes: no sale nada ni se le pide nada al sonido', () => {
+    localStorage.removeItem(K.TOOLTIP_CABLES);
+    const busca = (x) => (x?.id === 'tooltipCablesCheckbox' ? x : x && typeof x === 'object' ? Object.values(x).map(busca).find(Boolean) : undefined);
+    assert.equal(busca(CATALOGO).leer(), false);
+    const m = filtro();
+    m._showTooltip();
+    assert.deepEqual(pedidos, []);
+    assert.equal(linea(), null);
+    assert.equal(pieza('real'), null);
   });
 
   it('sin cable, el rótulo es idéntico al de tenerlo quitado en Ajustes, también al girar', () => {

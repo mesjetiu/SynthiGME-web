@@ -1,5 +1,5 @@
 // El programa que suena: abre la tarjeta, lee órdenes por la entrada, una por línea, y contesta por la salida, un JSON por línea. Uso y órdenes, en LEEME.md.
-// Sale con 0 al cerrarse la tubería o con «fin»; con 2 si no puede abrir la tarjeta, y con 3 si la pierde. Siempre diciendo por qué.
+// Sale con 0 al cerrarse la tubería o con «fin»; con 2 si no puede abrir la tarjeta, y con 3 si la pierde (con el grafo y JACK, la espera). Siempre diciendo por qué.
 #include <cstdio>                                          // sin <iostream>, que ata el programa a los sistemas más nuevos (LEEME.md)
 #include <cstdlib>
 #include <mutex>

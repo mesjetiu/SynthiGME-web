@@ -1,5 +1,5 @@
 // La tarjeta que se va sonando y vuelve, con un PipeWire de verdad y una tarjeta nula:  node nativo/seVa.mjs <programa> <carpeta> <nombre de la tarjeta nula>
-// En estéreo, el programa tiene que acabar con 3. Con las dieciséis, seguir: lo que sale por «Out 1» va a otro programa y no puede notarse. Al volver la tarjeta, también.
+// En estéreo, el programa tiene que seguir callado, decirlo, y volver a unirse. Con las dieciséis, seguir: lo que sale por «Out 1» va a otro programa y no puede notarse. Al volver la tarjeta, también.
 // Hacen falta pw-cli, pw-link y pw-record, y que no sea el PipeWire con el que se trabaja: quita la tarjeta y la vuelve a poner.
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -33,8 +33,8 @@ async function suena(v, tomas) {
 }
 
 { // en estéreo
-  const v = abrir(); await suena(v, false); const t = Date.now(); quita(); const c = await Promise.race([v.acaba, ms(4000).then(() => 'sigue')]);
-  mira(c === 3, `en estéreo, acaba con ${c}, a los ${Date.now() - t} ms: ${JSON.stringify(v.dice.find(x => x.error))}`); if (c === 'sigue') v.p.kill(); pon(); await ms(700);
+  const v = abrir(); await suena(v, false); const t = Date.now(); quita(); const falta = await v.llega(x => x.tarjeta), tarda = Date.now() - t; await ms(3500); mira(v.codigo === undefined && falta.tarjeta.callado, `en estéreo, sigue sin ella, y lo dice a los ${tarda} ms: ${JSON.stringify(falta)}`);
+  pon(); await ms(700); mira(cables().filter(x => x.includes(tarjeta)).length === 2 && v.dice.findLast(x => x.tarjeta).tarjeta.esta, `y al volver, por ella: ${cables().join(', ')}`); v.p.stdin.write('! fin\n'); mira(await v.acaba === 0, `sale con ${v.codigo}`);
 }
 { // con las dieciséis
   const v = abrir(); await suena(v, true); const f = join(carpeta, 'seva.wav'); console.log('antes:', cables().join(', '));

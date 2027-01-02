@@ -102,7 +102,13 @@ try {
   await rehacer();
   for (const p of POSTURAS) {
     for (const d of [0.02, 0.01, 0]) { await poner(p + d); await espera(40); }
-    await sueltos(sitios.length); await espera(200);
+    // Quietos 1,5 s vuelven a la foto: se siguen moviendo hasta que han salido todos
+    const fuera = () => page.evaluate(() => window.__synthVistaHibrida.girando.cuantos().sueltos);
+    for (let i = 0; !SIETE && await fuera() < sitios.length; i++) {
+      if (i > 150) throw new Error(`solo ${await fuera()} de ${sitios.length} mandos aparte`);
+      await poner(p + 0.01); await espera(150); await poner(p); await espera(150);
+    }
+    await espera(200);
     await empezar(); await pintar(); await acabar(`sabido-aparte-${p}`);
     writeFileSync(path.join(C, `sabido-aparte-${p}.png`), await page.screenshot());
     await sueltos(0);

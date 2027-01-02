@@ -94,6 +94,9 @@ try {
   await page.addStyleTag({ content: '.luces-escenario, .knob-tooltip, .toast, .ventana--sesion { visibility: hidden !important }' });
   // La lámina de los mandos, si la hay, tarda en hacerse: se mide con todo listo
   await page.waitForFunction(() => !('girando' in window.__synthVistaHibrida) || window.__synthVistaHibrida.girando?.cuantos().lamina, null, { timeout: 90000 });
+  // Y las chapas de debajo, igual; con tope, que si no salen también hay que verlo
+  await page.waitForFunction(() => { const c = window.__synthVistaHibrida.girando?.cuantos(); return !c || c.chapas === undefined || c.chapas === c.mandos; }, null, { timeout: 60000 }).catch(() => console.log('OJO: faltan chapas'));
+  console.log('chapas:', await page.evaluate(() => JSON.stringify(window.__synthVistaHibrida.girando?.cuantos())));
   const pintar = () => page.evaluate(async () => { for (const id of ['panel-1', 'panel-2', 'panel-3', 'panel-4', 'panel-output']) { document.dispatchEvent(new CustomEvent('synth:luzDeMatriz', { detail: { panel: id } })); await new Promise(r => setTimeout(r, 80)); } });
   let pasada;
   if (CASO === 'tocata') {

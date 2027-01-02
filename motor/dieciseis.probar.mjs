@@ -44,7 +44,9 @@ async function grabar(nombre) {
     });
     const a = c[0].findIndex(x => x), b = otra[0].findIndex(x => x); let menos = Infinity;
     for (let d = -2400; d < 2400; d++) { let e = 0; for (let i = 4800; i < 9600 && e < menos; i += 7) e += (c[0][a + i] - otra[0][b + d + i]) ** 2; if (e < menos) { menos = e; c.va = b + d - a; } }
-    c.otra = otra; return c;
+    // Se mira desde el medio segundo, y con la máquina llena el primer canal, que es el último en unirse, llega después: lo de antes, fuera, o sale un chasquido que es de la grabadora
+    const sobra = Math.max(0, Math.max(a, b) + 480 - HZ / 2), { va } = c; if (sobra) { console.log(`  la grabadora acabó de unirse a los ${(Math.max(a, b) / HZ).toFixed(3)} s: se quita lo de antes`); for (const x of [c, otra]) x.forEach((y, k) => { x[k] = y.subarray(sobra); }); }
+    c.va = va; c.otra = otra; return c;
   };
 }
 
@@ -164,9 +166,9 @@ async function probar() {
 
       await modo(page, 'stereo'); await tonos(page, GRAVES); await dormir(500);
       await page.evaluate(() => { const o = window.motorAPI.mandar, l = window.__va = []; window.motorAPI.mandar = (t) => { l.push([performance.now(), /^! tomas \w+/m.exec(t)?.[0] ?? '', t.endsWith('! ya\n')]); return o(t); }; window.motorAPI.mandar.suyo = o; });
-      await a.page.evaluate(() => window.__motor.cuentas()); const antes = await a.cuentas(); para = await grabar('diez.wav'); const carga0 = carga();
+      await a.page.evaluate(() => window.__motor.cuentas()); const antes = await a.cuentas(); para = await grabar('diez.wav'); const carga0 = carga(), vacia = llenar();
       for (let i = 0; i < VECES; i++) { await modo(page, 'multichannel'); await dormir(700 + 37 * i); await modo(page, 'stereo'); await dormir(700 + 23 * i); }
-      await dormir(500); console.log(`${carga0()}\n  ${tardes()}`); c = await para(); const despues = await a.cuentas(), va = await page.evaluate(() => window.__va);
+      await dormir(500); vacia(); console.log(`${carga0()}\n  ${tardes()}`); c = await para(); const despues = await a.cuentas(), va = await page.evaluate(() => window.__va);
       const esperas = va.flatMap(([t, que], i) => (que === '! tomas si' ? [va.slice(i + 1).find(x => x[2])[0] - t] : que ? [0] : [])), donde = huecos(c[0]), h = donde.map(([a, b]) => (b - a) * 1000 / HZ);
       console.log(`lo que espera la página, en ms: ${esperas.map(x => x.toFixed(0)).join(' ')}\nlos huecos de la grabación: ${h.map(x => x.toFixed(1)).join(' ')}`);
       mira(h.length === 2 * VECES, `${h.length} huecos en ${VECES} idas y ${VECES} vueltas`);

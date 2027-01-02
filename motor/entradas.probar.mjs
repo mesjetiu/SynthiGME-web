@@ -6,7 +6,7 @@
 // tiene que entrar ese, o decirse que no: hace falta también un servidor de PulseAudio (el de PipeWire) en PULSE_SERVER, que es por donde los ve Chromium.
 // Hacen falta pw-cli, pw-link, pw-metadata, pw-play y pw-record, y que no sea el PipeWire con el que se trabaja. SONIDOS, dónde se graba: mejor en memoria
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { abridor } from './ventana.abrir.mjs';
@@ -18,7 +18,7 @@ const sonidos = mkdtempSync(path.join(process.env.SONIDOS ?? tmpdir(), 'synthi-e
 let mal = 0; const mira = (bien, dicho) => { if (!bien) mal++; console.log(`${bien ? 'bien' : 'MAL '}  ${dicho}`); }, dB = (x) => (x ? `${(20 * Math.log10(x)).toFixed(1)} dB` : '-∞ dB');
 const hasta = async (f, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { const x = await f(); if (x) return x; await dormir(200); } return null; };
 /** Quién está unido a cada entrada nuestra, según pw-link: { input_amp_1: ['tonos14:output_AUX0'] } */
-const unidas = () => { const r = {}; let a = null; for (const x of corre('pw-link', '-i', '-l').split('\n')) if (/^\S/.test(x)) a = x.startsWith('SynthiGME:') ? x.trim().slice(10) : null; else if (a) (r[a] ??= []).push(x.replace(/^.*\|<-\s*/, '').trim()); return r; };
+const unidas = () => { const r = {}; let a = null; for (const x of corre('pw-link', '-i', '-l').split('\n')) if (/^\S/.test(x)) a = x.startsWith('SynthiGME:') ? x.trim().slice(10) : null; else if (a && x.trim()) (r[a] ??= []).push(x.replace(/^.*\|<-\s*/, '').trim()); return r; };
 const nodo = (nombre, clase, canales, dicho = nombre) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${nombre} node.description="${dicho}" media.class=${clase} object.linger=true audio.position=[ ${canales.join(' ')} ] monitor.channel-volumes=false }`);
 const AUX = (n) => Array.from({ length: n }, (_, k) => `AUX${k}`);
 
@@ -64,7 +64,8 @@ async function catorce({ page }) {
       await page.evaluate(() => { const { engine, _multichannelInputSplitter: s } = window._synthApp, { A, B } = engine.stereoBuses; [A.outputL, A.outputR, B.outputL, B.outputR, ...engine.outputBuses.map(b => b.outputNode), ...engine.treatmentSendOutputs.map(x => x.input)].slice(0, 14).forEach((n, k) => s.connect(n, k)); });
       await dormir(400); const c = await graba(1600); let cuela = 0, flojo = Infinity, fuerte = 0; const fuera = [];
       for (let k = 0; k < N; k++) for (let j = 0; j < 16; j++) { const x = nivel(c[j], TONOS[k]); if (j === k) { flojo = Math.min(flojo, x); fuerte = Math.max(fuerte, x); } else cuela = Math.max(cuela, x); if ((j === k) !== x > 0.01) fuera.push(`${TOMAS.entradas[k]} ${j === k ? 'no suena en la suya' : `suena en la ${j + 1}`}`); }
-      mira(abiertas && bien && !fuera.length && cuela / flojo < 10 ** (COLADO / 20), `${i}.ª vez: ${bien ? `unidas a los ${tarda} ms` : 'sin unir'}; cada una en su canal, entre ${flojo.toFixed(4)} y ${fuerte.toFixed(4)}; lo que se cuela, ${dB(cuela / flojo)} ${fuera.slice(0, 4).join('; ')}`);
+      if (cuela / flojo >= 10 ** (COLADO / 20)) copyFileSync(path.join(sonidos, 'sale.wav'), path.join(donde, `colado-${i}.wav`));
+      mira(abiertas && bien && tarda < 2000 && !fuera.length && cuela / flojo < 10 ** (COLADO / 20), `${i}.ª vez: ${bien ? `unidas a los ${tarda} ms` : 'sin unir'}; cada una en su canal, entre ${flojo.toFixed(4)} y ${fuerte.toFixed(4)}; lo que se cuela, ${dB(cuela / flojo)} ${fuera.slice(0, 4).join('; ')}`);
       await modo(page, 'stereo'); const quedan = await hasta(() => !puertos('-i').some(x => x.startsWith('SynthiGME:'))); if (!quedan) mira(false, `al cerrar quedan ${puertos('-i').filter(x => x.startsWith('SynthiGME:')).join(', ')}`);
     }
     mira(!await letrero(page), `ningún letrero ${await letrero(page)}`); const { faltan, caido } = await page.evaluate(() => ({ faltan: window.__motor.faltan, caido: window.__motor.caido })); mira(!faltan.length && !caido, `no falta nada ${JSON.stringify({ faltan, caido })}`);

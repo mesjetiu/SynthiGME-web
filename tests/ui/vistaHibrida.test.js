@@ -192,7 +192,7 @@ describe('Vista híbrida', () => {
     assert.equal(piezasEnHtml(), false);
     assert.ok(outer.classList.contains('con-hibrida'));
     assert.equal(outer.firstChild.id, 'vistaHibrida');
-    assert.equal(pintor.texturas.size, 26);
+    assert.equal(pintor.texturas.size, 27);
     const ultima = pintados.at(-1).ids;
     for (const id of IDS) assert.ok(ultima.includes(id), id);
     assert.ok(mod.hibridaActiva());
@@ -211,7 +211,7 @@ describe('Vista híbrida', () => {
     montar({ sinSala: true });
     hibrida.pintada(lejos);
     await quieta();
-    assert.equal(pintor.texturas.size, 18);
+    assert.equal(pintor.texturas.size, 19);
     assert.equal(piezasEnHtml(), false);
   });
 
@@ -229,7 +229,7 @@ describe('Vista híbrida', () => {
         antes = hechas;
         if (ya) {
           assert.equal(hechas, total);
-          assert.equal(pintor.texturas.size, 26);
+          assert.equal(pintor.texturas.size, 27);
           assert.ok(pintor.mandos !== undefined);
           assert.deepEqual(vivos(), []);
           assert.equal(piezasEnHtml(), false);

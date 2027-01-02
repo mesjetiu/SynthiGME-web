@@ -215,6 +215,7 @@ import { abrirApagado, calentarAlSonar, iniciarEncendido } from './encendido.js'
 import { initGlowManager, flashGlow } from './ui/glowManager.js';
 import { iniciarLuzEscenario } from './ui/luzEscenario.js';
 import { iniciarDestelloPin } from './ui/destelloPin.js';
+import { iniciarPerillasDeCerca } from './ui/perillasDeCerca.js';
 import { loadSvgInline } from './ui/svgInlineLoader.js';
 import { SignalFlowHighlighter } from './ui/signalFlowHighlighter.js';
 import { keyboardShortcuts } from './ui/keyboardShortcuts.js';
@@ -1745,6 +1746,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     initGlowManager();
     iniciarLuzEscenario();
     iniciarDestelloPin();
+    iniciarPerillasDeCerca();
     
     // Detectar versión antes de crear la app (para que esté disponible en modales)
     await detectBuildVersion();

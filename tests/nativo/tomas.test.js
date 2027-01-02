@@ -3,7 +3,7 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONTEXTO } from '../../motor/contexto.js';
@@ -191,6 +191,47 @@ describe('las tomas', { skip: salta }, () => {
     it('unos cascos con el nombre de su micrófono: entra el micrófono, y no lo que suena', async () => {
       assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR', ...dos('Cascos')], '2 Cascos'), { dice: { de: 'Cascos', iguales: 1, orden: 1 }, unidos: une(...dos('Cascos')) });
       assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR'], '2 Cascos'), { dice: { de: '', iguales: 0, orden: 0 }, unidos: [] });
+    });
+  });
+
+  // Cada puerto de la tarjeta lleva su número, y al volver es otro. A mano: «!», quitado; «+1», unido a «salida_1»
+  describe('la tarjeta que se va sonando y vuelve', () => {
+    const DOS = (n, ...mas) => [`Tarjeta:playback_1=${n}`, `Tarjeta:playback_2=${n + 1}`, ...mas], FALTA = { esta: false, callado: true, nombre: 'Tarjeta' }, VUELVE = { esta: true, callado: false, nombre: 'Tarjeta' };
+    const SUYOS = ['une salida_1 > Tarjeta:playback_1', 'une salida_2 > Tarjeta:playback_2'];
+    const abre = async () => {
+      const f = join(mkdtempSync(join(d, 't-')), 'tarjetas'), hay = (...l) => { writeFileSync(`${f}.va`, l.join('|')); renameSync(`${f}.va`, f); };   // de una vez, que se lee a cada paso
+      hay(...DOS(1)); const v = await abrir({ JACK_BLOQUE: '256', JACK_TARJETAS: `@${f}` }); let mirado = v.cables().length, dicho = 0;
+      v.manda(() => { const k = v.ctx.createConstantSource(); k.connect(v.ctx.destination); k.start(); }); await ms(300);
+      return Object.assign(v, {
+        /** Se cambia, y se espera: qué cables ha puesto, y qué dice */
+        async pasa(...l) { hay(...l); return v.mira(); }, hay,
+        async mira(t = 900) { await ms(t); assert.equal(v.p.exitCode, null, 'sigue en marcha'); const c = v.cables(), une = c.slice(mirado).map(y => y.replaceAll('SynthiGME:', '')).filter(y => /^une salida/.test(y) || /^une .*> Tarjeta/.test(y)), dice = v.l.slice(dicho).filter(x => x.tarjeta).map(x => x.tarjeta); mirado = c.length; dicho = v.l.length; return { une, dice }; }
+      });
+    };
+    it('en estéreo la espera callado y diciéndolo, y al volver suena por donde sonaba', async () => {
+      const v = await abre(); assert.deepEqual(await v.mira(), { une: [], dice: [] });
+      for (const n of [11, 21]) { assert.deepEqual(await v.pasa('Otra:playback_1=5'), { une: [], dice: [FALTA] }); assert.deepEqual(await v.pasa('Otra:playback_1=5', ...DOS(n)), { une: SUYOS, dice: [VUELVE] }); }
+      await v.cierra();
+    });
+    it('aunque vuelva entre dos miradas', async () => { const v = await abre(); assert.deepEqual((await v.pasa(...DOS(11))).une, SUYOS); await v.cierra(); });
+    it('lo cambiado a mano vuelve como estaba: ni lo quitado, ni de menos', async () => {
+      const v = await abre(); assert.deepEqual(await v.pasa('Tarjeta:playback_1=1', 'Tarjeta:playback_2=2!', 'Tarjeta:playback_3=3+2'), { une: [], dice: [] });
+      assert.deepEqual(await v.pasa(''), { une: [], dice: [FALTA] });
+      assert.deepEqual(await v.pasa(...DOS(11, 'Tarjeta:playback_3=13')), { une: [SUYOS[0], 'une salida_2 > Tarjeta:playback_3'], dice: [VUELVE] }); await v.cierra();
+    });
+    it('todo quitado a mano: se queda quitado, pero nunca callado sin decirlo', async () => {
+      const v = await abre(); assert.deepEqual(await v.pasa('Tarjeta:playback_1=1!', 'Tarjeta:playback_2=2!'), { une: [], dice: [{ ...FALTA, nombre: '' }] });
+      assert.deepEqual(await v.pasa('Tarjeta:playback_1=1+1', 'Tarjeta:playback_2=2'), { une: [], dice: [VUELVE] }); await v.cierra();
+    });
+    it('con las dieciséis no une las tomas ni dice nada, que es de la ventana; y a la vuelta a estéreo ya está en la que ha vuelto', async () => {
+      const v = await abre(); v.manda(() => {}, '! tomas si'); await v.mira(); assert.deepEqual(await v.pasa(''), { une: [], dice: [] }); assert.deepEqual(await v.pasa(...DOS(11)), { une: SUYOS, dice: [] });
+      v.manda(() => {}, '! tomas no'); assert.deepEqual(await v.mira(), { une: [], dice: [] }); await v.cierra();
+    });
+    it('a estéreo mientras falta: se la espera, o suena por la que haya', async () => {
+      const v = await abre(); v.manda(() => {}, '! tomas si'); await v.mira(); await v.pasa(''); v.manda(() => {}, '! tomas no');
+      assert.deepEqual(await v.mira(), { une: [], dice: [FALTA] }); assert.deepEqual(await v.pasa(...DOS(11)), { une: SUYOS, dice: [VUELVE] });
+      v.manda(() => {}, '! tomas si'); await v.mira(); await v.pasa('Otra:playback_1=5', 'Otra:playback_2=6'); v.manda(() => {}, '! tomas no');
+      assert.deepEqual((await v.mira()).une, ['une salida_1 > Otra:playback_1', 'une salida_2 > Otra:playback_2']); await v.cierra();
     });
   });
 

@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <numeric>
 #include <string>
 #include <thread>
@@ -113,6 +114,31 @@ class SalidaJack final : public Tomas {
   }
   /** Cuántos de los que se unieron siguen ahí: al desenchufarlo se van sus cables, y el mismo vuelto a enchufar es otro */
   size_t siguen(const Entra& e) { size_t n = 0; for (size_t k = 0; k < e.unidos.size(); k++) n += llama<int>("jack_port_connected_to", e.puerto[k], e.unidos[k].c_str()) > 0; return n; }
+  // --- Los cables de las dos de siempre. Las dieciséis los lleva la ventana; estos, nadie más. Se apuntan los que haya, los pusiera quien los pusiera: lo que se va con su
+  // tarjeta vuelve con ella, y lo que se quita a mano, quitado queda. Se distingue por el número del puerto: una tarjeta que vuelve trae otros, aunque se llamen igual
+  static constexpr int A_MANO = 5;                         // repasos con el puerto ahí y sin su cable: al irse una tarjeta, primero se van los cables
+  struct Cable { std::string a; uint64_t cual; int sin = 0; bool ido = false; }; std::vector<Cable> lleva_[CANALES]; std::mutex cables_; std::string dicho_, sinEl_;
+  uint64_t cualEs(const std::string& p) { void* q = llama<void*>("jack_port_by_name", cliente_, p.c_str()); return q ? llama<uint64_t>("jack_port_uuid", static_cast<const void*>(q)) : 0; }
+  static std::string aparato(const std::string& p) { return p.substr(0, p.rfind(':')); }
+  /** Con `cables_` cogido. Cuántos hay puestos */
+  size_t repasaCables() {
+    size_t puestos = 0;
+    for (int c = 0; c < canales_; c++) {
+      const char** hay = llama<const char**>("jack_port_get_all_connections", cliente_, static_cast<const void*>(puerto_[c])); std::vector<std::string> son; for (int i = 0; hay && hay[i]; i++) son.push_back(hay[i]);
+      if (hay) llama<void>("jack_free", static_cast<void*>(hay));
+      auto& l = lleva_[c];
+      for (const auto& p : son) { const auto x = std::find_if(l.begin(), l.end(), [&](const Cable& k) { return k.a == p; }); if (x == l.end()) l.push_back({p, cualEs(p)}); else if (x->ido || x->sin) *x = {p, cualEs(p)}; }
+      for (size_t i = 0; i < l.size(); i++) {
+        Cable& k = l[i]; if (std::find(son.begin(), son.end(), k.a) != son.end()) continue;
+        const uint64_t es = cualEs(k.a);
+        if (!es) k.ido = true;
+        else if (!k.ido && es == k.cual) { if (++k.sin >= A_MANO) l.erase(l.begin() + long(i--)); }
+        else if (k.ido = true; !llama<int>("jack_connect", cliente_, llama<const char*>("jack_port_name", puerto_[c]), k.a.c_str())) { k = {k.a, es}; puestos++; }   // si no se deja, al repaso siguiente
+      }
+      puestos += son.size();
+    }
+    return puestos;
+  }
   /** La frecuencia, la que lleve la tarjeta cuando ya esté pidiendo: antes, PipeWire contesta la que va en PIPEWIRE_LATENCY, aunque vaya a otra, y se sonaría desafinado.
    *  Si en un segundo no ha pedido nada, la que diga */
   void empieza() {
@@ -153,8 +179,21 @@ public:
     if (n_->cuentas.bloques == antes) return false;
     bloque = int(n_->cuentas.muestras); return true;
   }
-  /** PipeWire no avisa de que la tarjeta se ha ido: solo suelta los cables. Con las dieciséis no importa: pueden ir a otro programa, o a nadie. */
-  bool sigue() { return !cayo_ && !otraHz_ && (!unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
+  /** Cada décima: los cables, y si hay algo que decir de ellos. Con las dieciséis se llevan igual, que hacen falta al volver a estéreo, pero lo dice la ventana */
+  struct Dicho { bool hay = false, esta = false, callado = false; std::string tarjeta; };
+  Dicho cables() {
+    std::lock_guard<std::mutex> l(cables_); if (!unidos_) return {};
+    const size_t puestos = repasaCables(); if (cadaUna_) return {};
+    std::string falta; bool duda = false; for (int c = 0; c < canales_; c++) for (const auto& k : lleva_[c]) { duda = duda || k.sin; if (k.ido && (falta.empty() || aparato(k.a) == tarjeta)) falta = aparato(k.a); }
+    if (duda) return {};
+    // Un programa que se cierra no es para decirlo, si se sigue oyendo por la tarjeta
+    const std::string hoy = !puestos ? "callado" : !falta.empty() && falta == tarjeta ? "falta" : "";
+    if (hoy.empty() ? dicho_.empty() : hoy + falta == dicho_) return {};
+    dicho_ = hoy.empty() ? "" : hoy + falta; if (!hoy.empty()) sinEl_ = falta;
+    return {true, hoy.empty(), !puestos, hoy.empty() && sinEl_.empty() ? tarjeta : sinEl_};
+  }
+  /** PipeWire no avisa de que la tarjeta se ha ido: solo suelta los cables. Con el grafo no importa (`espera`): se sigue y se la espera. */
+  bool sigue(bool espera) { return !cayo_ && !otraHz_ && (espera || !unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
 
   // --- Las tomas (tomas.h). De serie, como en electron/patchbay.cjs: las que quepan en la tarjeta, por orden, y el micrófono, a los primeros amplificadores
   std::string crea() override {
@@ -167,7 +206,10 @@ public:
   /** La primera `vuelta`, para que les haya dado silencio: la que vio `reparte` pudo empezar antes del cambio, y un puerto que no se escribe repite lo último que dio */
   void quita() override { vuelta(); hayTomas_ = false; vuelta(); for (auto& p : toma_) tira(p); }
   void reparte(bool cadaUna) override {
-    if (!cadaUna && unidos_ && llama<int>("jack_port_connected", puerto_[0]) <= 0) { std::string cual, otras; if (const int k = une(trozo_, puerto_, canales_, cual, otras)) { unidos_ = k; tarjeta = cual; } }   // se fue mientras: la que haya
+    if (std::lock_guard<std::mutex> l(cables_); !cadaUna && unidos_ && !repasaCables()) {   // se fue mientras: la que haya; y si no hay, a esperarla
+      bool ida = false; for (const auto& s : lleva_) for (const auto& k : s) ida = ida || k.ido;
+      std::string cual, otras; if (const int k = ida ? une(trozo_, puerto_, canales_, cual, otras) : 0) { unidos_ = k; tarjeta = sinEl_ = cual; for (auto& s : lleva_) s.clear(); }
+    }
     cadaUna_ = cadaUna; vuelta();
   }
   /** De un micrófono a otro, por los mismos puertos: no puede haber dos que se llamen igual, así que no se abren los nuevos con los de antes puestos. Lo de antes baja con su

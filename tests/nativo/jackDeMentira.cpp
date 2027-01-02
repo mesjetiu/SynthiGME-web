@@ -6,6 +6,8 @@
 // JACK_MICROS: los puertos de los aparatos que dan sonido, en vez del de siempre, por orden y separados por «|»; el que empieza por «*» es de una tarjeta de verdad.
 // Con «@<fichero>» se leen de ahí cada vez, para enchufar y desenchufar sonando. JACK_TERCO=<trozo>: a los que lo lleven en el nombre no se les puede unir nada.
 // JACK_CABLES: cada entrada da lo que tenga unido, y si no, silencio: una continua de 0,5 si el aparato acaba en «a», 0,25 si en «b»…
+// JACK_TARJETAS: por dónde se oye, en vez de lo de siempre: «Tarjeta:playback_1=7|…», con el número de cada puerto, que es otro cuando la tarjeta se va y vuelve. Con «@<fichero>» se lee
+// cada vez. Lo que se hace a mano, detrás: «!», se le quitan los cables; «+2», se le une «salida_2». Con JACK_TERCO tampoco se deja unir.
 #include <atomic>
 #include <algorithm>
 #include <chrono>
@@ -32,6 +34,21 @@ static std::vector<std::string> aparatos() {               // con su «*» delan
   return r;
 }
 static bool sigueAhi(const std::string& p) { if (!std::getenv("JACK_MICROS")) return true; for (const auto& x : aparatos()) if (x == p || x == "*" + p) return true; return false; }
+struct Oye { std::string nombre; uint64_t cual; }; struct Va { Puerto* de; Oye a; }; static std::vector<Va> van;   // de una salida nuestra a una tarjeta
+static std::vector<Oye> tarjetas() {
+  const char* t = std::getenv("JACK_TARJETAS"); if (!t) return {{salidas[0], 1}, {salidas[1], 2}};
+  std::string s = t; std::vector<Oye> r;
+  if (s[0] == '@') { FILE* f = std::fopen(s.c_str() + 1, "r"); char x[4096]; s.assign(x, f ? std::fread(x, 1, sizeof x, f) : 0); if (f) std::fclose(f); }
+  for (size_t i = 0, j; i < s.size(); i = j + 1) {
+    j = std::min(s.find('|', i), s.size()); const std::string u = s.substr(i, j - i); const size_t g = u.find('='); const Oye o{u.substr(0, g), std::strtoull(u.c_str() + g + 1, nullptr, 10)}; r.push_back(o);
+    const auto es = [&](const Va& v) { return v.a.nombre == o.nombre; };
+    if (u.back() == '!') van.erase(std::remove_if(van.begin(), van.end(), es), van.end());
+    if (const size_t m = u.find('+'); m != std::string::npos) for (auto& p : puertas) if (p.vivo && p.nombre == "SynthiGME:salida_" + u.substr(m + 1) && std::none_of(van.begin(), van.end(), [&](const Va& v) { return es(v) && v.de == &p; })) van.push_back({&p, o});
+  }
+  // Con el puerto se va su cable, aunque vuelva otro que se llame igual
+  van.erase(std::remove_if(van.begin(), van.end(), [&](const Va& v) { return !v.de->vivo || std::none_of(r.begin(), r.end(), [&](const Oye& o) { return o.nombre == v.a.nombre && o.cual == v.a.cual; }); }), van.end());
+  return r;
+}
 static const char* carpeta() { return std::getenv("JACK_GRABA"); }
 static void apunta(const std::string& s) { if (!carpeta()) return; FILE* f = std::fopen((std::string(carpeta()) + "/cables").c_str(), "a"); std::fprintf(f, "%s\n", s.c_str()); std::fclose(f); }
 extern "C" {
@@ -70,15 +87,19 @@ int jack_port_unregister(void*, void* q) {
 }
 const char* jack_port_name(void* p) { return static_cast<Puerto*>(p)->nombre.c_str(); }
 const char** jack_get_ports(void*, const char*, const char*, unsigned long que) {
-  if (!(que & 2) || !std::getenv("JACK_MICROS")) return que & 2 ? micros : salidas;
+  if (que & 2 && !std::getenv("JACK_MICROS")) return micros;
   static std::vector<std::string> nombres; static std::vector<const char*> lista; nombres.clear(); lista.clear();
+  if (!(que & 2)) { std::lock_guard<std::mutex> l(m); for (const auto& o : tarjetas()) nombres.push_back(o.nombre); }
+  else
   for (const auto& x : aparatos()) { const bool deVerdad = x[0] == '*'; if (deVerdad || !(que & 4)) nombres.push_back(x.substr(deVerdad)); }
   for (const auto& x : nombres) lista.push_back(x.c_str());
   lista.push_back(nullptr); return lista.data();
 }
 int jack_connect(void*, const char* a, const char* b) {
   if (const char* t = std::getenv("JACK_TERCO"); t && std::strstr(a, t)) return -1;
-  std::lock_guard<std::mutex> l(m); for (auto& p : puertas) if (p.vivo && p.entra && p.nombre == b) cables.push_back({a, &p});
+  if (const char* t = std::getenv("JACK_TERCO"); t && std::strstr(b, t)) return -1;
+  std::lock_guard<std::mutex> l(m); for (const auto& o : tarjetas()) for (auto& p : puertas) if (p.vivo && !p.entra && p.nombre == a && o.nombre == b) van.push_back({&p, o});
+  for (auto& p : puertas) if (p.vivo && p.entra && p.nombre == b) cables.push_back({a, &p});
   apunta(std::string("une ") + a + " > " + b); return 0;
 }
 int jack_port_connected_to(void* p, const char* a) { std::lock_guard<std::mutex> l(m); for (const auto& c : cables) if (c.second == p && c.first == a) return sigueAhi(a); return 0; }
@@ -86,7 +107,16 @@ int jack_port_disconnect(void*, void* p) {
   std::lock_guard<std::mutex> l(m); cables.erase(std::remove_if(cables.begin(), cables.end(), [&](const auto& c) { return c.second == p; }), cables.end());
   apunta("suelta " + static_cast<Puerto*>(p)->nombre); return 0;
 }
-int jack_port_connected(void*) { return 1; }
+void* jack_port_by_name(void*, const char* n) { std::lock_guard<std::mutex> l(m); static uint64_t cuales[64]; static int k = 0; for (const auto& o : tarjetas()) if (o.nombre == n) { k = (k + 1) % 64; cuales[k] = o.cual; return cuales + k; } return nullptr; }
+uint64_t jack_port_uuid(const void* p) { return *static_cast<const uint64_t*>(p); }
+const char** jack_port_get_all_connections(void*, const void* p) {
+  std::lock_guard<std::mutex> l(m); static std::vector<std::string> nombres; static std::vector<const char*> lista; nombres.clear(); lista.clear(); tarjetas();
+  for (const auto& v : van) if (v.de == p) nombres.push_back(v.a.nombre);
+  if (nombres.empty()) return nullptr;
+  for (const auto& x : nombres) lista.push_back(x.c_str());
+  lista.push_back(nullptr); return lista.data();
+}
+int jack_port_connected(void* p) { std::lock_guard<std::mutex> l(m); tarjetas(); return int(std::count_if(van.begin(), van.end(), [&](const Va& v) { return v.de == p; })); }
 void jack_free(void*) {}
 int jack_activate(void*) {
   if (std::getenv("JACK_PARADO")) return 0;

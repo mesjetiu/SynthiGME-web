@@ -122,7 +122,8 @@ int main(int cuantos, char** v) {
     if (ahora() - std::max(nace, nucleo.ultimo.load()) > 3000000000ll) { codigo = falla(3, "la tarjeta ha dejado de pedir sonido"); break; }
     if (parada) { codigo = falla(3, "la tarjeta se ha parado o ha desaparecido"); break; }
 #ifdef __linux__
-    if (conJack && !jack.sigue()) { codigo = falla(3, jack.porque()); break; }
+    if (conJack && conGrafo) if (const auto x = jack.cables(); x.hay) di(std::string("{\"tarjeta\":{\"esta\":") + (x.esta ? "true" : "false") + ",\"callado\":" + (x.callado ? "true" : "false") + ",\"nombre\":\"" + limpia(x.tarjeta) + "\"}}");
+    if (conJack && !jack.sigue(conGrafo)) { codigo = falla(3, jack.porque()); break; }
 #endif
   }
 #ifdef __linux__

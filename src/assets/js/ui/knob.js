@@ -5,6 +5,7 @@ import { ponerDibujo, repintarDibujo, pedirDibujo, quitarDibujo } from './rotulo
 import { seguirCables, pedirCables, reponerCables, dejarCables } from './rotuloConCables.js';
 import { flashGlow, seMueve } from './glowManager.js';
 import { iluminar } from './brilloMando.js';
+import { seMueveSolo } from './mandoSolo.js';
 import { registrarMando, esperaDeApagado } from '../utils/mandosAlTacto.js';
 import { conTeclas, valorTrasTecla } from './porTeclado.js';
 import { aSuCapa, deSuCapa } from '../utils/capaDeMando.js';
@@ -926,6 +927,7 @@ export class Knob {
     if (newValue === this.value) return;
     
     this.value = newValue;
+    if (!this.dragging) seMueveSolo(this.rootEl);
     this._updateVisual();
     this._anunciar();
     if (this.onChange) this.onChange(this.value);

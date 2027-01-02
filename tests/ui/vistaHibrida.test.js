@@ -92,7 +92,7 @@ function ponerLuz(p) {
 
 /** A qué resolución se ha hecho cada foto. */
 let escalas = [];
-function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null, lamina = null, cargando = false } = {}) {
+function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = null, lamina = null, cargando = false, conMandos = null } = {}) {
   window.synthEscenaLista = cargando ? undefined : 'lista';
   document.body.innerHTML = '<div id="viewportOuter"><div id="viewportInner"></div></div>';
   outer = document.getElementById('viewportOuter');
@@ -104,6 +104,7 @@ function montar({ lento = 0, sinSala = false, porPasos = false, leveMs, trozo = 
     // El voltímetro de mentira no es un SVG: donde hay lámina, no está
     p.innerHTML = `<div class="mando" data-valor="0"></div>${lamina ? '' : '<i class="voltmeter__needle"></i>'}`;
     if (lamina && id === 'panel-1') ponerLuz(p);
+    conMandos?.(p);
     inner.appendChild(p);
   }
   // Lo que dejó a medias la vista de otra prueba no se apunta en esta
@@ -1826,6 +1827,56 @@ describe('Vista híbrida', () => {
     assert.equal(dichos.length, 1);
     assert.ok(dichos[0].paneles >= 1 && dichos[0].ms >= 0);
     assert.ok(dichos[0].tandas >= 1 && dichos[0].mayor > 0, 'y en cuántas tandas');
+  });
+});
+
+describe('Vista híbrida: un mando que gira mientras otro espera su trozo de foto', () => {
+  afterEach(() => hibrida?.destruir());
+
+  it('no mete fotogramas; con el dedo puesto, que tiene la tanda parada, sí: es lo que se está tocando', async () => {
+    estadoMueble.setModoTrabajo('zoom');
+    estadoMueble.setVistaGeneral('mueble');
+    estadoMueble.setAplanado(0);
+    let soltar = null, lento = false;
+    montar({
+      lamina: async () => ({ width: 10, height: 10 }),
+      trozo: async () => { if (lento) await new Promise(r => { soltar = r; }); },
+      conMandos: (p) => {
+        if (p.id !== 'panel-1') {
+          p.getBoundingClientRect = () => ({ left: 0, top: 0, right: 380, bottom: 380, width: 380, height: 380 });
+          return;
+        }
+        Object.defineProperty(p, 'offsetHeight', { value: 760, configurable: true });
+        p.insertAdjacentHTML('beforeend', '<div class="knob"><div class="knob-inner"><svg></svg></div></div>'.repeat(2));
+        p.querySelectorAll('.knob').forEach((k, i) => { for (const el of [k, ...k.querySelectorAll('*')]) el.getBoundingClientRect = () => ({ left: 20, top: 100 + 100 * i, right: 40, bottom: 120 + 100 * i, width: 20, height: 20 }); });
+      }
+    });
+    hibrida.pintada(lejos);
+    await quieta();
+    await hasta(() => hibrida.girando.lamina, 'la lámina');
+    const giran = [...document.querySelectorAll('#panel-1 .knob-inner')];
+    pintor.componer = (id) => pintor.texturas.set(id, 0);
+    let grados = 0;
+    const girar = async (n, veces) => { for (let i = 0; i < veces; i++) { giran[n].style.transform = `rotate(${++grados}deg)`; await espera(40); } };
+    await girar(0, 3);
+    await hasta(() => hibrida.girando.cuantos().sueltos === 1, 'el primero, aparte');
+    await espera(400);
+    lento = true;
+    await girar(1, 3);
+    await hasta(() => soltar, 'el trozo del segundo, haciéndose');
+    await girar(0, 1);
+    await espera(350);
+    let antes = pintados.length;
+    await girar(0, 4);
+    assert.ok(pintados.length - antes <= 1, `${pintados.length - antes} fotogramas delante del trozo`);
+    puntero('pointerdown');
+    antes = pintados.length;
+    await girar(0, 4);
+    assert.ok(pintados.length - antes >= 4, `${pintados.length - antes} fotogramas de cuatro giros con el dedo puesto`);
+    puntero('pointerup');
+    lento = false;
+    soltar();
+    await hasta(() => hibrida.girando.cuantos().sueltos === 2, 'los dos, aparte');
   });
 });
 

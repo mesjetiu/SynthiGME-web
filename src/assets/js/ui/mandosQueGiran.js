@@ -30,6 +30,8 @@ export const COMPUESTOS = 'mandos-compuestos';
 export const REPOSO_MS = 1500;
 /** De cuántos en cuántos vuelven a la foto: con más, saldría a cuenta la del panel entero. */
 export const A_LA_VEZ = 4;
+/** Mientras otro espera su trozo de foto, los que ya giran se pintan cada tanto (ms): cada fotograma lo retrasa. */
+export const ENTRE_PINTADOS_MS = 300;
 /** Aire alrededor de cada pieza, para que no se mezclen al reducir la lámina (px). */
 const AIRE = 6;
 const ANCHO_LAMINA = 1024;
@@ -68,8 +70,9 @@ const huella = (el) => (el.tagName === 'IMG' ? el.getAttribute('src') : el.inner
  * @param {(id: string) => boolean} o.deLejos ¿lo que se ve de ese panel es su foto?
  * @param {(id: string) => void} o.alGirar hay que volver a pintar lo de ese panel
  * @param {(id: string, mandos: Element[]) => void} o.rehacer esos mandos, a la foto
+ * @param {() => boolean} [o.enTanda] ¿se están haciendo trozos de foto ahora mismo?
  */
-export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar, rehacer, doc = document, ahora = () => performance.now() }) {
+export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar, rehacer, enTanda = () => false, doc = document, ahora = () => performance.now() }) {
   /** Cada mando por su elemento. `fuera`: las fotos que se hagan, sin él. `suelto`: la que se ve no lo lleva */
   const mandos = new Map();
   const sitios = new Map();
@@ -81,6 +84,28 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
   const hechos = new Map();
   const fotos = new Map();
   let reloj = null;
+  /** Cuándo se pintó por última vez, y de qué paneles se ha callado que han girado desde entonces */
+  let pintado = -Infinity;
+  const callados = new Set();
+  let relojCallados = null;
+
+  /** Lo callado sale a su hora pase lo que pase con la tanda: que acabe mal, que se quede a medias o que espere a un dedo. */
+  function avisarDeGiro(id) {
+    const falta = pintado + ENTRE_PINTADOS_MS - ahora();
+    if (falta <= 0 || !enTanda() || ![...mandos.values()].some(c => c.fuera && !c.suelto)) { alGirar(id); return; }
+    callados.add(id);
+    relojCallados ??= setTimeout(() => {
+      relojCallados = null;
+      const ids = [...callados];
+      callados.clear();
+      for (const suyo of ids) alGirar(suyo);
+    }, falta);
+  }
+  function olvidarCallados() {
+    clearTimeout(relojCallados);
+    relojCallados = null;
+    callados.clear();
+  }
 
   function pieza(nombre, { ancho, alto, fx, fy }, copiar, colgar) {
     if (sitios.has(nombre)) return nombre;
@@ -214,7 +239,7 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       return false;
     },
     /** Han girado: otro fotograma, si alguno de los de esos cambios se pinta aparte. */
-    cambio(id, cambios) { if (cambios.some(m => delCambio(m)?.suelto)) alGirar(id); },
+    cambio(id, cambios) { if (cambios.some(m => delCambio(m)?.suelto)) avisarDeGiro(id); },
 
     /** La copia que se va a fotografiar, sin los que giran. */
     limpiar(clon) {
@@ -248,6 +273,8 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
      * @param {(id: string) => boolean} [seVe]
      */
     componer(pintor, seVe = () => true) {
+      pintado = ahora();
+      olvidarCallados();
       const suyos = [];
       for (const c of mandos.values()) if (c.suelto) suyos.push(c); else c.hueco = -1;
       if (!suyos.length) {
@@ -300,7 +327,7 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
     },
     /** Cuántos se pintan aparte ahora, y lo que ocupa la lámina (para las medidas). */
     cuantos: () => ({ sueltos: [...mandos.values()].filter(c => c.suelto).length, mandos: mandos.size, dibujos: piezas.length, lamina: lamina && [lamina.width, lamina.height] }),
-    destruir() { clearTimeout(reloj); for (const c of mandos.values()) c.el.removeAttribute(MARCA); mandos.clear(); }
+    destruir() { clearTimeout(reloj); olvidarCallados(); for (const c of mandos.values()) c.el.removeAttribute(MARCA); mandos.clear(); }
   };
 }
 

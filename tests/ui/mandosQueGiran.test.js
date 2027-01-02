@@ -18,7 +18,7 @@ const pausa = (ms) => new Promise(r => setTimeout(r, ms));
 const MANDO = '<div class="gould-knob"><div class="knob knob--svg"><div class="knob-inner" style="transform: rotate(150deg)"><svg id="n"></svg></div><div class="knob-center"></div></div><div class="knob-value"></div></div>';
 /** El panel 7: sus mandos no se pintan aparte */
 const PANEL_7 = `<div id="panel-output" class="panel">${MANDO}<div class="fader" role="slider" aria-valuenow="0"></div></div>`;
-let inst, girando, fotos, fotogramas, lejos, desfase, copias, hechos, pintor;
+let inst, girando, fotos, fotogramas, lejos, desfase, copias, hechos, pintor, revelado;
 const girar = async (n, grados, cual = '.knob-inner') => { document.querySelectorAll(cual)[n].style.transform = `rotate(${grados}deg)`; await pausa(0); };
 const escondidos = (clon) => [...clon.querySelectorAll('.knob-inner')].filter(q => q.style.visibility === 'hidden').length;
 /** Pasa ese rato, sin esperarlo. */
@@ -33,6 +33,7 @@ beforeEach(async () => {
   for (const el of [siete, ...siete.querySelectorAll('*')]) medir(el, 400, 20, el === siete ? 380 : 20, el === siete ? 380 : 20);
   [...p.children].forEach((d, i) => { for (const el of [d, ...d.querySelectorAll('*')]) medir(el, 10 + 30 * i, 20, 20, 20); });
   [fotos, fotogramas, lejos, desfase, hechos] = [[], 0, true, 0, []];
+  revelado = null;
   const tiene = new Set(['panel-1', 'panel-output']);
   pintor = {
     tiene: (id) => tiene.has(id), subir: (id) => tiene.add(id), borrar: (id) => tiene.delete(id),
@@ -40,12 +41,13 @@ beforeEach(async () => {
   };
   const fotografo = {
     async fotografiar(panel, _, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ entera: true, sin: escondidos(c) }); return { width: 1 }; },
-    async fotografiarTrozo(panel, _, trozo, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ trozo, sin: escondidos(c) }); return { lienzo: { width: 1 }, x: 0, y: 0, pasos: [1] }; },
+    async fotografiarTrozo(panel, _, trozo, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ trozo, sin: escondidos(c) }); await revelado?.(); return { lienzo: { width: 1 }, x: 0, y: 0, pasos: [1] }; },
     fotografiarLamina: async (piezas, { ancho, alto }) => { copias = piezas; return { width: ancho, height: alto }; }
   };
   girando = crearMandosQueGiran({
     panel: (id) => document.getElementById(id), fotografo, escala: 2, deLejos: () => lejos, alGirar: () => fotogramas++,
-    rehacer: (id, cuales) => inst.rehacerEsos(id, cuales), ahora: () => performance.now() + desfase
+    rehacer: (id, cuales) => inst.rehacerEsos(id, cuales), ahora: () => performance.now() + desfase,
+    enTanda: () => inst.enTanda()
   });
   await girando.preparar(['panel-1']);
   inst = crearInstantaneas({
@@ -145,6 +147,97 @@ describe('Los mandos que giran', () => {
     document.querySelector('.knob-center').style.setProperty('--knob-center-color', 'red');
     await pausa(200);
     assert.equal(fotos.length, 2);
+  });
+
+  describe('mientras otro espera su trozo, un fotograma lo retrasaría (design/coste/LEEME.md, «IMG5»)', () => {
+    let sueltan;
+    /** El 0 ya gira aparte; los otros acaban de empezar, y sus trozos no salen hasta que se diga. Recién pintado. */
+    async function enPlenaTanda(...otros) {
+      for (const a of [151, 152, 153]) await girar(0, a);
+      await pausa(200);
+      sueltan = [];
+      revelado = () => new Promise((bien, mal) => sueltan.push({ bien, mal }));
+      for (const a of [151, 152, 153]) for (const n of otros) await girar(n, a);
+      await pausa(200);
+      assert.equal(sueltan.length, 1, 'el primer trozo, haciéndose');
+      girando.componer(pintor);
+      fotogramas = 0;
+    }
+    const giroPintado = () => { hechos.length = 0; girando.componer(pintor); return hechos.flatMap(h => h.lista).filter(q => q.giro).map(q => q.giro.grados); };
+
+    it('el que ya gira no pide fotograma, salvo que lleve 300 ms sin pintarse', async () => {
+      await enPlenaTanda(5);
+      for (const a of [160, 161, 162]) await girar(0, a);
+      assert.equal(fotogramas, 0, 'se ha metido delante del trozo');
+      pasar(300);
+      await girar(0, 163);
+      assert.equal(fotogramas, 1);
+      sueltan[0].bien();
+    });
+
+    it('lo callado sale aunque no se mueva nadie más, y una sola vez', async () => {
+      await enPlenaTanda(5);
+      await girar(0, 160);
+      await pausa(400);
+      assert.equal(fotogramas, 1, 'se ha quedado sin salir');
+      assert.deepEqual(giroPintado(), [160]);
+      sueltan[0].bien();
+      await pausa(400);
+      assert.equal(fotogramas, 1);
+    });
+
+    for (const [como, acabar] of [['acaba mal', () => sueltan[0].mal(new Error('a propósito'))], ['se cancela', () => { inst.estado.get('panel-1').deCuando = 1; sueltan[0].bien(); }]]) {
+      it(`si la tanda ${como}, también; y desde ahí, un fotograma por giro`, async () => {
+        await enPlenaTanda(5);
+        await girar(0, 160);
+        revelado = () => new Promise(() => {});
+        acabar();
+        await pausa(0);
+        assert.equal(inst.enTanda(), false);
+        await girar(0, 161);
+        assert.equal(fotogramas, 1);
+      });
+    }
+
+    it('el que se suelta a media tanda sale con su último giro', async () => {
+      await enPlenaTanda(5, 9);
+      sueltan[0].bien();
+      await pausa(0);
+      assert.equal(sueltan.length, 2, 'el segundo trozo, haciéndose');
+      assert.equal(girando.cuantos().sueltos, 2);
+      await girar(5, 170);
+      assert.equal(fotogramas, 0, 'el 9 aún espera');
+      await pausa(400);
+      assert.equal(fotogramas, 1);
+      assert.deepEqual(giroPintado(), [153, 170], 'los dos: la chapa es otra');
+      sueltan[1].bien();
+      await pausa(0);
+      assert.equal(giroPintado().length, 3, 'y el 9, ya con ellos');
+    });
+
+    it('si nadie espera (todos vuelven a la foto), no se calla', async () => {
+      await enPlenaTanda(5);
+      sueltan[0].bien();
+      await pausa(0);
+      pasar(REPOSO_MS);
+      await girar(0, 170);
+      await pausa(REPOSO_MS / 3 + 200);
+      assert.equal(sueltan.length, 2, 'el 5, volviendo a la foto');
+      girando.componer(pintor);
+      fotogramas = 0;
+      await girar(0, 171);
+      assert.equal(fotogramas, 1);
+      sueltan[1].bien();
+    });
+
+    it('quitado todo, no pide nada', async () => {
+      await enPlenaTanda(5);
+      await girar(0, 160);
+      girando.destruir();
+      await pausa(400);
+      assert.equal(fotogramas, 0);
+      sueltan[0].bien();
+    });
   });
 
   describe('con mandos de verdad (ui/knob.js), que al girar cambian también lo que dicen', () => {

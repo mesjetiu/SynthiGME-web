@@ -342,7 +342,9 @@ export function iniciarVistaHibrida({
   const girando = capas && crearMandosQueGiran({
     panel, fotografo: foto, doc, escala: ESCALA_TEXTURA, alGirar: pintarLoVivo,
     deLejos: (id) => activa() && inst.enSitio(id) && pintor.tiene(id) && !vivos.has(id),
-    rehacer: (id, mandos) => inst.rehacerEsos(id, mandos)
+    rehacer: (id, mandos) => inst.rehacerEsos(id, mandos),
+    // Con el dedo puesto la tanda está parada: no hay a quién retrasar, y lo que se toca va seguido
+    enTanda: () => inst.enTanda() && !moviendo && !punteros.size
   });
   /** Lo que se pinta encima de la foto: lo que luce o se mueve solo, y los mandos mientras giran. */
   const encima = capas && {

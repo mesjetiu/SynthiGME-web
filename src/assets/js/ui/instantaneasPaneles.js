@@ -503,6 +503,8 @@ export function crearInstantaneas({
     estado,
     panel,
     enSitio,
+    /** ¿Se están haciendo trozos ahora? */
+    enTanda: () => conTrozos,
     /** ¿Se puede enseñar la instantánea de este panel? (la hay, está en su sitio y se está activo) */
     pintable: (id) => !!estado.get(id)?.imagen && enSitio(id) && activo(),
     /** Rehacerlas todas (al pasar a la vista de mueble en el modo PiP). */

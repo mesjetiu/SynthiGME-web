@@ -113,15 +113,22 @@ class Patchbay {
   apuntar(lista) {
     if (this.parado) return; // lo que quedaba por leer
     const antes = this.registro && new Map(this.cosas);
+    // Un programa que solo pregunta (pw-link -l) o un nodo que despierta no cambian nada de esto: no se vuelve a esperar por ellos
+    let cambia = !this.vivo;
+    const pon = (id, cosa) => {
+      cambia ||= JSON.stringify(this.cosas.get(id)) !== JSON.stringify(cosa);
+      this.cosas.set(id, cosa);
+    };
     for (const { id, type = '', info, metadata } of lista) {
-      if (info === null) { this.cosas.delete(id); continue; }
+      if (info === null) { cambia = this.cosas.delete(id) || cambia; continue; }
       const tipo = type.split(':').at(-1);
       const props = info?.props ?? {};
-      if (tipo === 'Node') this.cosas.set(id, { tipo, props });
-      else if (tipo === 'Port') this.cosas.set(id, { tipo, props, sale: info.direction === 'output' });
-      else if (tipo === 'Link') this.cosas.set(id, { tipo, de: info['output-port-id'], a: info['input-port-id'] });
-      else if (tipo === 'Metadata' && metadata?.some(m => /^default\.audio\./.test(m.key))) this.cosas.set(id, { tipo, metadata });
+      if (tipo === 'Node') pon(id, { tipo, props });
+      else if (tipo === 'Port') pon(id, { tipo, props, sale: info.direction === 'output' });
+      else if (tipo === 'Link') pon(id, { tipo, de: info['output-port-id'], a: info['input-port-id'] });
+      else if (tipo === 'Metadata' && metadata?.some(m => /^default\.audio\./.test(m.key))) pon(id, { tipo, metadata });
     }
+    if (!cambia) return;
     if (antes) this._registrar(antes);
     this._foto = null;
     this.vivo = true;

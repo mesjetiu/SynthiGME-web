@@ -349,6 +349,22 @@ describe('Los cables de las tomas del motor', () => {
     ]);
   });
 
+  it('unirlas no espera a que el sistema calle en lo que no son cables: otro programa que entra y sale sin parar, o un nodo que despierta', async () => {
+    guardado = { 'Pan_1-4_L': ['altavoces:playback_FR'] };
+    poner();
+    await calma();
+    crear();
+    const nodo = structuredClone(volcado().find(c => c.id === synthi.id));
+    for (let t = 0; t < 1000; t += 100) {
+      bay.apuntar([{ id: 9000, type: 'PipeWire:Interface:Client', info: { props: { 'application.name': 'pw-link' } } }]);
+      bay.apuntar([{ id: 9000, info: null }]);
+      bay.apuntar([{ ...nodo, info: { ...nodo.info, state: t % 200 ? 'running' : 'idle' } }]);
+      mock.timers.tick(100);
+      for (let j = 0; j < 30; j++) await Promise.resolve();
+    }
+    assert.deepEqual(delSynthi()[0], 'SynthiGME:Pan 1-4 L > altavoces:playback_FR');
+  });
+
   it('enseña tarjetas y programas, y nada del propio Synthi, tampoco sus dos salidas de estéreo', async () => {
     crear();
     poner();

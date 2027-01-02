@@ -7,6 +7,9 @@
  *
  * Cada toma va a donde se le haya dicho (`elegidos`, que se recuerda por nombre y vuelve al abrir el programa que faltaba) o, si
  * no se le ha dicho nada, a la tarjeta por defecto del sistema: las salidas en su orden, y su micrófono a los INPUT.
+ *
+ * Con el motor en C++ (motor.cjs), las tomas `vanYVienen`: las crea y las quita su programa con la aplicación abierta, y al crearlas
+ * las une él solo a la tarjeta.
  */
 
 const { execFile, spawn } = require('child_process');
@@ -52,9 +55,13 @@ class Patchbay {
    * @param {(elegidos: Object) => void} o.guardar
    * @param {(estado: Object) => void} o.alCambiar
    * @param {(pid: number) => boolean} [o.esNuestro] los procesos de la propia aplicación
+   * @param {boolean} [o.vanYVienen] son las del motor en C++
+   * @param {(motivo: string) => void} [o.alFaltar] no se pueden unir, y por qué: una vez, hasta que se pueda
    */
-  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, orden = ordenDelSistema, lanzar = spawn }) {
-    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, orden, lanzar });
+  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, vanYVienen = false, alFaltar = () => {}, orden = ordenDelSistema, lanzar = spawn }) {
+    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, vanYVienen, alFaltar, orden, lanzar });
+    /** Los puertos de las tomas ya vistos: los cables que traigan la primera vez son del programa. Aunque pw-dump se pare y vuelva */
+    this.nacidas = new Set();
     this.elegidos = { ...elegidos };
     this.vivo = false;
     this._nuevo();
@@ -86,6 +93,7 @@ class Patchbay {
       console.error('[Patchbay] pw-dump se ha parado:', motivo);
       this._nuevo();
       this._avisar();
+      this._faltan('pw-dump se ha parado');
       this._otra = setTimeout(() => this.arrancar(), OTRA_VEZ_MS);
     };
     proceso.on('error', (err) => caer(err.message));
@@ -102,6 +110,7 @@ class Patchbay {
 
   /** Un cambio en el sistema. @param {Object[]} lista lo de `pw-dump` */
   apuntar(lista) {
+    if (this.parado) return; // lo que quedaba por leer
     for (const { id, type = '', info, metadata } of lista) {
       if (info === null) { this.cosas.delete(id); continue; }
       const tipo = type.split(':').at(-1);
@@ -135,6 +144,7 @@ class Patchbay {
     const porNombre = new Map();
     const nuestros = new Map(this.tomas.map(t => [t.puerto, t]));
     const tomas = new Map();
+    const conTomas = new Set();
     for (const [id, c] of [...this.cosas].sort(([a], [b]) => a - b)) {
       if (c.tipo !== 'Node') continue;
       const nombre = c.props['node.name'] ?? String(id);
@@ -148,10 +158,10 @@ class Patchbay {
       const nodo = nodos.get(c.props['node.id']);
       if (!nodo) continue;
       const toma = nuestros.get(`${nodo.nombre}:${c.props['port.name']}`);
-      if (toma) tomas.set(toma.toma, id);
+      if (toma) { tomas.set(toma.toma, id); conTomas.add(nodo); }
       else if (/audio/.test(c.props['format.dsp'] ?? '') && String(c.props['port.monitor']) !== 'true') nodo.puertos.push({ num: id, ...c });
     }
-    const propios = new Set([...nodos.values()].filter(n => this._esPropio(n)));
+    const propios = new Set([...nodos.values()].filter(n => this._esPropio(n) || (this.vanYVienen && conTomas.has(n))));
     const puertos = new Map();
     const grupos = { salidas: [], entradas: [] };
     for (const nodo of nodos.values()) {
@@ -202,9 +212,30 @@ class Patchbay {
 
   // ─── A dónde ha de ir cada toma ───
 
-  _porDefecto({ sale, orden }) {
-    const sitio = this.foto.defecto[sale ? 'salidas' : 'entradas']?.sitios[orden];
+  _porDefecto(toma) {
+    const tarjeta = this.foto.defecto[toma.sale ? 'salidas' : 'entradas'];
+    // Sin saber cuál es, donde las haya puesto el programa
+    if (!tarjeta && this.vanYVienen) return this.foto.cables.get(toma.toma).filter(s => this.deSerie.has(this._par(toma, s)?.join('-')));
+    const sitio = tarjeta?.sitios[toma.orden];
     return sitio ? [sitio.id] : [];
+  }
+
+  /** ¿Está puesta alguna de estas tomas? Las de siempre se dan por puestas */
+  _hay(sale) { return !this.vanYVienen || this.tomas.some(t => t.sale === sale && this.foto.tomas.has(t.toma)); }
+
+  _faltan(motivo) {
+    if (!this.vanYVienen || this._dicho) return;
+    this._dicho = true;
+    this.alFaltar(motivo);
+  }
+
+  /** La primera vez que se ve una toma del motor: el cable a la tarjeta que le toca por su orden lo ha puesto el programa. */
+  _alNacer(toma) {
+    const num = this.foto.tomas.get(toma.toma);
+    if (!this.vanYVienen || this.nacidas.has(num)) return;
+    this.nacidas.add(num);
+    const deTarjeta = this.foto.grupos[toma.sale ? 'salidas' : 'entradas'].filter(g => g.clase === 'tarjeta').map(g => g.sitios[toma.orden]?.id);
+    for (const s of this.foto.cables.get(toma.toma)) if (deTarjeta.includes(s)) this.deSerie.add(this._par(toma, s).join('-'));
   }
 
   /** ¿Va de momento a la tarjeta por defecto, porque nada de lo elegido está y no se oiría nada? */
@@ -222,10 +253,10 @@ class Patchbay {
 
   /** Lo que ve la página. */
   estado() {
-    if (!this.vivo) return { vivo: false };
+    if (!this.vivo || !this._hay(true)) return { vivo: false };
     const { grupos, cables } = this.foto;
     return {
-      vivo: true, ...grupos,
+      vivo: true, ...grupos, ...(!this._hay(false) && { entradas: [] }),
       tomas: Object.fromEntries(this.tomas.map(t => [t.toma, { unidos: cables.get(t.toma), quiere: this._quiere(t), elegido: this.elegidos[t.toma] ?? null }]))
     };
   }
@@ -240,6 +271,7 @@ class Patchbay {
   async poner(nombre, lista) {
     const toma = this.tomas.find(t => t.toma === nombre);
     if (!toma || !(lista === null || (Array.isArray(lista) && lista.every(x => typeof x === 'string')))) throw new Error(`no se entiende: ${nombre}`);
+    if (this.vanYVienen && !this.foto.tomas.has(nombre)) throw new Error(`la toma ${nombre} no está en el sistema`);
     this._elegir(nombre, lista);
     await this._cuadrar(toma);
   }
@@ -270,7 +302,7 @@ class Patchbay {
     if (!ordenes.length) return;
     this._enObra = (this._enObra ?? 0) + 1;
     try {
-      for (const [puesto, par] of ordenes) if (par) await this._ordenar(puesto, par, porDefecto);
+      for (const [puesto, par] of ordenes) if (par && !this.parado) await this._ordenar(puesto, par, porDefecto);
     } finally {
       this._enObra--;
       // El aviso de lo recién hecho aún puede estar por llegar
@@ -296,12 +328,16 @@ class Patchbay {
   async _revisar() {
     if (!this.vivo || this._enObra) return;
     const { tomas, cables } = this.foto;
+    if (this._hay(true)) this._dicho = false;
+    else this._faltan('el sistema no enseña las salidas del Synthi con su nombre');
+    for (const num of this.nacidas) if (!this.cosas.has(num)) this.nacidas.delete(num);
     for (const claves of [this.vistos, this.deSerie, this.fallidos]) {
       for (const clave of claves) if (clave.split('-').some(n => !this.cosas.has(Number(n)))) claves.delete(clave);
     }
     const porCuadrar = [];
     for (const toma of this.tomas) {
       if (!tomas.has(toma.toma)) continue;
+      this._alNacer(toma);
       const hay = cables.get(toma.toma);
       const quiere = this._quiere(toma);
       const clave = (s) => this._par(toma, s)?.join('-');

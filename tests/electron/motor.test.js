@@ -3,12 +3,12 @@
  * SYNTHIGME_MOTOR=1 no haya nada de él, y con ella, la ventana y el programa unidos. Con la aplicación de verdad:
  * motor/ventana.probar.mjs.
  */
-import { describe, it, after, afterEach, before, beforeEach } from 'node:test';
+import { describe, it, after, afterEach, before, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -23,10 +23,10 @@ afterEach(() => { console.error = errores; console.log = avisos; });
 
 /** main.cjs con un Electron de mentira: la ventana que abre, los canales que atiende y lo que da su servidor. */
 async function aplicacion(entorno) {
-  const oye = {}, ventanas = [], nada = () => {}, vacia = async () => {}; let sirve;
-  const app = Object.assign(new EventEmitter(), { getPath: () => datos, getVersion: () => '0', setName: nada, commandLine: { hasSwitch: () => false, appendSwitch: nada }, whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true, quit: nada, exit: nada });
+  const oye = {}, ventanas = [], enviado = [], nada = () => {}, vacia = async () => {}; let sirve;
+  const app = Object.assign(new EventEmitter(), { getPath: () => datos, getVersion: () => '0', getAppMetrics: () => [], setName: nada, commandLine: { hasSwitch: () => false, appendSwitch: nada }, whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true, quit: nada, exit: nada });
   class Ventana extends EventEmitter {
-    constructor(o) { super(); this.o = o; this.webContents = Object.assign(new EventEmitter(), { send: nada, setWindowOpenHandler: nada }); ventanas.push(this); }
+    constructor(o) { super(); this.o = o; this.webContents = Object.assign(new EventEmitter(), { send: (...a) => enviado.push(a), setWindowOpenHandler: nada }); ventanas.push(this); }
     loadURL() { return Promise.resolve(); } isDestroyed() { return false; } setTitle() {} static getAllWindows() { return ventanas; }
   }
   const electron = { app, BrowserWindow: Ventana, ipcMain: { on: (c, f) => { oye[c] = f; }, handle: (c, f) => { oye[c] = f; } }, powerSaveBlocker: {}, globalShortcut: { register: nada, unregisterAll: nada },
@@ -41,7 +41,7 @@ async function aplicacion(entorno) {
     for (const [q, l] of quejas) for (const f of process.listeners(q)) if (!l.includes(f)) process.off(q, f);
   }
   const da = (url) => { const r = {}; sirve({ url }, { writeHead: (c, h) => { r.codigo = c; r.tipo = h?.['Content-Type']; }, end: (t) => { r.texto = String(t); } }); return r; };
-  return { oye, prefs: ventanas[0].o.webPreferences, da };
+  return { oye, prefs: ventanas[0].o.webPreferences, da, enviado };
 }
 /** preload.cjs en una página de mentira. */
 function preload(argv) {
@@ -69,6 +69,48 @@ describe('con SYNTHIGME_MOTOR=1', () => {
     const e = {}; await oye['motor:abrir'](e); assert.deepEqual(e.returnValue, { error: 'no está el programa' });
     const { window } = preload(['electron', '--synthigme-motor']);
     assert.equal(window.motorAPI.hz, 44100); assert.equal(window.sonidoNativoAPI.posible, false); assert.ok(window.motorAPI.tomas && window.multicanalAPI.posible); assert.equal(window.multicanalAPI.activo, false, 'en estéreo, hasta que se elijan (motor/ventana.js)'); await assert.rejects(window.multicanalAPI.abrirEntradas(), { message: /catorce entradas/ });
+  });
+  describe('a dónde va cada toma en el sistema', { skip: process.platform === 'linux' ? false : 'solo en Linux' }, () => {
+    const guion = (nombre, texto) => { const f = join(datos, nombre); writeFileSync(f, `#!/bin/sh\n${texto}`, { mode: 0o755 }); return f; };
+    const hasta = async (f) => { for (let i = 0; i < 300; i++) { const x = await f(); if (x) return x; await espera(10); } throw new Error('no llega'); };
+    const vive = (pid) => { try { process.kill(pid, 0); return readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0] !== 'Z'; } catch { return false; } };
+    /** Un programa que pone y quita las tomas cuando se le pide, y un pw-dump que las enseña con una tarjeta. */
+    const conPrograma = async () => {
+      const suena = guion('suena', `echo '{"listo":{"hz":48000,"bloque":256}}'\nwhile read -r l; do case "$l" in '! tomas si') echo '{"tomas":true}';; '! tomas no') echo '{"tomas":false}';; '! muere') exit 3;; '! fin') exit 0;; esac; done\n`);
+      const nodo = (id, nombre, clase) => ({ id, type: 'PipeWire:Interface:Node', info: { props: { 'node.name': nombre, 'media.class': clase } } });
+      const puerto = (id, de, nombre, direction) => ({ id, type: 'PipeWire:Interface:Port', info: { direction, props: { 'node.id': de, 'port.name': nombre, 'port.id': 0, 'format.dsp': '32 bit float mono audio' } } });
+      const lista = JSON.stringify([nodo(1, 'altavoces', 'Audio/Sink'), puerto(2, 1, 'playback_FL', 'input'), nodo(3, 'SynthiGME'), puerto(4, 3, 'Pan 1-4 L', 'output'), { id: 5, type: 'PipeWire:Interface:Link', info: { 'output-port-id': 4, 'input-port-id': 2 } }], null, 2);
+      guion('pw-dump', `echo $$ >> '${join(datos, 'pids')}'\ncat <<'FIN'\n${lista}\nFIN\nexec sleep 60\n`);
+      rmSync(join(datos, 'pids'), { force: true }); process.env.PATH = `${datos}:${RUTAS}`;
+      const a = await aplicacion({ SYNTHIGME_MOTOR: '1', SYNTHIGME_SONIDO: suena }), e = {}; await a.oye['motor:abrir'](e); assert.equal(e.returnValue.hz, 48000);
+      return { ...a, pids: () => (existsSync(join(datos, 'pids')) ? readFileSync(join(datos, 'pids'), 'utf8').trim().split('\n') : []), cables: () => a.oye['multicanal:cables'](), manda: (t) => a.oye['motor:ordenes']({}, `${t}\n`), letreros: () => a.enviado.filter(([c]) => c === 'motor:dice').flatMap(([, d]) => d).filter(d => d.letrero) };
+    };
+    const RUTAS = process.env.PATH; let a;
+    afterEach(() => { a?.manda('! fin'); process.env.PATH = RUTAS; for (const pid of a?.pids() ?? []) try { process.kill(pid); } catch { /* ya no está */ } a = null; });
+
+    it('con las dieciséis puestas se sabe y se cambia; en estéreo no corre nada, y se dice', async () => {
+      a = await conPrograma(); await espera(50); assert.deepEqual(a.cables(), { vivo: false }); assert.deepEqual(a.pids(), [], 'en estéreo, nada');
+      for (const vez of [1, 2]) {
+        a.manda('! tomas si'); await hasta(() => a.cables().vivo);
+        assert.deepEqual(a.cables().salidas.map(g => g.id), ['altavoces']); assert.deepEqual(a.cables().tomas['Pan_1-4_L'].unidos, ['altavoces:playback_FL']); assert.deepEqual(a.cables().entradas, []);
+        await hasta(() => a.enviado.some(([c, d]) => c === 'multicanal:cables' && d.vivo)); a.enviado.length = 0;
+        a.manda('! tomas no'); await hasta(() => !a.cables().vivo); assert.deepEqual(a.enviado.filter(([c]) => c === 'multicanal:cables'), [['multicanal:cables', { vivo: false }]]);
+        await hasta(() => a.pids().every(p => !vive(p))); assert.equal(a.pids().length, vez); a.enviado.length = 0;
+      }
+      assert.deepEqual(a.letreros(), []);
+    });
+    it('otra página, o un programa que se cae, y se suelta', async () => {
+      for (const fin of [() => a.oye['motor:abrir']({}), () => a.manda('! muere')]) {
+        a = await conPrograma(); a.manda('! tomas si'); await hasta(() => a.cables().vivo); await fin(); await hasta(() => !a.cables().vivo); await hasta(() => a.pids().every(p => !vive(p)));
+      }
+    });
+    it('sin pw-dump, o si no se puede unir, lo dice la ventana', async () => {
+      a = await conPrograma(); await a.oye['multicanal:ponerCables']({}, 'Out_1', []); assert.match(a.letreros().at(-1).letrero, /no están puestas/);
+      a.manda('! tomas si'); await hasta(() => a.cables().vivo); await a.oye['multicanal:ponerCables']({}, 'input_amp_1', []); assert.match(a.letreros().at(-1).letrero, /input_amp_1/);
+      a.manda('! tomas no'); await hasta(() => !a.cables().vivo); a.enviado.length = 0;
+      const { Multicanal } = require('../../electron/multicanal.cjs'), falta = mock.method(Multicanal.prototype, '_programa', () => null);
+      try { a.manda('! tomas si'); await hasta(() => a.letreros().length); assert.match(a.letreros()[0].letrero, /pw-dump/); assert.deepEqual(a.cables(), { vivo: false }); } finally { falta.mock.restore(); }
+    });
   });
   it('el guion va antes que nada de la web, y en el instalador también', () => {
     const html = new Motor({ env: {} }).pagina(readFileSync('src/index.html'));
@@ -106,9 +148,9 @@ describe('el programa del motor', () => {
 describe('la ventana', () => {
   /** El guion entero, en una página de mentira con su propio sonido. */
   const pagina = (api = { hz: 44100, bloque: 256 }) => {
-    const mandado = [], cb = {}, puesto = {}; class Suyo { constructor(o) { this.o = o; } } class Ganancia { constructor(c) { this.c = c; } }
-    const g = { MessageChannel, EventTarget, Event, MessageEvent, DOMException, FinalizationRegistry, WeakRef, console: { error() {}, warn: (x) => { puesto.dicho = x; } }, btoa, setTimeout, AudioContext: Suyo, GainNode: Ganancia,
-      document: { body: { appendChild: (e) => (puesto.cartel = e) }, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {} }) } };
+    const mandado = [], cb = {}, puesto = { plazos: [] }; class Suyo { constructor(o) { this.o = o; } } class Ganancia { constructor(c) { this.c = c; } }
+    const g = { MessageChannel, EventTarget, Event, MessageEvent, DOMException, FinalizationRegistry, WeakRef, console: { error() {}, warn: (x) => { puesto.dicho = x; } }, btoa, setTimeout: (f, ms) => { puesto.plazos.push(f); return setTimeout(f, ms).unref(); }, clearTimeout, AudioContext: Suyo, GainNode: Ganancia,
+      document: { body: { appendChild: (e) => (puesto.cartel = e) }, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() { this.quitado = true; } }) } };
     g.window = g; g.motorAPI = { ...api, mandar: (t) => mandado.push(t), alDecir: (f) => { cb.di = f; }, alCaer: (f) => { cb.cae = f; } };
     vm.runInNewContext(new Motor({ env: {} }).sirve('/motor.js'), g); return { g, mandado, cb, puesto, Suyo, Ganancia };
   };
@@ -123,6 +165,10 @@ describe('la ventana', () => {
     cb.di([{ hora: 8 }, { hora: 6 }]); assert.equal(c.currentTime, 8 * 128 / 44100); c.createGain(); await espera(10);
     assert.deepEqual(mandado, ['@ 8\nn 1 GainNode\n! ya\n']); cb.di([{ faltan: ['sequencer'] }]); assert.match(puesto.dicho, /sequencer/); assert.equal(puesto.cartel, undefined);
     const cuentas = g.__motor.cuentas(); assert.equal(mandado.at(-1), '! cuentas\n'); cb.di([{ cuentas: { tarde: 0 } }]); assert.equal((await cuentas).tarde, 0);
+  });
+  it('lo que no se puede unir se lee en la ventana, y se quita solo; el motor sigue', async () => {
+    const { g, cb, puesto } = pagina(); cb.di([{ letrero: 'falta pw-dump' }]); assert.match(puesto.cartel.textContent, /falta pw-dump/); assert.equal(puesto.cartel.quitado, undefined);
+    puesto.plazos.at(-1)(); assert.equal(puesto.cartel.quitado, true); assert.equal(g.__motor.caido, null);
   });
   it('sin programa lo dice en la ventana, y no manda nada', async () => {
     const { g, mandado, puesto } = pagina({ error: 'no está el programa' }); assert.match(puesto.cartel.textContent, /no está el programa/);

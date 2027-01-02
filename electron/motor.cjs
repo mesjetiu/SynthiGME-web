@@ -21,10 +21,11 @@ class Motor extends SonidoNativo {
   /**
    * @param {Object} opciones - las de SonidoNativo, y:
    * @param {(dichos: Object[]) => void} opciones.alDecir - lo que ha contestado el programa, junto: horas, avisos, los que faltan
+   * @param {(puestas: boolean) => void} [opciones.alTomas] - el programa ha puesto las dieciséis salidas, o ya no están: también si se ha parado
    */
-  constructor({ alDecir = () => {}, carpeta = path.join(__dirname, '../motor'), ...opciones } = {}) {
+  constructor({ alDecir = () => {}, alTomas = () => {}, carpeta = path.join(__dirname, '../motor'), ...opciones } = {}) {
     super(opciones);
-    Object.assign(this, { alDecir, carpeta, de: ['--grafo', '--bloque', '256'], despedida: '! fin\n', motivo: null });
+    Object.assign(this, { alDecir, alTomas, carpeta, de: ['--grafo', '--bloque', '256'], despedida: '! fin\n', motivo: null });
     this.juntos = [];
     this.dado = null;
   }
@@ -53,11 +54,19 @@ class Motor extends SonidoNativo {
   }
 
   _alEmpezar(este, listo) { este.dicho = listo; }
-  _otraCosa(dicho) { this.juntos.push(dicho); }
+  _otraCosa(dicho) {
+    if (dicho.tomas !== undefined) this.alTomas(dicho.tomas);
+    this.juntos.push(dicho);
+  }
   _alAcabarTrozo() { if (this.juntos.length) this.alDecir(this.juntos.splice(0)); }
   _caer(este, motivo) {
     if (this.actual === este) this.motivo = motivo;
     super._caer(este, motivo);
+  }
+
+  _soltar(este) {
+    super._soltar(este);
+    this.alTomas(false);
   }
 
   /** Aquí se para solo si la página se cae: una nueva pide el suyo, y puede llegar antes de que se sepa que ha cambiado. */

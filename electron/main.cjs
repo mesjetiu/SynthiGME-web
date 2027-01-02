@@ -56,6 +56,7 @@ const multicanal = new Multicanal({
   alCambiarCables: (estado) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:cables', estado);
   },
+  alFaltar: (motivo) => letrero(`La caja de conexiones no puede enseñar los programas ni las tarjetas del sistema: ${motivo}`),
   esNuestro: (pid) => app.getAppMetrics().some(p => p.pid === pid)
 });
 // Antes de arrancar el multicanal, que cambia PULSE_SERVER: el programa que suena va al servidor del sistema
@@ -71,10 +72,16 @@ const motor = motorPedido() ? new Motor({
   alDecir: (dichos) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', dichos);
   },
+  alTomas: (puestas) => multicanal.tomasDelMotor(puestas),
   alCaer: (motivo) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:caido', motivo);
   }
 }) : null;
+/** Algo del motor que tiene que leer quien lo usa (motor/ventana.js) */
+function letrero(texto) {
+  console.error('[Motor]', texto);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', [{ letrero: texto }]);
+}
 if (esLaPrimera && !motor) multicanal.arrancar();
 let volverAAbrir = false;
 
@@ -560,7 +567,16 @@ ipcMain.on('multicanal:fallo', (event, motivo) => multicanal.fallo(motivo));
 
 // Los cables con los programas y aparatos del sistema (patchbay.cjs)
 ipcMain.handle('multicanal:cables', () => multicanal.cables?.estado() ?? { vivo: false });
-ipcMain.handle('multicanal:ponerCables', (event, toma, sitios) => multicanal.cables?.poner(toma, sitios));
+ipcMain.handle('multicanal:ponerCables', async (event, toma, sitios) => {
+  if (!motor) return multicanal.cables?.poner(toma, sitios);
+  // Con el motor las tomas van y vienen, y deshacer puede llegar cuando ya no están. La página no enseña este fallo: se enseña aquí
+  try {
+    if (!multicanal.cables) throw new Error('las dieciséis salidas no están puestas');
+    await multicanal.cables.poner(toma, sitios);
+  } catch (err) {
+    letrero(`No se ha cambiado la conexión: ${err.message}`);
+  }
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // El programa que suena (sonidoNativo.cjs)

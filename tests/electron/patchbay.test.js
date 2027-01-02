@@ -4,12 +4,13 @@
  */
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { TOMAS as DE_LA_PAGINA } from '../../src/assets/js/multicanal.js';
 
 const require = createRequire(import.meta.url);
 const { Patchbay, lectorDeListas } = require('../../electron/patchbay.cjs');
-const { TOMAS } = require('../../electron/multicanal.cjs');
+const { TOMAS, TOMAS_DEL_MOTOR } = require('../../electron/multicanal.cjs');
 
 /** Lo que haría PipeWire. */
 class PipeWire {
@@ -251,5 +252,273 @@ describe('Los cables con el sistema', () => {
     bay.parar();
     assert.ok(procesos[1].muerto);
     error.mock.restore();
+  });
+});
+
+/**
+ * Con el motor en C++ (motor.cjs) las tomas son de un solo nodo y nacen y se van con la aplicación abierta. Y el programa las une él
+ * solo a la tarjeta al crearlas (nativo/salida_jack.h): eso no lo ha elegido nadie.
+ */
+describe('Los cables de las tomas del motor', () => {
+  const SALEN = TOMAS_DEL_MOTOR.filter(t => t.sale).map(t => t.puerto.split(':')[1]);
+  let dicho, avisos, synthi;
+  /** Lo que contaría `pw-dump` si empezara ahora. */
+  const volcado = () => {
+    const hay = new Map();
+    for (const cosa of dicho) if (cosa.info === null) hay.delete(cosa.id); else hay.set(cosa.id, cosa);
+    return [...hay.values()];
+  };
+  /** El programa, como nace: en estéreo, con sus dos salidas unidas a la tarjeta. Las dieciséis, aparte. */
+  const programa = (nombre = 'SynthiGME') => { synthi = { nombre, id: pw.abrir(nombre, {}, { salen: ['salida_1', 'salida_2'] }) }; };
+  /** Las crea y, antes de decir nada, las une por orden a las tomas de la tarjeta. */
+  const crear = (tarjeta = 'altavoces', salen = SALEN) => {
+    const antes = pw.nodos.get(synthi.id).length;
+    const lista = salen.map((p, i) => {
+      const num = pw.n++;
+      pw.nodos.get(synthi.id).push(num);
+      pw.puertos.set(num, `${synthi.nombre}:${p}`);
+      return { id: num, type: 'PipeWire:Interface:Port', info: { direction: 'output', props: { 'node.id': synthi.id, 'port.name': p, 'port.id': antes + i, 'format.dsp': '32 bit float mono audio' } } };
+    });
+    pw.oye(lista);
+    const entran = [...pw.puertos].filter(([, n]) => n.startsWith(`${tarjeta}:playback_`));
+    entran.slice(0, salen.length).forEach(([a], i) => pw.unir(lista[i].id, a));
+  };
+  const quitar = () => {
+    for (const num of pw.nodos.get(synthi.id).splice(2)) {
+      for (const [de, a] of [...pw.cables.values()]) if (de === num || a === num) pw.soltar(de, a);
+      pw.puertos.delete(num);
+      pw.oye([{ id: num, info: null }]);
+    }
+  };
+  /** Como lo hace multicanal.cjs: cada vez, otro, con lo recordado, y empieza cuando ya están puestas. */
+  const poner = (elegidos = guardado ?? {}) => {
+    bay = new Patchbay({
+      tomas: TOMAS_DEL_MOTOR, elegidos, vanYVienen: true, guardar: (e) => { guardado = structuredClone(e); }, alCambiar: (e) => estados.push(e),
+      orden: pw.orden, alFaltar: (m) => avisos.push(m)
+    });
+    bay.apuntar(volcado());
+  };
+  const delSynthi = () => pw.hay.filter(c => c.startsWith('SynthiGME:') && !c.includes('salida_'));
+  const A_LOS_ALTAVOCES = ['SynthiGME:Pan 1-4 L > altavoces:playback_FL', 'SynthiGME:Pan 1-4 R > altavoces:playback_FR'];
+
+  beforeEach(() => {
+    bay.parar();
+    bay = { apuntar() {}, parar() {} };
+    dicho = [];
+    avisos = [];
+    pw.oye = (lista) => { dicho.push(...structuredClone(lista)); bay.apuntar(lista); };
+    altavoces();
+    micro();
+    pw.porDefecto('altavoces', 'micro');
+    programa();
+  });
+
+  it('se llaman como las crea el programa, y cada una es la misma de siempre', () => {
+    const enC = readFileSync(new URL('../../nativo/tomas.h', import.meta.url), 'utf8');
+    const suyas = (cual) => [...enC.match(new RegExp(`${cual}\\[\\w+\\] = \\{(.*)\\}`))[1].matchAll(/"([^"]+)"/g)].map(m => `SynthiGME:${m[1]}`);
+    assert.deepEqual(TOMAS_DEL_MOTOR.filter(t => t.sale).map(t => t.puerto), suyas('TOMAS_SALEN'));
+    assert.deepEqual(TOMAS_DEL_MOTOR.filter(t => !t.sale).map(t => t.puerto), suyas('TOMAS_ENTRAN'));
+    assert.deepEqual(TOMAS_DEL_MOTOR.map(({ puerto, ...t }) => t), TOMAS.map(({ puerto, ...t }) => t));
+  });
+
+  it('lo que el programa une él solo al nacer no se apunta como elegido, y no se toca', async () => {
+    crear();
+    poner();
+    await calma();
+    assert.deepEqual(delSynthi(), A_LOS_ALTAVOCES);
+    assert.equal(guardado, null);
+    assert.deepEqual(pw.ordenes, []);
+    assert.deepEqual(estados.at(-1).tomas['Pan_1-4_L'], { unidos: ['altavoces:playback_FL'], quiere: ['altavoces:playback_FL'], elegido: null });
+  });
+
+  it('enseña tarjetas y programas, y nada del propio Synthi, tampoco sus dos salidas de estéreo', async () => {
+    crear();
+    poner();
+    ardour();
+    await calma();
+    const e = estados.at(-1);
+    assert.equal(e.vivo, true);
+    assert.deepEqual(e.salidas.map(g => [g.nombre, g.clase, g.sitios.length]), [['Altavoces', 'tarjeta', 2], ['Ardour', 'programa', 2]]);
+    assert.equal(Object.keys(e.tomas).length, 30);
+  });
+
+  it('une, separa y vuelve a lo de serie', async () => {
+    crear();
+    poner();
+    ardour();
+    await calma();
+    await bay.poner('Out_3', ['Ardour:audio 1/in']);
+    await bay.poner('Pan_1-4_L', []);
+    await calma();
+    assert.deepEqual(delSynthi(), ['SynthiGME:Out 3 > Ardour:audio 1/in', A_LOS_ALTAVOCES[1]]);
+    assert.deepEqual(guardado, { Out_3: ['Ardour:audio 1/in'], 'Pan_1-4_L': [] });
+    await bay.poner('Out_3', null);
+    await bay.poner('Pan_1-4_L', null);
+    await calma();
+    assert.deepEqual(delSynthi(), A_LOS_ALTAVOCES);
+    assert.deepEqual(guardado, {});
+  });
+
+  it('lo elegido sigue intacto tras ponerlas y quitarlas, una vez y otra', async () => {
+    pw.abrir('interfaz', { 'media.class': 'Audio/Sink' }, { entran: Array.from({ length: 16 }, (_, i) => `playback_AUX${i}`) });
+    pw.porDefecto('interfaz', 'micro');
+    ardour();
+    const suyo = { Out_3: ['Ardour:audio 1/in'], 'Pan_1-4_L': [], Out_1: ['interfaz:playback_AUX0', 'interfaz:playback_AUX4'], Send_4: ['no está:in'] };
+    guardado = structuredClone(suyo);
+    for (let vez = 0; vez < 3; vez++) {
+      crear('interfaz');
+      assert.equal(delSynthi().length, 16);
+      poner();
+      await calma();
+      const hay = delSynthi();
+      assert.deepEqual(guardado, suyo, `a la ${vez + 1}.ª`);
+      assert.deepEqual(hay.filter(c => /Out 3|Pan 1-4 L|Out 1|Send 4/.test(c)), ['SynthiGME:Out 1 > interfaz:playback_AUX0', 'SynthiGME:Out 1 > interfaz:playback_AUX4', 'SynthiGME:Out 3 > Ardour:audio 1/in']);
+      assert.equal(hay.length, 15, 'las demás, a donde las puso el programa');
+      bay.parar();
+      quitar();
+      await calma();
+    }
+  });
+
+  it('si se van antes de soltarlas, porque el programa se ha caído, tampoco se olvida nada', async () => {
+    ardour();
+    guardado = { Out_3: ['Ardour:audio 1/in'] };
+    crear();
+    poner();
+    await calma();
+    quitar();
+    await calma();
+    assert.deepEqual(guardado, { Out_3: ['Ardour:audio 1/in'] });
+  });
+
+  it('lo que se cambie desde fuera, después, sí se recuerda', async () => {
+    crear();
+    poner();
+    ardour();
+    await calma();
+    pw.unir(pw.num('SynthiGME:Out 1'), pw.num('Ardour:audio 2/in'));
+    pw.soltar(pw.num('SynthiGME:Pan 1-4 L'), pw.num('altavoces:playback_FL'));
+    await calma();
+    assert.deepEqual(guardado, { 'Pan_1-4_L': [], Out_1: ['Ardour:audio 2/in'] });
+    assert.deepEqual(pw.ordenes, []);
+  });
+
+  it('y si pw-dump se para y vuelve, lo hecho entretanto desde fuera no es cosa del programa', async () => {
+    crear();
+    poner({ 'Pan_1-4_L': [] });
+    await calma();
+    bay._nuevo();
+    dicho = volcado();
+    const oye = pw.oye;
+    pw.oye = (lista) => dicho.push(...lista);
+    pw.unir(pw.num('SynthiGME:Pan 1-4 L'), pw.num('altavoces:playback_FL'));
+    pw.oye = oye;
+    bay.apuntar(volcado());
+    await calma();
+    assert.deepEqual(guardado, { 'Pan_1-4_L': ['altavoces:playback_FL'] });
+    assert.deepEqual(delSynthi(), A_LOS_ALTAVOCES);
+  });
+
+  it('al cambiar la tarjeta por defecto, lo de serie se va con ella', async () => {
+    crear();
+    poner();
+    await calma();
+    pw.abrir('cascos', { 'media.class': 'Audio/Sink' }, { entran: ['playback_FL', 'playback_FR'] });
+    pw.porDefecto('cascos', 'micro');
+    await calma();
+    assert.deepEqual(delSynthi().map(c => c.split(' > ')[1]), ['cascos:playback_FL', 'cascos:playback_FR']);
+    assert.equal(guardado, null);
+  });
+
+  it('si el sistema no dice cuál es la tarjeta por defecto, se quedan donde las puso el programa', async () => {
+    dicho = dicho.filter(c => !c.metadata);
+    crear();
+    poner();
+    await calma();
+    assert.deepEqual(delSynthi(), A_LOS_ALTAVOCES);
+    assert.equal(guardado, null);
+  });
+
+  it('mientras no haya entradas, no se ofrece a qué unirlas, y unir una falla diciéndolo', async () => {
+    guardado = { input_amp_1: ['micro:capture_FR'] };
+    crear();
+    poner();
+    await calma();
+    assert.deepEqual(estados.at(-1).entradas, []);
+    for (const a of [[], null, ['micro:capture_FL']]) await assert.rejects(bay.poner('input_amp_1', a), /input_amp_1/);
+    assert.deepEqual(guardado, { input_amp_1: ['micro:capture_FR'] });
+    assert.deepEqual(avisos, []);
+  });
+
+  it('cuando las haya, el micrófono que les pone el programa no es elegido, y se ven', async () => {
+    guardado = { input_amp_2: [] };
+    crear();
+    const num = [1, 2].map(() => pw.n++);
+    num.forEach((id, i) => { pw.nodos.get(synthi.id).push(id); pw.puertos.set(id, `SynthiGME:input_amp_${i + 1}`); });
+    pw.oye(num.map((id, i) => ({ id, type: 'PipeWire:Interface:Port', info: { direction: 'input', props: { 'node.id': synthi.id, 'port.name': `input_amp_${i + 1}`, 'port.id': i, 'format.dsp': '32 bit float mono audio' } } })));
+    ['FL', 'FR'].forEach((x, i) => pw.unir(pw.num(`micro:capture_${x}`), num[i]));
+    poner();
+    await calma();
+    assert.deepEqual(pw.hay.filter(c => c.startsWith('micro')), ['micro:capture_FL > SynthiGME:input_amp_1']);
+    assert.deepEqual(guardado, { input_amp_2: [] });
+    assert.deepEqual(estados.at(-1).entradas.map(g => g.nombre), ['Micrófono']);
+  });
+
+  it('si no están, o el sistema las llama de otra manera, se dice una vez, y no se ofrece unirlas', async () => {
+    for (const nombre of ['SynthiGME', 'SynthiGME-01']) {
+      avisos = [];
+      pw.cerrar(synthi.id);
+      programa(nombre);
+      if (nombre !== 'SynthiGME') crear();
+      poner();
+      await calma();
+      pw.porDefecto('altavoces', 'micro');
+      await calma();
+      assert.deepEqual(estados.at(-1), { vivo: false });
+      assert.equal(avisos.length, 1, nombre);
+      await assert.rejects(bay.poner('Out_1', ['altavoces:playback_FL']), /Out_1/);
+      assert.equal(guardado, null);
+      bay.parar();
+    }
+  });
+
+  it('si tardan un momento en verse, no se da la alarma', async () => {
+    poner();
+    mock.timers.tick(200);
+    crear();
+    await calma();
+    assert.deepEqual(avisos, []);
+    assert.equal(estados.at(-1).vivo, true);
+    assert.equal(guardado, null);
+  });
+
+  it('una vez parado, lo que aún llegue no cuenta', async () => {
+    crear();
+    poner();
+    await calma();
+    bay.parar();
+    estados.length = 0;
+    bay.apuntar(volcado());
+    await calma();
+    assert.deepEqual(estados, []);
+  });
+
+  it('si pw-dump no va, se dice', async () => {
+    const p = { stdout: { setEncoding() {}, on() {} }, on(que, f) { p[que] = f; }, kill() {} };
+    const error = mock.method(console, 'error', () => {});
+    poner();
+    bay.lanzar = () => p;
+    for (let i = 0; i < 3; i++) { bay.arrancar(); p.exit(1); }
+    error.mock.restore();
+    assert.equal(avisos.length, 1);
+  });
+
+  it('en la aplicación de siempre, el programa de la voz suelta se sigue viendo', async () => {
+    nuevo();
+    bay.apuntar(volcado());
+    pw.oye = (lista) => bay.apuntar(lista);
+    abrirSynthi();
+    await calma();
+    assert.ok(estados.at(-1).entradas.some(g => g.id === 'SynthiGME'));
   });
 });

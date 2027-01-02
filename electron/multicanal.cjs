@@ -107,6 +107,12 @@ const TOMAS = [
   ...ENTRADAS.flatMap(({ nombre, tomas, suelta }) => tomas.map((toma, i) => ({ toma, puerto: `${nodo(nombre)}:input_${toma}`, sale: false, orden: suelta ? -1 : i })))
 ];
 
+/**
+ * Las mismas, cuando quien suena es el motor en C++ (motor.cjs): son de su programa, todas de un solo nodo, y las salidas llevan
+ * espacios (nativo/tomas.h).
+ */
+const TOMAS_DEL_MOTOR = TOMAS.map(t => ({ ...t, puerto: `SynthiGME:${t.sale ? t.toma.replace(/_/g, ' ') : t.toma}` }));
+
 // Nuestro servidor vive lo que viva la aplicación, aunque a ella la maten: cuando se cierra la
 // tubería, se para y se limpia.
 const VIGILANTE = `
@@ -126,10 +132,11 @@ class Multicanal {
    * @param {string} opciones.fichero - Donde se apunta si se quiere este modo
    * @param {Function} [opciones.alCaer] - Si el servidor se para antes de tiempo
    * @param {Function} [opciones.alCambiarCables] - Con el estado de los cables (patchbay.cjs)
+   * @param {Function} [opciones.alFaltar] - Con el motor en C++: por qué no se pueden unir sus tomas
    * @param {Function} [opciones.esNuestro] - ¿Es de la aplicación este proceso?
    */
-  constructor({ fichero, alCaer = () => {}, alCambiarCables = () => {}, esNuestro }) {
-    Object.assign(this, { fichero, alCaer, alCambiarCables, esNuestro });
+  constructor({ fichero, alCaer = () => {}, alCambiarCables = () => {}, alFaltar = () => {}, esNuestro }) {
+    Object.assign(this, { fichero, alCaer, alCambiarCables, alFaltar, esNuestro });
     this.servidor = null;
     /** @type {Patchbay|null} */
     this.cables = null;
@@ -208,13 +215,8 @@ class Multicanal {
       this.servidor = servidor;
       this.carpeta = carpeta;
       process.env.PULSE_SERVER = `unix:${enchufe}`;
-      if (conCables) {
-        this.cables = new Patchbay({
-          tomas: TOMAS, elegidos: this._leer().cables, esNuestro: this.esNuestro, alCambiar: this.alCambiarCables,
-          guardar: (cables) => this._apuntar({ cables })
-        });
-        this.cables.arrancar();
-      } else this.enlazarConLaTarjeta().catch(err => console.error('[Multicanal] Sin enlazar con la tarjeta:', err.message));
+      if (conCables) this.cables = this._llevarCables({ tomas: TOMAS });
+      else this.enlazarConLaTarjeta().catch(err => console.error('[Multicanal] Sin enlazar con la tarjeta:', err.message));
       return true;
     } catch (err) {
       this.fallo(err.message);
@@ -248,6 +250,31 @@ class Multicanal {
     return ENTRADAS.map(({ tomas, tuberia }) => ({ ruta: path.join(this.carpeta, tuberia), canales: tomas.length }));
   }
 
+  /**
+   * Las tomas del motor en C++, que nacen y se van con la aplicación abierta. Aquí no hay servidor: solo se lleva a dónde van, con
+   * lo mismo que se recuerda de las otras, y en estéreo no queda nada en marcha.
+   */
+  tomasDelMotor(puestas) {
+    if (!puestas) {
+      if (!this.cables) return;
+      this._soltarCables();
+      this.alCambiarCables({ vivo: false });
+    } else if (!this._programa('pw-dump')) {
+      this.alFaltar('falta el programa pw-dump, de PipeWire');
+    } else if (!this.cables) {
+      this.cables = this._llevarCables({ tomas: TOMAS_DEL_MOTOR, vanYVienen: true, alFaltar: this.alFaltar });
+    }
+  }
+
+  _llevarCables(opciones) {
+    const cables = new Patchbay({
+      elegidos: this._leer().cables, esNuestro: this.esNuestro, alCambiar: this.alCambiarCables,
+      guardar: (elegidos) => this._apuntar({ cables: elegidos }), ...opciones
+    });
+    cables.arrancar();
+    return cables;
+  }
+
   _soltarCables() {
     this.cables?.parar();
     this.cables = null;
@@ -262,4 +289,4 @@ class Multicanal {
   }
 }
 
-module.exports = { Multicanal, configuracion, TOMAS };
+module.exports = { Multicanal, configuracion, TOMAS, TOMAS_DEL_MOTOR };

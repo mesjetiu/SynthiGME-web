@@ -7,14 +7,19 @@ export function VENTANA(CONTEXTO, api) {
   const { hz = 48000, bloque = 256, bloques = 2, canales = 2 } = api;
   let b = 0, esperan = [], abriendo = false, guardado = null; const contestan = []; const M = window.__motor = { faltan: [], caido: null };
 
+  const cartel = (id, texto, fondo) => {
+    const c = document.getElementById(id) ?? document.body.appendChild(document.createElement('div'));
+    c.id = id; c.setAttribute('role', 'alert'); c.textContent = texto;
+    c.style.cssText = `position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:12px 16px;background:${fondo};color:#fff;font:15px sans-serif;text-align:center`;
+    return c;
+  };
+  // Algo que no ha podido ser, y el motor sigue: se quita solo
+  let quitar = null;
+  const letrero = (texto) => { clearTimeout(quitar); const c = cartel('motor-aviso', `${texto}.`, '#7a4b00'); quitar = setTimeout(() => c.remove(), 12000); };
   // Sin motor no suena nada, y se dice y se queda puesto. No se vuelve al del navegador: quien ha pedido este creería que oye este
   const caer = (motivo) => {
     M.caido = motivo; console.error('[Motor]', motivo);
-    const pon = () => {
-      const c = document.getElementById('motor-caido') ?? document.body.appendChild(document.createElement('div'));
-      c.id = 'motor-caido'; c.setAttribute('role', 'alert'); c.textContent = `El motor de sonido nuevo no está en marcha, y no suena nada: ${motivo}. Hay que cerrar la aplicación y volver a abrirla.`;
-      c.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:12px 16px;background:#8b1a1a;color:#fff;font:15px sans-serif;text-align:center';
-    };
+    const pon = () => cartel('motor-caido', `El motor de sonido nuevo no está en marcha, y no suena nada: ${motivo}. Hay que cerrar la aplicación y volver a abrirla.`, '#8b1a1a');
     if (document.body) pon(); else document.addEventListener('DOMContentLoaded', pon);
     for (const { mal } of esperan.splice(0)) mal(new Error(motivo));
   };
@@ -37,6 +42,7 @@ export function VENTANA(CONTEXTO, api) {
       if (d.hora !== undefined) b = Math.max(b, d.hora);
       else if (d.id !== undefined) { const { id, ...datos } = d; c.aviso(id, datos); }
       else if (d.faltan) { M.faltan = d.faltan; console.warn(`[Motor] Sin hacer todavía, y callan: ${d.faltan.join(', ')}`); }
+      else if (d.letrero) letrero(d.letrero);
       else if (d.aviso) console.warn('[Motor]', d.aviso);
       else if (d.tomas !== undefined) contestan.shift()?.(d.tomas);
       else if (d.cuentas) esperan.shift()?.bien(d.cuentas);

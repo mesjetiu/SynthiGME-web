@@ -1872,11 +1872,22 @@ Una vez en marcha, la rama va mejor: del primer cambio al segundo, 114 ms contra
 
 - **Lo que se ve**: en `main` los trozos de un panel se hacen seguidos y se enseñan juntos (183, 364, 626 y 811 ms, un panel cada vez). En la rama salen de uno en uno, a uno por
   fotograma: panel 1 a los 187, y el último del 4 a los 2586.
-- **Por qué, deducido de esos tiempos y del código, sin probar quitándolo**: en cuanto el primero va aparte, cada movimiento suyo pide fotograma (`alGirar`), y se mete un fotograma
-  entero entre trozo y trozo. El retraso es el número de trozos por lo que cueste un fotograma: aquí unos 100 ms. En un aparato con tarjeta será menos; sin medir.
-- **El arreglo que se propone, sin hacer**: que mientras `instantaneasPaneles.js` está haciendo una tanda de trozos (`conTrozos`), lo que gira no pida fotograma, salvo que lleve
-  unos 300 ms sin pintarse. No vale frenarlo mientras haya alguno «esperando foto»: con una pieza sonando casi siempre lo hay, y se vería a saltos. Cambia lo que se pinta, así
-  que pide el test visto fallar y las tres vueltas contra `img5`.
+- **Por qué, comprobado** (IMG5f, 2-ene-2027; los trece, `BARATO=1`, 3 pasadas de una sola carga por condición, sin alternar y sin `main` al lado): con marcas de tiempo dentro, y
+  quitando a mano el fotograma que piden los que giran mientras dura la tanda de trozos. Es lo que se había deducido: se meten fotogramas entre trozo y trozo.
+
+  | hasta que se ve el último de los trece | la rama | sin ese fotograma |
+  |---|---|---|
+  | mediana de los trece, en cada pasada | 1021 · 943 · 867 ms | 460 · 351 · 314 ms |
+  | el último | 2062 · 2004 · 1936 ms | 965 · 830 · 785 ms |
+  | fotogramas metidos | 16 a 18 | 3 |
+  | cargar las 13 imágenes de los trozos | 1013 a 1090 ms | 149 a 165 ms |
+  | copiar, escribir y dibujar los 13 trozos | 112 a 119 ms | 93 a 119 ms |
+
+  Lo que crece es la carga de cada imagen, que espera detrás del fotograma. Casi todo el fotograma (unos 65 ms de media) se va en que **el guion lee el lienzo**, que obliga a esperar
+  al dibujo; prepararlo la página cuesta de 1 a 3 ms. Así que una parte del retraso la pone la propia medida, y fuera de ella será menor; cuánto, sin medir.
+- **El arreglo, sin hacer**: que lo que gira no pida fotograma mientras haya una tanda en marcha y en ella algún mando que aún espera su foto (`fuera` y no `suelto`), salvo 300 ms
+  sin pintar; y al acabar la tanda, si se ha callado alguno, uno. Cada panel acabado ya pinta (`puesto`), como en `main`. Lo probado a mano es más bruto: calla siempre que hay tanda,
+  sin tope y sin el fotograma del final. Su precio, a la vista ahí: del primer cambio al segundo, 225 ms en vez de 112. Falta ver qué le hace al ahorro y a la tocata.
 - **La tocata, sin cifra**: de 131 a 137 s casi todos los mandos giran sin parar desde antes, y el guion solo contaba los que arrancaban después. Corregido para contar la
   entrada, y también que un giro de pasitos se compare con lo último visto; las dos correcciones, sin correr.
 

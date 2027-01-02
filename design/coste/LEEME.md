@@ -1609,7 +1609,7 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 
 **Sin hacer:** la demo ligera, la quinta y la sexta vuelta, el paso por el Android de mentira y la tableta. Las fotos se quitan callando a quien mira los paneles, así que ahí puede ir algo más que ellas.
 
-### De cerca: los pines que se ponen y se quitan (IMG3 e IMG3b, 1-ene-2027; a medias)
+### De cerca: los pines que se ponen y se quitan (IMG3 e IMG3b, 1-ene-2027; medido y publicado el 2-ene-2027)
 
 `pines.mjs`, con el panel 5 ampliado y nítido (comprobado con una captura): un pin cada 200 ms, a 1480×924 y densidad 2, sin tarjeta gráfica y sin demo sonando. **Una sola vuelta de 3 s**: vale el orden de magnitud, no la cifra.
 
@@ -1631,7 +1631,7 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 - **No confirmado: que eso frene el círculo.** Aquí va a 59-60 con destello y sin él. Pintar lo hacen otros hilos; en un aparato con tarjeta lo hace la misma que mueve el círculo, y ahí puede esperar detrás. Solo lo dice ese aparato: la misma prueba, `sin destello` contra `las dos`.
 - La página está ocupada de 655 a 890 ms de cada segundo, también sin luces; no se ha mirado en qué. El destello depende de ella y el círculo no.
 
-**El arreglo, escrito (IMG3b, 1-ene-2027) y SIN MEDIR: `ui/destelloPin.js`.** Cuánto mejora no se sabe aún. El precedente es `ui/brilloMando.js`.
+**El arreglo (IMG3b, 1-ene-2027): `ui/destelloPin.js`.** Lo medido, más abajo. El precedente es `ui/brilloMando.js`.
 
 1. Una pieza por pin en `#viewportOuter`, encima de la vista y ampliada como él. Dentro, un círculo con `--glow-flash-shadow` ya pintada, que va de opacidad 1 a 0 y de escala 1 a r/(r+S) (r, el radio del pin; S, lo que sale la sombra), con la duración y la curva de antes. El borde es el mismo en todo momento; lo difuso se encoge algo menos.
 2. La de fuera lleva un recorte, quieto: el hueco del pin, los de los pines que van pintados detrás de él, el borde de la matriz y las cabeceras fijas. Sin los tres últimos la luz quedaría encima de lo que hoy la tapa.
@@ -1644,9 +1644,22 @@ Una trampa: la matriz retira en un microtask el pin que se acaba de quitar. Por 
 
 - La luz, igual: mismo tamaño, mismo color, tapa a los mismos pines y la tapan los mismos.
 - **Distinto: un filo de un punto en el canto del pin, y en el de los que van detrás**, por el recorte. Al empezar, hasta 110 de 255 en esos puntos (el 0,1 % de la foto con el pin solo); a la mitad, hasta 37; al 90 %, nada.
-- **Sin explicar:** en la esquina, en la mitad de las fotos de las dos primeras columnas, cambian también las líneas, los rótulos y los pines del panel, hasta donde no llega la luz (del 4 al 9 % de los puntos). Parece el panel pintado con otro encaje, y no se ha comprobado.
+- **En la esquina, lo que cambia es a mejor.** Ahí cambian también las líneas y los rótulos del panel (hasta el 9 % de los puntos). Dos tandas de «antes» salen iguales entre sí, así que es del arreglo; y comparadas las dos con el panel en reposo, es la de antes la que lo corre mientras dura el destello (puntos que se apartan, antes y después: 8,7 % y 0,1 % a la mitad de ponerlo; 7,4 % y 0,2 % al empezar a quitarlo).
 
-**Sin hacer:** medirlo, antes y después, tres vueltas o más (`pines.mjs`, con `standard` y `audience`; y con `A_LA_VEZ=10` y `40`, que es un patch: que la página no trabaje más que antes); mirar si lo de la esquina sale también entre dos tandas de «antes»; y los pasos de la demo de cerca (`imagen.mjs` aún no se acerca; `ACERCARSE`, en `imagen_pagina.mjs`, ya sirve). Los mandos llevan la misma clase de sombra (`glow-flash`); sin medir.
+**Medido, antes y después, tres vueltas** (`pines.mjs`, las dos luces puestas; por segundo):
+
+| | Fotogramas enseñados | Hilos que pintan, ms | Teselas |
+|---|---|---|---|
+| Normal, un pin cada vez | 23, 24, 24 → **60, 60, 59** | 61, 64, 66 → 19, 18, 15 | 48, 50, 51 → 12, 11, 8,8 |
+| Para el público, un pin cada vez | 59-60 → 59-60 | 80, 81, 81 → 21, 20, 24 | 118, 121, 123 → 13, 13, 15 |
+| Normal, diez a la vez | 32 → 32 | 311-312 → 26 | 98 → 21 |
+| Cuarenta a la vez (un patch; sigue como estaba) | casi igual | casi igual | casi igual |
+
+- **La regla, puesta antes, pedía pintar menos del 25 % de lo de antes, y no se cumple**: queda del 23 al 31 %. Se publica sabiéndolo, porque lo que se ve pasa de 24 a 60 fotogramas por segundo.
+- Con diez a la vez se pinta mucho menos, pero siguen siendo 32 fotogramas: por qué, sin mirar. La tarea más larga pasa de 8-13 a 13-18 ms.
+- Con cuarenta, en Normal, la página quizá trabaja algo más (de 99-141 a 145-163 ms): sin demostrar.
+
+**Sin hacer:** verlo en una tableta y en un móvil de verdad, y los pasos de la demo de cerca (`imagen.mjs` aún no se acerca; `ACERCARSE`, en `imagen_pagina.mjs`, ya sirve). Los mandos llevan la misma clase de sombra (`glow-flash`); sin medir.
 
 ## Los guiones
 

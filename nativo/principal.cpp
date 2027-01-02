@@ -123,6 +123,7 @@ int main(int cuantos, char** v) {
     if (parada) { codigo = falla(3, "la tarjeta se ha parado o ha desaparecido"); break; }
 #ifdef __linux__
     if (conJack && conGrafo) if (const auto x = jack.cables(); x.hay) di(std::string("{\"tarjeta\":{\"esta\":") + (x.esta ? "true" : "false") + ",\"callado\":" + (x.callado ? "true" : "false") + ",\"nombre\":\"" + limpia(x.tarjeta) + "\"}}");
+    if (conJack) if (const uint32_t h = jack.otraHz()) di("{\"frecuencia\":{\"tarjeta\":" + std::to_string(h) + ",\"motor\":" + std::to_string(int(jack.hz)) + "}}");
     if (conJack && !jack.sigue(conGrafo)) { codigo = falla(3, jack.porque()); break; }
 #endif
   }

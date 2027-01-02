@@ -1,5 +1,5 @@
 // Una biblioteca de JACK de mentira: contesta que el bloque es de 128 y luego pide 1024, o JACK_BLOQUE, a su paso; con «256,441» cambia de uno a otro cada 40.
-// Con JACK_PARADO no pide nunca. JACK_SIN=<nombre>: ese puerto no se puede crear. JACK_ANTES es la frecuencia que contesta mientras no ha pedido nada, como PipeWire, que entonces dice la que se le ha pedido; con JACK_SALTA=<hz> cambia a esa al segundo. Con JACK_GRABA=<carpeta> deja lo que sale por cada puerto en <carpeta>/<nombre>.f32, desde la muestra 0, y los cables en
+// Con JACK_PARADO no pide nunca. JACK_SIN=<nombre>: ese puerto no se puede crear. JACK_ANTES es la frecuencia que contesta mientras no ha pedido nada, como PipeWire, que entonces dice la que se le ha pedido; con JACK_SALTA=<hz>[,<hz>…] cambia a cada una al segundo de la otra, como PipeWire (visto con la 1.0.5): avisa por otro hilo, sigue, y la hora es la de otro reloj; con JACK_SIN_AVISO, no avisa. Con JACK_GRABA=<carpeta> deja lo que sale por cada puerto en <carpeta>/<nombre>.f32, desde la muestra 0, y los cables en
 // <carpeta>/cables. A cada puerto de entrada le llega su tono (110 Hz el primero, 220 el segundo…), o con JACK_VUELTA el cable de «Out 1», del mismo programa:
 // «jack», su búfer, tal como esté al leerlo; «pipewire», igual, pero en silencio si en esta vuelta no se ha pedido todavía ese «Out 1»; «pipewire2», lo mismo con dos búferes que se turnan.
 // (Lo de PipeWire, leído en su pipewire-jack.c, de la 1.0.5 a la 1.4.2, y visto con la 1.0.5: nativo/LEEME.md.)
@@ -54,12 +54,13 @@ static void apunta(const std::string& s) { if (!carpeta()) return; FILE* f = std
 extern "C" {
 void* jack_client_open(const char*, int, int*, ...) { return puertas; }
 int jack_client_close(void*) { std::lock_guard<std::mutex> l(m); proceso = nullptr; for (auto& p : puertas) if (p.f) { std::fclose(p.f); p.f = nullptr; } return 0; }
-static uint32_t frecuencia() { const char* h = std::getenv("JACK_HZ"); return h ? std::atoi(h) : 48000; }
+static std::atomic<uint32_t> lleva{0}, otroReloj{0};
+static uint32_t frecuencia() { if (lleva) return lleva; const char* h = std::getenv("JACK_HZ"); return h ? std::atoi(h) : 48000; }
 uint32_t jack_get_sample_rate(void*) { const char* h = std::getenv("JACK_ANTES"); return h && !va ? std::atoi(h) : frecuencia(); }
 static int (*cambiaHz)(uint32_t, void*); static void* suHz;
 int jack_set_sample_rate_callback(void*, int (*f)(uint32_t, void*), void* a) { cambiaHz = f; suHz = a; return 0; }
 uint32_t jack_get_buffer_size(void*) { return 128; }
-uint32_t jack_last_frame_time(void*) { return va; }
+uint32_t jack_last_frame_time(void*) { return va + otroReloj; }
 // Lo que se pide y no se escribe, que se note; lo que no se pide se queda como estaba, igual que en JACK
 void* jack_port_get_buffer(void* p, uint32_t) {
   auto& q = *static_cast<Puerto*>(p); static float silencio[8192];
@@ -120,9 +121,9 @@ int jack_port_connected(void* p) { std::lock_guard<std::mutex> l(m); tarjetas();
 void jack_free(void*) {}
 int jack_activate(void*) {
   if (std::getenv("JACK_PARADO")) return 0;
-  const char* b = std::getenv("JACK_BLOQUE"); const char* otro = b ? std::strchr(b, ',') : nullptr; const uint32_t uno = b ? std::atoi(b) : 1024, dos = otro ? std::atoi(otro + 1) : uno, hz = frecuencia();
-  std::thread([uno, dos, hz] {
-    const auto nace = std::chrono::steady_clock::now();
+  const char* b = std::getenv("JACK_BLOQUE"); const char* otro = b ? std::strchr(b, ',') : nullptr; const uint32_t uno = b ? std::atoi(b) : 1024, dos = otro ? std::atoi(otro + 1) : uno;
+  std::thread([uno, dos] {
+    auto nace = std::chrono::steady_clock::now(); uint32_t hz = frecuencia(), desde = 0; const char* salta = std::getenv("JACK_SALTA");
     for (uint32_t k = 0;; k++) {
       const uint32_t n = k / 40 % 2 ? dos : uno;
       {
@@ -136,8 +137,12 @@ int jack_activate(void*) {
         proceso(n, suyo);
         for (auto& p : puertas) if (p.vivo && p.f) { std::fseek(p.f, long(va) * 4, SEEK_SET); std::fwrite(p.zona, 4, n, p.f); }
       }
-      if (const char* h = std::getenv("JACK_SALTA"); h && va < hz && va + n >= hz) cambiaHz(std::atoi(h), suHz);
-      va += n; std::this_thread::sleep_until(nace + std::chrono::nanoseconds(va * 1000000000ull / hz));
+      va += n; std::this_thread::sleep_until(nace + std::chrono::nanoseconds((va - desde) * 1000000000ull / hz));
+      if (salta && va - desde >= hz) {
+        hz = std::atoi(salta); salta = std::strchr(salta, ','); if (salta) salta++;
+        lleva = hz; otroReloj += 978709042u; if (!std::getenv("JACK_SIN_AVISO")) std::thread([hz] { cambiaHz(hz, suHz); }).join();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5)); desde = va; nace = std::chrono::steady_clock::now(); apunta("cambia " + std::to_string(desde) + " " + std::to_string(hz));
+      }
     }
   }).detach();
   return 0;

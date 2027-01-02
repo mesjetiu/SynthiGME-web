@@ -143,9 +143,58 @@ describe('las tomas', { skip: salta }, () => {
     const nace = (n) => v.sale(n).findIndex(x => x === 0.5), dura = nace('salida_2') - nace('salida_1'); assert.ok(Math.abs(dura - 22050) <= 1, `medio segundo dura ${dura} muestras`);
   });
 
-  it('si la tarjeta cambia de frecuencia mientras suena, acaba y lo dice, en vez de desafinar', async () => {
-    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100' }); assert.equal(await Promise.race([v.cerrado, ms(4000)]), 3);
-    assert.match(v.l.find(x => x.error).error, /frecuencia.*48000.*44100/);
+  /** La senoidal de `f` en x[de…]: cuánto tiene, lo que sobra contra ella en dB, y su fase */
+  const seno = (x, de, n, f, hz) => {
+    let a = 0, b = 0; const w = 2 * Math.PI * f / hz; for (let i = 0; i < n; i++) { a += x[de + i] * Math.cos(w * i); b += x[de + i] * Math.sin(w * i); } a *= 2 / n; b *= 2 / n;
+    let r = 0; for (let i = 0; i < n; i++) r += (x[de + i] - a * Math.cos(w * i) - b * Math.sin(w * i)) ** 2; return { nivel: Math.hypot(a, b), sobra: 10 * Math.log10(2 * r / n / (a * a + b * b)), fase: Math.atan2(a, b) };
+  };
+  for (const [como, dieciseis, mas] of [['las dieciséis', true, {}], ['en estéreo', false, {}], ['sin que avise nadie', false, { JACK_SIN_AVISO: '1' }]]) it(`la tarjeta cambia de frecuencia sonando y se sigue oyendo, afinado: ${como}`, async () => {
+    const SALTOS = [44100, 96000, 48000], n = dieciseis ? 16 : 2, f = (k) => k % 2 ? 15000 : 1000, nivel = (k) => Math.fround((k + 2) / 20);
+    const suena = async (v, cuanto) => {
+      v.manda(() => {
+        const j = v.ctx.createChannelMerger(n); if (dieciseis) { v.ctx.destination.channelCount = 16; v.ctx.destination.channelInterpretation = 'discrete'; } j.connect(v.ctx.destination);
+        // El motor no tiene osciladores de los del navegador: 384 muestras, que son ciclos enteros de las dos, dando vueltas en un retardo (256 y las 128 del lazo)
+        const tonos = [0, 1].map(k => {
+          const r = v.ctx.createDelay(1); r.delayTime.value = 256 / 48000; r.connect(r);
+          for (let t = 0; t < 8; t++) {                    // a 48 cada una, que en un parámetro caben 64 citas
+            const o = v.ctx.createConstantSource(); o.offset.value = 0; o.connect(r); o.start();
+            for (let i = 0; i <= 48; i++) o.offset.setValueAtTime(i < 48 ? Math.sin(2 * Math.PI * (f(k) * i / 48000 % 1)) : 0, (28800 + t * 48 + i - 0.5) / 48000);
+          }
+          return r;
+        });
+        for (let k = 0; k < n; k++) { const g = v.ctx.createGain(); g.gain.value = nivel(k); tonos[k % 2].connect(g); g.connect(j, 0, k); }
+      }, ...(dieciseis ? ['! tomas si'] : []));
+      await ms(cuanto);
+    };
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: `${SALTOS}`, ...mas }); await suena(v, 4300); const c = await v.cuentas(); await v.cierra();
+    assert.deepEqual(v.l.filter(x => x.frecuencia), SALTOS.map(tarjeta => ({ frecuencia: { tarjeta, motor: 48000 } }))); assert.equal(c.relojes ?? c.otro_reloj, 0); assert.equal(c.saltos, 0);
+    const horas = v.l.filter(x => x.hora !== undefined).map(x => x.hora); assert.ok(horas.every((h, i) => !i || h > horas[i - 1]), 'la hora retrocede');
+    const cambios = v.cables().filter(x => x.startsWith('cambia ')).map(x => x.split(' ').slice(1).map(Number)); assert.equal(cambios.length, 3);
+    for (let k = 0; k < n; k++) {
+      const x = v.sale(dieciseis ? TOMAS.salidas[k].nombre ?? TOMAS.salidas[k] : `salida_${k + 1}`);
+      for (const [de, hz] of cambios) {
+        const A = nivel(k), N = hz / 4, p = seno(x, de + hz * 0.3 | 0, N, f(k), hz), q = seno(x, (de + hz * 0.3 | 0) + N, N, f(k), hz), que = `${como}, canal ${k + 1}, ${hz}`;
+        assert.ok(Math.abs(p.nivel / A - 1) < 0.005, `${que}: nivel ${p.nivel}, y es ${A}`); assert.ok(p.sobra < (k % 2 ? -70 : -90), `${que}: sobra ${p.sobra} dB`);
+        const giro = (q.fase - p.fase - 2 * Math.PI * f(k) / 4) / (2 * Math.PI), cents = 1200 * Math.log2(1 + (giro - Math.round(giro)) * 4 / f(k)); assert.ok(Math.abs(cents) < 1, `${que}: ${cents} cents`);
+        if (process.env.CIFRAS && k < 2) console.log(`${que}: sobra ${p.sobra.toFixed(1)} dB, ${cents.toExponential(1)} cents, nivel ${(20 * Math.log10(p.nivel / A)).toFixed(3)} dB`);
+        if (k % 2) continue;
+        let salto = 0; for (let i = de - 10; i < de + hz * 0.25; i++) salto = Math.max(salto, Math.abs(x[i] - x[i - 1])); const suyo = A * 2 * Math.PI * 1000 / Math.min(hz, 44100); assert.ok(salto < suyo * 1.1, `${que}: salta ${salto}, y una senoidal así, ${suyo}`);
+      }
+    }
+    if (dieciseis || mas.JACK_SIN_AVISO) return;
+    // Antes de cambiar, y al volver a la del motor, las mismas muestras que si no hubiera cambiado nunca
+    const w = await abrir({ JACK_BLOQUE: '256' }); await suena(w, 4600); await w.cierra();
+    const x = v.sale('salida_1'), y = w.sale('salida_1'), nace = (z) => z.findIndex(s => s !== 0), X = nace(x), Y = nace(y), igual = (a, b, n) => { for (let i = 0; i < n; i++) if (x[a + i] !== y[b + i]) return false; return true; };
+    assert.ok(igual(X, Y, cambios[0][0] - X), 'antes de cambiar'); const de = cambios[2][0] + 300; let r = de - 60000; while (r < de && !(r >= 0 && igual(de, r, 9600))) r++;
+    assert.ok(r < de, 'al volver a la de siempre');
+  });
+
+  it('a otra frecuencia, lo que entra calla sin chasquear, y vuelve con la de antes', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100,48000', JACK_MICROS: '*Micro_a:capture_1', JACK_CABLES: '1' });
+    v.manda(() => { v.fuente(2).connect(v.ctx.destination); }, '! entradas 2'); await ms(3200); await v.cierra();
+    const x = v.sale('salida_1'), c = v.cables().filter(y => y.startsWith('cambia ')).map(y => +y.split(' ')[1]), nivel = (i) => Math.round(Math.abs(x[i]) * 1000) / 1000;
+    assert.equal(nivel(c[0] - 1), 0.5); assert.equal(nivel(c[0] + 2000), 0); assert.equal(nivel(c[1] + 4800), 0.5);
+    let salto = 0; for (let i = c[0] - 10; i < c[1] + 4800; i++) salto = Math.max(salto, Math.abs(x[i] - x[i - 1])); assert.ok(salto < 0.01, `salta ${salto}`);
   });
 
   it('el micrófono sin las tomas: dos entradas, que se abren y se cierran; y el bloque cambiando a mitad no lo deja mudo', async () => {

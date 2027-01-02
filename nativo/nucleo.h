@@ -7,6 +7,7 @@
 #ifndef _WIN32
 #include <time.h>
 #endif
+#include "aLaTarjeta.h"
 #include "motor.h"
 
 inline int64_t ahora() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -67,26 +68,29 @@ struct Fuente { virtual ~Fuente() = default; virtual void prepara(double hz) = 0
 class Nucleo {
 public:
   Fuente* otra = nullptr;
-  Motor motor; Cola cola; Cuentas cuentas; std::atomic<int64_t> ultimo{0};
-  void prepara(double hz) { hz_ = hz; motor.prepara(hz); if (otra) otra->prepara(hz); }
-  /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, de 32 bits, o -1 si no la da.
+  Motor motor; ALaTarjeta aLaTarjeta; Cola cola; Cuentas cuentas; std::atomic<int64_t> ultimo{0};
+  void prepara(double hz) { hz_ = hz; aLaTarjeta.nace(hz); motor.prepara(hz); if (otra) otra->prepara(hz); }
+  /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, de 32 bits, o -1 si no la da. `hz`: la que lleva ahora la tarjeta, o 0 si es la de siempre.
    *  Un hueco no puede ser mayor que el tiempo que ha pasado: si lo parece, o va hacia atrás, es que la hora la da otra tarjeta (o que se ha repetido la vuelta) */
-  void bloque(float* const* sale, int canales, int n, int64_t sitio = -1) {
-    const int64_t t0 = ahora(), dura = int64_t(n * 1e9 / hz_), w0 = trabajado();
+  void bloque(float* const* sale, int canales, int n, int64_t sitio = -1, double hz = 0) {
+    if (const double va = hz > 0 ? hz : hz_; va != va_) { va_ = va; sigue_ = -1; }   // con la frecuencia cambia también la hora: no es un hueco
+    const int64_t t0 = ahora(), dura = int64_t(n * 1e9 / va_), w0 = trabajado();
     if (const int32_t falta = sitio >= 0 && sigue_ >= 0 ? int32_t(uint32_t(sitio) - uint32_t(sigue_)) : 0) {
-      if (falta > 0 && falta <= (t0 - ultimo) * 1e-9 * hz_ + 2 * n + 0.005 * hz_) { cuentas.saltos++; cuentas.perdidas += falta; } else cuentas.relojes++;
+      if (falta > 0 && falta <= (t0 - ultimo) * 1e-9 * va_ + 2 * n + 0.005 * va_) { cuentas.saltos++; cuentas.perdidas += falta; } else cuentas.relojes++;
     }
     sigue_ = sitio >= 0 ? int64_t(uint32_t(sitio + n)) : -1;
     for (Orden o; cola.quita(o);) {
       if (o.que == Que::carga) carga_ = o.a / 100; else if (o.que == Que::cero) cuentas.cero(); else motor.orden(o);
       cuentas.espera = t0 - o.cuando;
     }
-    float* p[CANALES];
-    if (otra) otra->suena(sale, canales, n);
-    else for (int i = 0; i < n; i += TROZO) { for (int c = 0; c < canales; c++) p[c] = sale[c] + i; motor.procesa(p, canales, n - i < TROZO ? n - i : TROZO); }
+    aLaTarjeta.bloque(sale, canales, n, va_, [this](float* const* z, int can, int m) {
+      float* p[CANALES];
+      if (otra) otra->suena(z, can, m);
+      else for (int i = 0; i < m; i += TROZO) { for (int c = 0; c < can; c++) p[c] = z[c] + i; motor.procesa(p, can, m - i < TROZO ? m - i : TROZO); }
+    });
     while (trabajado() - w0 < int64_t(carga_ * dura)) {}
     cuentas.apunta(ahora() - t0, dura, n); ultimo = t0;
   }
 private:
-  double hz_ = 48000; float carga_ = 0; int64_t sigue_ = -1;
+  double hz_ = 48000, va_ = 0; float carga_ = 0; int64_t sigue_ = -1;
 };

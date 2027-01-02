@@ -83,7 +83,7 @@ public:
     const int lleno = int(rampa_.size()) - 1;
     if (baja || alto_ < lleno) {
       for (int i = 0; i < n; i++) { alto_ = baja ? std::max(0, alto_ - 1) : std::min(lleno, alto_ + 1); for (int c = 0; c < canales; c++) sale[c][i] *= rampa_[alto_]; }
-      callada_ = baja && !alto_;
+      mudas_ = baja && !alto_ ? std::min(mudas_ + n, 1 << 20) : 0; callada_ = baja && !alto_ && (!n_.aLaTarjeta.adelanto() || mudas_ - n >= n_.aLaTarjeta.adelanto());   // que haya salido también lo que va por delante
     }
     if (guarda_) {
       const uint32_t p = puestas_.load(std::memory_order_relaxed);
@@ -148,7 +148,7 @@ private:
   FILE *apunta_ = nullptr, *guarda_ = nullptr;
   // del sonido, y lo que deja dicho
   struct Entrada { int64_t bloque, cuando; };
-  std::vector<float> rampa_; int alto_ = 0;                // el volumen de todo, solo para pasar de dos salidas a dieciséis y al revés
+  std::vector<float> rampa_; int alto_ = 0, mudas_ = 0;                // el volumen de todo, solo para pasar de dos salidas a dieciséis y al revés
   std::atomic<bool> callada_{false}; std::atomic<uint64_t> sube_{0};   // hasta que entre esa tanda, callado
   int queda_ = 0; Entrada entro_[ENTRADAS]{}; std::atomic<uint64_t> vistas_{0};
   std::vector<float> anillo_; std::atomic<uint32_t> puestas_{0}, sacadas_{0}, sinGuardar_{0};

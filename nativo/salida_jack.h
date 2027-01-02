@@ -18,7 +18,7 @@
 
 class SalidaJack final : public Tomas {
   static constexpr int BLOQUE_MAS = 8192;
-  void *lib_ = nullptr, *cliente_ = nullptr, *puerto_[CANALES]{}, *toma_[SALEN]{}; Nucleo* n_ = nullptr; int canales_ = 0, unidos_ = 0; std::atomic<bool> cayo_{false}; std::atomic<uint32_t> otraHz_{0}; std::string trozo_;
+  void *lib_ = nullptr, *cliente_ = nullptr, *puerto_[CANALES]{}, *toma_[SALEN]{}; Nucleo* n_ = nullptr; int canales_ = 0, unidos_ = 0; std::atomic<bool> cayo_{false}; std::atomic<uint32_t> hzAhora_{0}; uint32_t dicha_ = 0; std::string trozo_;
   // Lo que mira el hilo del sonido. Se cambia desde fuera, y antes de tirar nada se espera a que haya dado una vuelta (`vuelta`)
   struct Entra { grafo::ColaDeEntrada* cola = nullptr; void* puerto[ENTRAN]{}; uint32_t bloque = 0; Micro quien; std::vector<std::string> unidos; } entra_[2];   // los dos últimos, solo de fuera
   std::atomic<Entra*> llega_{nullptr}; std::atomic<bool> lista_{false}, hayTomas_{false}, cadaUna_{false}; std::atomic<uint32_t> vueltas_{0};
@@ -34,24 +34,27 @@ class SalidaJack final : public Tomas {
     std::memcpy(z + falta, b.x + b.hay - k, k * sizeof(float));
   }
   template <class R, class... A> R llama(const char* f, A... a) { return reinterpret_cast<R (*)(A...)>(dlsym(lib_, f))(a...); }
-  void* (*memoria_)(void*, uint32_t) = nullptr; uint32_t (*sitio_)(void*) = nullptr;
+  void* (*memoria_)(void*, uint32_t) = nullptr; uint32_t (*sitio_)(void*) = nullptr, (*lleva_hz_)(void*) = nullptr;
   float* zona(void* puerto, uint32_t n) { auto* z = static_cast<float*>(memoria_(puerto, n)); return z ? z : nadie_; }
   static int proceso(uint32_t n, void* yo) {
     auto& s = *static_cast<SalidaJack*>(yo); float *dos[CANALES], *todas[SALEN];
     if (n > BLOQUE_MAS) return 0;
     if (!s.lista_.load()) { for (int c = 0; c < s.canales_; c++) std::memset(s.zona(s.puerto_[c], n), 0, n * sizeof(float)); s.vueltas_++; return 0; }   // todavía no se sabe la frecuencia
+    // La frecuencia, en cada bloque: el aviso llega por otro hilo, y antes de que se siga. Lo visto, en nativo/LEEME.md
+    uint32_t hz = s.lleva_hz_(s.cliente_); if (!hz) hz = s.hzAhora_; else if (hz != s.hzAhora_) s.hzAhora_ = hz;
     const bool hay = s.hayTomas_.load(), cadaUna = hay && s.cadaUna_.load(); Entra* e = s.llega_.load();
     for (int c = 0; c < s.canales_; c++) { dos[c] = s.zona(s.puerto_[c], n); if (e) s.repone(c, dos[c], n); }
     if (hay) for (int c = 0; c < SALEN; c++) { todas[c] = s.zona(s.toma_[c], n); if (e) s.repone(CANALES + c, todas[c], n); }
     // Lo que entra, antes de calcular: así lo de este bloque se oye en este bloque, si es múltiplo de 128 (el colchón, en motor/entrada.h)
-    if (e) {
+    if (e && hz != uint32_t(e->cola->fs)) { if (e->bloque) e->cola->desenchufar(); e->bloque = 0; }   // a otra frecuencia, lo que entra calla (con su rampa), y vuelve solo con la de antes
+    else if (e) {
       const float* x[ENTRAN]; for (int k = 0; k < e->cola->canales; k++) x[k] = static_cast<const float*>(s.memoria_(e->puerto[k], n));
       if (e->bloque != n) { e->cola->desenchufar(); e->cola->colchon = int(n - std::gcd(n, 128u)); e->bloque = n; }   // la tarjeta ha cambiado de paso: otro retraso, con su rampa
       e->cola->meter(x, int(n));
     }
     if (cadaUna) for (int c = 0; c < s.canales_; c++) std::memset(dos[c], 0, n * sizeof(float));
     else if (hay) for (int c = 0; c < SALEN; c++) std::memset(todas[c], 0, n * sizeof(float));
-    if (cadaUna) s.n_->bloque(todas, SALEN, int(n), s.sitio_(s.cliente_)); else s.n_->bloque(dos, s.canales_, int(n), s.sitio_(s.cliente_));
+    if (cadaUna) s.n_->bloque(todas, SALEN, int(n), s.sitio_(s.cliente_), hz); else s.n_->bloque(dos, s.canales_, int(n), s.sitio_(s.cliente_), hz);
     for (int c = 0; c < s.canales_; c++) s.guarda(c, dos[c], n);
     if (hay) for (int c = 0; c < SALEN; c++) s.guarda(CANALES + c, todas[c], n);
     s.vueltas_++; return 0;
@@ -143,10 +146,10 @@ class SalidaJack final : public Tomas {
    *  Si en un segundo no ha pedido nada, la que diga */
   void empieza() {
     const uint32_t v = vueltas_; const int64_t t = ahora(); while (vueltas_ - v < 5 && ahora() - t < 1000000000ll) std::this_thread::sleep_for(std::chrono::milliseconds(2));
-    hz = llama<uint32_t>("jack_get_sample_rate", cliente_); n_->prepara(hz); lista_ = true;
+    hz = llama<uint32_t>("jack_get_sample_rate", cliente_); n_->prepara(hz); hzAhora_ = dicha_ = uint32_t(hz); lista_ = true;
   }
   static int hueco(void* yo) { static_cast<SalidaJack*>(yo)->n_->cuentas.avisos++; return 0; }
-  static int cambiaHz(uint32_t hz, void* yo) { auto& s = *static_cast<SalidaJack*>(yo); if (s.lista_ && hz != s.hz) s.otraHz_ = hz; return 0; }
+  static int cambiaHz(uint32_t hz, void* yo) { auto& s = *static_cast<SalidaJack*>(yo); if (s.lista_) s.n_->aLaTarjeta.prepara(hz); return 0; }
   static void cae(void* yo) { static_cast<SalidaJack*>(yo)->cayo_ = true; }
 public:
   std::string tarjeta; int bloque = 0; double hz = 0;
@@ -161,7 +164,7 @@ public:
     }
     if (!cliente_) return "no hay PipeWire ni JACK en marcha";
     disponible = true;
-    memoria_ = reinterpret_cast<decltype(memoria_)>(dlsym(lib_, "jack_port_get_buffer")); sitio_ = reinterpret_cast<decltype(sitio_)>(dlsym(lib_, "jack_last_frame_time"));
+    memoria_ = reinterpret_cast<decltype(memoria_)>(dlsym(lib_, "jack_port_get_buffer")); sitio_ = reinterpret_cast<decltype(sitio_)>(dlsym(lib_, "jack_last_frame_time")); lleva_hz_ = reinterpret_cast<decltype(lleva_hz_)>(dlsym(lib_, "jack_get_sample_rate"));
     bloque = int(llama<uint32_t>("jack_get_buffer_size", cliente_));
     llama<int>("jack_set_process_callback", cliente_, &proceso, static_cast<void*>(this)); llama<int>("jack_set_xrun_callback", cliente_, &hueco, static_cast<void*>(this)); llama<int>("jack_set_sample_rate_callback", cliente_, &cambiaHz, static_cast<void*>(this)); llama<void>("jack_on_shutdown", cliente_, &cae, static_cast<void*>(this));
     for (int c = 0; c < canales; c++) if (!(puerto_[c] = nace("salida_" + std::to_string(c + 1), 2))) return "no se ha podido crear la salida " + std::to_string(c + 1);
@@ -192,8 +195,10 @@ public:
     dicho_ = hoy.empty() ? "" : hoy + falta; if (!hoy.empty()) sinEl_ = falta;
     return {true, hoy.empty(), !puestos, hoy.empty() && sinEl_.empty() ? tarjeta : sinEl_};
   }
+  /** Cada décima: la frecuencia nueva de la tarjeta, una vez por cambio, o 0. Y su filtro, por si no ha llegado el aviso */
+  uint32_t otraHz() { const uint32_t h = hzAhora_; if (h == dicha_) return 0; n_->aLaTarjeta.prepara(h); return dicha_ = h; }
   /** PipeWire no avisa de que la tarjeta se ha ido: solo suelta los cables. Con el grafo no importa (`espera`): se sigue y se la espera. */
-  bool sigue(bool espera) { return !cayo_ && !otraHz_ && (espera || !unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
+  bool sigue(bool espera) { return !cayo_ && (espera || !unidos_ || cadaUna_ || llama<int>("jack_port_connected", puerto_[0]) > 0); }
 
   // --- Las tomas (tomas.h). De serie, como en electron/patchbay.cjs: las que quepan en la tarjeta, por orden, y el micrófono, a los primeros amplificadores
   std::string crea() override {
@@ -243,7 +248,7 @@ public:
     if (antes) for (int k = 0; k < ENTRAN; k++) if (!deAntes(k)) tira(antes->puerto[k]);
     return "";
   }
-  std::string porque() { return otraHz_ ? "la tarjeta ha cambiado de frecuencia, de " + std::to_string(int(hz)) + " a " + std::to_string(otraHz_) + ": hay que volver a empezar" : "la tarjeta ha desaparecido, o PipeWire se ha cerrado"; }
+  std::string porque() { return "la tarjeta ha desaparecido, o PipeWire se ha cerrado"; }
   void cierra() { if (cliente_ && !cayo_) llama<int>("jack_client_close", cliente_); cliente_ = nullptr; }
 };
 #endif

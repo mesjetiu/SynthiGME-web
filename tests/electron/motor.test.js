@@ -179,6 +179,8 @@ describe('la ventana', () => {
     const lee = (id) => hay.get(id)?.textContent, falta = (callado, mas) => cb.di([{ tarjeta: { esta: false, callado, nombre: 'Interfaz' }, ...mas }]), vuelve = (mas) => cb.di([{ tarjeta: { esta: true, callado: false, nombre: 'Interfaz' }, ...mas }]);
     falta(true); assert.match(lee('motor-tarjeta'), /«Interfaz» ya no está, y el Synthi no se oye/); assert.equal(lee('motor-aviso'), undefined);
     vuelve(); assert.equal(lee('motor-tarjeta'), undefined); assert.match(lee('motor-aviso'), /vuelve a sonar por «Interfaz»/);
+    cb.di([{ frecuencia: { tarjeta: 44100, motor: 48000 } }]); assert.match(lee('motor-aviso'), /a 44100 Hz, y el Synthi sigue sonando.*Lo que entra de fuera calla/);
+    cb.di([{ frecuencia: { tarjeta: 48000, motor: 48000 } }]); assert.match(lee('motor-aviso'), /a 48000 Hz, y el Synthi sigue sonando, igual de afinado\.$/);
     falta(false, { deLasTomas: true }); assert.equal(lee('motor-tarjeta'), undefined); assert.match(lee('motor-aviso'), /lo que iba a ella no se oye/);
     // De un modo a otro mientras falta: el letrero del que se deja se va, y el del que queda, aunque llegue antes, no
     falta(true, { deLasTomas: true }); falta(true); cb.di([{ tomas: false }]); assert.match(lee('motor-tarjeta'), /no se oye/); cb.di([{ tomas: true }]); assert.equal(lee('motor-tarjeta'), undefined);

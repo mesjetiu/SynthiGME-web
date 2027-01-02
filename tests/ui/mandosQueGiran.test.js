@@ -345,6 +345,29 @@ describe('Los mandos que giran', () => {
       assert.equal(girando.cuantos().bytesChapas, 512 * 84 * 4);
     });
 
+    it('la chapa no pisa la caja del mando de al lado, que se quedaría sin su canto', async () => {
+      // Como en el panel 3: a medio px, y uno más arriba que otro. En px del panel, el doble que aquí. Los demás, lejos
+      const cajas = [[60.25, 20, 22.5, 22.5], [37.5, 32, 22.5, 22.5], [200, 100, 20, 20], [207, 120.25, 20, 20]].map(c => c.map(v => v * 2));
+      const todos = [...document.querySelectorAll('#panel-1 .knob')];
+      cajas.forEach(([x, y, w, h], i) => medir(todos[i], x / 2, y / 2, w / 2 - 0.00004, h / 2));
+      todos.slice(4).forEach((el, i) => medir(el, 10 + 30 * i, 250, 20, 20));
+      await listas();
+      for (const g of [151, 152]) for (const i of [0, 1, 2, 3, 4]) await girar(i, g);
+      girando.componer(pintor);
+      const { lista } = hechos.at(-1);
+      const chapas = lista.flatMap((q, i) => {
+        if (q.de !== chapasDe('panel-1')) return [];
+        const [dx, dy] = [lista[i - 1].trozo.x * 760 - lista[i - 1].x, lista[i - 1].trozo.y * 760 - lista[i - 1].y];
+        return [[q.x + dx, q.y + dy, q.x + dx + q.ancho, q.y + dy + q.alto].map(v => +v.toFixed(6))];
+      });
+      assert.equal(chapas.length, 5);
+      for (const [i, [x, y, x2, y2]] of chapas.entries()) for (const [j, [a, b, w, h]] of cajas.entries()) {
+        if (i !== j) assert.ok(x >= a + w || x2 <= a || y >= b + h || y2 <= b, `la chapa ${i}, ${[x, y, x2, y2]}, entra en la caja ${j}`);
+      }
+      // Solo por ese lado, y hasta el píxel en que empieza el otro: entre los dos no queda nada sin tapar
+      assert.deepEqual(chapas, [[120.5, 39, 167, 86], [74, 63, 120.5, 110], [399, 199, 441, 240.5], [413, 240.5, 455, 282], [19, 499, 61, 541]]);
+    });
+
     it('al segundo cambio ya se pinta aparte, sobre su chapa, y no pide foto ninguna', async () => {
       await listas();
       await girar(0, 151);

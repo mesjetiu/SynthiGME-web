@@ -306,6 +306,30 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       el.setAttribute(MARCA, '');
       mandos.set(el, mando);
     }
+    apartarChapas([...mandos.values()].filter(c => c.id === id));
+  }
+
+  /**
+   * Las chapas se hacen sin ningún mando: la que entrase en la caja de otro le borraría el canto al ponerse. Entre dos
+   * que casi se tocan, las dos acaban a medio camino. Si ahí no empieza un píxel, en el siguiente: lo que un dibujo
+   * sale de su caja, a la derecha y abajo, es hasta uno (medido, design/coste/LEEME.md, «IMG5»).
+   */
+  function apartarChapas(suyos) {
+    const medio = (a, b) => Math.ceil((a + b) / 2 * escala - 0.1) / escala;
+    for (const c of suyos) {
+      const h = c.chapa;
+      let [x, y, x2, y2] = [h.x, h.y, h.x + h.ancho, h.y + h.alto];
+      const [a, b, a2, b2] = [c.caja.x, c.caja.y, c.caja.x + c.caja.ancho, c.caja.y + c.caja.alto];
+      for (const { caja: o } of suyos) {
+        const [ox2, oy2] = [o.x + o.ancho, o.y + o.alto];
+        if (o === c.caja || o.x >= x2 || ox2 <= x || o.y >= y2 || oy2 <= y) continue;
+        if (ox2 <= a) x = Math.max(x, medio(ox2, a));
+        else if (o.x >= a2) x2 = Math.min(x2, medio(a2, o.x));
+        else if (oy2 <= b) y = Math.max(y, medio(oy2, b));
+        else if (o.y >= b2) y2 = Math.min(y2, medio(b2, o.y));
+      }
+      Object.assign(h, { x, y, ancho: x2 - x, alto: y2 - y });
+    }
   }
 
   async function hacerLamina() {

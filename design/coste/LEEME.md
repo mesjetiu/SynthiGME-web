@@ -1720,7 +1720,7 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. Cada uno solo no ahorra: el sitio que deja lo ocupan las fotos del otro.
 
 - **Al quedar plano se pide la foto con las asas** de los faders, que inclinado las pone el relieve. Mientras llega, el relieve sigue dibujándose, sin sobresalir: no hay un rato sin faders. Con test.
-- **Nada de trozos del 7 mientras su foto y la vista no casen** (una con asas y la otra sin ellas): va la entera. Un trozo sin asas en una foto que las tiene dejaba pintadas las de los otros faders, y se veían dobles al moverse.
+- **Nada de trozos del 7 mientras su foto y la vista no casen** (una con asas y la otra sin ellas): va la entera. Un trozo sin asas en una foto que las tiene dejaría pintadas las de los otros faders, y al moverse se verían dobles (visto en el código, no en pantalla).
 - **Cómo se mide:** la rama contra el commit de main del que sale, cada una cargada entera, sin conmutar nada; la tocata de 131 a 137 s, sin escena, seis pasadas de cada una en tres tandas alternadas. La regla: 200 ms menos de código por segundo **y** 10 fotogramas/s más. **Las cifras, pendientes.**
 - **El peor píxel de IMG4 (67) está en el borde del asa de los faders**, arriba y a los lados. Fuera de los faders, la diferencia es cero exacto, también en las perillas, y aquella vez se hizo una foto nueva al moverlas: **la comparación de las perillas puede no valer**, y hay que repetirla.
 

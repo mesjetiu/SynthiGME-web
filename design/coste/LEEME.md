@@ -1690,6 +1690,8 @@ Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos 
 dejaba paneles enteros negros o a medio pintar durante un fotograma. Grabando la pantalla, 18 s, dos veces de cada: con la capa, 2 y 1 fotogramas con trozos negros; sin ella, ninguno. El porqué, sin comprobar: lo que va
 por encima del mando en el panel puede acabar en capas suyas, y no caber en la memoria de la tarjeta. **Las imágenes por segundo no bastan para dar por bueno un arreglo así: hay que grabar la pantalla y buscar lo negro.** Se queda lo de `:has()`.
 
+**Otro camino, a medias (PIN1c, 2-ene-2027; sin medir en la tableta):** el giro y el destello en una copia del mando por encima de los paneles, y el mando de debajo sin moverse. Probado solo en un Chromium de escritorio, con el giro: congelar el de debajo no vale, porque la falda es medio transparente y se ven dos escalas a la vez; hay que esconderlo, y eso es un repintado al entrar y otro al salir. Por qué salían negros los paneles con el mando en su capa sigue sin comprobar.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

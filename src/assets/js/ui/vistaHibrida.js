@@ -137,6 +137,8 @@ const PESO_FOTO = 3;
 const MATRICES = ['panel-5', 'panel-6'];
 /** El relieve del panel 7 en la vista plana, mientras llega su foto con las asas: se dibuja, pero no sobresale. */
 const SIN_ALZADO = 1e-6;
+/** Cada cuánto se mira si hay un rato libre para las chapas de los mandos (ms). */
+const RATO_MS = 500;
 /**
  * El botón de las cabeceras fijas, que cambia de color al ponerlas: por eso no merece la pena llevar la
  * matriz entera viva en el arrastre siguiente. Y las agujas y las cifras, por si no pueden ir en su capa.
@@ -344,7 +346,23 @@ export function iniciarVistaHibrida({
     deLejos: (id) => activa() && inst.enSitio(id) && pintor.tiene(id) && !vivos.has(id),
     rehacer: (id, mandos) => inst.rehacerEsos(id, mandos),
     // Con el dedo puesto la tanda está parada: no hay a quién retrasar, y lo que se toca va seguido
-    enTanda: () => inst.enTanda() && !moviendo && !punteros.size
+    enTanda: () => inst.enTanda() && !moviendo && !punteros.size,
+    chapas: {
+      // Con la página ya abierta, las fotos hechas y nada girando: no corre prisa
+      async ratoLibre() {
+        while (activa()) {
+          await esperarCalma();
+          if (doc.defaultView?.synthEscenaLista && !girando.cuantos().fuera && ![...inst.estado.values()].some(e => e.haciendose || e.borrador || (e.sucio && !e.leve))) return true;
+          // Sin tener esperando a nadie más: en los tests, que no acabarían
+          await new Promise(r => setTimeout(r, RATO_MS).unref?.());
+        }
+        return false;
+      },
+      fotografiar: (id, quitar) => foto.fotografiar(panel(id), ESCALA_TEXTURA, { limpiar: (clon) => { inst.limpiar(clon); quitar(clon); }, paraTextura: true, esperar: esperarCalma }),
+      subir: (nombre, lienzo) => pintor.subir(nombre, lienzo, { reducir: false }),
+      tiene: (nombre) => pintor.tiene(nombre),
+      olvidar: (id, mando) => inst.olvidar(id, mando)
+    }
   });
   /** Lo que se pinta encima de la foto: lo que luce o se mueve solo, y los mandos mientras giran. */
   const encima = capas && {
@@ -382,7 +400,8 @@ export function iniciarVistaHibrida({
       return leerMandos(panel(id), undefined, { asasAparte: fotoSinAsas });
     },
     // Una que ya estaba empezada se para entre paso y paso (cada uno puede pasar de 100 ms en un móvil)
-    alCambiar: (id, leve) => {
+    alCambiar: (id, leve, donde) => {
+      girando?.tocado(id, donde);
       if (leve) return;
       // En un panel preparado: solo lo que ha cambiado, y ya. Si no se sabe qué es, todo de una vez
       if (porPintar.has(id) && !enseñarTrozo(id)) rematar?.();

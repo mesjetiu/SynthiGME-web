@@ -10,7 +10,7 @@ const dom = new JSDOM('<!DOCTYPE html><body></body>');
 for (const q of ['window', 'document', 'MutationObserver', 'getComputedStyle', 'CustomEvent']) global[q] = q === 'window' ? dom.window : dom.window[q];
 global.localStorage = { getItem: () => null, setItem() {} };
 const { crearInstantaneas } = await import('../../src/assets/js/ui/instantaneasPaneles.js');
-const { crearMandosQueGiran, REPOSO_MS, LAMINA_MANDOS, COMPUESTOS } = await import('../../src/assets/js/ui/mandosQueGiran.js');
+const { crearMandosQueGiran, REPOSO_MS, LAMINA_MANDOS, COMPUESTOS, CHAPA_VIEJA_MS, chapasDe } = await import('../../src/assets/js/ui/mandosQueGiran.js');
 const { Knob } = await import('../../src/assets/js/ui/knob.js');
 
 const medir = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }); };
@@ -287,6 +287,198 @@ describe('Los mandos que giran', () => {
       fader.setAttribute('aria-valuenow', '6');
       await pausa(200);
       assert.equal(fotos.length, 1, 'el fader');
+    });
+  });
+
+  describe('con la chapa de debajo hecha de antemano (design/coste/LEEME.md, «IMG5»)', () => {
+    let hechas, subidas, rato, crear, alHacer;
+    /** Lo que hay pintado debajo: un color por columna, salvo lo que se ponga en `manchas`. */
+    let manchas;
+    beforeEach(async () => {
+      [hechas, subidas, rato, alHacer, manchas] = [[], [], async () => true, null, new Map()];
+      crear = document.createElement;
+      document.createElement = function (que, ...x) {
+        if (que !== 'canvas') return crear.call(document, que, ...x);
+        return {
+          width: 0, height: 0, getContext: () => ({
+            drawImage() {}, putImageData() {},
+            getImageData: (x, y, width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4).fill(manchas.get(x) ?? 9) })
+          })
+        };
+      };
+      girando.destruir();
+      inst.destruir();
+      const fotografo = {
+        async fotografiar(panel, _, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ entera: true, sin: escondidos(c) }); return { width: 1 }; },
+        async fotografiarTrozo(panel, _, trozo, { limpiar }) { const c = panel.cloneNode(true); limpiar(c); fotos.push({ trozo, sin: escondidos(c) }); await revelado?.(); return { lienzo: { width: 1 }, x: 0, y: 0, pasos: [1] }; },
+        fotografiarLamina: async (piezas, { ancho, alto }) => ({ width: ancho, height: alto })
+      };
+      girando = crearMandosQueGiran({
+        panel: (id) => document.getElementById(id), fotografo, escala: 2, deLejos: () => lejos, alGirar: () => fotogramas++,
+        rehacer: (id, cuales) => inst.rehacerEsos(id, cuales), ahora: () => performance.now() + desfase, enTanda: () => inst.enTanda(),
+        chapas: {
+          ratoLibre: () => rato(),
+          async fotografiar(id, quitar) { const c = document.getElementById(id).cloneNode(true); quitar(c); hechas.push({ id, sin: escondidos(c) }); await alHacer?.(); return { width: 1520, height: 1520 }; },
+          subir: (nombre, { width, height }) => { subidas.push({ nombre, width, height }); pintor.subir(nombre); },
+          tiene: (nombre) => pintor.tiene(nombre), olvidar: (id, mando) => inst.olvidar(id, mando)
+        }
+      });
+      inst = crearInstantaneas({
+        ids: ['panel-1', 'panel-output'], inner: document.getElementById('inner'), activo: () => true, alPintar() {}, fotografo, aparte: girando, leer: girando.leer,
+        alCambiar: (id, _, donde) => girando.tocado(id, donde),
+        trozos: { cuando: () => 0, poner: (id, { trozo, leido }) => girando.puesta(id, leido, trozo), puesto() {}, esperar() {} }
+      });
+      for (const e of inst.estado.values()) { e.sucio = false; e.cambiado.clear(); }
+    });
+    afterEach(() => { document.createElement = crear; });
+    const listas = async () => { await girando.preparar(['panel-1']); await pausa(5); };
+
+    it('se hacen todas en una foto sin ningún mando, y las iguales van una vez', async () => {
+      manchas.set(158, 20);                     // debajo del tercero hay otra cosa
+      await listas();
+      assert.deepEqual(hechas, [{ id: 'panel-1', sin: 12 }]);
+      assert.equal(girando.cuantos().chapas, 12);
+      const [{ nombre, width, height }] = subidas;
+      assert.equal(nombre, chapasDe('panel-1'));
+      // 40 de caja y uno de borde a cada lado, a dos píxeles: dos distintas
+      assert.deepEqual([width, height], [512, 84]);
+      assert.equal(girando.cuantos().bytesChapas, 512 * 84 * 4);
+    });
+
+    it('al segundo cambio ya se pinta aparte, sobre su chapa, y no pide foto ninguna', async () => {
+      await listas();
+      await girar(0, 151);
+      assert.equal(girando.cuantos().sueltos, 0, 'uno suelto es un patch');
+      await girar(0, 152);
+      assert.equal(girando.cuantos().sueltos, 1);
+      assert.equal(fotogramas, 1, 'en el fotograma siguiente');
+      girando.componer(pintor);
+      const [panel, chapa, gira] = hechos[0].lista;
+      assert.deepEqual([panel.de, chapa.de, gira.de], ['panel-1', chapasDe('panel-1'), LAMINA_MANDOS]);
+      assert.ok(chapa.fondo, 'sustituye a la foto, que aún lleva el mando donde estaba');
+      const [dx, dy] = [panel.trozo.x * 760 - panel.x, panel.trozo.y * 760 - panel.y];
+      assert.deepEqual([chapa.x + dx, chapa.y + dy, chapa.ancho, chapa.alto], [19, 39, 42, 42], 'su caja y un px de borde');
+      await pausa(200);
+      assert.deepEqual(fotos, [], 'ni la que ya estaba pedida');
+      assert.equal(inst.estado.get('panel-1').sucio, false);
+    });
+
+    it('si lo que había pedido foto era también otra cosa, la foto se hace, y sin él', async () => {
+      await listas();
+      document.querySelectorAll('.knob-value')[5].style.color = 'red';
+      await girar(0, 151);
+      await girar(0, 152);
+      await pausa(200);
+      assert.equal(fotos.length, 1);
+      assert.ok(fotos[0].trozo.x > 100, 'solo lo otro');
+    });
+
+    it('con una foto ya sin él, se compone sobre ella; si luego sale una con él, otra vez sobre su chapa', async () => {
+      await listas();
+      await girar(0, 151);
+      await girar(0, 152);
+      const deQue = () => { girando.componer(pintor); return hechos.at(-1).lista.map(q => q.de); };
+      assert.ok(deQue().includes(chapasDe('panel-1')));
+      girando.puesta('panel-1', girando.leer('panel-1'));
+      assert.ok(!deQue().includes(chapasDe('panel-1')));
+      girando.puesta('panel-1', new Set());
+      assert.ok(deQue().includes(chapasDe('panel-1')));
+    });
+
+    it('para, y vuelve a girar antes de que salga su foto: esa foto no lo deja doble', async () => {
+      await listas();
+      await girar(0, 151);
+      await girar(0, 152);
+      let soltar;
+      revelado = () => new Promise(r => { soltar = r; });
+      pasar(REPOSO_MS);
+      await pausa(REPOSO_MS / 3 + 200);
+      assert.equal(fotos.length, 1, 'la de volver');
+      await girar(0, 153);
+      await girar(0, 154);
+      soltar();
+      revelado = null;
+      await pausa(200);
+      assert.equal(girando.cuantos().sueltos, 1);
+      assert.equal(fotos.length, 1, 'sin otra foto');
+      girando.componer(pintor);
+      assert.ok(hechos.at(-1).lista.some(q => q.de === chapasDe('panel-1')), 'la foto lo lleva: se tapa');
+    });
+
+    it('sin la chapa hecha, espera a su foto, como antes', async () => {
+      rato = () => new Promise(() => {});
+      await listas();
+      for (const a of [151, 152]) await girar(0, a);
+      assert.equal(girando.cuantos().sueltos, 0);
+      await pausa(200);
+      assert.deepEqual(fotos.map(f => f.sin), [1]);
+      assert.equal(girando.cuantos().sueltos, 1);
+    });
+
+    it('si la tarjeta ha perdido las chapas, también', async () => {
+      await listas();
+      pintor.borrar(chapasDe('panel-1'));
+      for (const a of [151, 152]) await girar(0, a);
+      assert.equal(girando.cuantos().sueltos, 0);
+    });
+
+    it('lo que cambia debajo de un mando deja vieja su chapa y no las otras; un mando no toca ninguna', async () => {
+      await listas();
+      const debajo = document.createElement('i');
+      document.querySelector('#panel-1 > div').appendChild(debajo);
+      medir(debajo, 15, 25, 3, 3);
+      await pausa(0);
+      assert.equal(girando.cuantos().chapas, 0, 'algo nuevo, que no se sabe dónde va: todas');
+      await new Promise(r => setTimeout(r, CHAPA_VIEJA_MS + 50));
+      assert.equal(girando.cuantos().chapas, 12, 'y se rehacen solas, cuando se está quieto');
+      assert.equal(hechas.length, 2);
+      debajo.style.color = 'red';
+      await pausa(0);
+      assert.equal(girando.cuantos().chapas, 11);
+      document.querySelectorAll('.knob')[4].style.color = 'red';
+      await girar(5, 151);
+      assert.equal(girando.cuantos().chapas, 11, 'los mandos no salen en ellas');
+    });
+
+    it('si eso pasa mientras se hacen, no vale la que se estaba haciendo', async () => {
+      let soltar;
+      const debajo = document.querySelectorAll('.knob-value')[0];
+      alHacer = () => new Promise(r => { soltar = r; });
+      await listas();
+      debajo.style.color = 'red';
+      await pausa(0);
+      soltar();
+      await pausa(5);
+      assert.equal(girando.cuantos().chapas, 11);
+    });
+
+    it('si pasa con el mando girando sobre ella, se pide una foto sin él', async () => {
+      // Más pequeño que el mando: su trozo de foto no lo abarca, y solo no bastaría
+      const marco = document.createElement('b');
+      marco.innerHTML = '<i></i>';
+      document.querySelector('#panel-1 > div').appendChild(marco);
+      const debajo = marco.firstChild;
+      for (const el of [marco, debajo]) medir(el, 11, 21, 2, 2);
+      await pausa(300);
+      // Aquí nadie sube la entera que eso pide
+      inst.estado.get('panel-1').cambiado.clear();
+      fotos.length = 0;
+      await listas();
+      for (const a of [151, 152]) await girar(0, a);
+      debajo.style.color = 'red';
+      await pausa(200);
+      assert.deepEqual(fotos.map(f => f.sin), [1]);
+      girando.componer(pintor);
+      assert.ok(!hechos.at(-1).lista.some(q => q.de === chapasDe('panel-1')), 'y desde ahí, sobre la foto');
+    });
+
+    it('si no se pueden hacer, todo va como sin ellas', async () => {
+      rato = async () => { throw new Error('sin memoria'); };
+      await listas();
+      for (const a of [151, 152]) await girar(0, a);
+      await pausa(200);
+      assert.equal(girando.cuantos().sueltos, 1);
+      assert.equal(fotos.length, 1);
     });
   });
 

@@ -251,7 +251,8 @@ public:
   double lleva() override { return hzAhora_; }
   void otraCola(grafo::ColaDeEntrada* cola) override {
     Entra *antes = llega_, *e = antes == entra_ ? entra_ + 1 : entra_; n_->aLaTarjeta.prepara(cola->fs);   // que no esté sin su filtro cuando empiece a entrar
-    *e = *antes; e->cola = cola; e->bloque = 0; llega_ = e; vuelta(); antes->cola->desenchufar();
+    *e = {cola, {}, 0, antes->quien, antes->unidos}; std::copy(antes->puerto, antes->puerto + ENTRAN, e->puerto); llega_ = e;   // `bloque` no se copia: lo escribe el hilo del sonido
+    vuelta(); antes->cola->desenchufar();
   }
   std::string porque() { return "la tarjeta ha desaparecido, o PipeWire se ha cerrado"; }
   void cierra() { if (cliente_ && !cayo_) llama<int>("jack_client_close", cliente_); cliente_ = nullptr; }

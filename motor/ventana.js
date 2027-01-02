@@ -130,6 +130,7 @@ export function VENTANA(CONTEXTO, api) {
     try {
       const dicho = await respuesta(contestan.entradas, () => !!guardado);
       if (dicho.entradas === n) { if (suyo && micro === suyo && pedidas === orden) comprobar(pedido, dicho); return; }
+      if (suyo && dicho.sigue) throw new Error(`no se ha podido abrir ${pedido.nombre ? `«${pedido.nombre}»` : 'el de por defecto'}, y sigue el de antes, «${dicho.sigue}»`);
       throw new Error(`el programa de sonido no puede ${n === 14 ? 'abrir las catorce entradas' : n ? 'abrirlo' : 'cerrarlas'}`);
     }
     catch (e) { if (pedidas === orden) pedidas = null; throw e; }   // no se sabe qué ha quedado: la próxima, aunque sea la misma, se pide

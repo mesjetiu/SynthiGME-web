@@ -35,7 +35,7 @@ before(async () => {
   g.multicanalAPI = { posible: true, activo: false, fallo: (m) => fallos.push(m), dejar() {}, abrirEntradas: () => Promise.reject(new Error('las de antes')), cerrarEntradas() { throw new Error('las de antes'); } };
   VENTANA(CONTEXTO, { hz: 48000, bloque: 256, tomas: true, alDecir: (f) => { di = f; }, alCaer() {}, microDelSistema: async () => sistema?.cual() ?? null, alCambiarMicro: (f) => { cambia = f; }, mandar: (t) => {
     mandado.push(t);
-    for (const [, que, x] of t.matchAll(/^! (tomas|entradas) (si|no|\d+)/gm)) { const r = contesta(que, que === 'tomas' ? x === 'si' : +x); if (r !== undefined) setTimeout(() => di([r?.de === undefined ? { [que]: r } : r]), tarda[que]); }
+    for (const [, que, x] of t.matchAll(/^! (tomas|entradas) (si|no|\d+)/gm)) { const r = contesta(que, que === 'tomas' ? x === 'si' : +x); if (r !== undefined) setTimeout(() => di([Object(r) === r ? r : { [que]: r }]), tarda[que]); }
   } });
   web = await import('../../src/assets/js/multicanal.js'); ajustes = await import('../../src/assets/js/audioSetup.js');
   ctx = new g.AudioContext({ latencyHint: 'interactive' }); await ctx.resume();
@@ -226,6 +226,11 @@ describe('el micrófono con el motor nuevo', () => {
       assert.match((await elige('a', LISTA, dice('Casa', 0)))[1], /No se encuentra el micrófono «Micro»: entra «Casa»/);
       assert.match((await elige('a', LISTA, dice('', 0, 0)))[1], /El micrófono no entra: no se encuentra «Micro»/);
       assert.match((await elige('default', [micro('default', 'Default')], dice('', 0, 0)))[1], /El micrófono no entra: no se encuentra el de por defecto/);
+    });
+    it('si el nuevo no se puede abrir y sigue el de antes, se dice cuál sigue', async () => {
+      const no = (que, x) => (x ? { entradas: false, sigue: 'Micro 2' } : x);
+      assert.match((await elige('a', LISTA, no))[1], /no se ha podido abrir «Micro», y sigue el de antes, «Micro 2»/);
+      assert.match((await elige('default', [micro('default', 'Default')], no))[1], /no se ha podido abrir el de por defecto, y sigue el de antes, «Micro 2»/);
     });
     it('si la lista falla, se pide por su nombre, como siempre', async () => { const l = [micro('a', 'Micro')]; l.filter = () => { throw new Error('sin lista'); }; assert.deepEqual(await elige('a', l, dice('Micro')), ['! entradas 2 Micro']); });
     it('lo que conteste de uno que ya se ha soltado no se dice', async () => { tarda.entradas = 15; micros.hay = LISTA; contesta = dice('Casa', 0); await app._reconnectSystemAudioInput('a'); app._disconnectSystemAudioInput(); await espera(40); assert.deepEqual(letreros, []); });

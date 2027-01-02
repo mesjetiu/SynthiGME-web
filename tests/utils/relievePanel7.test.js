@@ -154,8 +154,9 @@ describe('los faders y las perillas se mueven sin foto nueva', () => {
     const cambiados = uno.mover({ asa: asas(650), perilla: perillas(0) });
     const nuevos = otro({ asa: asas(650), perilla: perillas(0) });
     assert.ok(cambiados.length > 0);
-    // El sitio; y la imagen, que es la de su propia textura, no se ha movido con él
-    const orden = (v) => Array.from({ length: v.length / POR_VERTICE }, (_, i) => [...v.subarray(i * POR_VERTICE, i * POR_VERTICE + 5)].map(n => n.toFixed(3)).join()).sort();
+    // El sitio, y de dónde sale la imagen (en lo que es solo color, da igual)
+    const orden = (v) => Array.from({ length: v.length / POR_VERTICE }, (_, i) => [...v.subarray(i * POR_VERTICE, (i + 1) * POR_VERTICE)])
+      .map(([x, y, h, a, b, , , , mezcla, , sombra]) => [x, y, h, ...(mezcla < 1 || sombra ? [a, b] : [])].map(n => n.toFixed(3)).join()).sort();
     assert.deepEqual(orden(uno.todo()), orden(nuevos));
     assert.deepEqual(uno.mover({ asa: asas(650), perilla: perillas(0) }), [], 'quietos, no se sube nada');
   });

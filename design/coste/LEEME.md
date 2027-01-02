@@ -1694,6 +1694,8 @@ por encima del mando en el panel puede acabar en capas suyas, y no caber en la m
 
 **Por qué salen negros:** al entrar muchos mandos de golpe. Las capas pasan de 41 a 130 y las teselas de 164 a 282 MB, y el navegador dibuja un cuadro sin esperar a las de los paneles. No se queda sin memoria (tope blando, 201 MB; duro, 403; ni un aviso en las trazas). Por qué no las espera, sin saber. Lo siguiente que probar: las copias hechas antes de que suene y sin quitarlas, o un solo lienzo para todas. Hoy, sin nada de esto, hay en cada arranque un fotograma con las matrices sin agujeros.
 
+**Las copias hechas antes de sonar, a medias (2-ene-2027):** las de las 71 perillas que mueve la pieza, dos por fotograma (1,2-1,4 s), las luces todas debajo, y sin quitarlas mientras suena. 51 dibujados/s y unos 140 ms/s de tarjeta quieta; 60 y unos 80 desplazando. Falta lo que decide: si sale algo negro. Las grabaciones hechas no valen, porque las copias estaban fuera de su sitio (la posición la ganaba la hoja de estilos del mando); corregido, en pausa coinciden con su mando. Sin medir: la memoria, el zoom, de lejos y otra pieza.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

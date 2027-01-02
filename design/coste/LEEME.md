@@ -1663,6 +1663,56 @@ La regla pedía la mitad de fotos **y** 200 ms menos de código. La sexta vuelta
 - **El sitio libre lo ocupan otras**, como se temía: el panel 7 pasa de 0,66 a 1,33 por segundo. Las demás son casi todas de mandos que paran, trozos de un 2 a un 5 % del panel.
 - **Lo que pesa es el panel 7**: callarlo quita unos 355 ms de código por segundo y sube de unos 41 a unos 56 fotogramas. Es otro trabajo, porque su foto es también la piel del relieve.
 
+### Los faders y los panoramas del panel 7, sin su foto (IMG4, 2-ene-2027; prototipo, sin publicar)
+
+**Solo, no llega. Junto con los mandos que giran de IMG2 (rama `img1`), sí.** Las cifras, al final.
+
+**Qué cuesta la foto entera del 7** (página quieta, 1480×924, densidad 2, Chromium sin tarjeta; mediana de ocho; el lado, 1520 px):
+
+| Paso | ms |
+|---|---|
+| Copiar el panel (681 nodos) | 1,7 |
+| Pasarlo a texto | 0,9 |
+| Dibujarlo, a franjas | 194 |
+| Lo demás hasta acabarla (estilos, leer la imagen, esperas) | unos 50 |
+| **La foto** | **247** |
+| Subirla a la tarjeta, con sus reducciones (aparte) | 10 |
+| El relieve (leer los mandos y rehacer sus triángulos) | 0,9 |
+
+**Qué se mueve en la tocata, de 131 a 137 s:** solo faders (unos 120 cambios por segundo, todos en su número, que está escondido) y perillas (unos 90, su giro). Nada más.
+
+**Por qué no va por trozos:** harían falta 11 o 12 a la vez (de 8 a 14) y el tope son 6. Por tamaño cabrían: el 17 % del panel, y el tope es el 30 %.
+
+**Los dos caminos:**
+
+- *Un trozo por fader*: 14 ms cada uno, más unos 10 de subirlo, que rehace las reducciones de toda la textura. Con 11, unos 260 ms: lo mismo que la foto entera. (Echando la cuenta; no está probado.)
+- *Las piezas aparte* (el elegido): el relieve ya tiene la forma de cada fader y de cada perilla. Se corre la del fader y se gira el dibujo de la tapa de la perilla, y solo se suben esos números. El asa no sale en la foto: va en su textura, con su sombra. Y se mueven en cada fotograma, no cada 400 ms.
+
+**Las cifras** (seis vueltas alternadas en cada tanda, la misma tocata, sin escena; medianas, y de la menor a la mayor). La regla: 200 ms menos de código por segundo **y** 10 fotogramas/s más.
+
+| | Código, ms por segundo | Fotogramas/s | Fotos del 7 por segundo | Contra main |
+|---|---|---|---|---|
+| **Tanda 1:** main | 791 (782-804) | 38,7 (34-41) | 0,78 | |
+| El prototipo | 796 (777-813) | 35,5 (32-38) | 0,17 | 5 más; 3,2 menos: **no llega** |
+| El panel 7 callado (el techo) | 787 (776-795) | 35,7 (34-37) | 0 | 4 menos; 3,0 menos |
+| **Tanda 2:** como main | 790 (767-794) | 39,5 (37-41) | 0,94 | |
+| Solo IMG2 | 768 (751-796) | 38,8 (26-42) | 1,33 | 22 menos; 0,7 menos: no llega |
+| **IMG2 y el prototipo** | **456** (442-462) | **55,8** (55-57) | 0,17 | **333 menos; 16,3 más: llega** |
+
+- **Por qué no llega solo:** el techo de 421 ms se midió con IMG2 puesto. Sobre main, ni callando el 7 entero se ahorra: el sitio lo ocupan las fotos del 3 (de 0,8 a 1,3 por segundo) y las del 1. Con los dos, las del 1 y del 3 siguen siendo otras tantas, pero acaban antes (133 y 152 ms, contra 347 y 635).
+- «Como main», en la tanda 2, lleva también el arreglo de lo que no se ve (`esSinVerse`); da lo mismo que main.
+- La del 7 que queda (0,17) es una por pasada. No se ha mirado quién la pide.
+
+**¿Se ve igual?** Con los ocho faders y las veinte perillas movidos, contra la foto del mismo estado, el panel se diferencia en 0,09 de media y 67 en el peor píxel (de 0 a 255). **Aún no cumple** la regla de IMG2 (0,05 / 3), que se medía mando a mando. A simple vista no se nota. Una sola postura y un solo tamaño.
+
+**Lo que falta:**
+
+- Ese peor píxel: de dónde sale, mando a mando. La tapa de la perilla se gira con su luz dibujada, y el asa se reduce aparte.
+- **La vista plana**: no hay relieve y todo va como antes, pero al pasar a ella la foto hecha inclinada no lleva asas hasta que algo la pida. Hay que pedirla al cambiar.
+- La perilla del reloj, las teclas, los interruptores y los joysticks siguen con su foto.
+- Lo que queda de IMG2, que también tiene que verse igual. Las dos ramas chocan solo en `leer` y en `aparte`, en `ui/vistaHibrida.js`.
+- Con el mueble pintándose y con tarjeta, sin medir.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

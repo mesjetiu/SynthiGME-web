@@ -1553,6 +1553,20 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 - **Sin medir:** una tableta o un móvil (aquí pinta el procesador, y allí la tarjeta gráfica: las cifras no se trasladan), Firefox y WebKit.
 - **Los mandos, antes que su tecla** (`mandos_y_tecla.mjs`, frenada 4 veces, dos vueltas iguales): los trece que se pudieron mirar llegan de 6 a 126 muestras antes, menos de un bloque (3 ms). Son cuatro del oscilador 1, tres del paso bajo, dos de la salida, tres de la envolvente y una octava. El ruido, el paso alto y el anillo no están en ese patch: sin mirar. Solo en Chromium.
 
+**Ya publicado, una demo entera** («Sobre un bajo de Bach», 148 s, `demo_entera.mjs`, Chromium sin tarjeta gráfica, seis núcleos). No falta ni sobra ninguna tecla, ni queda ninguna puesta.
+
+- **A su hora:** el p95 del retraso baja de 107-351 ms a 37-57, y llegan más de 20 ms tarde 9 teclas de 148, contra 113 y 118. Las que quedan tarde esperan a un pin que la página aún no ha puesto: se decidió así, para que no suenen sin su cable.
+- **Los cortes del sonido** los pone la falta de procesador, no esta manera de entregar. Con la misma carga en las dos versiones, alternadas (`huecos`, de 10 ms cada uno; tres programas dando vueltas en «agobiada»):
+
+| | Antes | Después |
+|---|---|---|
+| Sin nada más | 21, 10 (y 2.618, que no vale: 2,5 núcleos ocupados por otros) | 9, 17, 12 |
+| Agobiada | 872, 1.079, 6.409 | 1.397, 887 (y 8.551, que no vale: 4,4 núcleos en vez de tres) |
+
+- Regla, puesta antes: que la mediana de «después» no pase del doble de la de «antes». Cumple: 12 contra 15,5, y 1.142 contra 1.079; contando también las que no valen, 1.397 contra 1.079. En las seis agobiadas, los cortes siguen a los núcleos ocupados por lo demás y no a la versión: 2,8-2,9 núcleos, de 872 a 1.079; 3,3, 1.397; 3,8, 6.409; 4,4, 8.551.
+- Poniendo el sonido por delante de lo que dibuja (`APARTE=10`), casi se van en las dos: antes 0, 25 y 1; después 2, 8 y 5. Una página no puede pedirlo.
+- **Sin comprobar**: cuántos cortes hay en un móvil o una tableta; por qué se repite uno a los 144,8 s en dos vueltas de «después»; los graves de «Te llamo», que se desvían más de lo que varían solos (p95, 12 dB contra 4,9); y la cola de esta pieza, sin comparar.
+
 ### En qué se va la imagen mientras suena una demo (IMG1, 1-ene-2027; a medias)
 
 `imagen.mjs` toca un trozo y quita las capas de una en una, desde fuera. «Tocata», de 131 a 136 s (unos 675 eventos por segundo, unos 30 mandos y faders moviéndose), a 1480×924 y densidad 2, todos los efectos, en Chromium sin tarjeta gráfica.
@@ -1599,6 +1613,8 @@ En «Te llamo» las notas rápidas se oyeron irregulares en una tableta. `notas_
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).
 - `aplicacion.mjs`: la aplicación entera; también `sonido:ritmo`, con `LATENCIA=0.02` para el colchón. `FRENO=4` frena el hilo del sonido (pide systemd). Ocioso, un procesador baja de marcha y todo parece gastar el triple: por eso tiene un núcleo ocupado aposta.
+- `demo_entera.mjs`: una demo de principio a fin: si le llegan todas las teclas, a qué hora, con cuántos huecos y si suena como en otra versión. Con `DONDE=1`, a qué segundo cae cada hueco; con `APARTE=10`, el sonido por delante de lo demás.
+- `hilos.mjs`: lo que usa el de arriba para saber si el hilo del sonido calculaba o esperaba turno. `huecos_donde.mjs` y `huecos_sospechas.mjs` leen lo que deja: dónde y por qué, y con qué coincide.
 - `mandos_y_tecla.mjs`: un mando y una tecla en el mismo momento de una sesión, en qué muestra le llega cada uno al sonido.
 - `notas_a_su_hora.mjs`: a qué hora le llega al sonido cada tecla de una demo, con la página frenada, y en qué estaba la página.
 - `huecos.mjs`: los huecos con cada colchón, y `--validar`. `freno.mjs`: el freno que usa; solo, se mide a sí mismo.

@@ -1789,9 +1789,13 @@ Una vez en marcha, la rama va mejor: del primer cambio al segundo, 114 ms contra
 
   Lo que crece es la carga de cada imagen, que espera detrás del fotograma. Casi todo el fotograma (unos 65 ms de media) se va en que **el guion lee el lienzo**, que obliga a esperar
   al dibujo; prepararlo la página cuesta de 1 a 3 ms. Así que una parte del retraso la pone la propia medida, y fuera de ella será menor; cuánto, sin medir.
-- **El arreglo, sin hacer**: que lo que gira no pida fotograma mientras haya una tanda en marcha y en ella algún mando que aún espera su foto (`fuera` y no `suelto`), salvo 300 ms
-  sin pintar; y al acabar la tanda, si se ha callado alguno, uno. Cada panel acabado ya pinta (`puesto`), como en `main`. Lo probado a mano es más bruto: calla siempre que hay tanda,
-  sin tope y sin el fotograma del final. Su precio, a la vista ahí: del primer cambio al segundo, 225 ms en vez de 112. Falta ver qué le hace al ahorro y a la tocata.
+- **El arreglo, hecho y sin medir** (IMG5f2, 2-ene-2027; `avisarDeGiro`, en `ui/mandosQueGiran.js`). Mientras se hace una tanda de trozos y algún mando espera en ella su foto
+  (`fuera` y no `suelto`), los que ya giran no piden fotograma si se ha pintado hace menos de 300 ms. Cada panel acabado ya pinta (`puesto`), como en `main`.
+  - Lo callado lleva su propio reloj: sale a los 300 ms del último pintado, aunque no se mueva nadie más, la tanda acabe mal o se cancele. No hace falta que la tanda avise al acabar.
+  - Con el dedo puesto, o la vista en marcha, no se calla nada: la tanda está parada esperando, y el mando que se toca iría a tres fotogramas por segundo.
+  - Si los únicos que esperan son los que vuelven a la foto, tampoco: esos ya se ven moverse, aparte.
+  - Su precio, visto al probarlo a mano (más bruto: sin tope y sin reloj): del primer cambio al segundo, 225 ms en vez de 112.
+  - Fijado en `tests/ui/mandosQueGiran.test.js` y `tests/ui/vistaHibrida.test.js`. Falta ver cuánto adelanta, y qué le hace al ahorro y a la tocata.
 - **La tocata, sin cifra**: de 131 a 137 s casi todos los mandos giran sin parar desde antes, y el guion solo contaba los que arrancaban después. Corregido para contar la
   entrada, y también que un giro de pasitos se compare con lo último visto; las dos correcciones, sin correr.
 

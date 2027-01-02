@@ -16,7 +16,7 @@ const [, , donde, que] = process.argv; if (!donde) { console.error('node motor/e
 const { dormir, abrir } = abridor(path.resolve(donde)), HZ = 48000, TARJETA = 'Interfaz16', VECES = 10, COLADO = -100, N = TOMAS.entradas.length, TONOS = TOMAS.entradas.map((_, k) => 1000 + 137 * k);
 const sonidos = mkdtempSync(path.join(process.env.SONIDOS ?? tmpdir(), 'synthi-entradas-')), corre = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8' }), puertos = (cual) => corre('pw-link', cual).split('\n').map(x => x.trim()).filter(Boolean);
 let mal = 0; const mira = (bien, dicho) => { if (!bien) mal++; console.log(`${bien ? 'bien' : 'MAL '}  ${dicho}`); }, dB = (x) => (x ? `${(20 * Math.log10(x)).toFixed(1)} dB` : '-∞ dB');
-const hasta = async (f, ms = 8000) => { for (let t = 0; t < ms; t += 200) { const x = await f(); if (x) return x; await dormir(200); } return null; };
+const hasta = async (f, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { const x = await f(); if (x) return x; await dormir(200); } return null; };
 /** Quién está unido a cada entrada nuestra, según pw-link: { input_amp_1: ['tonos14:output_AUX0'] } */
 const unidas = () => { const r = {}; let a = null; for (const x of corre('pw-link', '-i', '-l').split('\n')) if (/^\S/.test(x)) a = x.startsWith('SynthiGME:') ? x.trim().slice(10) : null; else if (a) (r[a] ??= []).push(x.replace(/^.*\|<-\s*/, '').trim()); return r; };
 const nodo = (nombre, clase, canales, dicho = nombre) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${nombre} node.description="${dicho}" media.class=${clase} object.linger=true audio.position=[ ${canales.join(' ')} ] monitor.channel-volumes=false }`);
@@ -59,12 +59,12 @@ async function catorce({ page }) {
           if (!g) return 0; const s = g.sitios.map(x => x.id); if (cruza) [s[2], s[3]] = [s[3], s[2]]; for (let k = 0; k < tomas.length; k++) await cables.poner(tomas[k], [s[k]]); return s.length;
         }, [TOMAS.entradas, que === 'cruzadas']); mira(puestos === N, `la caja de conexiones ofrece las ${puestos} del fichero`);
       }
-      const t0 = Date.now(), bien = await hasta(() => { const u = unidas(); return TOMAS.entradas.every(t => u[t]?.length === 1 && u[t][0].startsWith('tonos14:')); }), tarda = Date.now() - t0;
+      const t0 = Date.now(), bien = await hasta(() => { const u = unidas(); return TOMAS.entradas.every(t => u[t]?.length === 1 && u[t][0].startsWith('tonos14:')); }), tarda = Date.now() - t0; if (!bien) console.log(`  en ${tarda} ms no se ven unidas: ${JSON.stringify(unidas())}`);
       // Cada entrada, a la toma de salida de su número, sin pasar por el resto del Synthi
       await page.evaluate(() => { const { engine, _multichannelInputSplitter: s } = window._synthApp, { A, B } = engine.stereoBuses; [A.outputL, A.outputR, B.outputL, B.outputR, ...engine.outputBuses.map(b => b.outputNode), ...engine.treatmentSendOutputs.map(x => x.input)].slice(0, 14).forEach((n, k) => s.connect(n, k)); });
       await dormir(400); const c = await graba(1600); let cuela = 0, flojo = Infinity, fuerte = 0; const fuera = [];
       for (let k = 0; k < N; k++) for (let j = 0; j < 16; j++) { const x = nivel(c[j], TONOS[k]); if (j === k) { flojo = Math.min(flojo, x); fuerte = Math.max(fuerte, x); } else cuela = Math.max(cuela, x); if ((j === k) !== x > 0.01) fuera.push(`${TOMAS.entradas[k]} ${j === k ? 'no suena en la suya' : `suena en la ${j + 1}`}`); }
-      mira(abiertas && bien && !fuera.length && cuela / flojo < 10 ** (COLADO / 20), `${i}.ª vez: unidas a los ${tarda} ms; cada una en su canal, entre ${flojo.toFixed(4)} y ${fuerte.toFixed(4)}; lo que se cuela, ${dB(cuela / flojo)} ${fuera.slice(0, 4).join('; ')}`);
+      mira(abiertas && bien && !fuera.length && cuela / flojo < 10 ** (COLADO / 20), `${i}.ª vez: ${bien ? `unidas a los ${tarda} ms` : 'sin unir'}; cada una en su canal, entre ${flojo.toFixed(4)} y ${fuerte.toFixed(4)}; lo que se cuela, ${dB(cuela / flojo)} ${fuera.slice(0, 4).join('; ')}`);
       await modo(page, 'stereo'); const quedan = await hasta(() => !puertos('-i').some(x => x.startsWith('SynthiGME:'))); if (!quedan) mira(false, `al cerrar quedan ${puertos('-i').filter(x => x.startsWith('SynthiGME:')).join(', ')}`);
     }
     mira(!await letrero(page), `ningún letrero ${await letrero(page)}`); const { faltan, caido } = await page.evaluate(() => ({ faltan: window.__motor.faltan, caido: window.__motor.caido })); mira(!faltan.length && !caido, `no falta nada ${JSON.stringify({ faltan, caido })}`);

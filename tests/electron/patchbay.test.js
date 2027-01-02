@@ -331,6 +331,24 @@ describe('Los cables de las tomas del motor', () => {
     assert.deepEqual(estados.at(-1).tomas['Pan_1-4_L'], { unidos: ['altavoces:playback_FL'], quiere: ['altavoces:playback_FL'], elegido: null });
   });
 
+  it('si se pide, deja dicho cada cable que se pone o se quita, sea suyo o del programa', async () => {
+    const lineas = [];
+    poner();
+    bay.registro = (l) => lineas.push(l);
+    crear();
+    await calma();
+    await bay.poner('Pan_1-4_L', ['altavoces:playback_FR']);
+    await calma();
+    quitar();
+    const cables = lineas.filter(l => l.includes('Pan 1-4 L'));
+    assert.deepEqual(cables, [
+      'toma + SynthiGME:Pan 1-4 L', 'se ve + SynthiGME:Pan 1-4 L > altavoces:playback_FL',
+      'pide  + SynthiGME:Pan 1-4 L > altavoces:playback_FR', 'se ve + SynthiGME:Pan 1-4 L > altavoces:playback_FR',
+      'pide  - SynthiGME:Pan 1-4 L > altavoces:playback_FL', 'se ve - SynthiGME:Pan 1-4 L > altavoces:playback_FL',
+      'se ve - SynthiGME:Pan 1-4 L > altavoces:playback_FR', 'toma - SynthiGME:Pan 1-4 L'
+    ]);
+  });
+
   it('enseña tarjetas y programas, y nada del propio Synthi, tampoco sus dos salidas de estéreo', async () => {
     crear();
     poner();

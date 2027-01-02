@@ -57,9 +57,10 @@ class Patchbay {
    * @param {(pid: number) => boolean} [o.esNuestro] los procesos de la propia aplicación
    * @param {boolean} [o.vanYVienen] son las del motor en C++
    * @param {(motivo: string) => void} [o.alFaltar] no se pueden unir, y por qué: una vez, hasta que se pueda
+   * @param {(linea: string) => void} [o.registro] cada cable que se pide o que se ve poner y quitar, sea de quien sea; sin él, nada
    */
-  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, vanYVienen = false, alFaltar = () => {}, orden = ordenDelSistema, lanzar = spawn }) {
-    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, vanYVienen, alFaltar, orden, lanzar });
+  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, vanYVienen = false, alFaltar = () => {}, registro = null, orden = ordenDelSistema, lanzar = spawn }) {
+    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, vanYVienen, alFaltar, registro, orden, lanzar });
     /** Los puertos de las tomas ya vistos: los cables que traigan la primera vez son del programa. Aunque pw-dump se pare y vuelva */
     this.nacidas = new Set();
     this.elegidos = { ...elegidos };
@@ -111,6 +112,7 @@ class Patchbay {
   /** Un cambio en el sistema. @param {Object[]} lista lo de `pw-dump` */
   apuntar(lista) {
     if (this.parado) return; // lo que quedaba por leer
+    const antes = this.registro && new Map(this.cosas);
     for (const { id, type = '', info, metadata } of lista) {
       if (info === null) { this.cosas.delete(id); continue; }
       const tipo = type.split(':').at(-1);
@@ -120,10 +122,30 @@ class Patchbay {
       else if (tipo === 'Link') this.cosas.set(id, { tipo, de: info['output-port-id'], a: info['input-port-id'] });
       else if (tipo === 'Metadata' && metadata?.some(m => /^default\.audio\./.test(m.key))) this.cosas.set(id, { tipo, metadata });
     }
+    if (antes) this._registrar(antes);
     this._foto = null;
     this.vivo = true;
     this._avisar();
     this._esperar();
+  }
+
+  /** Para el registro: «nodo:puerto», o su número si no se sabe. */
+  _como(num, cosas = this.cosas) {
+    const p = cosas.get(num);
+    return p?.tipo === 'Port' ? `${cosas.get(p.props['node.id'])?.props['node.name'] ?? '?'}:${p.props['port.name']}` : String(num);
+  }
+
+  /** Lo que ha cambiado en los cables y en las tomas del Synthi, pedido por la caja o no. */
+  _registrar(antes) {
+    const nuestra = (nombre) => this.tomas.some(t => t.puerto === nombre);
+    const dice = (signo, c, num, cosas) => {
+      if (c.tipo === 'Port' && nuestra(this._como(num, cosas))) this.registro(`toma ${signo} ${this._como(num, cosas)}`);
+      if (c.tipo !== 'Link') return;
+      const [de, a] = [this._como(c.de, cosas), this._como(c.a, cosas)];
+      if (nuestra(de) || nuestra(a)) this.registro(`se ve ${signo} ${de} > ${a}`);
+    };
+    for (const [num, c] of antes) if (!this.cosas.has(num)) dice('-', c, num, antes);
+    for (const [num, c] of this.cosas) if (!antes.has(num)) dice('+', c, num, this.cosas);
   }
 
   _avisar() {
@@ -316,6 +338,7 @@ class Patchbay {
       this.vistos.add(clave);
       if (porDefecto) this.deSerie.add(clave);
     } else for (const claves of [this.vistos, this.deSerie]) claves.delete(clave);
+    this.registro?.(`pide  ${puesto ? '+' : '-'} ${par.map(n => this._como(n)).join(' > ')}`);
     try {
       await this.orden('pw-link', ...(puesto ? [] : ['-d']), ...par.map(String));
     } catch (err) {
@@ -327,6 +350,7 @@ class Patchbay {
   /** Con todo quieto: enlaza lo que acaba de aparecer, y aprende lo que se haya cambiado desde fuera. */
   async _revisar() {
     if (!this.vivo || this._enObra) return;
+    this.registro?.('en calma: se repasa');
     const { tomas, cables } = this.foto;
     if (this._hay(true)) this._dicho = false;
     else this._faltan('el sistema no enseña las salidas del Synthi con su nombre');

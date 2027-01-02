@@ -267,7 +267,10 @@ class Multicanal {
   }
 
   _llevarCables(opciones) {
+    // Con SYNTHIGME_CABLES=<fichero>, ahí queda cada cable que se pone o se quita, con su hora
+    const fichero = process.env.SYNTHIGME_CABLES;
     const cables = new Patchbay({
+      registro: fichero ? (linea) => fs.appendFileSync(fichero, `${new Date().toISOString().slice(11, 23)}  ${linea}\n`) : null,
       elegidos: this._leer().cables, esNuestro: this.esNuestro, alCambiar: this.alCambiarCables,
       guardar: (elegidos) => this._apuntar({ cables: elegidos }), ...opciones
     });

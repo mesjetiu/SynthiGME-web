@@ -1110,18 +1110,21 @@ export function iniciarVistaHibrida({
   const alVerse = () => { ultimaInteraccion = ahora(); inst.continuar(); };
   doc.addEventListener('synth:escenaLista', alVerse, { once: true });
 
+  /** El asa de los faders del panel 7, que se mueve en su relieve y no sale en la foto. */
+  async function cargarPiel() {
+    const asa = await cargarFondo('./assets/panels/panel7_asa.svg');
+    if (pintor.perdido) return;
+    const { capWidth, capHeight } = panel7Blueprint.outputChannelUI.fader;
+    const c = doc.createElement('canvas');
+    c.width = Math.round(capWidth * 4);
+    c.height = Math.round(capHeight * 4);
+    c.getContext('2d').drawImage(asa, 0, 0, c.width, c.height);
+    pintor.subir(PIEL_ASA, c);
+    c.width = 0;
+  }
+
   /** La sala, que solo está en el lienzo: en cuanto llega cada imagen. */
   async function cargarSala() {
-    const asa = await cargarFondo('./assets/panels/panel7_asa.svg');
-    if (!pintor.perdido) {
-      const { capWidth, capHeight } = panel7Blueprint.outputChannelUI.fader;
-      const c = doc.createElement('canvas');
-      c.width = Math.round(capWidth * 4);
-      c.height = Math.round(capHeight * 4);
-      c.getContext('2d').drawImage(asa, 0, 0, c.width, c.height);
-      pintor.subir(PIEL_ASA, c);
-      c.width = 0;
-    }
     for (const id of SALA) {
       const img = await cargarFondo(fondos[id]);
       while (moviendo) await new Promise(r => setTimeout(r, REPOSO_MS));
@@ -1141,6 +1144,8 @@ export function iniciarVistaHibrida({
     fondosListos = fondosAcabados = false;
     // Sin ella se ve todo lo demás, con el fondo negro
     await cargarSala().catch(err => log.error(`No se pudo preparar la sala: ${err?.message || err}`));
+    // Sin ella, los faders siguen saliendo en la foto
+    await cargarPiel().catch(err => log.error(`Los faders del panel 7, en la foto: ${err?.message || err}`));
     if (pintor.perdido) return;
     try {
       for (const id of FONDOS) {

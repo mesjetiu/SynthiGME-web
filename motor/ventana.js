@@ -112,29 +112,32 @@ export function VENTANA(CONTEXTO, api) {
 
   // Lo que entra de fuera. El programa tiene unas entradas o las otras: las catorce mandan, y el micrófono, si sigue ahí, vuelve al quitarlas. Así da igual en
   // qué orden los ponga y los suelte la web, que al abrir las catorce suelta el micrófono cuando ya están, y puede recibirlo mientras se abren
-  let catorce = false, micro = null, pedidas = '! entradas 0';
+  let catorce = false, micro = null, pedidas = '! entradas 0', puesto = null;   // `puesto`, el que tiene puesto el sistema, si se sabe
   /** El que ha entrado de verdad, si no es el elegido o no es seguro. Un programa que no lo diga, como hasta ahora */
-  const comprobar = ({ nombre, orden }, { de, iguales, orden: cual }) => {
+  const comprobar = ({ nombre, orden, delSistema }, { de, iguales, orden: cual }) => {
     if (de === undefined) return;
     const dice = (x) => { console.warn('[Motor]', x); letrero(x); };
     if (!de) dice(`El micrófono no entra: no se encuentra ${nombre ? `«${nombre}»` : 'el de por defecto'}`);
-    else if (nombre && !iguales) dice(`No se encuentra el micrófono «${nombre}»: entra «${de}»`);
-    else if (nombre && (orden || iguales > 1)) dice(`Hay ${Math.max(iguales, 2)} micrófonos que se llaman «${nombre}», y no es seguro cuál es cuál: entra el ${cual}.º. Si no es ese, hay que elegir otro`);
+    else if (!nombre) dice(`No se sabe qué micrófono ${delSistema ? 'tiene puesto el sistema' : 'se ha elegido'}: entra «${de}»`);
+    else if (!iguales) dice(`No se encuentra el micrófono «${nombre}»: entra «${de}»`);
+    else if (orden || iguales > 1) dice(`Hay ${Math.max(iguales, 2)} micrófonos que se llaman «${nombre}», y no es seguro cuál es cuál: entra el ${cual}.º. Si no es ese, hay que elegir otro`);
   };
   const pedirEntradas = async () => {
-    const n = catorce ? 14 : micro ? 2 : 0, orden = `! entradas ${n}${n === 2 && micro.nombre ? `${micro.orden ? `:${micro.orden}` : ''} ${micro.nombre}` : ''}`, pedido = n === 2 ? micro : null;
+    const n = catorce ? 14 : micro ? 2 : 0, orden = `! entradas ${n}${n === 2 && micro.nombre ? `${micro.orden ? `:${micro.orden}` : ''} ${micro.nombre}` : ''}`, suyo = n === 2 ? micro : null, pedido = { ...suyo };
     if (orden === pedidas) return;
     if (M.caido) throw new Error(M.caido);
     pedidas = orden; c.orden(orden);
     try {
       const dicho = await respuesta(contestan.entradas, () => !!guardado);
-      if (dicho.entradas === n) { if (pedido && micro === pedido && !catorce) comprobar(pedido, dicho); return; }
+      if (dicho.entradas === n) { if (suyo && micro === suyo && pedidas === orden) comprobar(pedido, dicho); return; }
       throw new Error(`el programa de sonido no puede ${n === 14 ? 'abrir las catorce entradas' : n ? 'abrirlo' : 'cerrarlas'}`);
     }
     catch (e) { if (pedidas === orden) pedidas = null; throw e; }   // no se sabe qué ha quedado: la próxima, aunque sea la misma, se pide
   };
   /** Cuando la web no espera a saber si ha podido ser, se dice aquí. Con el motor caído ya está dicho */
   const ponerEntradas = () => { const que = micro && !catorce ? 'El micrófono no entra' : 'Al cerrar las entradas'; pedirEntradas().catch((e) => { if (M.caido) return; console.error(`[Motor] ${que}:`, e.message); letrero(`${que}: ${e.message}`); }); };
+  // El de por defecto sigue al del sistema. Aunque se llame igual, puede ser otro, o el mismo vuelto a enchufar: se pide otra vez
+  api.alCambiarMicro?.((el) => { puesto = el; if (!micro?.delSistema) return; Object.assign(micro, el ?? { nombre: '', orden: 0 }); if (!catorce) pedidas = null; ponerEntradas(); });
   if (api.tomas) Object.assign(window.multicanalAPI, {
     abrirEntradas: async () => {
       catorce = true;
@@ -146,11 +149,13 @@ export function VENTANA(CONTEXTO, api) {
   const fuente = (ctx, mediaStream) => new c.clases.MediaStreamAudioSourceNode(ctx, { mediaStream });
   const lasCatorce = (ctx) => Object.assign(fuente(ctx, { getAudioTracks: () => [{ getSettings: () => ({ channelCount: 14 }) }] }), { port: { postMessage() {} } });
   // Al programa solo le sirve el nombre: los identificadores de Chromium son suyos. Cuál es de dos que se llaman igual lo dice el orden de la lista
-  // del navegador, que hay que esperar. Quién hay detrás del de por defecto no lo dice, ni por el grupo (medido): se pide sin nombre. La lista se mira al dar el micrófono, antes de que la web haga su fuente
+  // del navegador, que hay que esperar. Quién hay detrás del de por defecto no lo dice, ni por el grupo (medido): se le
+  // pregunta al sistema (electron/microDelSistema.cjs), y si no se sabe, se pide sin nombre. La lista se mira al dar el micrófono, antes de que la web haga su fuente
   const limpio = (x) => (x ?? '').replace(/\s+/g, ' ').trim(), elegidos = new WeakMap(), { mediaDevices: aparatos } = globalThis.navigator ?? {};
   const quien = async (pista) => {
-    const id = pista.getSettings().deviceId, hay = (await aparatos.enumerateDevices()).filter(x => x.kind === 'audioinput'), suyos = hay.filter(x => x.deviceId !== 'default');
-    const el = hay.find(x => x.deviceId === id); if (!el || id === 'default') return null;
+    const id = pista.getSettings().deviceId; if (id === 'default') { puesto = await api.microDelSistema?.() ?? null; return null; }
+    const hay = (await aparatos.enumerateDevices()).filter(x => x.kind === 'audioinput'), suyos = hay.filter(x => x.deviceId !== 'default');
+    const el = hay.find(x => x.deviceId === id); if (!el) return null;
     const nombre = limpio(el.label), iguales = suyos.filter(x => limpio(x.label) === nombre); return { nombre, orden: iguales.length > 1 ? iguales.indexOf(el) + 1 : 0 };
   };
   if (aparatos?.getUserMedia) {
@@ -162,7 +167,8 @@ export function VENTANA(CONTEXTO, api) {
     };
   }
   const microfono = (ctx, mediaStream) => {
-    const pista = mediaStream?.getAudioTracks()[0], yo = { ...(elegidos.get(mediaStream) ?? { nombre: pista?.getSettings?.().deviceId === 'default' ? '' : limpio(pista?.label) }) };
+    const pista = mediaStream?.getAudioTracks()[0], delSistema = pista?.getSettings?.().deviceId === 'default';
+    const yo = delSistema ? { nombre: '', ...puesto, delSistema } : { ...(elegidos.get(mediaStream) ?? { nombre: limpio(pista?.label) }) };
     micro = yo; ponerEntradas(); const nodo = fuente(ctx, mediaStream);   // se pide delante: la que nace ya enchufada no sale en «faltan»
     nodo.disconnect = function (...a) { c.clases.MediaStreamAudioSourceNode.prototype.disconnect.apply(this, a); if (!a.length && micro === yo) { micro = null; ponerEntradas(); } };
     return nodo;

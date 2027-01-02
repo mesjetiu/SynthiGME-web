@@ -15,6 +15,7 @@ const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
 const { SonidoNativo } = require('./sonidoNativo.cjs');
 const { Motor, pedido: motorPedido } = require('./motor.cjs');
+const { MicroDelSistema } = require('./microDelSistema.cjs');
 const { BloquesCortos } = require('./bloquesCortos.cjs');
 const { AvisosDeArranque } = require('./avisosDeArranque.cjs');
 const { abrirAlSalir } = require('./reabrir.cjs');
@@ -75,6 +76,12 @@ const motor = motorPedido() ? new Motor({
   alTomas: (puestas) => multicanal.tomasDelMotor(puestas),
   alCaer: (motivo) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:caido', motivo);
+  }
+}) : null;
+/** Qué micrófono es el de por defecto (microDelSistema.cjs): solo con el motor en C++, que los pide por su nombre */
+const microDelSistema = motor && process.platform === 'linux' ? new MicroDelSistema({
+  alCambiar: (el) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:otroMicro', el);
   }
 }) : null;
 /** Algo del motor que tiene que leer quien lo usa (motor/ventana.js) */
@@ -591,6 +598,7 @@ ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
 if (motor) {
   ipcMain.on('motor:abrir', async (event) => { event.returnValue = await motor.paraLaPagina(); });
   ipcMain.on('motor:ordenes', (event, texto) => motor.ordenes(texto));
+  ipcMain.handle('motor:micro', () => microDelSistema?.cual() ?? null);
 }
 
 // Los bloques de sonido cortos (bloquesCortos.cjs)
@@ -641,6 +649,7 @@ app.on('will-quit', async () => {
   sonidoNativo.pararYa();
   motor?.pararYa();
   multicanal.parar();
+  microDelSistema?.parar();
   if (volverAAbrir) {
     const args = process.argv.slice(1);
     if (process.env.APPIMAGE) abrirAlSalir(process.env.APPIMAGE, args);

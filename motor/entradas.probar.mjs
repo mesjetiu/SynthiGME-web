@@ -3,7 +3,7 @@
 //   xvfb-run -a node motor/entradas.probar.mjs <carpeta> [cruzadas|micros]
 // Un tono distinto a cada entrada, con pw-play y por los cables de la aplicación; cada una sale por una toma, y se graba: cada tono en su canal y en ningún otro. Diez veces
 // a dieciséis y a estéreo. Con «cruzadas», dos entradas cambiadas de sitio: tiene que salir con error. Con «micros», se elige en Ajustes cada uno de los que da Chromium, y
-// tiene que entrar ese, y si hay dos que se llaman igual, decirse además cuál: hace falta también un servidor de PulseAudio (el de PipeWire) en PULSE_SERVER, que es por donde los ve Chromium.
+// tiene que entrar ese, y si hay dos que se llaman igual, decirse además cuál; con el de por defecto, el que tenga puesto el sistema, también al cambiarlo y al desenchufarlo: hace falta también un servidor de PulseAudio (el de PipeWire) en PULSE_SERVER, que es por donde los ve Chromium.
 // Hacen falta pw-cli, pw-link, pw-metadata, pw-play y pw-record, y que no sea el PipeWire con el que se trabaja. SONIDOS, dónde se graba: mejor en memoria
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -91,6 +91,15 @@ async function micros({ page }) {
       const entra = quien(), dicho = await letrero(page), pide = await page.evaluate(() => window.__pide.at(-1)), casan = Object.keys(LISTA).filter(k => LISTA[k] === m.label), suyo = m.deviceId === 'default' ? DEFECTO : casan[hay.filter(x => x.deviceId !== 'default' && x.label === m.label).indexOf(m)];
       const bien = entra === suyo && !!dicho === casan.length > 1;
       mira(bien, `«${m.label}»: se pide «${pide}», entra ${entra}${dicho ? `, y se dice: ${dicho}` : ', sin decir nada'}`);
+    }
+    // Con el de por defecto puesto, se cambia en el sistema, y se quita el que esté: entra siempre el que diga el sistema
+    await page.evaluate(() => window._synthApp._reconnectSystemAudioInput('default')); await dormir(1500);
+    const delSistema = () => JSON.parse(corre('pw-dump')).flatMap(x => x.metadata ?? []).find(x => x.key === 'default.audio.source')?.value?.name;
+    for (const [id, quita] of [['cascos_m'], ['mic_a'], ['mic_b'], ['mic_b', true]]) {
+      await page.evaluate(() => document.getElementById('motor-aviso')?.remove());
+      if (quita) corre('pw-cli', 'destroy', id); else corre('pw-metadata', '0', 'default.configured.audio.source', JSON.stringify({ name: id }), 'Spa:String:JSON'); await dormir(2000);
+      const entra = quien(), dicho = await letrero(page), suyo = delSistema(), dos = Object.values(LISTA).filter(x => x === LISTA[suyo]).length > 1;
+      mira(entra === suyo && (quita ? suyo !== id : suyo === id) && !!dicho === dos, `${quita ? 'se desenchufa' : 'el sistema pasa a'} ${id}: el del sistema es ${suyo}, entra ${entra}${dicho ? `, y se dice: ${dicho}` : ', sin decir nada'}`);
     }
   } finally { corre('pw-metadata', '-d', '0', 'default.configured.audio.source'); for (const id of ['cascos_s', ...nuestros]) try { corre('pw-cli', 'destroy', id); } catch { /* no llegó a estar */ } }
 }

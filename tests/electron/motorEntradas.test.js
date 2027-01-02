@@ -7,13 +7,17 @@ import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
 import { VENTANA } from '../../motor/ventana.js';
 import { CONTEXTO } from '../../motor/contexto.js';
+
+const { MicroDelSistema } = createRequire(import.meta.url)('../../electron/microDelSistema.cjs');
 
 setFlagsFromString('--expose-gc'); const basura = runInNewContext('gc');
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 const guardado = new Map(), letreros = [], fallos = [];
-let web, ajustes, ctx, di, mandado = [], app, contesta, tarda, micros = [];
+let web, ajustes, ctx, di, mandado = [], app, contesta, tarda, micros = [], sistema = null, cambia = () => {};
 /** Lo que se le ha pedido al programa de las entradas, en orden */
 const pedido = () => mandado.join('').split('\n').filter(l => l.startsWith('! entradas'));
 const hasta = async (f) => { for (let i = 0; i < 300; i++) { const x = f(); if (x) return x; await espera(1); } throw new Error(`no llega: ${mandado.join('---\n')}`); };
@@ -29,7 +33,7 @@ before(async () => {
   Object.defineProperty(g, 'navigator', { configurable: true, value: { userAgent: 'node', mediaDevices: { enumerateDevices: async () => micros.hay ?? [], getUserMedia } } });
   for (const k of ['AudioContext', 'AudioWorkletNode', 'GainNode', 'MediaStreamAudioSourceNode']) g[k] = class { constructor() { throw new Error(`${k} del navegador`); } };
   g.multicanalAPI = { posible: true, activo: false, fallo: (m) => fallos.push(m), dejar() {}, abrirEntradas: () => Promise.reject(new Error('las de antes')), cerrarEntradas() { throw new Error('las de antes'); } };
-  VENTANA(CONTEXTO, { hz: 48000, bloque: 256, tomas: true, alDecir: (f) => { di = f; }, alCaer() {}, mandar: (t) => {
+  VENTANA(CONTEXTO, { hz: 48000, bloque: 256, tomas: true, alDecir: (f) => { di = f; }, alCaer() {}, microDelSistema: async () => sistema?.cual() ?? null, alCambiarMicro: (f) => { cambia = f; }, mandar: (t) => {
     mandado.push(t);
     for (const [, que, x] of t.matchAll(/^! (tomas|entradas) (si|no|\d+)/gm)) { const r = contesta(que, que === 'tomas' ? x === 'si' : +x); if (r !== undefined) setTimeout(() => di([r?.de === undefined ? { [que]: r } : r]), tarda[que]); }
   } });
@@ -40,7 +44,7 @@ before(async () => {
 beforeEach(async () => {
   await espera(20); contesta = (que, x) => x; tarda = { tomas: 2, entradas: 2 }; micros = []; multicanalAPI.activo = true; guardado.set('synthigme-output-mode', 'multichannel');
   if (app?._multichannelInputActive) await ajustes.deactivateMultichannelInput(app);
-  app?._disconnectSystemAudioInput();
+  app?._disconnectSystemAudioInput(); sistema?.parar(); sistema = null;
   const amplis = Array.from({ length: 8 }, () => ctx.createGain());
   app = {
     engine: { audioCtx: ctx }, _multicanal: { entradas: [] }, amplis, inputAmplifiers: { isStarted: true, start() {}, getInputNode: (i) => amplis[i] }, _generateInputLabels: () => [],
@@ -110,6 +114,22 @@ describe('las catorce entradas con el motor nuevo', () => {
   });
 });
 
+/** Un PipeWire de mentira: lo que cuenta `pw-dump -m`. Los micrófonos, { nodo: descripción }, en el orden en que llegan; los números van al revés, que se vuelven a usar */
+class PwDump extends EventEmitter {
+  constructor(micros, puesto) { super(); this.micros = micros; this.stdout = Object.assign(new EventEmitter(), { setEncoding() {} }); this.veces = 0; setTimeout(() => this.cuenta([...Object.keys(micros).flatMap(k => this.nodo(k)), ...this.suena(), this.puesto(puesto)]), 5); }
+  cuenta(lista) { this.stdout.emit('data', `${JSON.stringify(lista, null, 2)}\n`); }
+  num(nodo) { return 900 - 10 * Object.keys(this.micros).indexOf(nodo); }
+  de(id, nodo, descripcion, serie, mas = {}) { return [{ id, type: 'PipeWire:Interface:Node', info: { props: { 'node.name': nodo, 'node.description': descripcion, 'media.class': 'Audio/Source' } } },
+    ...['FL', 'FR'].map((c, k) => ({ id: id + 1 + k, type: 'PipeWire:Interface:Port', info: { direction: 'output', props: { 'node.id': id, 'port.name': `capture_${c}`, 'port.id': k, 'format.dsp': '32 bit float mono audio', 'object.serial': serie + k, ...mas } } }))]; }
+  nodo(k) { return this.de(this.num(k), k, this.micros[k], 2000 - this.num(k) + 1000 * this.veces); }
+  /** Lo que suena por unos cascos, que se llaman como un micrófono: no es un micrófono */
+  suena() { return this.de(300, 'cascos', 'Micro  B', 1, { 'port.monitor': true }); }
+  puesto(nodo) { return { id: 5, type: 'PipeWire:Interface:Metadata', metadata: [{ key: 'default.audio.source', value: { name: nodo } }] }; }
+  quita(k) { this.cuenta([1, 2, 0].map(x => ({ id: this.num(k) + x, info: null }))); }
+  vuelve(k) { this.veces++; this.cuenta(this.nodo(k)); }
+  kill() {}
+}
+
 describe('el micrófono con el motor nuevo', () => {
   it('se pide por su nombre al hacer la fuente, y se suelta al soltarla', async () => {
     micros.nombre = 'Micro\nde   clase'; await ajustes.ensureSystemAudioInput(app); await espera(5); assert.deepEqual(pedido(), ['! entradas 2 Micro de clase']);
@@ -147,10 +167,48 @@ describe('el micrófono con el motor nuevo', () => {
     const elige = async (id, hay, responde) => { mandado = []; letreros.length = 0; micros.hay = hay; contesta = responde; await app._reconnectSystemAudioInput(id); await espera(8); return [pedido().at(-1), ...letreros]; };
     const LISTA = [micro('default', 'Default'), { ...micro('s', 'Micro'), kind: 'audiooutput' }, micro('a', 'Micro'), micro('b', 'Micro  2'), micro('p', 'Par'), micro('q', 'Par')];
     it('si entra él, no se dice nada', async () => { assert.deepEqual(await elige('a', LISTA, dice('Micro')), ['! entradas 2 Micro']); assert.deepEqual(await elige('b', LISTA, dice('Micro 2')), ['! entradas 2 Micro 2']); });
-    it('el de por defecto se pide sin nombre, se llame «Default» o como sea, y si entra alguno no avisa', async () => {
-      assert.deepEqual(await elige('default', LISTA, dice('Micro 2', 0)), ['! entradas 2']);
-      assert.deepEqual(await elige('default', [micro('default', 'Por defecto'), micro('a', 'Micro')], dice('Micro', 0)), ['! entradas 2']);
+    it('el de por defecto, si no se sabe cuál es, se pide sin nombre, se llame «Default» o como sea, y se dice quién entra', async () => {
+      const [a, m] = await elige('default', LISTA, dice('Micro 2', 0)); assert.equal(a, '! entradas 2'); assert.match(m, /No se sabe qué micrófono tiene puesto el sistema: entra «Micro 2»/);
+      assert.equal((await elige('default', [micro('default', 'Por defecto'), micro('a', 'Micro')], dice('Micro', 0)))[0], '! entradas 2');
       assert.deepEqual(await elige('x', [micro('x', 'Default')], dice('Default')), ['! entradas 2 Default']);      // uno que se llama así
+    });
+    describe('el de por defecto es el que tiene puesto el sistema', () => {
+      const DEFECTO = [micro('default', 'Default'), micro('a', 'Micro A'), micro('b', 'Micro B')]; let pw = null;
+      const con = (micros, puesto) => { sistema = new MicroDelSistema({ alCambiar: (el) => cambia(el), lanzar: () => (pw = new PwDump(micros, puesto)) }); };
+      it('con dos, entra el segundo si es el puesto, y no se dice nada', async () => {
+        con({ a: 'Micro A', b: 'Micro  B' }, 'b'); assert.deepEqual(await elige('default', DEFECTO, dice('Micro B')), ['! entradas 2 Micro B']);
+        await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro B'], 'y una sola vez');
+      });
+      it('si se cambia en el sistema, entra el nuevo; si es el mismo, no se toca', async () => {
+        con({ a: 'Micro A', b: 'Micro B' }, 'b'); await elige('default', DEFECTO, dice('Micro B')); mandado = []; contesta = dice('Micro A');
+        pw.cuenta([pw.puesto('a')]); await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro A']);
+        pw.cuenta([pw.puesto('b')]); pw.cuenta([pw.puesto('a')]); await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro A']);
+        app._disconnectSystemAudioInput(); await espera(8); mandado = []; pw.cuenta([pw.puesto('b')]); await espera(500); assert.deepEqual(pedido(), []);      // suelto, no entra nadie
+        await app._reconnectSystemAudioInput('default'); await espera(8); assert.deepEqual(pedido(), ['! entradas 2 Micro B']);
+        await app._reconnectSystemAudioInput('a'); await espera(8); mandado = []; pw.cuenta([pw.puesto('a')]); await espera(500); assert.deepEqual(pedido(), []);      // elegido uno, manda ese
+        assert.deepEqual(letreros, []);
+      });
+      it('si se desenchufa entra el que ponga el sistema, y si vuelve él, se une otra vez aunque se llame igual', async () => {
+        con({ a: 'Micro A', b: 'Micro B' }, 'b'); await elige('default', DEFECTO, dice('Micro B')); mandado = [];
+        pw.quita('b'); await espera(100); pw.cuenta([pw.puesto('a')]); await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro A']);
+        pw.vuelve('b'); pw.cuenta([pw.puesto('b')]); await espera(500); assert.deepEqual(pedido().slice(1), ['! entradas 2 Micro B']);
+        pw.quita('b'); pw.vuelve('b'); await espera(500); assert.deepEqual(pedido().slice(2), ['! entradas 2 Micro B']);
+      });
+      it('si hay otro que se llama igual, se pide por su orden de llegada, y se dice', async () => {
+        con({ a: 'Par', x: 'Otro', b: 'Par' }, 'b'); const [o, m] = await elige('default', DEFECTO, dice('Par', 2, 2)); assert.equal(o, '! entradas 2:2 Par'); assert.match(m, /Hay 2 micrófonos que se llaman «Par».*entra el 2\.º/);
+      });
+      it('sin pw-dump, entra el que dé el programa y se dice cuál; y se vuelve a probar la próxima vez', async () => {
+        const dice0 = console.error; console.error = () => {}; let veces = 0;
+        try {
+          sistema = new MicroDelSistema({ alCambiar: (el) => cambia(el), lanzar: () => { veces++; const p = new PwDump({}, ''); p.cuenta = () => {}; setTimeout(() => p.emit('error', new Error('spawn pw-dump ENOENT')), 2); return p; } });
+          for (const n of [1, 2]) { const [o, m] = await elige('default', DEFECTO, dice('Casa', 0)); assert.equal(o, '! entradas 2'); assert.match(m, /No se sabe qué micrófono tiene puesto el sistema: entra «Casa»/); assert.equal(veces, n); }
+        } finally { console.error = dice0; }
+      });
+      it('si pw-dump tarda, entra uno, se dice, y al saberlo se cambia', async () => {
+        con({ a: 'Micro A', b: 'Micro B' }, 'b'); const cual = sistema.cual(), { cuenta } = pw; let lista; pw.cuenta = (l) => { lista = l; }; assert.equal(await cual, null);
+        const [o, m] = await elige('default', DEFECTO, dice('Casa', 0)); assert.equal(o, '! entradas 2'); assert.match(m, /entra «Casa»/);
+        contesta = dice('Micro B'); mandado = []; cuenta.call(pw, lista); await espera(500); assert.deepEqual(pedido(), ['! entradas 2 Micro B']);
+      });
     });
     it('de dos iguales se pide el que es, y se dice que no es seguro', async () => {
       const [a, m] = await elige('q', LISTA, dice('Par', 2, 2)); assert.equal(a, '! entradas 2:2 Par'); assert.match(m, /Hay 2 micrófonos que se llaman «Par».*entra el 2\.º/);

@@ -82,7 +82,10 @@ if (process.argv.includes('--synthigme-motor')) {
     ...ipcRenderer.sendSync('motor:abrir'),
     mandar: (texto) => ipcRenderer.send('motor:ordenes', texto),
     alDecir: (callback) => ipcRenderer.on('motor:dice', (event, dichos) => callback(dichos)),
-    alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo))
+    alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo)),
+    /** El micrófono que tiene puesto el sistema, { nombre, orden }, o null si no se sabe; y cuando cambie (microDelSistema.cjs) */
+    microDelSistema: () => ipcRenderer.invoke('motor:micro'),
+    alCambiarMicro: (callback) => ipcRenderer.on('motor:otroMicro', (event, el) => callback(el))
   };
   // Suena todo por él: ni la voz suelta a la vez, ni las tarjetas virtuales de multicanal.cjs. Las 16 salidas las pone el programa, sin volver a abrir
   // la aplicación: `activo` lo lleva motor/ventana.js, y es que se han elegido. Las entradas, también él: esto es lo que se contesta si no las ha puesto

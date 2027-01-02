@@ -1833,3 +1833,12 @@ las doce medidas; en una de la tocata, quieta, subió a 633, así que ahí la re
 las dos piezas (seis tandas de 18 s y nueve arranques), los comprobadores no ven negro ni nada encima de las
 matrices. Al arrancar sigue saliendo el fotograma de las matrices sin agujeros, como hoy, pero ya no faltan mandos en
 él. Sin medir todavía: el sitio de estas copias al píxel, los deslizadores en imagen, el cambio de zoom y la memoria.
+
+### Las copias siguen la vida de su panel (2-ene-2027)
+
+Al alejarse, las copias de un panel que pasaba a la imagen se quedaban flotando: 8, a 129 px de su mando. Y
+si se empezaba de lejos, esos 8 mandos no tenían copia nunca. Ahora cada panel lleva su grupo de copias,
+entero o nada: se quita cuando el panel pasa a la imagen y vuelve, un panel por fotograma, cuando está vivo.
+Mirado en un navegador sin pantalla, en las paradas (de cerca, lejos y de vuelta): 0 fuera de sitio, 0 vivos sin
+copia y 0 restos. Falta fotograma a fotograma y en una tableta de verdad: ni la fluidez ni los tirones al
+acercarse están medidos.

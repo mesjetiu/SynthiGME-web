@@ -21,6 +21,14 @@ la salida da hasta +20 dBm y la entrada admite hasta +16 dBu (manual técnico D1
 Hoy la caja de conexiones de la regleta solo lleva al sistema. Falta poder ir de cualquier salida, también los envíos, a cualquier entrada, también los retornos, con el cable a la vista.
 De salida a salida, no: serían dos amplificadores empujándose uno al otro.
 
+**CONTROL PATCHBOARD, INPUTS y OUTPUTS** (Carlos pregunta por ellos el 2-ene-2027), por hacer; hoy son de adorno. Son la matriz de control entera sacada fuera: dos conectores de 71 vías, uno hembra
+y otro macho, con 60 usadas en cada uno (*Handbook*, PDF 15), que duplican las entradas y las salidas de la matriz de control (manual técnico D100, 1982, sección 1). Servían para hacer las conexiones
+desde fuera, «e.g. by computer», con una resistencia de 100K en cada cruce (lo que lleva un pin blanco), para manejar a distancia solo algunas, como las órdenes de disparo de las envolventes o del
+secuenciador, y para juntar esta matriz con otra mayor (*Handbook*, PDF 17). Cuál de los dos lleva las filas y cuál las columnas no lo dice ninguno de los dos libros.
+Lo de poner pines desde otro programa ya está, por OSC, en el escritorio (`/cv/…`, `OSC.md`). Falta la tensión misma: que un peine abra la lista de sus 60 vías y que cada vía elegida sea un extremo más
+de los cables directos de arriba (de una envolvente a un retorno, sin gastar pin) y, donde haya canales, una toma del sistema (sacar una tensión a un modular de verdad, o meterla). Las 120 a la vez no
+caben en ninguna tarjeta: se eligen unas pocas. Hacia un modular hace falta una tarjeta acoplada en continua.
+
 Lo que sigue es la idea de antes, que para el osciloscopio y el frecuencímetro sigue aplazada.
 
 El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son

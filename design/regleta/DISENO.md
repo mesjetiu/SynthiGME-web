@@ -19,7 +19,7 @@ Visto en las fotos de `module_research/mueble/fotos/` (05, 12, 13 y 18). La web 
 | MAINS · POWER | **una llave** | nada |
 | PANEL LIGHTS | una palanca: el alumbrado de los paneles | nada |
 | MAINS · SUPPLY | el cable de la corriente, siempre puesto | dibujo del conector vacío |
-| OPTION, CONTROL PATCHBOARD | un segundo teclado y dos peines de tensiones | nada; se quedan de adorno. Los de OPTION tampoco hacen nada en el de verdad: el *Handbook* (PDF 17) dice que «are not wired» |
+| OPTION, CONTROL PATCHBOARD | un segundo teclado y dos peines de tensiones | nada; se quedan de adorno. Los de OPTION tampoco hacen nada en el de verdad: el *Handbook* (PDF 17) dice que «are not wired». Para qué servían los peines y qué se puede hacer con ellos, en `QUE-FALTA.md`, 1.7 |
 
 Las cuentas cuadran solas: 8 + 4 + 4 salidas y 8 + 4 entradas son **las 16 y 12 tomas** que la aplicación de Linux ya da al sistema. Cada enchufe es una toma. Con MIC AMP son 14 entradas.
 

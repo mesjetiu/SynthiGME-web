@@ -1,7 +1,7 @@
 /**
  * Las catorce entradas y el micrófono con el motor en C++ (motor/ventana.js), llevados por la web tal cual es (multicanal.js y
  * audioSetup.js): lo que le llega al programa, en qué orden, y qué pasa si dice que no o no contesta. Sonando,
- * tests/nativo/entradas.test.js.
+ * tests/nativo/tomas.test.js.
  */
 import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -113,7 +113,7 @@ describe('las catorce entradas con el motor nuevo', () => {
 describe('el micrófono con el motor nuevo', () => {
   it('se pide por su nombre al hacer la fuente, y se suelta al soltarla', async () => {
     micros.nombre = 'Micro\nde   clase'; await ajustes.ensureSystemAudioInput(app); await espera(5); assert.deepEqual(pedido(), ['! entradas 2 Micro de clase']);
-    const l = mandado.join('').split('\n'); assert.equal(l.filter(x => x.includes('MediaStreamAudioSourceNode canales=2')).length, 1); assert.ok(l.findIndex(x => x.startsWith('! entradas')) > l.findLastIndex(x => x[0] === '+'), 'detrás de lo que se monta');
+    const l = mandado.join('').split('\n'); assert.equal(l.filter(x => x.includes('MediaStreamAudioSourceNode canales=2')).length, 1); assert.ok(l.findIndex(x => x.startsWith('! entradas')) < l.findIndex(x => x.includes('MediaStream')), 'delante de su fuente');
     mandado = []; app._disconnectSystemAudioInput(); await espera(5); assert.deepEqual(pedido(), ['! entradas 0']); assert.deepEqual(letreros, []);
     mandado = []; micros.nombre = ''; micros.canales = 1; await ajustes.ensureSystemAudioInput(app); await espera(5); assert.deepEqual(pedido(), ['! entradas 2']);
   });

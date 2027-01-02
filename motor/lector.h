@@ -99,8 +99,14 @@ struct Lector {
   /** De dónde viene lo de fuera (entrada.h): lo leen las entradas que haya y las que nazcan. nullptr, de ningún sitio. Una cola la lee una entrada, la última */
   bool ponerTarjeta(ColaDeEntrada* c) {
     tarjeta = c;
-    for (int i = 0; i < nodos.caben; i++) if (Nudo& n = nodos.a[i]; n.id >= 0 && n.clase == DE_FUERA) { if (!enchufar(t, (DeFuera*)n.p, c)) return false; if (c) n.falta = nullptr; }
-    return true;
+    // La oye la última que se enchufa, y ha de ser la que ha nacido más tarde: de las viejas, la página puede no haberse deshecho todavía. La tabla no va por orden
+    Nudo* ultima = nullptr;
+    const auto una = [&](Nudo& n) { if (c) n.falta = nullptr; return enchufar(t, (DeFuera*)n.p, c); };
+    for (int i = 0; i < nodos.caben; i++) if (Nudo& n = nodos.a[i]; n.id >= 0 && n.clase == DE_FUERA) {
+      Nudo* antes = &n; if (!ultima || n.id > ultima->id) { antes = ultima; ultima = &n; }
+      if (antes && !una(*antes)) return false;
+    }
+    return !ultima || una(*ultima);
   }
 
   /** Como Taller::enviar, y además mira qué módulos de los que faltan llegan a la salida */

@@ -24,8 +24,9 @@ export function VENTANA(CONTEXTO, api) {
     for (const { mal } of esperan.splice(0)) mal(new Error(motivo));
   };
 
-  /** Una tanda, al programa. Abrir o cerrar entradas da por entera la tanda, y con el sonido abajo lo sube: va lo último */
-  const echar = (l) => { const de = (x) => x.startsWith('! entradas'); api.mandar(`${[...l.filter(x => !de(x)), ...l.filter(de)].join('\n')}\n! ya\n`); };
+  const echar = (l) => api.mandar(`${l.join('\n')}\n! ya\n`);
+  /** Lo guardado, al programa. Abrir o cerrar entradas da la tanda por entera y sube el sonido: aquí va lo último */
+  const echarGuardado = (l) => { const de = (x) => x.startsWith('! entradas'); echar([...l.filter(x => !de(x)), ...l.filter(de)]); };
   // La hora es la última que ha dicho el programa. No va hacia atrás: el lector lo rechazaría
   const c = M.contexto = CONTEXTO({
     hora: () => b * 128 / hz, frecuencia: hz, canales, latencia: bloque / hz, hastaSonar: bloque * bloques / hz,
@@ -34,7 +35,7 @@ export function VENTANA(CONTEXTO, api) {
       // Camino de las dieciséis, el destino sigue siendo el de dos hasta que esté todo
       if (abriendo && (l = l.filter(x => !x.startsWith('v 0 '))).length < 2) return;
       // Con el sonido abajo, nada puede subirlo antes de tiempo: va todo en una tanda, con un solo «@»
-      if (guardado) { guardado.push(...(guardado.length ? l.slice(1) : l)); if (abriendo) return; l = guardado; guardado = null; }
+      if (guardado) { guardado.push(...(guardado.length ? l.slice(1) : l)); if (abriendo) return; l = guardado; guardado = null; echarGuardado(l); return; }
       echar(l);
     }
   });
@@ -72,7 +73,7 @@ export function VENTANA(CONTEXTO, api) {
     catch (e) { api.mandar('! tomas no\n! ya\n'); contestan.tomas.push(() => {}); dejar(); throw e; }
   };
   /** Ya no se va a las dieciséis: lo guardado, fuera */
-  const dejar = () => { abriendo = false; const l = guardado; guardado = null; if (l?.length) echar(l); };
+  const dejar = () => { abriendo = false; const l = guardado; guardado = null; if (l?.length) echarGuardado(l); };
   // En estéreo, la web tiene que ver lo mismo que sin las dieciséis: su latencia, sus tarjetas y nada con que cambiarlas. Que se quieren lo dice lo guardado, que
   // Ajustes escribe antes de llamar a quien las pone. Y se siguen dando por puestas hasta que se ha vuelto a la tarjeta, que es lo último que hace la web
   let dado = false, puestas = false, fallado = false;
@@ -133,7 +134,8 @@ export function VENTANA(CONTEXTO, api) {
   const fuente = (ctx, mediaStream) => new c.clases.MediaStreamAudioSourceNode(ctx, { mediaStream });
   const lasCatorce = (ctx) => Object.assign(fuente(ctx, { getAudioTracks: () => [{ getSettings: () => ({ channelCount: 14 }) }] }), { port: { postMessage() {} } });
   const microfono = (ctx, mediaStream) => {
-    const nodo = fuente(ctx, mediaStream), yo = micro = { nombre: (mediaStream.getAudioTracks()[0].label ?? '').replace(/\s+/g, ' ').trim() }; ponerEntradas();
+    const yo = { nombre: (mediaStream?.getAudioTracks()[0]?.label ?? '').replace(/\s+/g, ' ').trim() };
+    micro = yo; ponerEntradas(); const nodo = fuente(ctx, mediaStream);   // se pide delante: la que nace ya enchufada no sale en «faltan»
     nodo.disconnect = function (...a) { c.clases.MediaStreamAudioSourceNode.prototype.disconnect.apply(this, a); if (!a.length && micro === yo) { micro = null; ponerEntradas(); } };
     return nodo;
   };

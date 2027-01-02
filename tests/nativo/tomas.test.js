@@ -159,6 +159,21 @@ describe('las tomas', { skip: salta }, () => {
     assert.ok(v.cables().includes('une Micro:capture_2 > SynthiGME:entrada_2'));
   });
 
+  // La página olvida las fuentes viejas cuando quiere, y mientras siguen ahí: la que oye es siempre la última que ha nacido
+  it('con fuentes viejas sin recoger, las entradas son de la última, una vez y otra', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256' }), { ctx } = v, viejas = []; let f = null;
+    for (let i = 0; i < 8; i++) {
+      v.manda(() => { f?.disconnect(); viejas.push(f); f = v.fuente(2); f.connect(ctx.destination); v.ctx.createGain(); }); const n = v.l.length; v.p.stdin.write('! entradas 2\n'); await v.llega(x => x.entradas === 2 && v.l.indexOf(x) >= n); await ms(150);
+    }
+    await v.cierra(); const a = v.sale('salida_1'); let calladas = 0, peor = 0; for (let i = a.findIndex(x => x !== 0); i < a.length; i++) peor = Math.max(peor, calladas = a[i] === 0 ? calladas + 1 : 0);
+    assert.ok(peor < 48000 * 0.1, `${peor} muestras seguidas calladas`);
+  });
+  it('si no se pueden abrir, contesta que no, dice por qué, y siguen las de antes', async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_SIN: 'input_amp_5' }); v.manda(() => v.fuente(2).connect(v.ctx.destination), '! entradas 2'); await v.llega(x => x.entradas === 2); await ms(100);
+    v.p.stdin.write('! entradas 14\n'); await v.llega(x => x.entradas === false); assert.match(v.l.find(x => x.aviso).aviso, /crear la entrada 5/); await ms(200);
+    assert.equal((await v.cuentas()).entradas.canales, 2); v.p.stdin.write('! fin\n'); assert.equal(await v.cerrado, 0); assert.ok(Math.max(...v.sale('salida_1').slice(-4000, -1000)) > 0.49);
+  });
+
   // El cable de Out 1 a input_amp_1, sin pasar por nadie: que llegue, una sola vez, y un bloque después
   for (const [como, bloque] of [['jack', '256'], ['pipewire', '256'], ['pipewire', '1024'], ['pipewire2', '256'], ['pipewire', '256,441'], ['pipewire', '441,256']]) it(`por Out 1 y de vuelta por input_amp_1, como lo da «${como}», con bloque de ${bloque}`, async () => {
     const v = await abrir({ JACK_BLOQUE: bloque, JACK_VUELTA: como }), { ctx } = v; let f;

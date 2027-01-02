@@ -1,5 +1,5 @@
 // Una biblioteca de JACK de mentira: contesta que el bloque es de 128 y luego pide 1024, o JACK_BLOQUE, a su paso; con «256,441» cambia de uno a otro cada 40.
-// Con JACK_PARADO no pide nunca. JACK_ANTES es la frecuencia que contesta mientras no ha pedido nada, como PipeWire, que entonces dice la que se le ha pedido; con JACK_SALTA=<hz> cambia a esa al segundo. Con JACK_GRABA=<carpeta> deja lo que sale por cada puerto en <carpeta>/<nombre>.f32, desde la muestra 0, y los cables en
+// Con JACK_PARADO no pide nunca. JACK_SIN=<nombre>: ese puerto no se puede crear. JACK_ANTES es la frecuencia que contesta mientras no ha pedido nada, como PipeWire, que entonces dice la que se le ha pedido; con JACK_SALTA=<hz> cambia a esa al segundo. Con JACK_GRABA=<carpeta> deja lo que sale por cada puerto en <carpeta>/<nombre>.f32, desde la muestra 0, y los cables en
 // <carpeta>/cables. A cada puerto de entrada le llega su tono (110 Hz el primero, 220 el segundo…), o con JACK_VUELTA el cable de «Out 1», del mismo programa:
 // «jack», su búfer, tal como esté al leerlo; «pipewire», igual, pero en silencio si en esta vuelta no se ha pedido todavía ese «Out 1»; «pipewire2», lo mismo con dos búferes que se turnan.
 // (Lo de PipeWire, leído en su pipewire-jack.c, de la 1.0.5 a la 1.4.2, y visto con la 1.0.5: nativo/LEEME.md.)
@@ -42,6 +42,7 @@ int jack_set_xrun_callback(void*, int (*)(void*), void*) { return 0; }
 void jack_on_shutdown(void*, void (*)(void*), void*) {}
 void* jack_port_register(void*, const char* nombre, const char*, unsigned long que, unsigned long) {
   std::lock_guard<std::mutex> l(m); if (cuantas == 512) return nullptr;
+  if (const char* sin = std::getenv("JACK_SIN"); sin && !std::strcmp(sin, nombre)) return nullptr;
   Puerto& p = puertas[cuantas++]; p.nombre = std::string("SynthiGME:") + nombre; p.entra = que & 1; p.orden = p.entra ? ++entradas : 0; p.vivo = true; apunta((p.entra ? "entra " : "sale ") + p.nombre);
   if (carpeta() && !p.entra) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "r+b");
   if (carpeta() && !p.entra && !p.f) p.f = std::fopen((std::string(carpeta()) + "/" + nombre + ".f32").c_str(), "w+b");

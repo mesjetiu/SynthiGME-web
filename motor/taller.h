@@ -21,11 +21,13 @@ struct Nodo {
   uint32_t vuelta = 0; int va = 0; Cable* sigue = nullptr; Nodo* padre = nullptr;   // para ordenar
 };
 
+struct Grabadora;   // recordingCapture.h
 struct Taller {
   Grafo& g; const double fs;
   const char* fallo = nullptr;   // lo primero que no se ha podido hacer; quien lo lea, que lo borre
   size_t enUso = 0;              // octetos pedidos y sin soltar
   int piezas = 0;
+  Grabadora* grabadora = nullptr;   // por dónde se graba a fichero, si quien lo lleva tiene dónde
   uint32_t baraja = 0;           // para las pruebas: con una semilla, cada cable entra en su toma por un sitio al azar
 
   explicit Taller(Grafo& grafo) : g(grafo), fs(grafo.reloj.fs) { memset((void*)g.avisos.a, 0, sizeof g.avisos.a); }

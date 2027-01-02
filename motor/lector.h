@@ -24,6 +24,7 @@ static const Forma FORMAS[] = {
   {"output-channel", 2, 4, {1, 1, 1, 1}},
   {"pitch-to-voltage-converter", 1, 1, {1, 0, 0}},
   {"random-cv", 0, 3, {1, 1, 1}},
+  {"recording-capture-processor", 1, 0, {0, 0, 0}},
   {"ring-modulator", 2, 1, {1, 0, 0}},
   {"sequencer", 8, 1, {13, 0, 0}},
   {"scope-capture", 2, 1, {1, 0, 0}},

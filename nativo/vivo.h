@@ -19,6 +19,7 @@
 #endif
 #include "nucleo.h"
 #include "../motor/lector.h"
+#include "grabar.h"
 #include "tomas.h"
 
 #ifdef VIGILAR   // para los tests: que el hilo del sonido no pida memoria ni la suelte
@@ -62,7 +63,7 @@ public:
   }
   void prepara(double hz) override {
     for (int i = 0, n = int(0.005 * hz); i <= n; i++) rampa_.push_back(float(0.5 - 0.5 * std::cos(M_PI * i / n)));
-    alto_ = int(rampa_.size()) - 1; g_.reloj.fs = hz; t_ = std::make_unique<grafo::Taller>(g_); l_ = std::make_unique<grafo::Lector>(*t_, canales_);
+    alto_ = int(rampa_.size()) - 1; g_.reloj.fs = hz; t_ = std::make_unique<grafo::Taller>(g_); t_->grabadora = &graba_.cola; l_ = std::make_unique<grafo::Lector>(*t_, canales_);
     l_->enviar();                                          // la primera tanda, solo la salida: desde aquí ya se puede calcular
     if (apunta_) cabecera(0);
   }
@@ -138,7 +139,8 @@ public:
 
   /** Con la tarjeta ya cerrada: lo que quede por escribir, y la memoria. Vacío si va bien. */
   std::string cierra() {
-    std::string mal; vuelca();
+    std::string mal; vuelca(); graba_.cierra();
+    if (const std::string s = graba_.dice(); !s.empty()) f_.di(s);
     if (apunta_) { std::rewind(apunta_); cabecera(g_.reloj.trama / N); if (std::fclose(apunta_)) mal = "no se ha podido guardar lo apuntado"; }
     if (guarda_ && std::fclose(guarda_)) mal = "no se ha podido guardar lo que ha sonado";
     if (t_) { l_.reset(); t_->cerrar(); if (t_->enUso) mal = "queda memoria del grafo sin soltar"; }
@@ -146,7 +148,7 @@ public:
   }
 
 private:
-  Nucleo& n_; const Fuera f_; int canales_ = 2; grafo::Grafo g_; std::unique_ptr<grafo::Taller> t_; std::unique_ptr<grafo::Lector> l_;
+  Nucleo& n_; const Fuera f_; int canales_ = 2; grafo::Grafo g_; std::unique_ptr<grafo::Taller> t_; std::unique_ptr<grafo::Lector> l_; Grabar graba_;
   FILE *apunta_ = nullptr, *guarda_ = nullptr;
   // del sonido, y lo que deja dicho
   struct Entrada { int64_t bloque, cuando; };
@@ -185,6 +187,8 @@ private:
         if (cola_) { auto& q = *cola_; std::snprintf(x, sizeof x, ",\"entradas\":{\"canales\":%d,\"cortes\":%u,\"mudas\":%u,\"saltos\":%u,\"tiradas\":%u,\"perdidas\":%u,\"rotas\":%u}", q.canales, grafo::leer(q.cortes), grafo::leer(q.mudas), grafo::leer(q.saltos), grafo::leer(q.tiradas), grafo::leer(q.perdidas), grafo::leer(q.rotas)); mas += x; }
         f_.cuenta(mas);
       } else if (s == "! tomas si" || s == "! tomas no") reparte(s == "! tomas si");
+      else if (s == "! graba no") { manda(); graba_.para(); }   // lo de antes, el «stop» del módulo, delante
+      else if (int c = 0, k = 0; std::sscanf(s.c_str(), "! graba %d %n", &c, &k) == 1 && c > 0 && c <= grafo::CANALES && k && s[k]) graba_.empieza(s.substr(k), c, g_.reloj.fs);
       else if (int n = 0, k = 0; std::sscanf(s.c_str(), "! entradas %d%n", &n, &k) == 1 && (n == 0 || n == 1 || n == 2 || n == ENTRAN) && (!s[k] || s[k] == ' ' || s[k] == ':')) {
         Micro de; if (s[k] == ':') { char* sigue; de.orden = int(std::strtol(s.c_str() + k + 1, &sigue, 10)); k = int(sigue - s.c_str()); }
         if (s[k]) de.nombre = s.substr(k + 1);
@@ -291,6 +295,7 @@ private:
     if (h != hora_) { hora_ = h; s = "{\"hora\":" + std::to_string(h) + "}\n"; }
     for (grafo::Aviso a; g_.avisos.sacar(a);) l_->decir(a, [&](const char* x) { s += x; s += '\n'; });
     if (!s.empty()) { s.pop_back(); f_.di(s); }
+    if (const std::string x = graba_.dice(); !x.empty()) f_.di(x);
     std::string faltan;
     for (auto* f = l_->faltas; f; f = f->sig) if (f->llegan) faltan += (faltan.empty() ? "\"" : ",\"") + std::string(f->nombre) + '"';
     if (faltan != faltan_) f_.di("{\"faltan\":[" + (faltan_ = faltan) + "]}");

@@ -11,6 +11,7 @@
 #include "outputChannel.h"
 #include "pitchToVoltageConverter.h"
 #include "randomCV.h"
+#include "recordingCapture.h"
 #include "ringModulator.h"
 #include "scopeCapture.h"
 #include "sequencer.h"
@@ -31,6 +32,7 @@ static const Ficha* const MODULOS[] = {
   &CANAL_DE_SALIDA,
   &ALTURA_TENSION,
   &TENSION_ALEATORIA,
+  &CAPTURA,
   &ANILLO,
   &OSCILOSCOPIO,
   &SECUENCIADOR,

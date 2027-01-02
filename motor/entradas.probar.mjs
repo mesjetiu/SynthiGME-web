@@ -20,6 +20,10 @@ const hasta = async (f, ms = 8000) => { for (const t0 = Date.now(); Date.now() -
 /** Quién está unido a cada entrada nuestra, según pw-link: { input_amp_1: ['tonos14:output_AUX0'] } */
 const unidas = () => { const r = {}; let a = null; for (const x of corre('pw-link', '-i', '-l').split('\n')) if (/^\S/.test(x)) a = x.startsWith('SynthiGME:') ? x.trim().slice(10) : null; else if (a && x.trim()) (r[a] ??= []).push(x.replace(/^.*\|<-\s*/, '').trim()); return r; };
 const nodo = (nombre, clase, canales, dicho = nombre, prioridad = 0) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${nombre} node.description="${dicho}" media.class=${clase} ${prioridad ? `priority.session=${prioridad} ` : ''}object.linger=true audio.position=[ ${canales.join(' ')} ] monitor.channel-volumes=false }`);
+/** Un micrófono que da lo que uno de verdad: capturas. Las de un null-audio-sink, aunque sea Audio/Source/Virtual, llevan port.monitor, y la aplicación no cuenta los monitores */
+const microfono = (nombre, dicho, prioridad = 0) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=audiotestsrc library.name=audiotestsrc/libspa-audiotestsrc node.name=${nombre} node.description="${dicho}" media.class=Audio/Source ${prioridad ? `priority.session=${prioridad} ` : ''}object.linger=true audio.position=[ FL FR ] }`);
+/** De estos, los que no tienen dos capturas que no sean monitores */
+const falsos = (ids) => { const d = JSON.parse(corre('pw-dump')), de = (id) => d.find(x => x.info?.props?.['node.name'] === id && /Node$/.test(x.type))?.id; return ids.filter(id => d.filter(x => /Port$/.test(x.type) && x.info.direction === 'output' && x.info.props['node.id'] === de(id) && String(x.info.props['port.monitor']) !== 'true').length !== 2); };
 const AUX = (n) => Array.from({ length: n }, (_, k) => `AUX${k}`);
 
 /** Un WAV con un tono por canal */
@@ -74,11 +78,12 @@ async function catorce({ page }) {
 
 /** Lo que Chromium llama a cada micrófono y lo que entra al elegirlo. `id` es lo que no ve ni Chromium ni el programa: quién es de verdad */
 async function micros({ page }) {
-  // «Micro» ya estaba. Los de más prioridad salen antes en la lista de JACK, y no en la de Chromium; los cascos, además de micrófono, son una tarjeta con ese nombre
+  // «Micro» puede estar ya, y se cambia por uno como los demás. Los de más prioridad salen antes en la lista de JACK, y no en la de Chromium; los cascos, además de micrófono, son una tarjeta con ese nombre
   const LISTA = { Micro: 'Micro', mic_b: 'Micro 2', mic_a: 'Micro', mic_p: 'Micro 2 grande', cascos_m: 'Cascos', mic_largo: 'Family 17h/19h HD Audio Controller Micrófono frontal: estéreo analógico', mic_g1: 'Micros iguales', mic_g2: 'Micros iguales' };
-  const nuestros = Object.keys(LISTA).filter(x => x !== 'Micro'), DEFECTO = 'mic_b', PRIMEROS = ['mic_p', 'mic_g2']; nodo('cascos_s', 'Audio/Sink', ['FL', 'FR'], 'Cascos');
-  for (const id of nuestros) { nodo(id, 'Audio/Source/Virtual', ['FL', 'FR'], LISTA[id], PRIMEROS.includes(id) ? 3000 : 0); await dormir(200); }
+  const nuestros = Object.keys(LISTA), DEFECTO = 'mic_b', PRIMEROS = ['mic_p', 'mic_g2']; if (puertos('-o').some(x => x.startsWith('Micro:'))) corre('pw-cli', 'destroy', 'Micro'); nodo('cascos_s', 'Audio/Sink', ['FL', 'FR'], 'Cascos');
+  for (const id of nuestros) { microfono(id, LISTA[id], PRIMEROS.includes(id) ? 3000 : 0); await dormir(200); }
   corre('pw-metadata', '0', 'default.configured.audio.source', JSON.stringify({ name: DEFECTO }), 'Spa:String:JSON'); await dormir(1000);
+  const no = falsos(nuestros); if (no.length) throw new Error(`no se parecen a un micrófono de verdad: ${no.join(', ')}`); const quitados = new Set();
   // A quién está unida la primera entrada, por el identificador de PipeWire: el nombre no distingue dos iguales
   const quien = () => { const d = JSON.parse(corre('pw-dump')), es = (x, t) => x.type === `PipeWire:Interface:${t}`, p = d.find(x => es(x, 'Port') && /SynthiGME:entrada_1$/.test(x.info.props['port.alias'] ?? '') || es(x, 'Port') && x.info.props['port.name'] === 'entrada_1'); if (!p) return null;
     const l = d.filter(x => es(x, 'Link') && x.info['input-port-id'] === p.id).map(x => d.find(y => y.id === x.info['output-node-id'])?.info.props['node.name']); return l.length ? l.join(' y ') : 'nadie'; };
@@ -97,11 +102,11 @@ async function micros({ page }) {
     const delSistema = () => JSON.parse(corre('pw-dump')).flatMap(x => x.metadata ?? []).find(x => x.key === 'default.audio.source')?.value?.name;
     for (const [id, quita] of [['cascos_m'], ['mic_a'], ['mic_b'], ['mic_b', true]]) {
       await page.evaluate(() => document.getElementById('motor-aviso')?.remove());
-      if (quita) corre('pw-cli', 'destroy', id); else corre('pw-metadata', '0', 'default.configured.audio.source', JSON.stringify({ name: id }), 'Spa:String:JSON'); await dormir(2000);
+      if (quita) { corre('pw-cli', 'destroy', id); quitados.add(id); } else corre('pw-metadata', '0', 'default.configured.audio.source', JSON.stringify({ name: id }), 'Spa:String:JSON'); await dormir(2000);
       const entra = quien(), dicho = await letrero(page), suyo = delSistema(), dos = Object.values(LISTA).filter(x => x === LISTA[suyo]).length > 1;
       mira(entra === suyo && (quita ? suyo !== id : suyo === id) && !!dicho === dos, `${quita ? 'se desenchufa' : 'el sistema pasa a'} ${id}: el del sistema es ${suyo}, entra ${entra}${dicho ? `, y se dice: ${dicho}` : ', sin decir nada'}`);
     }
-  } finally { corre('pw-metadata', '-d', '0', 'default.configured.audio.source'); for (const id of ['cascos_s', ...nuestros]) try { corre('pw-cli', 'destroy', id); } catch { /* no llegó a estar */ } }
+  } finally { corre('pw-metadata', '-d', '0', 'default.configured.audio.source'); for (const id of ['cascos_s', ...nuestros].filter(x => !quitados.has(x))) try { corre('pw-cli', 'destroy', id); } catch { /* no llegó a estar */ } }
 }
 
 async function probar() {

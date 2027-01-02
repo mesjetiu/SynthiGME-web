@@ -8,8 +8,9 @@ static const char* const TOMAS_SALEN[SALEN] = {"Pan 1-4 L", "Pan 1-4 R", "Pan 5-
 static const char* const TOMAS_ENTRAN[ENTRAN] = {"input_amp_1", "input_amp_2", "input_amp_3", "input_amp_4", "input_amp_5", "input_amp_6", "input_amp_7", "input_amp_8", "Return_1", "Return_2", "Return_3", "Return_4", "Mic_1", "Mic_2"};
 
 /** Un micrófono: el que se pide, y el que ha entrado de verdad. `nombre` es el entero, o vacío, el de la tarjeta; `orden`, cuál de los que se llaman igual, desde 1, por
- *  orden de llegada, o 0 si no se sabe que haya varios. De vuelta, `nombre` vacío es que no entra nadie, e `iguales`, cuántos se llaman como el pedido: 0, es otro */
-struct Micro { std::string nombre; int orden = 0, iguales = 0; };
+ *  orden de llegada, o 0 si no se sabe que haya varios. De vuelta, `nombre` vacío es que no entra nadie, e `iguales`, cuántos se llaman como el pedido: 0, es otro; `estaba`, que no se ha
+ *  tocado nada: o ya estaba puesto ese, o no ha podido ser y sigue el de antes, que es el que dice `nombre` */
+struct Micro { std::string nombre; int orden = 0, iguales = 0; bool estaba = false; };
 
 /** Lo que una tarjeta con puertos sueltos sabe hacer mientras suena. Se le pide desde el hilo del taller, que puede esperar; las que contestan, vacío si va bien. */
 struct Tomas {
@@ -17,6 +18,7 @@ struct Tomas {
   virtual std::string crea() = 0;                          // las dieciséis, calladas todavía
   virtual void quita() = 0;
   virtual void reparte(bool cadaUna) = 0;                  // por cuáles sale: las dieciséis, o las dos de siempre. Al volver, ya es así
-  /** Lo que entra, a esta cola, y la de antes se suelta; sin cola, nada. En `quien`, el que se quiere; al volver, el que ha entrado */
+  /** Lo que entra, a esta cola, y la de antes se suelta, salvo que no se haya tocado nada (`quien.estaba`), o no se pueda; sin cola, nada. En `quien`, el que se quiere; al
+   *  volver, el que ha entrado */
   virtual std::string mete(grafo::ColaDeEntrada* cola, Micro& quien) = 0;
 };

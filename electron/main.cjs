@@ -619,7 +619,7 @@ ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
 
 // El motor en C++ (motor.cjs)
 if (motor) {
-  ipcMain.on('motor:abrir', async (event) => { event.returnValue = { ...await motor.paraLaPagina(), letrero: grabacion.sinGuardar() }; });
+  ipcMain.on('motor:abrir', async (event) => { const dicho = await motor.paraLaPagina(), queda = grabacion.sinGuardar(); event.returnValue = queda ? { ...dicho, letrero: queda } : dicho; });
   ipcMain.on('motor:ordenes', (event, texto) => motor.ordenes(sinRutas(texto)));
   ipcMain.on('motor:graba', (event, pistas, cual) => grabacion.empezar(pistas, cual));
   ipcMain.handle('motor:micro', () => microDelSistema?.cual() ?? null);

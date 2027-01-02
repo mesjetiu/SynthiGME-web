@@ -85,12 +85,12 @@ if (process.argv.includes('--synthigme-motor')) {
     alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo))
   };
   // Suena todo por él: ni la voz suelta a la vez, ni las tarjetas virtuales de multicanal.cjs. Las 16 salidas las pone el programa, sin volver a abrir
-  // la aplicación: `activo` lo lleva motor/ventana.js, y es que se han elegido. Las entradas, todavía no, y se dice
+  // la aplicación: `activo` lo lleva motor/ventana.js, y es que se han elegido. Las entradas, también él: esto es lo que se contesta si no las ha puesto
   window.sonidoNativoAPI.posible = false;
   const tomas = window.motorAPI.tomas = process.platform === 'linux' && !window.motorAPI.error;
   Object.assign(window.multicanalAPI, {
     posible: tomas, activo: false,
-    abrirEntradas: () => Promise.reject(new Error('las catorce entradas todavía no van con el motor nuevo'))
+    abrirEntradas: () => Promise.reject(new Error('el motor nuevo no ha puesto las catorce entradas'))
   });
 }
 

@@ -5,7 +5,7 @@
 /** @param {Object} api - lo de electron/preload.cjs: lo que ha dicho el programa al abrir ({ hz, bloque, bloques, canales } o { error }), mandar, alDecir y alCaer */
 export function VENTANA(CONTEXTO, api) {
   const { hz = 48000, bloque = 256, bloques = 2, canales = 2 } = api;
-  let b = 0, esperan = [], abriendo = false, guardado = null; const contestan = []; const M = window.__motor = { faltan: [], caido: null };
+  let b = 0, esperan = [], abriendo = false, guardado = null; const contestan = { tomas: [], entradas: [] }; const M = window.__motor = { faltan: [], caido: null };
 
   const cartel = (id, texto, fondo) => {
     const c = document.getElementById(id) ?? document.body.appendChild(document.createElement('div'));
@@ -24,6 +24,8 @@ export function VENTANA(CONTEXTO, api) {
     for (const { mal } of esperan.splice(0)) mal(new Error(motivo));
   };
 
+  /** Una tanda, al programa. Abrir o cerrar entradas da por entera la tanda, y con el sonido abajo lo sube: va lo último */
+  const echar = (l) => { const de = (x) => x.startsWith('! entradas'); api.mandar(`${[...l.filter(x => !de(x)), ...l.filter(de)].join('\n')}\n! ya\n`); };
   // La hora es la última que ha dicho el programa. No va hacia atrás: el lector lo rechazaría
   const c = M.contexto = CONTEXTO({
     hora: () => b * 128 / hz, frecuencia: hz, canales, latencia: bloque / hz, hastaSonar: bloque * bloques / hz,
@@ -33,7 +35,7 @@ export function VENTANA(CONTEXTO, api) {
       if (abriendo && (l = l.filter(x => !x.startsWith('v 0 '))).length < 2) return;
       // Con el sonido abajo, nada puede subirlo antes de tiempo: va todo en una tanda, con un solo «@»
       if (guardado) { guardado.push(...(guardado.length ? l.slice(1) : l)); if (abriendo) return; l = guardado; guardado = null; }
-      api.mandar(`${l.join('\n')}\n! ya\n`);
+      echar(l);
     }
   });
   M.cuentas = () => (M.caido ? Promise.reject(new Error(M.caido)) : new Promise((bien, mal) => { esperan.push({ bien, mal }); api.mandar('! cuentas\n'); }));
@@ -44,7 +46,8 @@ export function VENTANA(CONTEXTO, api) {
       else if (d.faltan) { M.faltan = d.faltan; console.warn(`[Motor] Sin hacer todavía, y callan: ${d.faltan.join(', ')}`); }
       else if (d.letrero) letrero(d.letrero);
       else if (d.aviso) console.warn('[Motor]', d.aviso);
-      else if (d.tomas !== undefined) contestan.shift()?.(d.tomas);
+      else if (d.tomas !== undefined) contestan.tomas.shift()?.(d.tomas);
+      else if (d.entradas !== undefined) contestan.entradas.shift()?.(d.entradas);
       else if (d.cuentas) esperan.shift()?.bien(d.cuentas);
     }
   });
@@ -55,19 +58,21 @@ export function VENTANA(CONTEXTO, api) {
   // segunda y los une con «cruce». Aquí las tarjetas son de mentira, las dieciséis van por el mismo programa y «cruce» es una ganancia de dieciséis canales.
   // Lo último que la web espera antes de montarlo es el módulo de la segunda: ahí se le piden al programa, y si dice que no, la web vuelve a estéreo y avisa
   const CANALES = 'synthigme-motor-canales', MEZCLAS = 'synthigme-motor-mezclas', PLAZO = 3000;
-  const tomas = () => new Promise((bien, mal) => {
-    const plazo = setTimeout(() => mal(new Error('el programa de sonido no contesta')), PLAZO);
-    contestan.push((si) => { clearTimeout(plazo); bien(si); });   // en orden: la que llegue tarde no es la de la siguiente
+  /** Lo que conteste a lo último pedido. En orden, y cada orden con su cola: la que llegue tarde no es la de la siguiente. Lo que está guardado aún no se ha pedido */
+  const respuesta = (cola, guardada = () => false) => new Promise((bien, mal) => {
+    let plazo; const mira = () => { plazo = setTimeout(() => (guardada() ? mira() : mal(new Error('el programa de sonido no contesta'))), PLAZO); }; mira();
+    cola.push((dicho) => { clearTimeout(plazo); bien(dicho); });
   });
+  const tomas = () => respuesta(contestan.tomas);
   const abrirTomas = async () => {
     if (M.caido) throw new Error(M.caido);
     c.vaciar(); guardado = [];
     const dicho = tomas(); api.mandar('! tomas si\n');            // sin «! ya»: callado hasta que llegue lo que se monta
     try { if (!await dicho) throw new Error('el programa de sonido no puede abrir las dieciséis salidas'); }
-    catch (e) { api.mandar('! tomas no\n! ya\n'); contestan.push(() => {}); dejar(); throw e; }
+    catch (e) { api.mandar('! tomas no\n! ya\n'); contestan.tomas.push(() => {}); dejar(); throw e; }
   };
   /** Ya no se va a las dieciséis: lo guardado, fuera */
-  const dejar = () => { abriendo = false; const l = guardado; guardado = null; if (l?.length) api.mandar(`${l.join('\n')}\n! ya\n`); };
+  const dejar = () => { abriendo = false; const l = guardado; guardado = null; if (l?.length) echar(l); };
   // En estéreo, la web tiene que ver lo mismo que sin las dieciséis: su latencia, sus tarjetas y nada con que cambiarlas. Que se quieren lo dice lo guardado, que
   // Ajustes escribe antes de llamar a quien las pone. Y se siguen dando por puestas hasta que se ha vuelto a la tarjeta, que es lo último que hace la web
   let dado = false, puestas = false, fallado = false;
@@ -104,6 +109,35 @@ export function VENTANA(CONTEXTO, api) {
     mediaDevices.enumerateDevices = async () => { const van = activo(), suyas = await lista(); return van ? [...suyas, ...nuestras] : suyas; };
   }
 
+  // Lo que entra de fuera. El programa tiene unas entradas o las otras: las catorce mandan, y el micrófono, si sigue ahí, vuelve al quitarlas. Así da igual en
+  // qué orden los ponga y los suelte la web, que al abrir las catorce suelta el micrófono cuando ya están, y puede recibirlo mientras se abren
+  let catorce = false, micro = null, pedidas = '! entradas 0';
+  const pedirEntradas = async () => {
+    const n = catorce ? 14 : micro ? 2 : 0, orden = `! entradas ${n}${n === 2 && micro.nombre ? ` ${micro.nombre}` : ''}`;
+    if (orden === pedidas) return;
+    if (M.caido) throw new Error(M.caido);
+    pedidas = orden; c.orden(orden);
+    try { if (await respuesta(contestan.entradas, () => !!guardado) !== n) throw new Error(`el programa de sonido no puede ${n === 14 ? 'abrir las catorce entradas' : n ? 'abrirlo' : 'cerrarlas'}`); }
+    catch (e) { if (pedidas === orden) pedidas = null; throw e; }   // no se sabe qué ha quedado: la próxima, aunque sea la misma, se pide
+  };
+  /** Cuando la web no espera a saber si ha podido ser, se dice aquí. Con el motor caído ya está dicho */
+  const ponerEntradas = () => { const que = micro && !catorce ? 'El micrófono no entra' : 'Al cerrar las entradas'; pedirEntradas().catch((e) => { if (M.caido) return; console.error(`[Motor] ${que}:`, e.message); letrero(`${que}: ${e.message}`); }); };
+  if (api.tomas) Object.assign(window.multicanalAPI, {
+    abrirEntradas: async () => {
+      catorce = true;
+      try { await pedirEntradas(); } catch (e) { catorce = false; ponerEntradas(); throw e; }
+      return [{ canales: 14 }];                                   // todas juntas, y sin puerto: el sonido no pasa por la página
+    },
+    cerrarEntradas: () => { catorce = false; ponerEntradas(); }
+  });
+  const fuente = (ctx, mediaStream) => new c.clases.MediaStreamAudioSourceNode(ctx, { mediaStream });
+  const lasCatorce = (ctx) => Object.assign(fuente(ctx, { getAudioTracks: () => [{ getSettings: () => ({ channelCount: 14 }) }] }), { port: { postMessage() {} } });
+  const microfono = (ctx, mediaStream) => {
+    const nodo = fuente(ctx, mediaStream), yo = micro = { nombre: (mediaStream.getAudioTracks()[0].label ?? '').replace(/\s+/g, ' ').trim() }; ponerEntradas();
+    nodo.disconnect = function (...a) { c.clases.MediaStreamAudioSourceNode.prototype.disconnect.apply(this, a); if (!a.length && micro === yo) { micro = null; ponerEntradas(); } };
+    return nodo;
+  };
+
   // El del Synthi es el nuestro, y es el que se pide con su colchón y nada más (core/engine.js). El de la prueba de latencia, que llega después, el de las
   // entradas multicanal y el del huevo de Pascua, el del navegador; y las piezas, según de qué contexto sean
   const suyas = Object.fromEntries(Object.keys(c.clases).map(k => [k, window[k]])), { AudioContext } = c.clases;
@@ -112,12 +146,15 @@ export function VENTANA(CONTEXTO, api) {
     if (api.tomas && o.sinkId === MEZCLAS) return new Otro();
     if (dado || !('latencyHint' in o) || 'sinkId' in o || 'sampleRate' in o) return new suyas.AudioContext(o);
     dado = true; const ctx = new C(o), pon = (id) => irA(ctx, id);
+    ctx.createMediaStreamSource = (mediaStream) => microfono(ctx, mediaStream);
     if (api.tomas) Object.defineProperty(ctx, 'setSinkId', { configurable: true, get: () => (activo() || puestas ? pon : undefined) });
     return ctx;
   } };
   const segunCual = (k) => ({ construct(C, a) {
     if (k === 'AudioWorkletNode' && a[0] instanceof Otro) return new Muda();
     if (k === 'AudioWorkletNode' && a[1] === 'cruce-sale' && a[0] instanceof AudioContext) return cruce(a[0]);
+    if (k === 'AudioWorkletNode' && a[1] === 'entradas-multicanal' && a[0] instanceof AudioContext) return lasCatorce(a[0]);
+    if (k === 'MediaStreamAudioSourceNode' && a[0] instanceof AudioContext) return microfono(a[0], a[1]?.mediaStream);
     return a[0] instanceof AudioContext || !suyas[k] ? new C(...a) : new suyas[k](...a);
   } });
   window.AudioContext = window.webkitAudioContext = new Proxy(AudioContext, abrir);

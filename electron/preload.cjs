@@ -81,6 +81,8 @@ if (process.argv.includes('--synthigme-motor')) {
     /** Lo que ha dicho el programa al abrir la tarjeta: { hz, bloque, canales… }, o { error } */
     ...ipcRenderer.sendSync('motor:abrir'),
     mandar: (texto) => ipcRenderer.send('motor:ordenes', texto),
+    /** Que se empiece a escribir un fichero de tantas pistas: dónde, lo pone la aplicación (grabarMotor.cjs) */
+    graba: (pistas, cual) => ipcRenderer.send('motor:graba', pistas, cual),
     alDecir: (callback) => ipcRenderer.on('motor:dice', (event, dichos) => callback(dichos)),
     alCaer: (callback) => ipcRenderer.on('motor:caido', (event, motivo) => callback(motivo)),
     /** El micrófono que tiene puesto el sistema, { nombre, orden }, o null si no se sabe; y cuando cambie (microDelSistema.cjs) */

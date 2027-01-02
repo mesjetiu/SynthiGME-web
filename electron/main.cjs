@@ -15,6 +15,7 @@ const { OSCServer } = require('./oscServer.cjs');
 const { Multicanal } = require('./multicanal.cjs');
 const { SonidoNativo } = require('./sonidoNativo.cjs');
 const { Motor, pedido: motorPedido } = require('./motor.cjs');
+const { GrabarMotor, sinRutas } = require('./grabarMotor.cjs');
 const { MicroDelSistema } = require('./microDelSistema.cjs');
 const { BloquesCortos } = require('./bloquesCortos.cjs');
 const { AvisosDeArranque } = require('./avisosDeArranque.cjs');
@@ -77,10 +78,24 @@ const motor = motorPedido() ? new Motor({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', dichos);
   },
   alTomas: (puestas) => multicanal.tomasDelMotor(puestas),
+  alGrabar: (graba, dicho) => grabacion.oir(graba, dicho),
+  alSoltar: () => { grabado = grabacion?.cortar(); },
   alCaer: (motivo) => {
+    if (grabado) motivo += `. Lo que se estaba grabando está en ${grabado}`;
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:caido', motivo);
   }
 }) : null;
+/** Lo que se graba con él va derecho al disco (grabarMotor.cjs) */
+let grabado = null;
+const grabacion = motor && new GrabarMotor({
+  carpeta: () => app.getPath('downloads'),
+  mandar: (orden) => motor.ordenes(orden),
+  alAcabar: (graba) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', [{ graba }]);
+  },
+  letrero,
+  preguntar: async (nombre) => (await dialog.showSaveDialog(mainWindow, { defaultPath: path.join(app.getPath('downloads'), nombre), filters: [{ name: 'WAV', extensions: ['wav'] }] })).filePath || null
+});
 /** Qué micrófono es el de por defecto (microDelSistema.cjs): solo con el motor en C++, que los pide por su nombre */
 const microDelSistema = motor && process.platform === 'linux' ? new MicroDelSistema({
   alCambiar: (el) => {
@@ -197,6 +212,11 @@ async function createWindow() {
   // La página no sabe si se ha cancelado el diálogo de guardar: se le dice cómo acaba cada descarga
   ses.on('will-download', (e, item, webContents) => {
     const url = item.getURL();
+    if (grabacion?.esSuya(item.getMimeType())) {
+      e.preventDefault(); // la página no tiene el sonido: se guarda el fichero del programa
+      grabacion.guardar(item.getFilename()).then((estado) => { if (!webContents.isDestroyed()) webContents.send('descarga:fin', { url, estado }); });
+      return;
+    }
     item.once('done', (_, estado) => { if (!webContents.isDestroyed()) webContents.send('descarga:fin', { url, estado }); });
   });
   
@@ -599,8 +619,9 @@ ipcMain.on('sonidoNativo:orden', (event, linea) => sonidoNativo.ordenar(linea));
 
 // El motor en C++ (motor.cjs)
 if (motor) {
-  ipcMain.on('motor:abrir', async (event) => { event.returnValue = await motor.paraLaPagina(); });
-  ipcMain.on('motor:ordenes', (event, texto) => motor.ordenes(texto));
+  ipcMain.on('motor:abrir', async (event) => { event.returnValue = { ...await motor.paraLaPagina(), letrero: grabacion.sinGuardar() }; });
+  ipcMain.on('motor:ordenes', (event, texto) => motor.ordenes(sinRutas(texto)));
+  ipcMain.on('motor:graba', (event, pistas, cual) => grabacion.empezar(pistas, cual));
   ipcMain.handle('motor:micro', () => microDelSistema?.cual() ?? null);
 }
 
@@ -653,6 +674,8 @@ app.on('will-quit', async () => {
   motor?.pararYa();
   multicanal.parar();
   microDelSistema?.parar();
+  const sinGuardar = grabacion?.sinGuardar(); // cerrar la ventana grabando
+  if (sinGuardar) dialog.showMessageBoxSync({ type: 'info', title: 'Synthi GME', message: sinGuardar });
   if (volverAAbrir) {
     const args = process.argv.slice(1);
     if (process.env.APPIMAGE) abrirAlSalir(process.env.APPIMAGE, args);

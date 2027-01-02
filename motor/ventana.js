@@ -56,6 +56,7 @@ export function VENTANA(CONTEXTO, api) {
       if (d.hora !== undefined) b = Math.max(b, d.hora);
       else if (d.id !== undefined) { const { id, ...datos } = d; c.aviso(id, datos); }
       else if (d.faltan) { M.faltan = d.faltan; console.warn(`[Motor] Sin hacer todavía, y callan: ${d.faltan.join(', ')}`); }
+      else if (d.graba) acabada(d.graba);
       else if (d.letrero) letrero(d.letrero);
       else if (d.aviso) console.warn('[Motor]', d.aviso);
       else if (d.frecuencia) letrero(`La tarjeta ha cambiado de frecuencia, a ${d.frecuencia.tarjeta} Hz, y el Synthi sigue sonando, igual de afinado`);
@@ -67,6 +68,38 @@ export function VENTANA(CONTEXTO, api) {
   });
   api.alCaer(caer);
   if (api.error) caer(api.error);
+  if (api.letrero) { const pon = () => letrero(api.letrero); if (document.body) pon(); else document.addEventListener('DOMContentLoaded', pon); }
+
+  // Grabar (src/assets/js/core/recordingEngine.js, que no sabe nada de esto). El sonido no pasa por la página: lo escribe el programa, y quien pone el fichero
+  // y el diálogo es electron/grabarMotor.cjs. La web, si no le llega nada, no guarda: se le da una muestra muda, y su descarga se cambia por ese fichero.
+  // Sin MediaRecorder graba en WAV, que es lo que escribe el programa: con WebM elegido, de dos pistas
+  const ESPERA = 1200;   // ms: menos de lo que espera la web (ESPERA_PARADA), y más de lo que tarda el programa en cerrar un fichero vacío
+  let grabando = null, van = 0;
+  const acabada = ({ hay, cual }) => {
+    const g = grabando; if (!g || g.cual !== cual || g.hay !== null) return;
+    g.hay = hay; if (g.parando) g.da(hay); else window._synthApp?._recordingEngine?.stopRecording();   // se ha acabado sola: que la web también pare
+  };
+  const grabadora = (ctx, o) => {
+    const nodo = new c.clases.AudioWorkletNode(ctx, 'recording-capture-processor', o), { port } = nodo, manda = port.postMessage.bind(port), pistas = o.processorOptions.channelCount;
+    const dice = (data) => port.dispatchEvent(new MessageEvent('message', { data }));
+    port.postMessage = (m) => {
+      if (m.command === 'start') {
+        const g = grabando = { cual: ++van, hay: null, parando: false, plazo: 0, da: (hay) => {
+          clearTimeout(g.plazo); if (grabando !== g) return; grabando = null;
+          if (hay) dice({ type: 'samples', channels: Array.from({ length: pistas }, () => new Float32Array(1)) });
+          dice({ type: 'stopped' });
+        } };
+        api.graba(pistas, g.cual);
+      }
+      manda(m);
+      if (m.command !== 'stop' || !grabando) return;
+      const g = grabando; g.parando = true;
+      if (g.hay !== null) { setTimeout(() => g.da(g.hay)); return; }
+      c.orden('! graba no'); g.plazo = setTimeout(() => g.da(true), ESPERA);   // si el disco se retrasa, le espera quien pone el diálogo
+    };
+    return nodo;
+  };
+  if (api.graba) window.MediaRecorder = undefined;
 
   // Las dieciséis salidas (src/assets/js/multicanal.js, que no sabe nada de esto). La web busca dos tarjetas, pone el contexto en una, abre otro para la
   // segunda y los une con «cruce». Aquí las tarjetas son de mentira, las dieciséis van por el mismo programa y «cruce» es una ganancia de dieciséis canales.
@@ -202,6 +235,7 @@ export function VENTANA(CONTEXTO, api) {
   } };
   const segunCual = (k) => ({ construct(C, a) {
     if (k === 'AudioWorkletNode' && a[0] instanceof Otro) return new Muda();
+    if (k === 'AudioWorkletNode' && api.graba && a[1] === 'recording-capture-processor' && a[0] instanceof AudioContext) return grabadora(a[0], a[2]);
     if (k === 'AudioWorkletNode' && a[1] === 'cruce-sale' && a[0] instanceof AudioContext) return cruce(a[0]);
     if (k === 'AudioWorkletNode' && a[1] === 'entradas-multicanal' && a[0] instanceof AudioContext) return lasCatorce(a[0]);
     if (k === 'MediaStreamAudioSourceNode' && a[0] instanceof AudioContext) return microfono(a[0], a[1]?.mediaStream);

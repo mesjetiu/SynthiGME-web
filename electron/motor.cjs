@@ -22,10 +22,12 @@ class Motor extends SonidoNativo {
    * @param {Object} opciones - las de SonidoNativo, y:
    * @param {(dichos: Object[]) => void} opciones.alDecir - lo que ha contestado el programa, junto: horas, avisos, los que faltan
    * @param {(puestas: boolean) => void} [opciones.alTomas] - el programa ha puesto las dieciséis salidas, o ya no están: también si se ha parado
+   * @param {(graba: any, dicho: Object) => void} [opciones.alGrabar] - cómo va la grabación (grabarMotor.cjs): no es cosa de la página
+   * @param {() => void} [opciones.alSoltar] - ya no hay programa, antes de decir por qué
    */
-  constructor({ alDecir = () => {}, alTomas = () => {}, carpeta = path.join(__dirname, '../motor'), ...opciones } = {}) {
+  constructor({ alDecir = () => {}, alTomas = () => {}, alGrabar = () => {}, alSoltar = () => {}, carpeta = path.join(__dirname, '../motor'), ...opciones } = {}) {
     super(opciones);
-    Object.assign(this, { alDecir, alTomas, carpeta, de: ['--grafo', '--bloque', '256'], despedida: '! fin\n', motivo: null });
+    Object.assign(this, { alDecir, alTomas, alGrabar, alSoltar, carpeta, de: ['--grafo', '--bloque', '256'], despedida: '! fin\n', motivo: null });
     this.juntos = [];
     this.dado = null;
   }
@@ -55,6 +57,7 @@ class Motor extends SonidoNativo {
 
   _alEmpezar(este, listo) { este.dicho = listo; }
   _otraCosa(dicho) {
+    if (dicho.graba !== undefined) { this.alGrabar(dicho.graba, dicho); return; }
     if (dicho.tomas !== undefined) this.alTomas(dicho.tomas);
     this.juntos.push(dicho);
   }
@@ -66,6 +69,7 @@ class Motor extends SonidoNativo {
 
   _soltar(este) {
     super._soltar(este);
+    this.alSoltar();
     this.alTomas(false);
   }
 

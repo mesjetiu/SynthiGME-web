@@ -1898,13 +1898,18 @@ Una vez en marcha, la rama va mejor: del primer cambio al segundo, 114 ms contra
   - Si los únicos que esperan son los que vuelven a la foto, tampoco: esos ya se ven moverse, aparte.
   - Su precio, visto al probarlo a mano (más bruto: sin tope y sin reloj): del primer cambio al segundo, 225 ms en vez de 112.
   - Fijado en `tests/ui/mandosQueGiran.test.js` y `tests/ui/vistaHibrida.test.js`. Falta ver cuánto adelanta, y qué le hace al ahorro y a la tocata.
-- **La chapa de debajo, hecha de antemano** (IMG5f4, 2-ene-2027; `hacerChapas`, en `ui/mandosQueGiran.js`): los trece empiezan antes que en `main`, pero **parpadeo.mjs da raros y aún NO LLEGA**.
+- **La chapa de debajo, hecha de antemano** (IMG5f4, 2-ene-2027; `hacerChapas`, en `ui/mandosQueGiran.js`): los trece empiezan antes que en `main`, y desde IMG5f6 ya no parpadean.
   En un rato libre, con la página ya abierta, se hace una foto de cada panel sin ningún mando y se guarda en la tarjeta lo que hay debajo de cada uno. Al segundo cambio el mando se
   compone sobre su chapa y tapa la foto vieja: no espera a ninguna, y la que estaba pedida por él se retira. Sin su chapa, como antes (por eso sigue `avisarDeGiro`).
   - **Los trece, del cambio al primer dibujo**: 71 ms (71-72), contra 337 (160-786) de `main`. Una sola pasada de cada uno, `BARATO=1`; faltan las vueltas alternadas.
   - **Memoria en la tarjeta**: 7,80 MB (214 mandos, con un px de borde y las iguales una vez). Con 2 px de borde serían 7,98 MiB sin contar lo que se pierde al colocarlas: se pasa.
   - **Parpadeo**: 10 y 12 raros en dos pasadas, todos en el mando de diez vueltas de los osciladores (panel 3), que antes daba 0. En el lienzo, 10 de 255 el peor; en pantalla es un punto,
-    abajo a la izquierda, que difiere en 5. Los otros doce, 0. La causa, sin comprobar: que a ciertos ángulos asome más de 1 px de su caja, porque lo que sobresale se midió a uno solo.
+    abajo a la izquierda, que difiere en 5. Los otros doce, 0. Arreglado: lo siguiente.
+  - **Era el canto del vecino** (IMG5f6, 2-ene-2027; `apartarChapas`). En los doce osciladores del panel 3, el mando de diez vueltas está a 0,5 px del de al lado. Su chapa, hecha sin ningún
+    mando, entraba 1 px en la caja del otro y le borraba el canto (72 a 111 valores, 32 el peor). Ahora las dos chapas acaban a medio camino. Medidos los 214 mandos en cinco posturas: ninguna
+    chapa borra nada de otro, y ningún dibujo asoma de la suya. Parpadeo, 0 raros en dos pasadas; memoria, los mismos 7,80 MB. Los otros 190, con la chapa de antes.
+  - **Los 71 ms eran una pasada con suerte**: salen unas veces 68-77 y otras 97-99, con el arreglo (ocho pasadas, mediana 75, tres por encima de 80) y sin él (cinco, mediana 97, tres por
+    encima). El tope de 80 no se cumple en todas. Por qué hay dos grupos, sin mirar.
   - Si cambia algo debajo (o no se sabe qué), esas chapas dejan de valer y se rehacen a los 4 s. El tema y el tamaño de la web no están probados aparte.
   - Sin medir: el mando sobre su chapa contra su foto (`mandos_que_giran.mjs`), lo que tarda en abrir la página, uno solo, la tocata y el ahorro.
 - **La tocata, sin cifra**: de 131 a 137 s casi todos los mandos giran sin parar desde antes, y el guion solo contaba los que arrancaban después. Corregido para contar la

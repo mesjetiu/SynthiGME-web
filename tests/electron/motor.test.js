@@ -172,6 +172,18 @@ describe('la ventana', () => {
     const { g, cb, puesto } = pagina(); cb.di([{ letrero: 'falta pw-dump' }]); assert.match(puesto.cartel.textContent, /falta pw-dump/); assert.equal(puesto.cartel.quitado, undefined);
     puesto.plazos.at(-1)(); assert.equal(puesto.cartel.quitado, true); assert.equal(g.__motor.caido, null);
   });
+  it('la tarjeta que se va: callado, se queda puesto hasta que vuelva; si se oye por otra, se quita solo', () => {
+    const { g, cb } = pagina(), hay = new Map(); 
+    g.document.getElementById = (id) => hay.get(id) ?? null; g.document.body.appendChild = (e) => { hay.set(e.id, e); return e; };
+    g.document.createElement = () => { const e = { style: {}, setAttribute() {}, remove() { hay.delete(this.id); } }; let id; Object.defineProperty(e, 'id', { get: () => id, set: (x) => { id = x; hay.set(x, e); } }); return e; };
+    const lee = (id) => hay.get(id)?.textContent, falta = (callado, mas) => cb.di([{ tarjeta: { esta: false, callado, nombre: 'Interfaz' }, ...mas }]), vuelve = (mas) => cb.di([{ tarjeta: { esta: true, callado: false, nombre: 'Interfaz' }, ...mas }]);
+    falta(true); assert.match(lee('motor-tarjeta'), /«Interfaz» ya no está, y el Synthi no se oye/); assert.equal(lee('motor-aviso'), undefined);
+    vuelve(); assert.equal(lee('motor-tarjeta'), undefined); assert.match(lee('motor-aviso'), /vuelve a sonar por «Interfaz»/);
+    falta(false, { deLasTomas: true }); assert.equal(lee('motor-tarjeta'), undefined); assert.match(lee('motor-aviso'), /lo que iba a ella no se oye/);
+    // De un modo a otro mientras falta: el letrero del que se deja se va, y el del que queda, aunque llegue antes, no
+    falta(true, { deLasTomas: true }); falta(true); cb.di([{ tomas: false }]); assert.match(lee('motor-tarjeta'), /no se oye/); cb.di([{ tomas: true }]); assert.equal(lee('motor-tarjeta'), undefined);
+    assert.equal(g.__motor.caido, null);
+  });
   it('sin programa lo dice en la ventana, y no manda nada', async () => {
     const { g, mandado, puesto } = pagina({ error: 'no está el programa' }); assert.match(puesto.cartel.textContent, /no está el programa/);
     new g.AudioContext({ latencyHint: 'interactive' }).createGain(); await espera(10); assert.deepEqual(mandado, []);

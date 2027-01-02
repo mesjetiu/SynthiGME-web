@@ -19,6 +19,8 @@ const CALMA_MS = 300;
 /** Para avisar a la página no hace falta esperar tanto. */
 const AVISO_MS = 50;
 const OTRA_VEZ_MS = 2000;
+/** `pw-dump -m` no cuenta que ha cambiado la tarjeta por defecto hasta que pasa otra cosa (1.0.5): se le pregunta al irse o volver una, y otra vez a este rato. */
+const PREGUNTAR_MS = 2000;
 
 const DE_APARATO = /^Audio\/(Sink|Source|Duplex)/;
 
@@ -57,13 +59,19 @@ class Patchbay {
    * @param {(pid: number) => boolean} [o.esNuestro] los procesos de la propia aplicación
    * @param {boolean} [o.vanYVienen] son las del motor en C++
    * @param {(motivo: string) => void} [o.alFaltar] no se pueden unir, y por qué: una vez, hasta que se pueda
+   * @param {(x: {esta: boolean, callado: boolean, nombre: string}) => void} [o.alTarjeta] con vanYVienen: se ha ido una tarjeta por la que se sonaba, o
+   *   vuelve; `callado`, que no se oye por ningún sitio. Lo mismo que dice el programa en estéreo
    * @param {(linea: string) => void} [o.registro] cada cable que se pide o que se ve poner y quitar, sea de quien sea; sin él, nada
    */
-  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, vanYVienen = false, alFaltar = () => {}, registro = null, orden = ordenDelSistema, lanzar = spawn }) {
-    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, vanYVienen, alFaltar, registro, orden, lanzar });
+  constructor({ tomas, elegidos = {}, guardar, alCambiar, esNuestro = () => false, vanYVienen = false, alFaltar = () => {}, alTarjeta = () => {}, registro = null, orden = ordenDelSistema, lanzar = spawn }) {
+    Object.assign(this, { tomas, guardar, alCambiar, esNuestro, vanYVienen, alFaltar, alTarjeta, registro, orden, lanzar });
     /** Los puertos de las tomas ya vistos: los cables que traigan la primera vez son del programa. Aunque pw-dump se pare y vuelva */
     this.nacidas = new Set();
     this.elegidos = { ...elegidos };
+    /** Las tarjetas por las que se suena y las que se han ido sonando, por su nombre en el sistema; y lo último dicho de ellas */
+    this.suenan = new Map();
+    this.idas = new Map();
+    this.loDicho = null;
     this.vivo = false;
     this._nuevo();
   }
@@ -103,7 +111,7 @@ class Patchbay {
 
   parar() {
     this.parado = true;
-    for (const reloj of [this._calma, this._aviso, this._otra]) clearTimeout(reloj);
+    for (const reloj of [this._calma, this._aviso, this._otra, this._pregunta]) clearTimeout(reloj);
     this.proceso?.kill();
   }
 
@@ -354,10 +362,45 @@ class Patchbay {
     }
   }
 
+  /** ¿Son otras las tarjetas? Entonces la de por defecto puede ser otra: preguntar lo que sea hace que pw-dump suelte lo que se calla. */
+  async _preguntar() {
+    const son = [...this.cosas].filter(([, c]) => c.tipo === 'Node' && DE_APARATO.test(c.props['media.class'] ?? '')).map(([num]) => num).join();
+    if (!this.vanYVienen || son === this._son) return false;
+    this._son = son;
+    const pregunta = () => this.orden('pw-metadata', '0', 'default.audio.sink').catch(err => console.error('[Patchbay]', err.message.trim()));
+    clearTimeout(this._pregunta);
+    this._pregunta = setTimeout(pregunta, PREGUNTAR_MS);
+    await pregunta();
+    return true;
+  }
+
+  /** Lo que haya que decir de la tarjeta que se ha ido, o que ha vuelto. Con todo ya en su sitio. */
+  _decir() {
+    if (!this.vanYVienen || !this._hay(true)) return;
+    const { grupos, cables } = this.foto;
+    const salen = this.tomas.filter(t => t.sale);
+    const van = new Set(salen.flatMap(t => cables.get(t.toma)));
+    const unidas = new Map(grupos.salidas.filter(g => g.clase === 'tarjeta' && g.sitios.some(s => van.has(s.id))).map(g => [g.id, g.nombre]));
+    const esta = (id) => grupos.salidas.some(g => g.id === id);
+    for (const [id, nombre] of this.suenan) if (!esta(id)) this.idas.set(id, nombre);
+    this.suenan = unidas;
+    let vuelve = null;
+    for (const [id, nombre] of this.idas) if (esta(id)) { this.idas.delete(id); if (unidas.has(id)) vuelve = nombre; }
+    // Si se han quitado todas desde la caja, es que se quiere así
+    const callado = !van.size && salen.some(t => !this.elegidos[t.toma] || this.elegidos[t.toma].length);
+    const falta = callado || this.idas.size > 0;
+    const dicho = falta ? { esta: false, callado, nombre: [...this.idas.values()].at(-1) ?? '' } : null;
+    if (JSON.stringify(dicho) === JSON.stringify(this.loDicho)) return;
+    this.loDicho = dicho;
+    this.alTarjeta(dicho ?? { esta: true, callado: false, nombre: vuelve ?? [...unidas.values()][0] ?? '' });
+  }
+
   /** Con todo quieto: enlaza lo que acaba de aparecer, y aprende lo que se haya cambiado desde fuera. */
   async _revisar() {
     if (!this.vivo || this._enObra) return;
     this.registro?.('en calma: se repasa');
+    const preguntado = await this._preguntar();
+    if (!this.vivo || this.parado || this._enObra) return;
     const { tomas, cables } = this.foto;
     if (this._hay(true)) this._dicho = false;
     else this._faltan('el sistema no enseña las salidas del Synthi con su nombre');
@@ -384,6 +427,9 @@ class Patchbay {
       if (ahora.some(s => !hay.includes(s) && clave(s) && !this.vistos.has(clave(s)) && !this.fallidos.has(clave(s))) || hay.some(s => !ahora.includes(s))) porCuadrar.push(toma);
     }
     for (const toma of porCuadrar) await this._cuadrar(toma);
+    // Al acabar de cambiar se repasa otra vez, y entonces se dice
+    if (preguntado) this._esperar();
+    else if (!porCuadrar.length) this._decir();
   }
 }
 

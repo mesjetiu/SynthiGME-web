@@ -321,6 +321,43 @@ describe('Los cables de las tomas del motor', () => {
     assert.deepEqual(TOMAS_DEL_MOTOR.map(({ puerto, ...t }) => t), TOMAS.map(({ puerto, ...t }) => t));
   });
 
+  describe('la tarjeta que se va sonando y vuelve', () => {
+    let cuenta;
+    const grande = () => pw.abrir('grande', { 'media.class': 'Audio/Sink', 'node.description': 'Grande' }, { entran: Array.from({ length: 16 }, (_, k) => `playback_AUX${k}`) });
+    const aLa = (de, k) => `SynthiGME:${de} > grande:playback_AUX${k}`;
+    /** Como pw-dump 1.0.5: la tarjeta por defecto que cambia se la calla hasta que alguien pregunta algo */
+    const defecto = (cual) => { const { oye } = pw; let callado = []; pw.oye = (l) => { callado = l; }; pw.porDefecto(cual, 'micro'); pw.oye = oye; cuenta = () => { oye(callado); callado = []; }; };
+    const poner16 = (elegidos = {}) => {
+      cuenta = () => {};
+      bay = new Patchbay({ tomas: TOMAS_DEL_MOTOR, elegidos, vanYVienen: true, guardar: (e) => { guardado = structuredClone(e); }, alCambiar: () => {}, alTarjeta: (x) => letreros.push(x),
+        orden: async (programa, ...args) => { if (programa === 'pw-metadata') { cuenta(); return ''; } return pw.orden(programa, ...args); } });
+      bay.apuntar(volcado());
+    };
+    let letreros, id;
+    const reposo = async () => { for (let i = 0; i < 4; i++) await calma(); };
+    beforeEach(async () => { letreros = []; id = grande(); pw.porDefecto('grande', 'micro'); crear(); poner16(); await reposo(); });
+    const seVa = async () => { pw.cerrar(id?.id ?? id); defecto('altavoces'); await reposo(); }, vuelve = async () => { id = grande(); defecto('grande'); await reposo(); };
+
+    it('sin que nadie pregunte nada: a la que queda mientras falta, y las dieciséis a la suya al volver; y se dice', async () => {
+      const antes = delSynthi().sort(); assert.equal(antes.length, 16); assert.deepEqual(letreros, []);
+      await seVa(); assert.deepEqual(delSynthi().sort(), [...A_LOS_ALTAVOCES].sort()); assert.deepEqual(letreros.splice(0), [{ esta: false, callado: false, nombre: 'Grande' }]);
+      await vuelve(); assert.deepEqual(delSynthi().sort(), antes); assert.deepEqual(letreros, [{ esta: true, callado: false, nombre: 'Grande' }]);
+    });
+    it('sin otra tarjeta, dice que no se oye', async () => {
+      pw.cerrar([...pw.nodos.keys()].find(n => volcado().some(x => x.id === n && x.info?.props?.['node.name'] === 'altavoces'))); await reposo();
+      await seVa(); assert.deepEqual(delSynthi(), []); assert.deepEqual(letreros.splice(0), [{ esta: false, callado: true, nombre: 'Grande' }]);
+      await vuelve(); assert.equal(delSynthi().length, 16); assert.deepEqual(letreros, [{ esta: true, callado: false, nombre: 'Grande' }]);
+    });
+    it('lo elegido mientras falta vale al volver', async () => {
+      await seVa(); await bay.poner('Out_3', ['grande:playback_AUX15']); await bay.poner('Out_4', []); await vuelve();
+      assert.ok(delSynthi().includes(aLa('Out 3', 15)) && !delSynthi().includes(aLa('Out 3', 6)) && !delSynthi().some(x => x.startsWith('SynthiGME:Out 4'))); assert.equal(delSynthi().length, 15);
+    });
+    it('todas quitadas desde la caja: es lo que se ha pedido, y no se dice nada', async () => {
+      for (const t of TOMAS_DEL_MOTOR.filter(x => x.sale)) await bay.poner(t.toma, []);
+      await reposo(); assert.deepEqual(delSynthi(), []); assert.deepEqual(letreros, []);
+    });
+  });
+
   it('lo que el programa une él solo al nacer no se apunta como elegido, y no se toca', async () => {
     crear();
     poner();

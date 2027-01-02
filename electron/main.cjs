@@ -58,6 +58,9 @@ const multicanal = new Multicanal({
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('multicanal:cables', estado);
   },
   alFaltar: (motivo) => letrero(`La caja de conexiones no puede enseñar los programas ni las tarjetas del sistema: ${motivo}`),
+  alTarjeta: (tarjeta) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('motor:dice', [{ tarjeta, deLasTomas: true }]);
+  },
   esNuestro: (pid) => app.getAppMetrics().some(p => p.pid === pid)
 });
 // Antes de arrancar el multicanal, que cambia PULSE_SERVER: el programa que suena va al servidor del sistema

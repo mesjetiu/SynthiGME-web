@@ -16,6 +16,17 @@ export function VENTANA(CONTEXTO, api) {
   // Algo que no ha podido ser, y el motor sigue: se quita solo
   let quitar = null;
   const letrero = (texto) => { clearTimeout(quitar); const c = cartel('motor-aviso', `${texto}.`, '#7a4b00'); quitar = setTimeout(() => c.remove(), 12000); };
+  // La tarjeta que se va sonando: en estéreo lo cuenta el programa, y con las dieciséis, quien lleva sus cables (electron/patchbay.cjs). Callado, se queda puesto hasta que se oiga
+  const faltas = { programa: false, tomas: false };
+  const tarjeta = ({ esta, callado, nombre }, quien) => {
+    const cual = nombre ? `«${nombre}»` : 'la tarjeta', calla = document.getElementById('motor-tarjeta');
+    faltas[quien] = !esta && callado;
+    if (faltas[quien]) { const t = nombre ? `${cual} ya no está, y el Synthi no se oye. Cuando vuelva, sonará otra vez por donde sonaba.` : 'El Synthi no está unido a ninguna tarjeta, y no se oye.'; console.warn('[Motor]', t); cartel('motor-tarjeta', t, '#7a4b00'); return; }
+    if (!faltas.programa && !faltas.tomas) calla?.remove();
+    letrero(esta ? `El Synthi vuelve a sonar por ${cual}` : `${cual} ya no está, y lo que iba a ella no se oye. Cuando vuelva, sonará otra vez por donde sonaba`);
+  };
+  /** A las dieciséis, o de vuelta: lo que dijera el otro ya no vale, y el que queda dirá lo suyo */
+  const olvidar = (quien) => { if (!faltas[quien]) return; faltas[quien] = false; if (!faltas.programa && !faltas.tomas) document.getElementById('motor-tarjeta')?.remove(); };
   // Sin motor no suena nada, y se dice y se queda puesto. No se vuelve al del navegador: quien ha pedido este creería que oye este
   const caer = (motivo) => {
     M.caido = motivo; console.error('[Motor]', motivo);
@@ -47,7 +58,8 @@ export function VENTANA(CONTEXTO, api) {
       else if (d.faltan) { M.faltan = d.faltan; console.warn(`[Motor] Sin hacer todavía, y callan: ${d.faltan.join(', ')}`); }
       else if (d.letrero) letrero(d.letrero);
       else if (d.aviso) console.warn('[Motor]', d.aviso);
-      else if (d.tomas !== undefined) contestan.tomas.shift()?.(d.tomas);
+      else if (d.tarjeta) tarjeta(d.tarjeta, d.deLasTomas ? 'tomas' : 'programa');
+      else if (d.tomas !== undefined) { olvidar(d.tomas ? 'programa' : 'tomas'); contestan.tomas.shift()?.(d.tomas); }
       else if (d.entradas !== undefined) contestan.entradas.shift()?.(d);
       else if (d.cuentas) esperan.shift()?.bien(d.cuentas);
     }

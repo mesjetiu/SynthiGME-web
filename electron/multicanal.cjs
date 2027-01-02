@@ -133,10 +133,11 @@ class Multicanal {
    * @param {Function} [opciones.alCaer] - Si el servidor se para antes de tiempo
    * @param {Function} [opciones.alCambiarCables] - Con el estado de los cables (patchbay.cjs)
    * @param {Function} [opciones.alFaltar] - Con el motor en C++: por qué no se pueden unir sus tomas
+   * @param {Function} [opciones.alTarjeta] - Con el motor en C++: se ha ido la tarjeta por la que sonaban, o ha vuelto (patchbay.cjs)
    * @param {Function} [opciones.esNuestro] - ¿Es de la aplicación este proceso?
    */
-  constructor({ fichero, alCaer = () => {}, alCambiarCables = () => {}, alFaltar = () => {}, esNuestro }) {
-    Object.assign(this, { fichero, alCaer, alCambiarCables, alFaltar, esNuestro });
+  constructor({ fichero, alCaer = () => {}, alCambiarCables = () => {}, alFaltar = () => {}, alTarjeta = () => {}, esNuestro }) {
+    Object.assign(this, { fichero, alCaer, alCambiarCables, alFaltar, alTarjeta, esNuestro });
     this.servidor = null;
     /** @type {Patchbay|null} */
     this.cables = null;
@@ -262,7 +263,7 @@ class Multicanal {
     } else if (!this._programa('pw-dump')) {
       this.alFaltar('falta el programa pw-dump, de PipeWire');
     } else if (!this.cables) {
-      this.cables = this._llevarCables({ tomas: TOMAS_DEL_MOTOR, vanYVienen: true, alFaltar: this.alFaltar });
+      this.cables = this._llevarCables({ tomas: TOMAS_DEL_MOTOR, vanYVienen: true, alFaltar: this.alFaltar, alTarjeta: this.alTarjeta });
     }
   }
 

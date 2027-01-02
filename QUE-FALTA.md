@@ -15,6 +15,12 @@ diciembre de 2026: `module_research/<módulo>/comprobacion_2026-12.md` o `NOTAS.
 
 **La regleta** (los enchufes entre los paneles de arriba y el pupitre) y la llave de encendido, pedidas por Carlos el 24-dic-2026: `design/regleta/DISENO.md`. **Hechas** (25-dic-2026):
 cada enchufe dice a dónde va y se cambia ahí, con los canales de la tarjeta y, en Linux, con otros programas.
+
+**De una salida a una entrada, con un cable directo** (Carlos, 2-ene-2027), por hacer. En la máquina se puede: salidas y entradas son líneas balanceadas de estudio en XLR,
+la salida da hasta +20 dBm y la entrada admite hasta +16 dBu (manual técnico D100, 1982), y la salida va acoplada en continua, así que por el cable pasan también tensiones de control.
+Hoy la caja de conexiones de la regleta solo lleva al sistema. Falta poder ir de cualquier salida, también los envíos, a cualquier entrada, también los retornos, con el cable a la vista.
+De salida a salida, no: serían dos amplificadores empujándose uno al otro.
+
 Lo que sigue es la idea de antes, que para el osciloscopio y el frecuencímetro sigue aplazada.
 
 El Synthi no se conecta solo con pines: tiene enchufes a la vista, y en la web son

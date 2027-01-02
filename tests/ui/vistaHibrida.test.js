@@ -1880,6 +1880,53 @@ describe('Vista híbrida: un mando que gira mientras otro espera su trozo de fot
   });
 });
 
+describe('Vista híbrida: las chapas de debajo de los mandos', () => {
+  afterEach(() => hibrida?.destruir());
+
+  it('se hacen con la página ya abierta y en un rato libre, y con ellas un mando se pinta al segundo cambio', async () => {
+    estadoMueble.setModoTrabajo('zoom');
+    estadoMueble.setVistaGeneral('mueble');
+    estadoMueble.setAplanado(0);
+    const crear = document.createElement;
+    document.createElement = function (que, ...x) {
+      const el = crear.call(document, que, ...x);
+      if (que === 'canvas') el.getContext = () => ({ drawImage() {}, putImageData() {}, getImageData: (_x, _y, width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }) });
+      return el;
+    };
+    try {
+      montar({
+        cargando: true,
+        lamina: async () => ({ width: 10, height: 10 }),
+        trozo: async () => {},
+        conMandos: (p) => {
+          p.getBoundingClientRect = () => ({ left: 0, top: 0, right: 380, bottom: 380, width: 380, height: 380 });
+          if (p.id !== 'panel-1') return;
+          for (const q of ['offsetWidth', 'offsetHeight']) Object.defineProperty(p, q, { value: 760, configurable: true });
+          p.insertAdjacentHTML('beforeend', '<div class="knob"><div class="knob-inner"><svg></svg></div></div>');
+          for (const el of p.querySelectorAll('.knob, .knob *')) el.getBoundingClientRect = () => ({ left: 20, top: 100, right: 40, bottom: 120, width: 20, height: 20 });
+        }
+      });
+      hibrida.pintada(lejos);
+      await quieta();
+      await hasta(() => hibrida.girando.lamina, 'la lámina');
+      await espera(700);
+      assert.equal(hibrida.girando.cuantos().chapas, 0, 'abriendo la página no');
+      window.synthEscenaLista = 'lista';
+      document.dispatchEvent(new CustomEvent('synth:escenaLista'));
+      await hasta(() => hibrida.girando.cuantos().chapas === 1, 'la chapa');
+      assert.ok(pintor.texturas.has('chapas-panel-1'));
+      pintor.componer = (id) => pintor.texturas.set(id, 0);
+      await quieta();
+      const gira = document.querySelector('#panel-1 .knob-inner');
+      const van = gordo.length;
+      for (const a of [1, 2]) { gira.style.transform = `rotate(${a}deg)`; await espera(0); }
+      assert.equal(hibrida.girando.cuantos().sueltos, 1, 'ya, sin esperar a nada');
+      await espera(400);
+      assert.deepEqual(gordo.slice(van).filter(x => /foto|poner/.test(x)), [], 'y sin foto');
+    } finally { document.createElement = crear; }
+  });
+});
+
 describe('Vista híbrida: cuándo no la hay', () => {
   it('sin WebGL, null: se sigue con lo de antes', () => {
     document.body.innerHTML = '<div id="o"><div id="i"></div></div>';

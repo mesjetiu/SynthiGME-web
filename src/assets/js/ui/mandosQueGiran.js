@@ -8,8 +8,10 @@
  *   luz; en los de diez vueltas, el aro y la cifra).
  * - Con ellos se compone el mando en la tarjeta, sobre su trozo de chapa, al tamaño de la foto y en su misma
  *   rejilla; y se reduce después, ya junto. Reducidos por separado los bordes no salían como en la foto.
- * - El primer cambio rehace la foto, como siempre. Al segundo seguido, el mando está girando: la foto que
- *   ya estaba pedida sale sin él, y en cuanto se pone se pinta él encima. Desde ahí, ni una foto más.
+ * - El primer cambio rehace la foto, como siempre. Al segundo seguido, el mando está girando: se compone
+ *   sobre SU chapa, la de debajo de él, hecha de antemano en un rato libre, y se pinta encima de la foto que
+ *   haya, que lo lleva donde estaba y queda tapada. Desde ahí, ni una foto más, ni la que ya estaba pedida.
+ * - Si su chapa aún no está, o ya no vale (ha cambiado algo debajo), espera a una foto sin él.
  * - Cuando para, una foto con él, y deja de pintarse aparte.
  * Así un patch que se carga, que cambia cada mando una vez, sigue costando una foto y no dos.
  *
@@ -26,6 +28,8 @@ const log = createLogger('MandosQueGiran');
 /** Los nombres, en la tarjeta, de su lámina y de los mandos ya compuestos. */
 export const LAMINA_MANDOS = 'lamina-mandos';
 export const COMPUESTOS = 'mandos-compuestos';
+/** Y el de las chapas de un panel: lo que hay debajo de cada mando. */
+export const chapasDe = (id) => `chapas-${id}`;
 /** Sin moverse este rato, ha parado. Y dos cambios más separados que esto no son girar. */
 export const REPOSO_MS = 1500;
 /** De cuántos en cuántos vuelven a la foto: con más, saldría a cuenta la del panel entero. */
@@ -38,6 +42,10 @@ const ANCHO_LAMINA = 1024;
 /** La rejilla de los compuestos (px del panel): a 2 píxeles por px, cuatro reducciones caen donde las de la foto. */
 const REJILLA = 8;
 const POR_FILA = 10;
+/** La chapa de un mando: su caja y este borde (px); el dibujo sale de ella 1 px como mucho, medido. */
+const BORDE_CHAPA = 1;
+/** Tras cambiar algo debajo de un mando, lo que se espera para rehacer las chapas de su panel (ms). */
+export const CHAPA_VIEJA_MS = 4000;
 const aRejilla = (v, como = Math.floor) => como(v / REJILLA) * REJILLA;
 
 const MARCA = 'data-gira';
@@ -71,9 +79,18 @@ const huella = (el) => (el.tagName === 'IMG' ? el.getAttribute('src') : el.inner
  * @param {(id: string) => void} o.alGirar hay que volver a pintar lo de ese panel
  * @param {(id: string, mandos: Element[]) => void} o.rehacer esos mandos, a la foto
  * @param {() => boolean} [o.enTanda] ¿se están haciendo trozos de foto ahora mismo?
+ * @param {Object} [o.chapas] sin esto no las hay, y los mandos esperan siempre a su foto
+ * @param {() => Promise<boolean>} o.chapas.ratoLibre cuándo se puede hacer una; `false`: ya no hacen falta
+ * @param {(id: string, quitar: (clon: Element) => void) => Promise<HTMLCanvasElement>} o.chapas.fotografiar el panel, tras quitar eso
+ * @param {(nombre: string, lienzo: HTMLCanvasElement) => void} o.chapas.subir a la tarjeta
+ * @param {(nombre: string) => boolean} o.chapas.tiene
+ * @param {(id: string, mando: Element) => void} o.chapas.olvidar lo que ha cambiado de él ya no pide foto
  */
-export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar, rehacer, enTanda = () => false, doc = document, ahora = () => performance.now() }) {
-  /** Cada mando por su elemento. `fuera`: las fotos que se hagan, sin él. `suelto`: la que se ve no lo lleva */
+export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar, rehacer, enTanda = () => false, chapas = null, doc = document, ahora = () => performance.now() }) {
+  /**
+   * Cada mando por su elemento. `fuera`: las fotos que se hagan, sin él. `suelto`: se pinta aparte.
+   * `limpia`: la foto que se ve no lo lleva; si lo lleva, se compone sobre su chapa
+   */
   const mandos = new Map();
   const sitios = new Map();
   const piezas = [];
@@ -105,6 +122,132 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
     clearTimeout(relojCallados);
     relojCallados = null;
     callados.clear();
+  }
+
+  /** Lo de debajo de cada mando de ese panel, en una lámina. Los que tienen debajo lo mismo, la misma. */
+  function recortarChapas(foto, suyos) {
+    const q = escala;
+    const de = doc.createElement('canvas');
+    Object.assign(de, { width: foto.width, height: foto.height });
+    const ctx = de.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(foto, 0, 0);
+    const distintas = new Map();
+    for (const c of suyos) {
+      const { x, y, ancho, alto } = c.chapa;
+      const datos = ctx.getImageData(x * q, y * q, ancho * q, alto * q);
+      const px = new Uint32Array(datos.data.buffer);
+      let suma = ancho;
+      for (let i = 0; i < px.length; i++) suma = Math.imul(suma, 33) ^ px[i];
+      const clave = `${ancho}x${alto} ${suma}`;
+      const iguales = distintas.get(clave) || distintas.set(clave, []).get(clave);
+      let una = iguales.find(u => u.px.every((v, i) => v === px[i]));
+      if (!una) iguales.push(una = { datos, px, w: datos.width, h: datos.height, de: [] });
+      una.de.push(c);
+    }
+    de.width = 0;
+    const lista = [...distintas.values()].flat().sort((a, b) => b.h - a.h || b.w - a.w);
+    // El ancho con que menos sobra
+    const colocar = (w) => {
+      let [x, y, fila] = [0, 0, 0];
+      const sitio = lista.map((u) => {
+        if (x + u.w > w) { x = 0; y += fila; fila = 0; }
+        const s = [x, y];
+        x += u.w;
+        fila = Math.max(fila, u.h);
+        return s;
+      });
+      return { w, h: y + fila, sitio };
+    };
+    const mayor = lista.reduce((m, u) => Math.max(m, u.w), 0);
+    let mejor = null;
+    for (let w = Math.max(mayor, 512); w <= 2048; w += 8) {
+      const esta = colocar(w);
+      if (!mejor || esta.w * esta.h < mejor.w * mejor.h) mejor = esta;
+    }
+    const lienzo = doc.createElement('canvas');
+    Object.assign(lienzo, { width: mejor.w, height: mejor.h });
+    const pone = lienzo.getContext('2d');
+    lista.forEach((u, i) => {
+      const [x, y] = mejor.sitio[i];
+      pone.putImageData(u.datos, x, y);
+      for (const c of u.de) c.chapa.trozo = { x: x / mejor.w, y: y / mejor.h, w: u.w / mejor.w, h: u.h / mejor.h };
+    });
+    return lienzo;
+  }
+
+  /** ¿Se puede componer este sobre su chapa? */
+  const conChapa = (c) => c.chapa.vale && chapas.tiene(chapasDe(c.id));
+
+  let haciendoChapas = false;
+  let relojChapas = null;
+  async function hacerChapas() {
+    if (!chapas || haciendoChapas || !lamina) return;
+    haciendoChapas = true;
+    let falla = false;
+    try {
+      for (const id of new Set([...mandos.values()].map(c => c.id))) {
+        const suyos = () => [...mandos.values()].filter(c => c.id === id);
+        if (suyos().every(conChapa)) continue;
+        if (!await chapas.ratoLibre()) return;
+        // Desde la copia, que se hace en el acto: lo que cambie debajo después la deja vieja
+        for (const c of suyos()) c.chapa.tocada = false;
+        const foto = await chapas.fotografiar(id, (clon) => {
+          for (const q of clon.querySelectorAll(`[${MARCA}] :is(${GIRA}, ${FIJO})`)) q.style.visibility = 'hidden';
+        });
+        const estos = suyos();
+        const lienzo = recortarChapas(foto, estos);
+        foto.width = 0;
+        chapas.subir(chapasDe(id), lienzo);
+        pesan.set(id, lienzo.width * lienzo.height * 4);
+        lienzo.width = 0;
+        vez++;
+        for (const c of estos) c.chapa.vale = !c.chapa.tocada;
+      }
+    } catch (err) {
+      falla = true;
+      log.error(`Los mandos tardarán algo más en empezar a girar: ${err?.message || err}`);
+    } finally {
+      haciendoChapas = false;
+    }
+    if (!falla && [...mandos.values()].some(c => c.chapa.tocada)) pedirChapas();
+  }
+  function pedirChapas() {
+    clearTimeout(relojChapas);
+    relojChapas = setTimeout(hacerChapas, CHAPA_VIEJA_MS);
+  }
+  const pesan = new Map();
+  let vez = 0;
+
+  /** Algo de ese panel ha cambiado (null: no se sabe qué): las chapas a las que llega ya no valen. */
+  function tocado(id, donde) {
+    if (!chapas) return;
+    const suyos = [...mandos.values()].filter(c => c.id === id);
+    if (!suyos.length) return;
+    const p = panel(id);
+    let de = null;
+    const viejas = new Set();
+    for (const el of donde) {
+      if (el?.closest(`[${MARCA}]`)) continue;
+      if (!el || !p.contains(el)) { suyos.forEach(c => viejas.add(c)); break; }
+      de ??= p.getBoundingClientRect();
+      const k = p.offsetWidth / de.width;
+      // Y de donde venía: lo que lo contiene, si no contiene también mandos (un marco entero)
+      for (const q of [el, el.parentElement]) {
+        if (q !== el && q.querySelector(`[${MARCA}]`)) continue;
+        const r = q.getBoundingClientRect();
+        if (!r.width && !r.height) continue;
+        const [x, y, x2, y2] = [(r.left - de.left) * k, (r.top - de.top) * k, (r.right - de.left) * k, (r.bottom - de.top) * k];
+        for (const c of suyos) if (x < c.chapa.x + c.chapa.ancho && x2 > c.chapa.x && y < c.chapa.y + c.chapa.alto && y2 > c.chapa.y) viejas.add(c);
+      }
+    }
+    if (!viejas.size) return;
+    for (const c of viejas) {
+      c.chapa.vale = false;
+      c.chapa.tocada = true;
+      // El que se estaba pintando sobre ella, a una foto sin él
+      if (c.fuera && c.suelto && !c.limpia) rehacer(id, [c.el]);
+    }
+    pedirChapas();
   }
 
   function pieza(nombre, { ancho, alto, fx, fy }, copiar, colgar) {
@@ -157,7 +300,9 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       const sitio = { x: Math.floor(caja.x) - AIRE, y: Math.floor(caja.y) - AIRE, ...(({ ancho, alto }) => ({ ancho, alto }))(sitios.get(rotor)) };
       const de0 = { x: aRejilla(sitio.x) - REJILLA, y: aRejilla(sitio.y) - REJILLA };
       lado = Math.max(lado, aRejilla(Math.max(sitio.x + sitio.ancho - de0.x, sitio.y + sitio.alto - de0.y), Math.ceil) + REJILLA);
-      const mando = { sitio, de0, alto: p.offsetHeight || p.offsetWidth, lado: p.offsetWidth, hueco: -1, el, id, gira, cifra, caja, rotor, encima, giro: giroDelMando(gira), ultimo: -Infinity, fuera: false, suelto: false };
+      const mando = { sitio, de0, alto: p.offsetHeight || p.offsetWidth, lado: p.offsetWidth, hueco: -1, el, id, gira, cifra, caja, rotor, encima, giro: giroDelMando(gira), ultimo: -Infinity, fuera: false, suelto: false, limpia: false };
+      const [x, y] = [Math.floor(caja.x) - BORDE_CHAPA, Math.floor(caja.y) - BORDE_CHAPA];
+      mando.chapa = { x, y, ancho: Math.ceil(caja.x + caja.ancho) + BORDE_CHAPA - x, alto: Math.ceil(caja.y + caja.alto) + BORDE_CHAPA - y, trozo: null, vale: false, tocada: false };
       el.setAttribute(MARCA, '');
       mandos.set(el, mando);
     }
@@ -221,6 +366,7 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
         mandos.clear();
         log.error(`Los mandos que giran irán en la foto de su panel, y despacio: ${err?.message || err}`);
       }
+      hacerChapas();
     },
     get lamina() { return lamina; },
 
@@ -234,10 +380,16 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       c.ultimo = t;
       c.giro = giroDelMando(c.gira);
       if (c.fuera) return true;
-      // Este cambio aún pide foto, que saldrá ya sin él
-      if (c.suelto || (seguido && deLejos(c.id))) { c.fuera = true; vigilar(); }
-      return false;
+      if (!c.suelto && !(seguido && deLejos(c.id))) return false;
+      c.fuera = true;
+      vigilar();
+      // Sin su chapa, este cambio aún pide foto, que saldrá ya sin él
+      if (!chapas || !conChapa(c)) return false;
+      c.suelto = true;
+      chapas.olvidar(c.id, c.el);
+      return true;
     },
+    tocado,
     /** Han girado: otro fotograma, si alguno de los de esos cambios se pinta aparte. */
     cambio(id, cambios) { if (cambios.some(m => delCambio(m)?.suelto)) avisarDeGiro(id); },
 
@@ -263,7 +415,8 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       for (const c of mandos.values()) {
         if (c.id !== id || (trozo && !dentro(c.caja, trozo))) continue;
         // Si ha vuelto a girar mientras se hacía, sigue encima: la siguiente ya saldrá sin él
-        c.suelto = !!fuera?.has(c) || (c.suelto && c.fuera);
+        c.limpia = !!fuera?.has(c);
+        c.suelto = c.limpia || (c.suelto && c.fuera);
       }
     },
 
@@ -294,12 +447,13 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       for (const c of suyos) {
         if (!seVe(c.id)) continue;
         const cifra = c.cifra?.textContent ?? '';
-        const como = `${c.hueco} ${c.giro} ${cifra} ${fotos.get(c.id)}`;
+        const como = `${c.hueco} ${c.giro} ${cifra} ${fotos.get(c.id)} ${c.limpia || vez}`;
         if (hechos.get(c) === como) continue;
         hechos.set(c, como);
         const [x, y] = [(c.hueco % POR_FILA) * lado, Math.floor(c.hueco / POR_FILA) * lado];
         lista.push({ de: c.id, fondo: true, x, y, ancho: lado, alto: lado, trozo: { x: c.de0.x / c.lado, y: c.de0.y / c.alto, w: lado / c.lado, h: lado / c.alto } });
         const [dx, dy] = [x - c.de0.x, y - c.de0.y];
+        if (!c.limpia && c.chapa.trozo) lista.push({ de: chapasDe(c.id), fondo: true, x: c.chapa.x + dx, y: c.chapa.y + dy, ancho: c.chapa.ancho, alto: c.chapa.alto, trozo: c.chapa.trozo });
         for (const nombre of [c.rotor, c.encima(cifra)]) {
           const s = sitios.get(nombre);
           if (!s) continue;
@@ -326,8 +480,8 @@ export function crearMandosQueGiran({ panel, fotografo, escala, deLejos, alGirar
       return salida;
     },
     /** Cuántos se pintan aparte ahora, y lo que ocupa la lámina (para las medidas). */
-    cuantos: () => ({ sueltos: [...mandos.values()].filter(c => c.suelto).length, mandos: mandos.size, dibujos: piezas.length, lamina: lamina && [lamina.width, lamina.height] }),
-    destruir() { clearTimeout(reloj); olvidarCallados(); for (const c of mandos.values()) c.el.removeAttribute(MARCA); mandos.clear(); }
+    cuantos: () => ({ fuera: [...mandos.values()].filter(c => c.fuera).length, sueltos: [...mandos.values()].filter(c => c.suelto).length, mandos: mandos.size, dibujos: piezas.length, lamina: lamina && [lamina.width, lamina.height], chapas: chapas ? [...mandos.values()].filter(conChapa).length : 0, bytesChapas: [...pesan.values()].reduce((a, b) => a + b, 0) }),
+    destruir() { clearTimeout(reloj); clearTimeout(relojChapas); olvidarCallados(); for (const c of mandos.values()) c.el.removeAttribute(MARCA); mandos.clear(); }
   };
 }
 

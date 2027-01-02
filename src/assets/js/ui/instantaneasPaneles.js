@@ -242,7 +242,7 @@ export function crearInstantaneas({
     e.sucio = true;
     if (!leve) e.cambio = performance.now();
     for (const el of leves) e.leves.set(el, e.cambioLeve = performance.now());
-    alCambiar(id, leve);
+    alCambiar(id, leve, [...donde, ...leves]);
     // Sin enseñarla, la vieja ya no vale: al volver, mejor vivo que con un estado falso
     if (!activo()) { e.imagen = null; return; }
     programar(DEMORA_MS);
@@ -526,6 +526,14 @@ export function crearInstantaneas({
     },
     /** Esas cosas de un panel han dejado de pintarse aparte: a su foto. */
     rehacerEsos: (id, cosas) => marcar(id, false, cosas),
+    /** Eso ya se pinta aparte: lo que había cambiado de ello no pide foto. */
+    olvidar(id, cosa) {
+      const e = estado.get(id);
+      for (const el of e.cambiado.keys()) if (el && cosa.contains(el)) e.cambiado.delete(el);
+      if (e.sucio && !e.cambiado.size) e.sucio = e.leve = e.leves.size > 0;
+    },
+    /** Lo que se le quita a la copia antes de fotografiarla. */
+    limpiar,
     /** La de ese instante ya se enseña: lo que cambió antes sale en ella. */
     yaSeEnsena(id, cuando) {
       const { cambiado, leves } = estado.get(id);

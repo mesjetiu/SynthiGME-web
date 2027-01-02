@@ -182,9 +182,10 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
     },
     /**
      * Sube (o cambia) la textura de una pieza. Trabajo gordo: solo en reposo. Un mosaico se repite:
-     * sus lados han de ser potencia de dos (WebGL 1 no repite otra cosa).
+     * sus lados han de ser potencia de dos (WebGL 1 no repite otra cosa). `reducir: false`, si nunca se
+     * pinta más pequeña: un tercio menos de memoria.
      */
-    subir(id, fuente, { mosaico = false } = {}) {
+    subir(id, fuente, { mosaico = false, reducir = true } = {}) {
       if (perdido) return false;
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -198,7 +199,7 @@ export function crearPintorMueble(lienzo, { alPerder = () => {}, alRecuperar = (
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, borde);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, borde);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      const conReducciones = version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height));
+      const conReducciones = reducir && (version === 2 || (potenciaDeDos(fuente.width) && potenciaDeDos(fuente.height)));
       if (conReducciones) {
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);

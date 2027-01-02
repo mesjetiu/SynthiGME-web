@@ -430,6 +430,19 @@ describe('Los cables de las tomas del motor', () => {
     assert.equal(guardado, null);
   });
 
+  it('también las que ya se habían quitado y vuelto a poner, y las que no tenían sitio en la de antes', async () => {
+    guardado = { 'Pan_1-4_L': [], Out_1: ['grande:playback_AUX9'] };
+    pw.abrir('grande', { 'media.class': 'Audio/Sink' }, { entran: Array.from({ length: 16 }, (_, i) => `playback_AUX${i}`) });
+    crear();
+    poner();
+    await calma();
+    pw.porDefecto('grande', 'micro');
+    await calma();
+    assert.equal(delSynthi().length, 15);
+    assert.ok(delSynthi().every(c => c.includes('> grande:')));
+    assert.deepEqual(guardado, { 'Pan_1-4_L': [], Out_1: ['grande:playback_AUX9'] });
+  });
+
   it('si el sistema no dice cuál es la tarjeta por defecto, se quedan donde las puso el programa', async () => {
     dicho = dicho.filter(c => !c.metadata);
     crear();

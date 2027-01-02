@@ -46,8 +46,9 @@ try {
     await quitar(motor); const quietas = pwDumps() === 0 && !estado.vivo && !hay().length; await poner(motor);
     mira(quietas && isDeepStrictEqual(hay(), espero) && isDeepStrictEqual(apuntado(), suyo), `quitadas y puestas, ${i}.ª vez: en medio no corre nada, vuelven a su sitio y lo elegido sigue igual`);
   }
-  porDefecto('Dieciseis'); await dormir(1500); const otra = [...enOrden('Dieciseis', 16).filter(x => !/^(Pan 1-4 L|Out 1|Out 3) /.test(x)), ...espero.filter(x => /^Out/.test(x))].sort();
-  mira(isDeepStrictEqual(hay(), otra) && isDeepStrictEqual(apuntado(), suyo), `otra tarjeta por defecto, y lo no elegido se va con ella: ${hay().length} cables`);
+  porDefecto('Dieciseis'); const otra = [...enOrden('Dieciseis', 16).filter(x => !/^(Pan 1-4 L|Out 1|Out 3) /.test(x)), ...espero.filter(x => /^Out/.test(x))].sort();
+  let ms = 0; do { await dormir(2000); ms += 2000; } while (ms < 8000 && !isDeepStrictEqual(hay(), otra));   // sin prisa: preguntar también es un cambio en el sistema, y se espera a que se quede quieto
+  mira(isDeepStrictEqual(hay(), otra) && isDeepStrictEqual(apuntado(), suyo), `otra tarjeta por defecto, y lo no elegido se va con ella: ${hay().length} cables, a los ${ms} ms; el sistema dice ${corre('pw-metadata', '0', 'default.audio.sink').match(/value:'([^']*)'/)?.[1]}, y aquí se sabe ${multicanal.cables?.foto.defecto.salidas?.id}`);
   await quitar(motor); await poner(motor); mira(isDeepStrictEqual(hay(), otra) && isDeepStrictEqual(apuntado(), suyo), 'y si el programa las une a la de antes, acaban en la de ahora');
   motor.actual.proceso.kill('SIGKILL'); await dormir(1000); mira(pwDumps() === 0 && !estado.vivo && isDeepStrictEqual(apuntado(), suyo), 'se cae el programa: se suelta todo, y lo elegido sigue igual');
 

@@ -86,7 +86,9 @@ describe('con SYNTHIGME_MOTOR=1', () => {
       return { ...a, pids: () => (existsSync(join(datos, 'pids')) ? readFileSync(join(datos, 'pids'), 'utf8').trim().split('\n') : []), cables: () => a.oye['multicanal:cables'](), manda: (t) => a.oye['motor:ordenes']({}, `${t}\n`), letreros: () => a.enviado.filter(([c]) => c === 'motor:dice').flatMap(([, d]) => d).filter(d => d.letrero) };
     };
     const RUTAS = process.env.PATH; let a;
-    afterEach(() => { a?.manda('! fin'); process.env.PATH = RUTAS; for (const pid of a?.pids() ?? []) try { process.kill(pid); } catch { /* ya no está */ } a = null; });
+    /** Que no quede nada en marcha: el programa se va, y con él, pw-dump */
+    const cerrar = async () => { a?.manda('! fin'); if (a) await hasta(() => !a.cables().vivo && a.pids().every(p => !vive(p))); a = null; };
+    afterEach(async () => { await cerrar(); process.env.PATH = RUTAS; });
 
     it('con las dieciséis puestas se sabe y se cambia; en estéreo no corre nada, y se dice', async () => {
       a = await conPrograma(); await espera(50); assert.deepEqual(a.cables(), { vivo: false }); assert.deepEqual(a.pids(), [], 'en estéreo, nada');
@@ -101,7 +103,7 @@ describe('con SYNTHIGME_MOTOR=1', () => {
     });
     it('otra página, o un programa que se cae, y se suelta', async () => {
       for (const fin of [() => a.oye['motor:abrir']({}), () => a.manda('! muere')]) {
-        a = await conPrograma(); a.manda('! tomas si'); await hasta(() => a.cables().vivo); await fin(); await hasta(() => !a.cables().vivo); await hasta(() => a.pids().every(p => !vive(p)));
+        a = await conPrograma(); a.manda('! tomas si'); await hasta(() => a.cables().vivo); await fin(); await hasta(() => !a.cables().vivo); await hasta(() => a.pids().every(p => !vive(p))); await cerrar();
       }
     });
     it('sin pw-dump, o si no se puede unir, lo dice la ventana', async () => {

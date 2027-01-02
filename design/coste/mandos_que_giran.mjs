@@ -12,6 +12,8 @@ const { page, cerrar, errores } = await abrir({ web: E.WEB ?? '../../src', ancho
 let mal = 0;
 try {
   await page.waitForFunction(() => window.__synthVistaHibrida?.girando?.cuantos().lamina, null, { timeout: 90000 });
+  // Y las chapas de debajo de cada mando: con ellas es como empiezan a girar
+  await page.waitForFunction(() => { const c = window.__synthVistaHibrida.girando?.cuantos(); return !c || c.chapas === undefined || c.chapas === c.mandos; }, null, { timeout: 60000 }).catch(() => console.log('OJO: faltan chapas'));
   await page.addStyleTag({ content: '.luces-escenario, .knob-tooltip, .toast { visibility: hidden !important }' });
   console.log(JSON.stringify(await page.evaluate(() => window.__synthVistaHibrida.girando.cuantos())));
   // Uno de cada clase y tamaño, que se vea

@@ -48,6 +48,8 @@ const parches = { 'instantaneasPaneles.js': (t) => t.replace('if (suyos.length) 
 const { page, ctx, cerrar, errores, parada, espera } = await abrir({ web: E.WEB ?? '../../src', ancho: 1480, alto: 924, dpr: K, antes: mirilla, parches });
 try {
   await page.waitForFunction(() => window.__synthVistaHibrida?.girando?.cuantos().lamina, null, { timeout: 90000 }).catch((e) => { if (!SIETE) throw e; });
+  // Y las chapas de debajo de cada mando: con ellas es como empiezan a girar
+  await page.waitForFunction(() => { const c = window.__synthVistaHibrida.girando?.cuantos(); return !c || c.chapas === undefined || c.chapas === c.mandos; }, null, { timeout: 60000 }).catch(() => console.log('OJO: faltan chapas'));
   await page.addStyleTag({ content: '.luces-escenario, .knob-tooltip, .toast { visibility: hidden !important }' });
   const sitios = await page.evaluate((siete) => {
     const lista = [], van = {};

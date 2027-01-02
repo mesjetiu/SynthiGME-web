@@ -1,5 +1,5 @@
 //   [FR=1: con la fracción en la lámina, como ahora] [SALE=datos.json] node design/coste/mandos_en_su_px.mjs
-// OJO: deja una diferencia de fondo en todos, sin explicar; vale para saber qué casilla gana, no para la regla.
+// OJO: compone las piezas un 18 % más claras que la foto, y en la pantalla no lo son (LEEME.md, IMG5c); vale para saber qué casilla gana, no para la regla.
 // Todos los mandos, sin tarjeta: chapa sin mandos + las piezas de la lámina en cada casilla de px entero, contra la foto con ellos, al tamaño de la foto.
 import { writeFileSync } from 'node:fs';
 import { abrir } from '../tutoriales/servir.mjs';

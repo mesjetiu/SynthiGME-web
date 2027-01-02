@@ -477,6 +477,30 @@ describe('Los cables de las tomas del motor', () => {
     assert.deepEqual(estados.at(-1).entradas.map(g => g.nombre), ['Micrófono']);
   });
 
+  it('con la caja ya abierta, las catorce entradas salen solas al ponerlas, se unen, y se van al quitarlas, diez veces', async () => {
+    const ENTRAN = TOMAS_DEL_MOTOR.filter(t => !t.sale).map(t => t.puerto.split(':')[1]), cable = ['micro:capture_FL > SynthiGME:input_amp_3'];
+    const delMicro = () => pw.hay.filter(c => c.startsWith('micro'));
+    /** Las crea el programa, y une el micrófono a los primeros INPUT */
+    const abrirlas = () => {
+      const num = ENTRAN.map((p, i) => { const id = pw.n++; pw.nodos.get(synthi.id).push(id); pw.puertos.set(id, `SynthiGME:${p}`); return { id, type: 'PipeWire:Interface:Port', info: { direction: 'input', props: { 'node.id': synthi.id, 'port.name': p, 'port.id': 50 + i, 'format.dsp': '32 bit float mono audio' } } }; });
+      pw.oye(num); ['FL', 'FR'].forEach((x, i) => pw.unir(pw.num(`micro:capture_${x}`), num[i].id));
+      return () => { for (const { id } of num) { for (const [de, a] of [...pw.cables.values()]) if (a === id) pw.soltar(de, a); pw.nodos.get(synthi.id).pop(); pw.puertos.delete(id); pw.oye([{ id, info: null }]); } };
+    };
+    crear(); poner(); await calma(); assert.deepEqual(estados.at(-1).entradas, []);
+    for (let vez = 0; vez < 10; vez++) {
+      const cuantos = estados.length, cerrarlas = abrirlas(); await calma();
+      assert.ok(estados.length > cuantos, 'nadie ha tocado nada, y se ha dicho'); const e = estados.at(-1);
+      assert.deepEqual(e.entradas.map(g => [g.nombre, g.sitios.length]), [['Micrófono', 2]]); assert.equal(Object.keys(e.tomas).length, 30);
+      assert.deepEqual(e.tomas.input_amp_1, { unidos: ['micro:capture_FL'], quiere: ['micro:capture_FL'], elegido: null });
+      // Lo elegido la primera vez vuelve solo las demás
+      if (!vez) { await bay.poner('input_amp_3', ['micro:capture_FL']); await calma(); }
+      assert.deepEqual(delMicro(), ['micro:capture_FL > SynthiGME:input_amp_1', ...cable, 'micro:capture_FR > SynthiGME:input_amp_2'].sort());
+      cerrarlas(); await calma(); assert.deepEqual(estados.at(-1).entradas, []); assert.equal(estados.at(-1).vivo, true);
+      assert.deepEqual(guardado, { input_amp_3: ['micro:capture_FL'] });
+    }
+    assert.deepEqual(delSynthi(), A_LOS_ALTAVOCES); assert.deepEqual(avisos, []);
+  });
+
   it('si no están, o el sistema las llama de otra manera, se dice una vez, y no se ofrece unirlas', async () => {
     for (const nombre of ['SynthiGME', 'SynthiGME-01']) {
       avisos = [];

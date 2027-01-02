@@ -59,6 +59,9 @@ function tanh(x) {
   return x < 0 ? -y : y;
 }
 
+/** Cada cuántas muestras, mientras alguien lo mira, cuenta por dónde anda el corte: un fotograma. */
+const CADA_VISTAZO = 768;
+
 const entre = (x, min, max) => (x < min ? min : (x > max ? max : x));
 
 /** Un operacional que topa: recorte duro con las esquinas redondeadas (polyBLAMP), una muestra tarde. */
@@ -131,10 +134,14 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
 
     this._dormant = false;
     this._stopped = false;
+    this.mirado = false;
     this.port.onmessage = ({ data = {} }) => {
       if (data.type === 'setDormant') {
         this._dormant = !!data.dormant;
         if (this._dormant) this._vaciar();
+        if (this.mirado) this.mirar(true);
+      } else if (data.type === 'mirar') {
+        this.mirar(data.value);
       } else if (data.type === 'stop') {
         this._stopped = true;
       }
@@ -247,6 +254,7 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
     const entra = inputs[0]?.[0];
     const control = parameters.cutoffControl;
     const nivel = parameters.level;
+    if (this.mirado) this.contar(control, sale.length);
     const corriente = resonancia.mando * parameters.response[0] / 10 / this.resistenciaDeResponse;
     this._ajustar(control[0] * V_UNIDAD, corriente);
 
@@ -351,6 +359,36 @@ class SynthiFilterProcessor extends AudioWorkletProcessor {
     // Una muestra rota de otro módulo no puede dejarlo mudo para siempre
     if (!Number.isFinite(this.y4 + this.c5 + this.tope.crudo)) this._vaciar();
     return true;
+  }
+
+  // POR DÓNDE ANDA EL CORTE, PARA QUIEN LO MIRA (utils/mirilla.js). Solo lee: no toca nada de lo que suena
+
+  /** Dormido no corre, y no se sabe. */
+  mirar(value) {
+    this.mirado = !!value;
+    if (!this.mirado) return;
+    this.min = Infinity;
+    this.max = -Infinity;
+    this.dicho = {};
+    this.sinContar = CADA_VISTAZO;      // la primera vez, en cuanto corra y aunque esté quieto
+    if (this._dormant) this.port.postMessage({ type: 'aqui', min: null, max: null });
+  }
+
+  /** Los voltios del control, que ya llevan sumados el mando y los cables: lo más bajo y lo más alto de cada rato. Si no han cambiado, calla. */
+  contar(control, n) {
+    for (let i = 0; i < control.length; i++) {
+      const v = control[i];
+      if (v < this.min) this.min = v;
+      if (v > this.max) this.max = v;
+    }
+    if ((this.sinContar += n) < CADA_VISTAZO) return;
+    this.sinContar = 0;
+    const { min, max, dicho } = this;
+    this.min = Infinity;
+    this.max = -Infinity;
+    if (min > max || (min === dicho.min && max === dicho.max)) return;
+    this.dicho = { min, max };
+    this.port.postMessage({ type: 'aqui', min: min * V_UNIDAD, max: max * V_UNIDAD });
   }
 }
 

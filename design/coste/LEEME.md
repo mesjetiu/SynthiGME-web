@@ -1729,7 +1729,20 @@ por encima del mando en el panel puede acabar en capas suyas, y no caber en la m
 
 **Dónde cae cada mando** (`mandos_en_su_px.mjs`: las piezas en px entero sobre la chapa, sin tarjeta, en las cuatro casillas posibles, contra la foto). En 200 de los 214 gana la casilla que sale de redondear su sitio. Los otros 14 son del panel 3 y están a medio px justo en vertical: caen arriba y no abajo, así que su sitio de verdad debe de ser algo menos de lo que dice `getBoundingClientRect`. En los doce de diez vueltas del panel 3, con la fracción en la lámina como ahora, sale peor que en su casilla: 12,1 a 14,6 de media contra 8,2 a 11,8. Apunta a la causa de su 71, sin probarlo. En los seis del panel 4, no: de media quedan casi igual (uno, peor), y el peor píxel es menor con la fracción en cuatro (37 a 39 contra 131 a 230). Así que **quitarla de lo que no gira puede estropear esos**: primero, solo de lo que gira.
 
-**Sin explicar:** ese guion deja de 4 a 9 de media y 30 o más de peor píxel hasta en los mandos que caen en px entero. Puede ser un fallo suyo o una diferencia de verdad entre la lámina y la foto. Hasta saberlo, sirve para comparar casillas, no para la regla.
+**De los dos guiones, vale `mandos_que_giran.mjs`** (IMG5c, 2-ene-2027). El otro, `mandos_en_su_px.mjs`, compone las piezas un 18 % más claras que la foto: el capuchón del panel 1, 82·125·158 contra 69·106·134. En la pantalla de verdad, aparte y en la foto, es el mismo: 70·105·134. De ahí salen, al menos en parte, sus 4 a 9 de media en todos. Por qué sale claro no se ha encontrado; sirve para comparar casillas, no para la regla. El control, una foto contra otra del mismo mando, da 0 exacto.
+
+**Los seis peores, mirados** (`mandos_lamina.py`, el peor de cinco ángulos; nada arreglado todavía). Puestos al lado, a tamaño real no se distinguen. A 4 aumentos lo que cambia es el borde de la falda o del rotor, corrido menos de un píxel. El brillo medio casa (como mucho 1,2 de diferencia, en los de diez vueltas).
+
+| Mando | Media | Qué se ve a 4 aumentos |
+|---|---|---|
+| Panel 3, diez vueltas, 45 px | 3,58 | el rotor, corrido; su borde derecho |
+| Panel 4, diez vueltas, 60 px | 2,53 | el rotor; su borde derecho |
+| Panel 3, osciladores, 45 px | 2,69 | el borde de la falda, todo alrededor |
+| Panel 2, 36 px | 2,64 | el borde de la falda, todo alrededor |
+| Panel 1, 65 px | 2,14 | el borde de la falda, y algo del capuchón por abajo |
+| Panel 2, osciloscopio, 39 px | 0,67 | casi nada |
+
+**Por aclarar: el cambio en el tiempo.** Al lado no es lo mismo que uno detrás de otro, en el mismo sitio. `mandos_que_giran.mjs` mira ahora también cada fotograma del lienzo al volver a la foto, y da 70 a 171 de media en los trece, lo que sería un mando que desaparece un instante. **No se sabe si es un parpadeo de verdad o que el guion lee el lienzo a medio borrar**: faltan por guardar y mirar esos dos fotogramas.
 
 **Lo que ha empeorado:** con la fracción, los dibujos pasan de 44 a 316 y la lámina a 2048×2960, 24 MB sin comprimir. Si el navegador redondea a px entero, sobra esa fracción y se vuelve a 44. **Sin hacer:** otros tamaños y densidades, el paso de girar a la foto, y lo que ahorra (`CAPAS=girar`).
 

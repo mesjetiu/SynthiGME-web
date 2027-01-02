@@ -4,7 +4,7 @@
 // Pone una tarjeta nula de dieciséis canales y graba lo que le llega. Un tono por salida: cada uno en su toma y en ninguna otra. Después, diez veces a
 // dieciséis y a estéreo desde Ajustes, sonando: ni un chasquido, y ni un hueco que no sea la rampa y la espera. Y cerrar y volver a abrir, con ellas guardadas.
 // Con «cruzadas», dos salidas cambiadas de sitio: tiene que salir con error. Con «quieta», lo mismo de largo sin cambiar nada; con «ajeno», sin la aplicación, los
-// mismos tonos de un fichero, con pw-play: si también ahí hay saltos, no son nuestros. Hacen falta pw-cli, pw-link y pw-record, y que no sea el PipeWire con el que se trabaja.
+// mismos tonos de un fichero, con pw-play: si también ahí hay saltos, no son nuestros. Hacen falta pw-cli, pw-link, pw-metadata y pw-record, y que no sea el PipeWire con el que se trabaja.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
@@ -142,6 +142,8 @@ async function ajeno() {
 async function probar() {
   const perfil = mkdtempSync(path.join(tmpdir(), 'synthi-dieciseis-')), como = { salida: 'jack', opciones: `--tarjeta ${TARJETA}`, perfil };
   corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${TARJETA} node.description=${TARJETA} media.class=Audio/Sink object.linger=true audio.position=[ ${Array.from({ length: 16 }, (_, k) => `AUX${k}`).join(' ')} ] monitor.channel-volumes=false }`);
+  // La de por defecto: a ella lleva la aplicación las que nadie ha elegido (electron/patchbay.cjs), aunque el programa haya abierto otra
+  corre('pw-metadata', '0', 'default.configured.audio.sink', JSON.stringify({ name: TARJETA }), 'Spa:String:JSON');
   try {
     if (sabotaje === 'ajeno') { await dormir(700); return await ajeno(); }
     let a = await abrir(como), c;
@@ -177,7 +179,7 @@ async function probar() {
       await a.page.waitForFunction(() => window._synthApp._multichannelActive, null, { timeout: 10000 }).catch(() => {}); mira(nuestros().length === 18, `al volver a abrir, guardado el multicanal: ${nuestros().length} puertos, y Ajustes dice ${await a.page.evaluate(() => window._synthApp.audioSettingsModal.outputMode)}`);
       await tonos(a.page, SUELTOS); const para = await grabar('reabierta.wav'); await dormir(2000); cadaUna(await para(), SUELTOS, 'al volver a abrir');
     } finally { console.log(`consola: ${a.consola.join(' | ')}`); await a.cerrar(); }
-  } finally { corre('pw-cli', 'destroy', TARJETA); rmSync(perfil, { recursive: true, force: true, maxRetries: 5 }); }
+  } finally { corre('pw-metadata', '-d', '0', 'default.configured.audio.sink'); corre('pw-cli', 'destroy', TARJETA); rmSync(perfil, { recursive: true, force: true, maxRetries: 5 }); }
 }
 
 try { await probar(); } catch (e) { console.error(e); mal++; }

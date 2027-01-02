@@ -183,7 +183,11 @@ private:
         if (cola_) { auto& q = *cola_; std::snprintf(x, sizeof x, ",\"entradas\":{\"canales\":%d,\"cortes\":%u,\"mudas\":%u,\"saltos\":%u,\"tiradas\":%u,\"perdidas\":%u,\"rotas\":%u}", q.canales, grafo::leer(q.cortes), grafo::leer(q.mudas), grafo::leer(q.saltos), grafo::leer(q.tiradas), grafo::leer(q.perdidas), grafo::leer(q.rotas)); mas += x; }
         f_.cuenta(mas);
       } else if (s == "! tomas si" || s == "! tomas no") reparte(s == "! tomas si");
-      else if (int n = 0, k = 0; std::sscanf(s.c_str(), "! entradas %d%n", &n, &k) == 1 && (n == 0 || n == 1 || n == 2 || n == ENTRAN) && (!s[k] || s[k] == ' ')) mete(n, s[k] ? s.substr(k + 1) : "");
+      else if (int n = 0, k = 0; std::sscanf(s.c_str(), "! entradas %d%n", &n, &k) == 1 && (n == 0 || n == 1 || n == 2 || n == ENTRAN) && (!s[k] || s[k] == ' ' || s[k] == ':')) {
+        Micro de; if (s[k] == ':') { char* sigue; de.orden = int(std::strtol(s.c_str() + k + 1, &sigue, 10)); k = int(sigue - s.c_str()); }
+        if (s[k]) de.nombre = s.substr(k + 1);
+        mete(n, de);
+      }
       else f_.avisa("no entiendo: " + s);
       return false;
     }
@@ -219,8 +223,8 @@ private:
     if (!mal.empty()) f_.avisa(mal);
     f_.di(std::string("{\"tomas\":") + (cadaUna_ ? "true" : "false") + "}");
   }
-  /** Abre tantas entradas, o las cierra con 0, y contesta siempre: si no puede, false, y siguen las que había. La cola de antes no se suelta hasta que no la mira nadie */
-  void mete(int n, const std::string& de) {
+  /** Abre tantas entradas, o las cierra con 0, y contesta siempre, y del micrófono, quién ha entrado: si no puede, false, y siguen las que había. La cola de antes no se suelta hasta que no la mira nadie */
+  void mete(int n, Micro de) {
     manda();
     const auto no = [this](const std::string& por) { f_.avisa(por); f_.di("{\"entradas\":false}"); };
     if (!tomas) { if (n) no("esta salida de sonido no tiene entradas"); else f_.di("{\"entradas\":0}"); return; }
@@ -231,7 +235,9 @@ private:
     l_->ponerTarjeta(nueva.get());
     const bool visto = espera([this] { return l_->enviar(); }, ms(1000)) && espera([this] { return vistas_.load() >= g_.escritas; }, ms(1000));
     if (!visto) (void)cola_.release();                     // el sonido está parado y puede volver: mejor perderla que quitársela de las manos
-    cola_ = std::move(nueva); f_.di("{\"entradas\":" + std::to_string(n) + "}");
+    cola_ = std::move(nueva); std::string quien;
+    if (n && n != ENTRAN) { for (const char c : de.nombre) { if (c == '"' || c == '\\') quien += '\\'; quien += static_cast<unsigned char>(c) < ' ' ? ' ' : c; } quien = ",\"de\":\"" + quien + "\",\"iguales\":" + std::to_string(de.iguales) + ",\"orden\":" + std::to_string(de.orden); }
+    f_.di("{\"entradas\":" + std::to_string(n) + quien + "}");
   }
   /** Lo pedido, a la cola. Si no cabe se queda, y entra con lo siguiente. */
   void manda() {

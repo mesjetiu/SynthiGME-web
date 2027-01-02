@@ -3,7 +3,7 @@
 //   xvfb-run -a node motor/entradas.probar.mjs <carpeta> [cruzadas|micros]
 // Un tono distinto a cada entrada, con pw-play y por los cables de la aplicación; cada una sale por una toma, y se graba: cada tono en su canal y en ningún otro. Diez veces
 // a dieciséis y a estéreo. Con «cruzadas», dos entradas cambiadas de sitio: tiene que salir con error. Con «micros», se elige en Ajustes cada uno de los que da Chromium, y
-// tiene que entrar ese, o decirse que no: hace falta también un servidor de PulseAudio (el de PipeWire) en PULSE_SERVER, que es por donde los ve Chromium.
+// tiene que entrar ese, y si hay dos que se llaman igual, decirse además cuál: hace falta también un servidor de PulseAudio (el de PipeWire) en PULSE_SERVER, que es por donde los ve Chromium.
 // Hacen falta pw-cli, pw-link, pw-metadata, pw-play y pw-record, y que no sea el PipeWire con el que se trabaja. SONIDOS, dónde se graba: mejor en memoria
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ let mal = 0; const mira = (bien, dicho) => { if (!bien) mal++; console.log(`${bi
 const hasta = async (f, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { const x = await f(); if (x) return x; await dormir(200); } return null; };
 /** Quién está unido a cada entrada nuestra, según pw-link: { input_amp_1: ['tonos14:output_AUX0'] } */
 const unidas = () => { const r = {}; let a = null; for (const x of corre('pw-link', '-i', '-l').split('\n')) if (/^\S/.test(x)) a = x.startsWith('SynthiGME:') ? x.trim().slice(10) : null; else if (a && x.trim()) (r[a] ??= []).push(x.replace(/^.*\|<-\s*/, '').trim()); return r; };
-const nodo = (nombre, clase, canales, dicho = nombre) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${nombre} node.description="${dicho}" media.class=${clase} object.linger=true audio.position=[ ${canales.join(' ')} ] monitor.channel-volumes=false }`);
+const nodo = (nombre, clase, canales, dicho = nombre, prioridad = 0) => corre('pw-cli', 'create-node', 'adapter', `{ factory.name=support.null-audio-sink node.name=${nombre} node.description="${dicho}" media.class=${clase} ${prioridad ? `priority.session=${prioridad} ` : ''}object.linger=true audio.position=[ ${canales.join(' ')} ] monitor.channel-volumes=false }`);
 const AUX = (n) => Array.from({ length: n }, (_, k) => `AUX${k}`);
 
 /** Un WAV con un tono por canal */
@@ -74,21 +74,25 @@ async function catorce({ page }) {
 
 /** Lo que Chromium llama a cada micrófono y lo que entra al elegirlo. `id` es lo que no ve ni Chromium ni el programa: quién es de verdad */
 async function micros({ page }) {
-  const LISTA = { mic_b: 'Micro 2', mic_a: 'Micro', mic_largo: 'Family 17h/19h HD Audio Controller Micrófono frontal: estéreo analógico', mic_g1: 'Micros iguales', mic_g2: 'Micros iguales' };
-  for (const [id, dicho] of Object.entries(LISTA)) nodo(id, 'Audio/Source/Virtual', ['FL', 'FR'], dicho); await dormir(1000);
+  // «Micro» ya estaba. Los de más prioridad salen antes en la lista de JACK, y no en la de Chromium; los cascos, además de micrófono, son una tarjeta con ese nombre
+  const LISTA = { Micro: 'Micro', mic_b: 'Micro 2', mic_a: 'Micro', mic_p: 'Micro 2 grande', cascos_m: 'Cascos', mic_largo: 'Family 17h/19h HD Audio Controller Micrófono frontal: estéreo analógico', mic_g1: 'Micros iguales', mic_g2: 'Micros iguales' };
+  const nuestros = Object.keys(LISTA).filter(x => x !== 'Micro'), DEFECTO = 'mic_b', PRIMEROS = ['mic_p', 'mic_g2']; nodo('cascos_s', 'Audio/Sink', ['FL', 'FR'], 'Cascos');
+  for (const id of nuestros) { nodo(id, 'Audio/Source/Virtual', ['FL', 'FR'], LISTA[id], PRIMEROS.includes(id) ? 3000 : 0); await dormir(200); }
+  corre('pw-metadata', '0', 'default.configured.audio.source', JSON.stringify({ name: DEFECTO }), 'Spa:String:JSON'); await dormir(1000);
   // A quién está unida la primera entrada, por el identificador de PipeWire: el nombre no distingue dos iguales
   const quien = () => { const d = JSON.parse(corre('pw-dump')), es = (x, t) => x.type === `PipeWire:Interface:${t}`, p = d.find(x => es(x, 'Port') && /SynthiGME:entrada_1$/.test(x.info.props['port.alias'] ?? '') || es(x, 'Port') && x.info.props['port.name'] === 'entrada_1'); if (!p) return null;
     const l = d.filter(x => es(x, 'Link') && x.info['input-port-id'] === p.id).map(x => d.find(y => y.id === x.info['output-node-id'])?.info.props['node.name']); return l.length ? l.join(' y ') : 'nadie'; };
   try {
     await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(s => s.getTracks().forEach(t => t.stop())));
-    const hay = (await page.evaluate(() => navigator.mediaDevices.enumerateDevices())).filter(x => x.kind === 'audioinput'); console.log(`Chromium: ${hay.map(x => `«${x.label}»${x.deviceId === 'default' ? ' (de por defecto)' : ''}`).join(', ')}\nJACK, por orden: ${[...new Set(puertos('-o').map(x => x.slice(0, x.lastIndexOf(':'))))].join(' | ')}`);
+    const hay = (await page.evaluate(() => navigator.mediaDevices.enumerateDevices())).filter(x => x.kind === 'audioinput'); console.log(`Chromium: ${hay.map(x => `«${x.label}»${x.deviceId === 'default' ? ' (de por defecto)' : ''} grupo ${x.groupId.slice(0, 6)}`).join(', ')}\nJACK, por orden: ${[...new Set(puertos('-o').map(x => x.slice(0, x.lastIndexOf(':'))))].join(' | ')}`);
     await page.evaluate(() => { const o = window.motorAPI.mandar; window.__pide = []; window.motorAPI.mandar = (t) => { window.__pide.push(...t.split('\n').filter(x => x.startsWith('! entradas'))); return o(t); }; });
     for (const m of hay) {
       await page.evaluate(() => { document.getElementById('motor-aviso')?.remove(); window.__pide.length = 0; }); await page.evaluate((id) => window._synthApp._reconnectSystemAudioInput(id), m.deviceId); await dormir(1500);
-      const entra = quien(), dicho = await letrero(page), pide = await page.evaluate(() => window.__pide.at(-1)), casan = Object.keys(LISTA).filter(k => LISTA[k] === m.label), bien = m.deviceId === 'default' ? entra && entra !== 'nadie' && !dicho : casan.length === 1 ? entra === casan[0] && !dicho : !!dicho;
+      const entra = quien(), dicho = await letrero(page), pide = await page.evaluate(() => window.__pide.at(-1)), casan = Object.keys(LISTA).filter(k => LISTA[k] === m.label), suyo = m.deviceId === 'default' ? DEFECTO : casan[hay.filter(x => x.deviceId !== 'default' && x.label === m.label).indexOf(m)];
+      const bien = entra === suyo && !!dicho === casan.length > 1;
       mira(bien, `«${m.label}»: se pide «${pide}», entra ${entra}${dicho ? `, y se dice: ${dicho}` : ', sin decir nada'}`);
     }
-  } finally { for (const id of Object.keys(LISTA)) try { corre('pw-cli', 'destroy', id); } catch { /* no llegó a estar */ } }
+  } finally { corre('pw-metadata', '-d', '0', 'default.configured.audio.source'); for (const id of ['cascos_s', ...nuestros]) try { corre('pw-cli', 'destroy', id); } catch { /* no llegó a estar */ } }
 }
 
 async function probar() {

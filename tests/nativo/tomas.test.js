@@ -159,6 +159,41 @@ describe('las tomas', { skip: salta }, () => {
     assert.ok(v.cables().includes('une Micro:capture_2 > SynthiGME:entrada_2'));
   });
 
+  // Los nombres y el orden de los puertos, como los da el JACK de PipeWire: por prioridad, y con el número del puerto detrás si ya hay otro que se llama igual
+  describe('el micrófono que se elige', () => {
+    const dos = (n, ...x) => ['FL', 'FR'].map((c, k) => `${n}:capture_${c}${x.length ? `-${x[0] + 2 * k}` : ''}`), une = (...p) => p.map((x, k) => `une ${x} > SynthiGME:entrada_${k + 1}`);
+    /** Se pide y se mira a quién queda unido y qué contesta */
+    const pide = async (micros, orden) => {
+      const v = await abrir({ JACK_BLOQUE: '256', JACK_MICROS: micros.join('|') }); v.manda(() => v.fuente(2).connect(v.ctx.destination), `! entradas ${orden}`); const { entradas, ...dice } = await v.llega(x => x.entradas !== undefined); assert.equal(entradas, 2);
+      await v.cierra(); return { dice, unidos: v.cables().filter(x => x.startsWith('une ') && x.includes('entrada_')) };
+    };
+    it('el que se llama así, y no el primero que lo lleva dentro', async () => {
+      assert.deepEqual(await pide([...dos('Micro 2'), ...dos('Micro')], '2 Micro'), { dice: { de: 'Micro', iguales: 1, orden: 1 }, unidos: une(...dos('Micro')) });
+      assert.deepEqual(await pide([...dos('Micro 2'), ...dos('Mesa  17h/19h: "estéreo"')], '2 Mesa 17h/19h: "estéreo"'), { dice: { de: 'Mesa 17h/19h: "estéreo"', iguales: 1, orden: 1 }, unidos: une(...dos('Mesa  17h/19h: "estéreo"')) });
+    });
+    it('por un trozo, solo si es uno solo; y dice cuál. Si son más, o ninguno, el de la tarjeta', async () => {
+      const casa = dos('*Casa'), suya = une(...dos('Casa'));
+      assert.deepEqual(await pide([...casa, ...dos('Micro rojo')], '2 Micro'), { dice: { de: 'Micro rojo', iguales: 0, orden: 1 }, unidos: une(...dos('Micro rojo')) });
+      assert.deepEqual(await pide([...dos('Micro rojo'), ...dos('Micro azul'), ...casa], '2 Micro'), { dice: { de: 'Casa', iguales: 0, orden: 1 }, unidos: suya });
+      assert.deepEqual(await pide([...dos('Otro'), ...casa], '2 Micro'), { dice: { de: 'Casa', iguales: 0, orden: 1 }, unidos: suya });
+      assert.deepEqual(await pide([...dos('Otro'), ...casa], '2'), { dice: { de: 'Casa', iguales: 0, orden: 1 }, unidos: suya });
+    });
+    it('si no entra nadie, lo dice', async () => { for (const o of ['2 Micro', '2']) assert.deepEqual(await pide(dos('Otro'), o), { dice: { de: '', iguales: 0, orden: 0 }, unidos: [] }); });
+    it('de varios iguales, el que se pide, por orden de llegada; el primero si no se dice; y cuántos hay', async () => {
+      const hay = [...dos('Par', 73), ...dos('Otro'), ...dos('Par'), ...dos('Par', 91)], es = (orden) => ({ de: 'Par', iguales: 3, orden });
+      for (const [o, k, x] of [['2', 1, dos('Par')], ['2:1', 1, dos('Par')], ['2:2', 2, dos('Par', 73)], ['2:3', 3, dos('Par', 91)], ['2:4', 1, dos('Par')]]) assert.deepEqual(await pide(hay, `${o} Par`), { dice: es(k), unidos: une(...x) }, o);
+      // Con un solo canal: dos aparatos no son la izquierda y la derecha de uno
+      assert.deepEqual(await pide(['Par:capture_MONO', 'Par:capture_MONO-80'], '2:2 Par'), { dice: { de: 'Par', iguales: 2, orden: 2 }, unidos: une('Par:capture_MONO-80') });
+      // De otro programa, el número va en el nombre: solo se cuenta si se sabe que hay varios
+      assert.deepEqual(await pide([...dos('Par'), ...dos('Par-57')], '2:2 Par'), { dice: { de: 'Par-57', iguales: 2, orden: 2 }, unidos: une(...dos('Par-57')) });
+      assert.deepEqual(await pide([...dos('Par-57'), ...dos('Par')], '2 Par'), { dice: { de: 'Par', iguales: 1, orden: 1 }, unidos: une(...dos('Par')) });
+    });
+    it('unos cascos con el nombre de su micrófono: entra el micrófono, y no lo que suena', async () => {
+      assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR', ...dos('Cascos')], '2 Cascos'), { dice: { de: 'Cascos', iguales: 1, orden: 1 }, unidos: une(...dos('Cascos')) });
+      assert.deepEqual(await pide(['Cascos:monitor_FL', 'Cascos:monitor_FR'], '2 Cascos'), { dice: { de: '', iguales: 0, orden: 0 }, unidos: [] });
+    });
+  });
+
   // La página olvida las fuentes viejas cuando quiere, y mientras siguen ahí: la que oye es siempre la última que ha nacido
   it('con fuentes viejas sin recoger, las entradas son de la última, una vez y otra', async () => {
     const v = await abrir({ JACK_BLOQUE: '256' }), { ctx } = v, viejas = []; let f = null;

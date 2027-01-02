@@ -23,15 +23,15 @@ before(async () => {
   g.window = g; g.document = { baseURI: new URL('../../src/index.html', import.meta.url).href, body: { appendChild: (x) => x }, addEventListener() {}, dispatchEvent() {}, getElementById: () => null, createElement: pieza };
   Object.defineProperty(g, 'localStorage', { configurable: true, value: { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, String(v)), removeItem: (k) => guardado.delete(k) } });
   const getUserMedia = async ({ audio }) => {
-    await micros.espera; const p = { label: micros.nombre ?? audio.deviceId?.exact ?? 'Micro de casa', parada: false, stop() { this.parada = true; }, getSettings: () => ({ channelCount: micros.canales ?? 2 }), addEventListener() {} };
+    await micros.espera; const p = { label: micros.hay?.find(x => x.deviceId === (audio.deviceId?.exact ?? 'default')).label ?? micros.nombre ?? audio.deviceId?.exact ?? 'Micro de casa', parada: false, stop() { this.parada = true; }, getSettings: () => ({ channelCount: micros.canales ?? 2, ...(micros.hay && { deviceId: audio.deviceId?.exact ?? 'default' }) }), addEventListener() {} };
     micros.push(p); return { getTracks: () => [p], getAudioTracks: () => [p] };
   };
-  Object.defineProperty(g, 'navigator', { configurable: true, value: { userAgent: 'node', mediaDevices: { enumerateDevices: async () => [], getUserMedia } } });
+  Object.defineProperty(g, 'navigator', { configurable: true, value: { userAgent: 'node', mediaDevices: { enumerateDevices: async () => micros.hay ?? [], getUserMedia } } });
   for (const k of ['AudioContext', 'AudioWorkletNode', 'GainNode', 'MediaStreamAudioSourceNode']) g[k] = class { constructor() { throw new Error(`${k} del navegador`); } };
   g.multicanalAPI = { posible: true, activo: false, fallo: (m) => fallos.push(m), dejar() {}, abrirEntradas: () => Promise.reject(new Error('las de antes')), cerrarEntradas() { throw new Error('las de antes'); } };
   VENTANA(CONTEXTO, { hz: 48000, bloque: 256, tomas: true, alDecir: (f) => { di = f; }, alCaer() {}, mandar: (t) => {
     mandado.push(t);
-    for (const [, que, x] of t.matchAll(/^! (tomas|entradas) (si|no|\d+)/gm)) { const r = contesta(que, que === 'tomas' ? x === 'si' : +x); if (r !== undefined) setTimeout(() => di([{ [que]: r }]), tarda[que]); }
+    for (const [, que, x] of t.matchAll(/^! (tomas|entradas) (si|no|\d+)/gm)) { const r = contesta(que, que === 'tomas' ? x === 'si' : +x); if (r !== undefined) setTimeout(() => di([r?.de === undefined ? { [que]: r } : r]), tarda[que]); }
   } });
   web = await import('../../src/assets/js/multicanal.js'); ajustes = await import('../../src/assets/js/audioSetup.js');
   ctx = new g.AudioContext({ latencyHint: 'interactive' }); await ctx.resume();
@@ -141,6 +141,30 @@ describe('el micrófono con el motor nuevo', () => {
   it('si el programa dice que no, o no contesta, lo dice la ventana', async () => {
     for (const r of [false, undefined]) { letreros.length = 0; contesta = (que, x) => (x ? r : x); await app._reconnectSystemAudioInput('Otro'); await espera(r === false ? 10 : 3100); assert.equal(letreros.length, 1); assert.match(letreros[0], r === false ? /micrófono.*no puede/ : /micrófono.*no contesta/); }
     di([{ entradas: 2 }]);
+  });
+  describe('es el que se ha elegido, o se dice', () => {
+    const micro = (deviceId, label) => ({ kind: 'audioinput', deviceId, label }), dice = (de, iguales = 1, orden = 1) => (que, x) => (x === 2 ? { entradas: 2, de, iguales, orden } : x);
+    const elige = async (id, hay, responde) => { mandado = []; letreros.length = 0; micros.hay = hay; contesta = responde; await app._reconnectSystemAudioInput(id); await espera(8); return [pedido().at(-1), ...letreros]; };
+    const LISTA = [micro('default', 'Default'), { ...micro('s', 'Micro'), kind: 'audiooutput' }, micro('a', 'Micro'), micro('b', 'Micro  2'), micro('p', 'Par'), micro('q', 'Par')];
+    it('si entra él, no se dice nada', async () => { assert.deepEqual(await elige('a', LISTA, dice('Micro')), ['! entradas 2 Micro']); assert.deepEqual(await elige('b', LISTA, dice('Micro 2')), ['! entradas 2 Micro 2']); });
+    it('el de por defecto se pide sin nombre, se llame «Default» o como sea, y si entra alguno no avisa', async () => {
+      assert.deepEqual(await elige('default', LISTA, dice('Micro 2', 0)), ['! entradas 2']);
+      assert.deepEqual(await elige('default', [micro('default', 'Por defecto'), micro('a', 'Micro')], dice('Micro', 0)), ['! entradas 2']);
+      assert.deepEqual(await elige('x', [micro('x', 'Default')], dice('Default')), ['! entradas 2 Default']);      // uno que se llama así
+    });
+    it('de dos iguales se pide el que es, y se dice que no es seguro', async () => {
+      const [a, m] = await elige('q', LISTA, dice('Par', 2, 2)); assert.equal(a, '! entradas 2:2 Par'); assert.match(m, /Hay 2 micrófonos que se llaman «Par».*entra el 2\.º/);
+      const [b, n] = await elige('p', LISTA, dice('Par', 2, 1)); assert.equal(b, '! entradas 2:1 Par'); assert.match(n, /entra el 1\.º/);
+      // Cada uno está en su sitio aunque el programa no los distinga: también se dice
+      assert.match((await elige('q', LISTA, dice('Par', 1, 1)))[1], /«Par».*entra el 1\.º/);
+    });
+    it('si entra otro, o no entra nadie, se dice quién', async () => {
+      assert.match((await elige('a', LISTA, dice('Casa', 0)))[1], /No se encuentra el micrófono «Micro»: entra «Casa»/);
+      assert.match((await elige('a', LISTA, dice('', 0, 0)))[1], /El micrófono no entra: no se encuentra «Micro»/);
+      assert.match((await elige('default', [micro('default', 'Default')], dice('', 0, 0)))[1], /El micrófono no entra: no se encuentra el de por defecto/);
+    });
+    it('si la lista falla, se pide por su nombre, como siempre', async () => { const l = [micro('a', 'Micro')]; l.filter = () => { throw new Error('sin lista'); }; assert.deepEqual(await elige('a', l, dice('Micro')), ['! entradas 2 Micro']); });
+    it('lo que conteste de uno que ya se ha soltado no se dice', async () => { tarda.entradas = 15; micros.hay = LISTA; contesta = dice('Casa', 0); await app._reconnectSystemAudioInput('a'); app._disconnectSystemAudioInput(); await espera(40); assert.deepEqual(letreros, []); });
   });
   it('sin micrófono, al programa no se le pide nada', async () => { ctx.createGain().connect(ctx.destination); await espera(5); assert.deepEqual(pedido(), []); assert.ok(mandado.length); });
 });

@@ -3,7 +3,9 @@
 // <carpeta>/cables. A cada puerto de entrada le llega su tono (110 Hz el primero, 220 el segundo…), o con JACK_VUELTA el cable de «Out 1», del mismo programa:
 // «jack», su búfer, tal como esté al leerlo; «pipewire», igual, pero en silencio si en esta vuelta no se ha pedido todavía ese «Out 1»; «pipewire2», lo mismo con dos búferes que se turnan.
 // (Lo de PipeWire, leído en su pipewire-jack.c, de la 1.0.5 a la 1.4.2, y visto con la 1.0.5: nativo/LEEME.md.)
+// JACK_MICROS: los puertos de los aparatos que dan sonido, en vez del de siempre, por orden y separados por «|»; el que empieza por «*» es de una tarjeta de verdad.
 #include <atomic>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -54,7 +56,13 @@ int jack_port_unregister(void*, void* q) {
   apunta("quita " + p.nombre); return 0;
 }
 const char* jack_port_name(void* p) { return static_cast<Puerto*>(p)->nombre.c_str(); }
-const char** jack_get_ports(void*, const char*, const char*, unsigned long que) { return que & 2 ? micros : salidas; }
+const char** jack_get_ports(void*, const char*, const char*, unsigned long que) {
+  const char* hay = std::getenv("JACK_MICROS"); if (!(que & 2) || !hay) return que & 2 ? micros : salidas;
+  static std::vector<std::string> nombres; static std::vector<const char*> lista; nombres.clear(); lista.clear(); std::string s = hay;
+  for (size_t i = 0, j; i <= s.size(); i = j + 1) { j = std::min(s.find('|', i), s.size()); const bool deVerdad = s[i] == '*'; if (deVerdad || !(que & 4)) nombres.push_back(s.substr(i + deVerdad, j - i - deVerdad)); }
+  for (const auto& x : nombres) lista.push_back(x.c_str());
+  lista.push_back(nullptr); return lista.data();
+}
 int jack_connect(void*, const char* a, const char* b) { apunta(std::string("une ") + a + " > " + b); return 0; }
 int jack_port_connected(void*) { return 1; }
 void jack_free(void*) {}

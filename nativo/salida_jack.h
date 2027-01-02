@@ -5,11 +5,13 @@
 #ifdef __linux__
 #include <dlfcn.h>
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <memory>
 #include <numeric>
 #include <string>
 #include <thread>
+#include <vector>
 #include "nucleo.h"
 #include "tomas.h"
 
@@ -57,18 +59,52 @@ class SalidaJack final : public Tomas {
   void vuelta() { const uint32_t v = vueltas_; const int64_t t = ahora(); while (vueltas_ == v && ahora() - t < 500000000ll) std::this_thread::sleep_for(std::chrono::microseconds(200)); }
   void* nace(const std::string& nombre, unsigned long que) { return llama<void*>("jack_port_register", cliente_, nombre.c_str(), "32 bit float mono audio", que, 0ul); }
   void tira(void*& p) { if (p) llama<int>("jack_port_unregister", cliente_, p); p = nullptr; }
-  /** Los puertos de un aparato que tenga `trozo` en el nombre, con los nuestros, por orden. Cuántos se han unido; en `cual`, su nombre, y en `otras`, los que hay.
+  /** Los puertos de una tarjeta que tenga `trozo` en el nombre, con los nuestros, por orden. Cuántos se han unido; en `cual`, su nombre, y en `otras`, los que hay.
    *  Sin nombre, solo las tarjetas de verdad; con nombre, también una virtual */
-  int une(const std::string& trozo, void* const* nuestros, int cuantos, bool salen, std::string& cual, std::string& otras) {
-    const char** hay = llama<const char**>("jack_get_ports", cliente_, static_cast<const char*>(nullptr), "32 bit float mono audio", (trozo.empty() ? 4ul : 0ul) | (salen ? 1ul : 2ul)); int unidos = 0;
+  int une(const std::string& trozo, void* const* nuestros, int cuantos, std::string& cual, std::string& otras) {
+    const char** hay = llama<const char**>("jack_get_ports", cliente_, static_cast<const char*>(nullptr), "32 bit float mono audio", (trozo.empty() ? 4ul : 0ul) | 1ul); int unidos = 0;
     for (int i = 0; hay && hay[i]; i++) {
       const std::string p = hay[i], suya = p.substr(0, p.rfind(':')); const char* nuestro = unidos < cuantos ? llama<const char*>("jack_port_name", nuestros[unidos]) : "";
-      if (cual.empty() && p.find(trozo) != std::string::npos && (salen || p.rfind("SynthiGME", 0) == std::string::npos)) cual = suya;
-      if (suya == cual && unidos < cuantos && !llama<int>("jack_connect", cliente_, salen ? nuestro : hay[i], salen ? hay[i] : nuestro)) unidos++;
+      if (cual.empty() && p.find(trozo) != std::string::npos) cual = suya;
+      if (suya == cual && unidos < cuantos && !llama<int>("jack_connect", cliente_, nuestro, hay[i])) unidos++;
       if (otras.find(suya) == std::string::npos) otras += (otras.empty() ? "" : ", ") + suya;
     }
     if (hay) llama<void>("jack_free", static_cast<void*>(hay));
     return unidos;
+  }
+  struct Aparato { std::string nombre; long llego; std::vector<std::string> puertos; };
+  static bool numero(const std::string& s, size_t de) { return de < s.size() && s.find_first_not_of("0123456789", de) == std::string::npos; }
+  /** Sin espacios de más, como lo manda la ventana */
+  static std::string limpio(const std::string& s) { std::string r; for (const char c : s) if (!std::isspace(static_cast<unsigned char>(c))) r += c; else if (!r.empty() && r.back() != ' ') r += ' '; if (!r.empty() && r.back() == ' ') r.pop_back(); return r; }
+  /** Los que dan sonido, sin lo que suena por las tarjetas («monitor_») ni lo nuestro. Dos que se llaman igual vienen con el mismo nombre, y PipeWire le pone un número detrás a cada
+   *  puerto del segundo («capture_FL-73»): ahí empieza otro. El número crece con la llegada, así que por él se sabe cuál es cuál; por dónde salen en la lista, no: va por prioridad */
+  std::vector<Aparato> dan(bool deVerdad) {
+    const char** hay = llama<const char**>("jack_get_ports", cliente_, static_cast<const char*>(nullptr), "32 bit float mono audio", (deVerdad ? 4ul : 0ul) | 2ul); std::vector<Aparato> r; std::vector<std::string> cortos;
+    for (int i = 0; hay && hay[i]; i++) {
+      const std::string p = hay[i]; const size_t dos = p.rfind(':'); const std::string suyo = p.substr(0, dos); std::string corto = p.substr(dos + 1); long llego = -1;
+      if (corto.rfind("monitor_", 0) == 0 || suyo.rfind("SynthiGME", 0) == 0) continue;
+      if (const size_t g = corto.rfind('-'); g != std::string::npos && numero(corto, g + 1)) { llego = std::atol(corto.c_str() + g + 1); corto.resize(g); }
+      if (r.empty() || r.back().nombre != suyo || (llego < 0) != (r.back().llego < 0) || std::find(cortos.begin(), cortos.end(), corto) != cortos.end()) { r.push_back({suyo, llego, {}}); cortos.clear(); }
+      r.back().puertos.push_back(p); cortos.push_back(corto);
+    }
+    if (hay) llama<void>("jack_free", static_cast<void*>(hay));
+    return r;
+  }
+  /** Une el micrófono pedido: el que se llama así; si no hay, el que lo lleve dentro del nombre, si es uno solo; y si no, el de la tarjeta. En `quien`, el que ha entrado */
+  void entra(Micro& quien, void* const* nuestros, int cuantos) {
+    const std::string de = limpio(quien.nombre); const int pedido = quien.orden; quien = {}; std::vector<Aparato> son, trozos;
+    if (!de.empty()) for (auto& a : dan(false)) {
+      const std::string n = limpio(a.nombre); const bool otro = pedido && n.size() > de.size() + 1 && n[de.size()] == '-' && numero(n, de.size() + 1);   // de otro programa, el número va en el nombre
+      if (n == de || (otro && n.rfind(de, 0) == 0)) { if (otro) a.llego = std::atol(n.c_str() + de.size() + 1); son.push_back(a); } else if (n.find(de) != std::string::npos) trozos.push_back(a);
+    }
+    std::stable_sort(son.begin(), son.end(), [](const Aparato& a, const Aparato& b) { return a.llego < b.llego; });
+    const int iguales = int(son.size()), cual = pedido > 0 && pedido <= iguales ? pedido : 1;
+    if (son.empty() && trozos.size() == 1) son = trozos;
+    if (son.empty()) son = dan(true);
+    if (son.empty()) return;
+    const Aparato& a = son[cual - 1]; int unidos = 0;
+    for (const auto& p : a.puertos) if (unidos < cuantos && !llama<int>("jack_connect", cliente_, p.c_str(), llama<const char*>("jack_port_name", nuestros[unidos]))) unidos++;
+    if (unidos) quien = {limpio(a.nombre), cual, iguales};
   }
   /** La frecuencia, la que lleve la tarjeta cuando ya esté pidiendo: antes, PipeWire contesta la que va en PIPEWIRE_LATENCY, aunque vaya a otra, y se sonaría desafinado.
    *  Si en un segundo no ha pedido nada, la que diga */
@@ -98,7 +134,7 @@ public:
     for (int c = 0; c < canales; c++) if (!(puerto_[c] = nace("salida_" + std::to_string(c + 1), 2))) return "no se ha podido crear la salida " + std::to_string(c + 1);
     if (llama<int>("jack_activate", cliente_)) return "PipeWire o JACK no deja arrancar";
     if (trozo == "ninguna") { empieza(); return ""; }
-    std::string otras; unidos_ = une(trozo, puerto_, canales, true, tarjeta, otras);
+    std::string otras; unidos_ = une(trozo, puerto_, canales, tarjeta, otras);
     if (!unidos_) return trozo.empty() ? "no hay ninguna tarjeta de sonido" : "no hay ninguna tarjeta con «" + trozo + "»; hay: " + (otras.empty() ? "ninguna" : otras);
     empieza(); return "";
   }
@@ -118,23 +154,22 @@ public:
     for (int c = 0; c < SALEN; c++) if (!(toma_[c] = nace(TOMAS_SALEN[c], 2))) { const std::string mal = std::string("no se ha podido crear la salida ") + TOMAS_SALEN[c]; for (auto& p : toma_) tira(p); return mal; }
     for (int c = 0; c < SALEN; c++) bocas_[CANALES + c].hay = 0;
     hayTomas_ = true;
-    if (unidos_) { std::string cual = tarjeta, otras; une(tarjeta, toma_, SALEN, true, cual, otras); }
+    if (unidos_) { std::string cual = tarjeta, otras; une(tarjeta, toma_, SALEN, cual, otras); }
     return "";
   }
   /** La primera `vuelta`, para que les haya dado silencio: la que vio `reparte` pudo empezar antes del cambio, y un puerto que no se escribe repite lo último que dio */
   void quita() override { vuelta(); hayTomas_ = false; vuelta(); for (auto& p : toma_) tira(p); }
   void reparte(bool cadaUna) override {
-    if (!cadaUna && unidos_ && llama<int>("jack_port_connected", puerto_[0]) <= 0) { std::string cual, otras; if (const int k = une(trozo_, puerto_, canales_, true, cual, otras)) { unidos_ = k; tarjeta = cual; } }   // se fue mientras: la que haya
+    if (!cadaUna && unidos_ && llama<int>("jack_port_connected", puerto_[0]) <= 0) { std::string cual, otras; if (const int k = une(trozo_, puerto_, canales_, cual, otras)) { unidos_ = k; tarjeta = cual; } }   // se fue mientras: la que haya
     cadaUna_ = cadaUna; vuelta();
   }
-  std::string mete(grafo::ColaDeEntrada* cola, const std::string& de) override {
+  std::string mete(grafo::ColaDeEntrada* cola, Micro& quien) override {
     Entra *antes = llega_, *e = antes == entra_ ? entra_ + 1 : entra_; std::string mal;
     if (cola) {
       *e = {cola, {}, 0};
       for (int k = 0; k < cola->canales && mal.empty(); k++) if (!(e->puerto[k] = nace(cola->canales == ENTRAN ? TOMAS_ENTRAN[k] : "entrada_" + std::to_string(k + 1), 1))) mal = "no se ha podido crear la entrada " + std::to_string(k + 1);
       if (!mal.empty()) { for (auto& p : e->puerto) tira(p); return mal; }
-      std::string cual, otras; const int caben = cola->canales == ENTRAN ? 8 : cola->canales;
-      if (!une(de, e->puerto, caben, false, cual, otras) && !de.empty()) { cual.clear(); une("", e->puerto, caben, false, cual, otras); }
+      entra(quien, e->puerto, cola->canales == ENTRAN ? 8 : cola->canales);
     }
     llega_ = cola ? e : nullptr; vuelta();
     if (antes) for (auto& p : antes->puerto) tira(p);

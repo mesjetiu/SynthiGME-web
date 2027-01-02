@@ -9,7 +9,6 @@
 #include <cstdlib>
 #include <memory>
 #include <mutex>
-#include <numeric>
 #include <string>
 #include <thread>
 #include <vector>
@@ -46,10 +45,11 @@ class SalidaJack final : public Tomas {
     for (int c = 0; c < s.canales_; c++) { dos[c] = s.zona(s.puerto_[c], n); if (e) s.repone(c, dos[c], n); }
     if (hay) for (int c = 0; c < SALEN; c++) { todas[c] = s.zona(s.toma_[c], n); if (e) s.repone(CANALES + c, todas[c], n); }
     // Lo que entra, antes de calcular: así lo de este bloque se oye en este bloque, si es múltiplo de 128 (el colchón, en motor/entrada.h)
-    if (e && hz != uint32_t(e->cola->fs)) { if (e->bloque) e->cola->desenchufar(); e->bloque = 0; }   // a otra frecuencia, lo que entra calla (con su rampa), y vuelve solo con la de antes
+    if (e && hz != uint32_t(e->cola->fs)) { if (e->bloque) e->cola->desenchufar(); e->bloque = 0; }   // acaba de cambiar de frecuencia: lo que entra calla, con su rampa, hasta que venga la cola de la nueva (`otraCola`)
     else if (e) {
       const float* x[ENTRAN]; for (int k = 0; k < e->cola->canales; k++) x[k] = static_cast<const float*>(s.memoria_(e->puerto[k], n));
-      if (e->bloque != n) { e->cola->desenchufar(); e->cola->colchon = int(n - std::gcd(n, 128u)); e->bloque = n; }   // la tarjeta ha cambiado de paso: otro retraso, con su rampa
+      if (e->bloque != n) { e->cola->desenchufar(); e->bloque = n; }   // la tarjeta ha cambiado de paso: otro retraso, con su rampa
+      e->cola->colchon = s.n_->colchon(int(n), hz);
       e->cola->meter(x, int(n));
     }
     if (cadaUna) for (int c = 0; c < s.canales_; c++) std::memset(dos[c], 0, n * sizeof(float));
@@ -247,6 +247,11 @@ public:
     e->quien = quien; llega_ = e; vuelta();
     if (antes) for (int k = 0; k < ENTRAN; k++) if (!deAntes(k)) tira(antes->puerto[k]);
     return "";
+  }
+  double lleva() override { return hzAhora_; }
+  void otraCola(grafo::ColaDeEntrada* cola) override {
+    Entra *antes = llega_, *e = antes == entra_ ? entra_ + 1 : entra_; n_->aLaTarjeta.prepara(cola->fs);   // que no esté sin su filtro cuando empiece a entrar
+    *e = *antes; e->cola = cola; e->bloque = 0; llega_ = e; vuelta(); antes->cola->desenchufar();
   }
   std::string porque() { return "la tarjeta ha desaparecido, o PipeWire se ha cerrado"; }
   void cierra() { if (cliente_ && !cayo_) llama<int>("jack_client_close", cliente_); cliente_ = nullptr; }

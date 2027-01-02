@@ -2,7 +2,7 @@
 // Nadie espera a nadie, y ninguno de los dos pide memoria. Lo que se ha decidido, y por qué, en LEEME.md («Estado: N15»):
 //   no llega a tiempo   lo último baja a cero en 5 ms, calla hasta que vuelve a haber colchón, y sube en otros 5. Se cuenta (`cortes`, `mudas`)
 //   sobra               se salta hasta dejar solo el colchón, con la misma rampa. Se cuenta (`saltos`, `tiradas`; y `perdidas`, si ni cabía)
-//   otra frecuencia, u otro reloj   se remuestrea, y el ritmo sigue al de la tarjeta poco a poco, a menos de un cent
+//   otra frecuencia, u otro reloj   se remuestrea, y si el reloj es otro, el ritmo sigue al de la tarjeta poco a poco, a menos de un cent
 //   se desenchufa       como si no llegara, sin contarlo. Lo que llegue después, entra solo
 //   muestra rota        la que no es un número o pasa de un millón, cero. Se cuenta (`rotas`)
 #pragma once
@@ -16,6 +16,7 @@ struct DeFuera;
  * Un escritor (la tarjeta) y un lector (la pieza). Es de quien la abre, y dura más que los dos: para cerrarla, antes `enchufar` otra cosa, y que el grafo
  * haya visto esa tanda (`vistas`). `colchon`: lo que queda esperando recién llegado un trozo, en muestras de la tarjeta; es el retraso. Ha de cubrir
  * un trozo de la tarjeta y lo que el sonido calcule de una vez; con las dos cosas en el mismo turno, el trozo menos 128.
+ * `mismoReloj`: la tarjeta es la que pide el sonido. A otra frecuencia, la razón es exacta y no hay nada que seguir.
  */
 struct ColaDeEntrada {
   static constexpr int MAS_TOMAS = 320;
@@ -159,7 +160,7 @@ struct DeFuera : Pieza {
     if (n < N) {
       if (!leer(cola->sin)) { dejar(cola->cortes, cola->cortes + 1); dejar(cola->mudas, cola->mudas + (uint32_t)(N - n)); cortada = true; }
       cortar(n); suena = false;
-    } else if (tomas) seguir(r, razon);
+    } else if (tomas && !cola->mismoReloj) seguir(r, razon);
     soltar();
     return n;
   }

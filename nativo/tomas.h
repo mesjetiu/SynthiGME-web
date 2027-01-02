@@ -21,4 +21,6 @@ struct Tomas {
   /** Lo que entra, a esta cola, y la de antes se suelta, salvo que no se haya tocado nada (`quien.estaba`), o no se pueda; sin cola, nada. En `quien`, el que se quiere; al
    *  volver, el que ha entrado */
   virtual std::string mete(grafo::ColaDeEntrada* cola, Micro& quien) = 0;
+  virtual double lleva() = 0;                              // la frecuencia que lleva ahora, que puede cambiar sonando
+  virtual void otraCola(grafo::ColaDeEntrada* cola) = 0;   // lo que entra, a esta, por los mismos puertos y cables. Al volver, en la de antes ya no escribe nadie
 };

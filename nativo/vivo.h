@@ -95,6 +95,8 @@ public:
 #endif
   }
 
+  int guardadas() const override { return queda_; }
+
   // --- El hilo que lee: así no hay que preguntar si hay algo, que en cada sistema se pregunta de una manera
   void lee() {
     static char b[1 << 16];
@@ -158,7 +160,7 @@ private:
   struct Tanda { uint64_t cual; int64_t llego; std::string texto; };
   std::string media_, faltan_; bool abierta_ = false; std::deque<Tanda> van_; size_t sinMandar_ = 0; Reloj::time_point ultima_{};
   bool cadaUna_ = false; int cambiando_ = 0;   // 1, se ha callado para cambiar y no ha llegado nada detrás; 2, está llegando
-  std::unique_ptr<grafo::ColaDeEntrada> cola_;
+  std::unique_ptr<grafo::ColaDeEntrada> cola_; double noCabe_ = 0;   // noCabe_: a esa frecuencia no se ha podido abrir, y ya se ha dicho
   int64_t llega_ = 0, hora_ = -1, peor_ = 0; uint32_t citas_ = 0, perdidos_ = 0, noGuardadas_ = 0;
 
   void calcula(int64_t t0) {
@@ -230,18 +232,28 @@ private:
     const auto no = [&](const std::string& por) { f_.avisa(por); f_.di("{\"entradas\":false" + (de.estaba ? ",\"sigue\":" + entre(de.nombre) : "") + "}"); };
     if (!tomas) { if (n) no("esta salida de sonido no tiene entradas"); else f_.di("{\"entradas\":0}"); return; }
     std::unique_ptr<grafo::ColaDeEntrada> nueva; std::string mal;
-    if (n) { nueva = std::make_unique<grafo::ColaDeEntrada>(); if (!nueva->abrir(g_.reloj.fs, n, 4096, true)) mal = "no hay memoria para las entradas"; }
+    if (n) { nueva = std::make_unique<grafo::ColaDeEntrada>(); if (!nueva->abrir(tomas->lleva(), n, 4096, true)) mal = "no hay memoria para las entradas"; }
     if (mal.empty()) mal = tomas->mete(nueva.get(), de);
     if (!mal.empty()) { no(mal); return; }
-    if (!de.estaba) {
-      l_->ponerTarjeta(nueva.get());
-      const bool visto = espera([this] { return l_->enviar(); }, ms(1000)) && espera([this] { return vistas_.load() >= g_.escritas; }, ms(1000));
-      if (!visto) (void)cola_.release();                   // el sonido está parado y puede volver: mejor perderla que quitársela de las manos
-      cola_ = std::move(nueva);
-    }
+    if (!de.estaba) estrena(std::move(nueva));
     std::string quien;
     if (n && n != ENTRAN) quien = ",\"de\":" + entre(de.nombre) + ",\"iguales\":" + std::to_string(de.iguales) + ",\"orden\":" + std::to_string(de.orden);
     f_.di("{\"entradas\":" + std::to_string(n) + quien + "}");
+  }
+  /** El grafo, a leer de esta; y la de antes, fuera en cuanto no la mire nadie */
+  void estrena(std::unique_ptr<grafo::ColaDeEntrada> nueva) {
+    l_->ponerTarjeta(nueva.get());
+    const bool visto = espera([this] { return l_->enviar(); }, ms(1000)) && espera([this] { return vistas_.load() >= g_.escritas; }, ms(1000));
+    if (!visto) (void)cola_.release();                     // el sonido está parado y puede volver: mejor perderla que quitársela de las manos
+    cola_ = std::move(nueva);
+  }
+  /** Si la tarjeta ha cambiado de frecuencia, lo que entra, por otra cola a la suya: la de antes ya ha bajado con su rampa, y esta entra con la suya. Nunca con una tanda a medias */
+  void siguela() {
+    if (!cola_ || abierta_ || sinMandar_ || cambiando_) return;
+    const double hz = tomas->lleva(); if (hz == cola_->fs || hz == noCabe_) return;
+    auto nueva = std::make_unique<grafo::ColaDeEntrada>(); noCabe_ = 0;
+    if (!nueva->abrir(hz, cola_->canales, 4096, true)) { noCabe_ = hz; f_.avisa("lo que entra de fuera calla: no se puede pasar de " + std::to_string(int(hz)) + " Hz a los del Synthi"); return; }
+    tomas->otraCola(nueva.get()); estrena(std::move(nueva));
   }
   /** Lo pedido, a la cola. Si no cabe se queda, y entra con lo siguiente. */
   void manda() {
@@ -274,6 +286,7 @@ private:
   /** Cada 5 ms: se manda aunque no se haya pedido nada (ahí se suelta la memoria), y se dice lo que haya vuelto */
   void late() {
     if (!abierta_) manda(); else recoge();
+    siguela();
     const int64_t h = grafo::leer(g_.hora) / N; std::string s;
     if (h != hora_) { hora_ = h; s = "{\"hora\":" + std::to_string(h) + "}\n"; }
     for (grafo::Aviso a; g_.avisos.sacar(a);) l_->decir(a, [&](const char* x) { s += x; s += '\n'; });

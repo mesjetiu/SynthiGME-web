@@ -58,7 +58,7 @@ export function VENTANA(CONTEXTO, api) {
       else if (d.faltan) { M.faltan = d.faltan; console.warn(`[Motor] Sin hacer todavía, y callan: ${d.faltan.join(', ')}`); }
       else if (d.letrero) letrero(d.letrero);
       else if (d.aviso) console.warn('[Motor]', d.aviso);
-      else if (d.frecuencia) letrero(`La tarjeta ha cambiado de frecuencia, a ${d.frecuencia.tarjeta} Hz, y el Synthi sigue sonando, igual de afinado${d.frecuencia.tarjeta === d.frecuencia.motor ? '' : '. Lo que entra de fuera calla hasta que vuelva a la de antes'}`);
+      else if (d.frecuencia) letrero(`La tarjeta ha cambiado de frecuencia, a ${d.frecuencia.tarjeta} Hz, y el Synthi sigue sonando, igual de afinado`);
       else if (d.tarjeta) tarjeta(d.tarjeta, d.deLasTomas ? 'tomas' : 'programa');
       else if (d.tomas !== undefined) { olvidar(d.tomas ? 'programa' : 'tomas'); contestan.tomas.shift()?.(d.tomas); }
       else if (d.entradas !== undefined) contestan.entradas.shift()?.(d);

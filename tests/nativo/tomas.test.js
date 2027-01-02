@@ -189,12 +189,38 @@ describe('las tomas', { skip: salta }, () => {
     assert.ok(r < de, 'al volver a la de siempre');
   });
 
-  it('a otra frecuencia, lo que entra calla sin chasquear, y vuelve con la de antes', async () => {
-    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100,48000', JACK_MICROS: '*Micro_a:capture_1', JACK_CABLES: '1' });
-    v.manda(() => { v.fuente(2).connect(v.ctx.destination); }, '! entradas 2'); await ms(3200); await v.cierra();
-    const x = v.sale('salida_1'), c = v.cables().filter(y => y.startsWith('cambia ')).map(y => +y.split(' ')[1]), nivel = (i) => Math.round(Math.abs(x[i]) * 1000) / 1000;
-    assert.equal(nivel(c[0] - 1), 0.5); assert.equal(nivel(c[0] + 2000), 0); assert.equal(nivel(c[1] + 4800), 0.5);
-    let salto = 0; for (let i = c[0] - 10; i < c[1] + 4800; i++) salto = Math.max(salto, Math.abs(x[i] - x[i - 1])); assert.ok(salto < 0.01, `salta ${salto}`);
+  /** De la tarjeta a la tarjeta: lo que entra por cada entrada y sale por su canal, tras cada cambio. El retraso, por la fase del tono de 110: hasta 9 ms */
+  const retraso = (x, k, f, hz, de, n) => { const t = (seno(x, de, n, f, hz).fase / (2 * Math.PI) - f * de / hz) / -f, p = 1 / f; return (t % p + p) % p; };
+  const cambiosDe = (v) => v.cables().filter(x => x.startsWith('cambia ')).map(x => x.split(' ').slice(1).map(Number));
+  for (const [como, n, tonoDe] of [['las catorce', 14, 110], ['las catorce, desde 1.000 Hz', 14, 1000], ['en estéreo', 2, 110], ['en estéreo, desde 1.000 Hz', 2, 1000]]) it(`la tarjeta cambia de frecuencia sonando y lo que entra se sigue oyendo: ${como}`, async () => {
+    const v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100,96000,48000', JACK_TONO: `${tonoDe}` });
+    if (n === 14) v.manda(() => todas(v), '! tomas si', '! entradas 14'); else v.manda(() => { v.fuente(2).connect(v.ctx.destination); }, '! entradas 2');
+    await v.llega(x => x.entradas === n); await ms(4300); const { entradas } = await v.cuentas(); await v.cierra();
+    const cambios = cambiosDe(v); assert.equal(cambios.length, 3); assert.deepEqual([entradas.canales, entradas.cortes, entradas.saltos, entradas.perdidas], [n, 0, 0, 0]);
+    for (let k = 0; k < n; k++) {
+      const x = v.sale(n === 14 ? TOMAS.salidas[k] : `salida_${k + 1}`), A = (n === 14 ? NIVELES[k] : 1) * 0.5, f = tonoDe * (k + 1);
+      for (const [de, hz] of cambios) {
+        const que = `${como}, canal ${k + 1}, ${hz}`, N = hz / 5, a = de + hz / 2, p = seno(x, a, N, f, hz), q = seno(x, a + N, N, f, hz);
+        assert.ok(Math.abs(p.nivel / A - 1) < 0.005, `${que}: nivel ${p.nivel}, y es ${A}`); assert.ok(p.sobra < -90 && q.sobra < -90, `${que}: sobra ${p.sobra} y ${q.sobra} dB`);
+        const giro = (q.fase - p.fase - 2 * Math.PI * f / 5) / (2 * Math.PI), cents = 1200 * Math.log2(1 + (giro - Math.round(giro)) * 5 / f); assert.ok(Math.abs(cents) < 1, `${que}: ${cents} cents`);
+        // Cuánto tarda en volver, y que ni al irse ni al venir salte más que un tono así con su rampa
+        let calla = de, vuelve; while (calla < a && x.subarray(calla, calla + hz / 100).some(y => Math.abs(y) > A / 1000)) calla++; vuelve = calla; while (vuelve < a && Math.abs(x[vuelve]) < A * 0.6) vuelve++;
+        let salto = 0; for (let i = de - 10; i < a; i++) salto = Math.max(salto, Math.abs(x[i] - x[i - 1])); const suyo = A * (2 * Math.PI * f / Math.min(hz, 44100) + Math.PI / 2 / (0.005 * Math.min(hz, 44100)));
+        assert.ok(calla < a && vuelve < a, `${que}: no calla, o no vuelve en medio segundo`); assert.ok(salto < suyo * 1.1, `${que}: salta ${salto}, y un tono así, ${suyo}`);
+        const r = retraso(x, k, f, hz, a, N) * 1000; if (!k && tonoDe === 110) assert.ok(r < 5, `${que}: ${r} ms de retraso`);
+        if (process.env.CIFRAS && k < 2) console.log(`${que}: sobra ${p.sobra.toFixed(1)} dB, ${cents.toExponential(1)} cents, vuelve a los ${((vuelve - de) / hz * 1000).toFixed(0)} ms, ${tonoDe === 110 ? `${r.toFixed(3)} ms de retraso` : ''}`);
+      }
+    }
+  });
+
+  // Un minuto; con MINUTOS, los que se quiera. En la misma muestra de siempre: si la cola se fuera llenando o vaciando, aunque no llegara a faltar, cambiaría el retraso
+  it('a otra frecuencia, rato largo: la cola ni se vacía ni se llena', { timeout: 600000 }, async () => {
+    const minutos = +(process.env.MINUTOS ?? 1), v = await abrir({ JACK_BLOQUE: '256', JACK_SALTA: '44100', JACK_PRISA: '20' });
+    v.manda(() => { v.fuente(2).connect(v.ctx.destination); }, '! entradas 2'); await v.llega(x => x.frecuencia); await ms(1000 + minutos * 3000); const { entradas } = await v.cuentas(); await v.cierra();
+    assert.deepEqual([entradas.canales, entradas.cortes, entradas.mudas, entradas.saltos, entradas.perdidas], [2, 0, 0, 0, 0]); const x = v.sale('salida_1'), r = [];
+    const [[cambio]] = cambiosDe(v); for (let a = cambio + 44100 * 5; a + 4410 < x.length; a += 44100) { const s = seno(x, a, 4410, 110, 44100); assert.ok(s.sobra < -90, `a los ${a / 44100} s sobra ${s.sobra} dB`); r.push(retraso(x, 0, 110, 44100, a, 4410) * 1000); }
+    assert.ok(r.length > minutos * 50, `solo ${r.length} segundos`); assert.ok(Math.max(...r) - Math.min(...r) < 0.001, `el retraso va de ${Math.min(...r)} a ${Math.max(...r)} ms`);
+    if (process.env.CIFRAS) console.log(`rato largo: ${r.length} s, el retraso, de ${Math.min(...r).toFixed(5)} a ${Math.max(...r).toFixed(5)} ms`);
   });
 
   it('el micrófono sin las tomas: dos entradas, que se abren y se cierran; y el bloque cambiando a mitad no lo deja mudo', async () => {
@@ -287,7 +313,7 @@ describe('las tomas', { skip: salta }, () => {
   // Cada micrófono da su continua («mic_a», 0,5; «mic_b», 0,25; «mic_c», 0,17), y los puertos no se pueden llamar como otro que ya esté, igual que en JACK y en PipeWire
   describe('el micrófono que cambia sonando', () => {
     const TODOS = ['*mic_a', 'mic_b', 'mic_c'], RAMPA = 0.5 * Math.PI / 2 / 240 * 1.01, oido = (x) => Math.fround(0.5 / (1 + 'abc'.indexOf(x)));
-    const abre = async (env = {}) => {
+    const abre = async ({ otraHz, ...env } = {}) => {
       const f = join(mkdtempSync(join(d, 'm-')), 'micros'), hay = (...l) => writeFileSync(f, l.flatMap(x => [`${x}:capture_FL`, `${x}:capture_FR`]).join('|'));
       hay(...TODOS); const v = await abrir({ JACK_BLOQUE: '256', JACK_CABLES: '1', JACK_MICROS: `@${f}`, ...env }); let mirado = v.cables().length;
       v.manda(() => v.fuente(2).connect(v.ctx.destination));
@@ -295,7 +321,7 @@ describe('las tomas', { skip: salta }, () => {
         hay, cambios: () => { const c = v.cables(), x = c.slice(mirado); mirado = c.length; return x.map(y => y.replaceAll('SynthiGME:', '')); },
         /** Lo que contesta, que ha de ser en menos de 2 s; y se deja sonar */
         async pide(orden) { const n = v.l.length, h = performance.now(); v.p.stdin.write(`! entradas ${orden}\n`); const x = await v.llega(y => y.entradas !== undefined && v.l.indexOf(y) >= n); assert.ok(performance.now() - h < 2000, `${orden}: tarda`); await ms(200); return x; },
-        async acaba() { v.p.stdin.write('! fin\n'); assert.equal(await v.cerrado, 0); const a = v.sale('salida_1'); let salto = 0; for (let i = 1; i < a.length; i++) salto = Math.max(salto, Math.abs(a[i] - a[i - 1])); assert.ok(salto <= RAMPA, `chasquea: un salto de ${salto}`); return a; }
+        async acaba() { v.p.stdin.write('! fin\n'); assert.equal(await v.cerrado, 0); const a = v.sale('salida_1'); let salto = 0; for (let i = 1; i < a.length; i++) salto = Math.max(salto, Math.abs(a[i] - a[i - 1])); assert.ok(salto <= RAMPA * (otraHz ? 48 / 44.1 * 1.05 : 1), `chasquea: un salto de ${salto}`); return a; }
       });
     };
     /** Por qué niveles ha ido pasando, sin las rampas */
@@ -306,6 +332,21 @@ describe('las tomas', { skip: salta }, () => {
       const v = await abre(); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a')); v.cambios();
       for (const n of ['mic_b', 'mic_c', 'mic_a']) { assert.deepEqual(await v.pide(`2 ${n}`), es(n)); assert.deepEqual(v.cambios(), ['suelta entrada_1', 'suelta entrada_2', ...unida(n)]); }
       assert.deepEqual(v.l.filter(x => x.aviso), []); assert.deepEqual(pasa(await v.acaba()).filter(x => x), [...'abca'].map(oido));
+    });
+    // La tarjeta pasa a 44.100 al segundo de empezar, y a lo que venga, un segundo después. Por el camino, otras frecuencias y otros niveles: a la milésima
+    const aMil = (x) => Math.round(x * 1000) / 1000, pasaMas = (a) => pasa(Array.from(a, aMil)).filter(x => x).filter((x, i, l) => x !== l[i - 1]), mil = (x) => aMil(oido(x)), cambiada = (v, hz) => v.llega(x => x.frecuencia?.tarjeta === hz);
+    it('a otra frecuencia que la del motor, igual: entra el nuevo, y al volver, sigue', async () => {
+      const v = await abre({ JACK_SALTA: '44100,48000', otraHz: true }); await v.pide('2 mic_a'); await cambiada(v, 44100); await ms(200); v.cambios();
+      assert.deepEqual(await v.pide('2 mic_b'), es('mic_b')); assert.deepEqual(v.cambios(), ['suelta entrada_1', 'suelta entrada_2', ...unida('mic_b')]);
+      assert.deepEqual(await v.pide('2 mic_b'), es('mic_b')); assert.deepEqual(await v.pide('2 mic_x'), { entradas: false, sigue: 'mic_b' }); await cambiada(v, 48000); await ms(300);
+      assert.deepEqual(v.cambios().filter(x => !x.startsWith('cambia')), [], 'al cambiar de frecuencia no se tocan ni puertos ni cables');
+      const { entradas } = await v.cuentas(); assert.deepEqual([entradas.canales, entradas.cortes, entradas.saltos], [2, 0, 0]); assert.deepEqual(pasaMas(await v.acaba()), [...'ab'].map(mil));
+    });
+    it('y si se va con la tarjeta, y vuelven las dos a otra frecuencia', async () => {
+      const f = join(mkdtempSync(join(d, 't-')), 'tarjetas'), pon = (k) => writeFileSync(f, k ? [1, 2].map(i => `Tarjeta:playback_${i}=${k * 10 + i}`).join('|') : 'Otra:playback_1=5'); pon(1);
+      const v = await abre({ JACK_SALTA: '44100,96000', JACK_TARJETAS: `@${f}`, otraHz: true }); await v.pide('2 mic_a'); pon(0); v.hay('mic_c'); await cambiada(v, 44100); await ms(300);
+      pon(2); v.hay('*mic_a', 'mic_c'); await cambiada(v, 96000); await ms(300); assert.deepEqual(await v.pide('2 mic_a'), es('mic_a')); await ms(300);
+      const { entradas } = await v.cuentas(); assert.deepEqual([entradas.canales, entradas.cortes, entradas.saltos], [2, 0, 0]); const a = await v.acaba(); assert.ok(a.subarray(-9600).every(x => Math.abs(x - 0.5) < 1e-4), 'no vuelve a entrar');
     });
     it('al que ya está puesto: no se toca nada', async () => {
       const v = await abre(); await v.pide('2 mic_b'); v.cambios(); assert.deepEqual(await v.pide('2 mic_b'), es('mic_b')); assert.deepEqual(v.cambios(), []);

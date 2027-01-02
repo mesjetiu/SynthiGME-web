@@ -5,6 +5,7 @@
 // (Lo de PipeWire, leído en su pipewire-jack.c, de la 1.0.5 a la 1.4.2, y visto con la 1.0.5: nativo/LEEME.md.)
 // JACK_MICROS: los puertos de los aparatos que dan sonido, en vez del de siempre, por orden y separados por «|»; el que empieza por «*» es de una tarjeta de verdad.
 // Con «@<fichero>» se leen de ahí cada vez, para enchufar y desenchufar sonando. JACK_TERCO=<trozo>: a los que lo lleven en el nombre no se les puede unir nada.
+// JACK_TONO=<hz>: el de la primera, en vez de 110; la segunda, el doble… JACK_PRISA=<veces>: todo va así de deprisa, para que diez minutos no lo sean.
 // JACK_CABLES: cada entrada da lo que tenga unido, y si no, silencio: una continua de 0,5 si el aparato acaba en «a», 0,25 si en «b»…
 // JACK_TARJETAS: por dónde se oye, en vez de lo de siempre: «Tarjeta:playback_1=7|…», con el número de cada puerto, que es otro cuando la tarjeta se va y vuelve. Con «@<fichero>» se lee
 // cada vez. Lo que se hace a mano, detrás: «!», se le quitan los cables; «+2», se le une «salida_2». Con JACK_TERCO tampoco se deja unir.
@@ -123,12 +124,12 @@ int jack_activate(void*) {
   if (std::getenv("JACK_PARADO")) return 0;
   const char* b = std::getenv("JACK_BLOQUE"); const char* otro = b ? std::strchr(b, ',') : nullptr; const uint32_t uno = b ? std::atoi(b) : 1024, dos = otro ? std::atoi(otro + 1) : uno;
   std::thread([uno, dos] {
-    auto nace = std::chrono::steady_clock::now(); uint32_t hz = frecuencia(), desde = 0; const char* salta = std::getenv("JACK_SALTA");
+    auto nace = std::chrono::steady_clock::now(); uint32_t hz = frecuencia(), desde = 0; const double tono = std::getenv("JACK_TONO") ? std::atof(std::getenv("JACK_TONO")) : 110; const uint64_t prisa = std::getenv("JACK_PRISA") ? std::atoi(std::getenv("JACK_PRISA")) : 1; const char* salta = std::getenv("JACK_SALTA");
     for (uint32_t k = 0;; k++) {
       const uint32_t n = k / 40 % 2 ? dos : uno;
       {
         std::lock_guard<std::mutex> l(m); if (!proceso) return;
-        for (auto& p : puertas) if (!vuelta() && p.vivo && p.entra) for (uint32_t i = 0; i < n; i++) p.zona[i] = 0.5f * float(std::sin(2 * M_PI * std::fmod(110. * p.orden * (va + i) / hz, 1)));
+        for (auto& p : puertas) if (!vuelta() && p.vivo && p.entra) for (uint32_t i = 0; i < n; i++) p.zona[i] = 0.5f * float(std::sin(2 * M_PI * std::fmod(tono * p.orden * (va + i) / hz, 1)));
         if (std::getenv("JACK_CABLES")) for (auto& p : puertas) if (p.vivo && p.entra) {
           float x = 0; for (const auto& c : cables) if (c.second == &p && sigueAhi(c.first)) x += 0.5f / float(1 + c.first[c.first.rfind(':') - 1] - 'a');
           std::fill(p.zona, p.zona + n, x);
@@ -137,7 +138,7 @@ int jack_activate(void*) {
         proceso(n, suyo);
         for (auto& p : puertas) if (p.vivo && p.f) { std::fseek(p.f, long(va) * 4, SEEK_SET); std::fwrite(p.zona, 4, n, p.f); }
       }
-      va += n; std::this_thread::sleep_until(nace + std::chrono::nanoseconds((va - desde) * 1000000000ull / hz));
+      va += n; std::this_thread::sleep_until(nace + std::chrono::nanoseconds((va - desde) * 1000000000ull / hz / prisa));
       if (salta && va - desde >= hz) {
         hz = std::atoi(salta); salta = std::strchr(salta, ','); if (salta) salta++;
         lleva = hz; otroReloj += 978709042u; if (!std::getenv("JACK_SIN_AVISO")) std::thread([hz] { cambiaHz(hz, suHz); }).join();

@@ -10,6 +10,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <vector>
 #include "motor.h"
 
@@ -68,6 +69,15 @@ public:
   // --- El hilo del sonido
   /** Lo que el motor lleva calculado y puede no haber salido, en muestras suyas */
   int adelanto() const { return f_ ? f_->tomas : 0; }
+  /** Lo que entra y va a sonar en esta vuelta de `n`: el colchón de su cola (motor/entrada.h), en muestras de la tarjeta, mirado antes de calcular nada. El motor calcula de 128 en
+   *  128: a la misma frecuencia, n menos lo que tengan en común. A otra, cada vuelta le pilla con un resto distinto ya calculado (lo de aquí y `guardadas`, lo de quien calcula), y
+   *  ese no hace falta esperarlo: descontándolo, el retraso es siempre el mismo y el menor con el que no falta nunca; sin descontar, hasta 128 muestras más, según cuándo se empiece */
+  int colchon(int n, double hz, int guardadas) const {
+    if (int64_t(hz) == de_) return n - std::gcd(n, 128);
+    if (int64_t(hz) != va_ || !f_) return n;               // acaba de cambiar: en esta vuelta no puede entrar nada todavía
+    const double c = n - 1 + double(r_) / double(de_) + double(f_->tomas - 1 - (hay_ - a_) - guardadas) * double(va_) / double(de_);
+    return c > 0 ? int(std::ceil(c)) : 0;
+  }
   template <class F> void bloque(float* const* sale, int canales, int n, double hz, F genera) {
     if (int64_t(hz) != va_) { va_ = int64_t(hz); f_ = nullptr; std::memcpy(desde_, ultimo_, sizeof desde_); baja_ = sube_ = 0; }
     bool calla = false;

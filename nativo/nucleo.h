@@ -63,13 +63,15 @@ struct Cuentas {
 };
 
 /** Otro que calcula en vez de la voz: el grafo (vivo.h) */
-struct Fuente { virtual ~Fuente() = default; virtual void prepara(double hz) = 0; virtual void suena(float* const* sale, int canales, int n) = 0; };
+struct Fuente { virtual ~Fuente() = default; virtual void prepara(double hz) = 0; virtual void suena(float* const* sale, int canales, int n) = 0; virtual int guardadas() const { return 0; } };   // guardadas: las ya calculadas que no han salido
 
 class Nucleo {
 public:
   Fuente* otra = nullptr;
   Motor motor; ALaTarjeta aLaTarjeta; Cola cola; Cuentas cuentas; std::atomic<int64_t> ultimo{0};
   void prepara(double hz) { hz_ = hz; aLaTarjeta.nace(hz); motor.prepara(hz); if (otra) otra->prepara(hz); }
+  /** En el hilo del sonido, antes de `bloque`: el colchón de lo que entra (aLaTarjeta.h) */
+  int colchon(int n, double hz) const { return aLaTarjeta.colchon(n, hz, otra ? otra->guardadas() : 0); }
   /** Un bloque de la tarjeta, del tamaño que sea. `sitio`: la hora de la tarjeta en muestras, de 32 bits, o -1 si no la da. `hz`: la que lleva ahora la tarjeta, o 0 si es la de siempre.
    *  Un hueco no puede ser mayor que el tiempo que ha pasado: si lo parece, o va hacia atrás, es que la hora la da otra tarjeta (o que se ha repetido la vuelta) */
   void bloque(float* const* sale, int canales, int n, int64_t sitio = -1, double hz = 0) {

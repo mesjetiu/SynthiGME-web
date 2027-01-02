@@ -1696,6 +1696,8 @@ por encima del mando en el panel puede acabar en capas suyas, y no caber en la m
 
 **Las copias hechas antes de sonar, a medias (2-ene-2027):** las de las 71 perillas que mueve la pieza, dos por fotograma (1,2-1,4 s), las luces todas debajo, y sin quitarlas mientras suena. 51 dibujados/s y unos 140 ms/s de tarjeta quieta; 60 y unos 80 desplazando. Falta lo que decide: si sale algo negro. Las grabaciones hechas no valen, porque las copias estaban fuera de su sitio (la posición la ganaba la hoja de estilos del mando); corregido, en pausa coinciden con su mando. Sin medir: la memoria, el zoom, de lejos y otra pieza.
 
+**Las copias hechas antes de sonar, comprobadas en una tableta (2-ene-2027):** con «Te llamo», de cerca, cumplen: ninguna se separa de su mando (0,0005 px la peor, fotograma a fotograma, quieta y desplazando), ninguna encima de las matrices y nada negro en cuatro grabaciones y seis arranques; 51 dibujados/s y 146 ms/s de tarjeta quieta, 60 y 105 desplazando (hoy, 15 y 852; 33 y 797). Con la tocata no: va fluida (49 y 56), pero la tarjeta se queda en 923 y 744, y el tope es 600. Son los deslizadores del panel de salida, que no son perillas y no llevan copia: la pieza mueve cinco a la vez, con su destello, y cada vez se repinta el panel entero. Con una capa propia para cada uno baja a 345 quieta; es la prueba de la causa, no un arreglo comprobado. Sin medir: el zoom, la memoria, de lejos, y lo negro con la tocata.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

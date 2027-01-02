@@ -1661,6 +1661,31 @@ Una trampa: la matriz retira en un microtask el pin que se acaba de quitar. Por 
 
 **Sin hacer:** verlo en una tableta y en un móvil de verdad, y los pasos de la demo de cerca (`imagen.mjs` aún no se acerca; `ACERCARSE`, en `imagen_pagina.mjs`, ya sirve). Los mandos llevan la misma clase de sombra (`glow-flash`); sin medir.
 
+### De cerca y con una pieza sonando: la tableta a 12 fotogramas (PIN1, 2-ene-2027; en rama, sin publicar)
+
+En una tableta de verdad, a densidad 1,75, con «Te llamo» y el mueble a 0,59: toda la imagen a saltos, con la tarjeta gráfica llena (900 ms de cada segundo). Cada condición, desde el principio de la pieza y medida del segundo 6 al 11; dos veces las decisivas.
+
+**Qué se repinta.** Cualquier cambio dentro de un panel vuelve a pintar su tesela entera, que de cerca es un trozo grande del panel con todo su dibujo: unos 9 ms de tarjeta cada una, y salían 70 por segundo. Las piden:
+
+1. **El panel de salida y el teclado, sin que en ellos cambie nada** (el de salida, de 14 a 17 teselas por segundo). Una regla de la hoja de estilos, `body:has(.tutorial-tarjeta)`, hacía que cada rótulo de mando que cambiaba rehiciera el estilo de toda la página (8147 elementos, 9 veces por segundo); y al rehacer el de un degradado, Chromium repinta todo lo que lo usa. En el Chromium de escritorio con que se ha probado no pasa: hay que mirarlo en el aparato.
+2. **Los mandos que mueve la pieza** (paneles 2 y 3): su giro y su destello, que es una sombra animada.
+3. **Las agujas de los voltímetros** (panel 4): 10 teselas por segundo.
+
+Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos de los pines.
+
+| | Página, f/s | Dibujados/s | Tarjeta, ms/s | Estilo, ms/s |
+|---|---|---|---|---|
+| Como está | 16-20 | 12-14 | 897-923 | 316-361 |
+| Sin `:has()` | 18-25 | 16-21 | 877-914 | 29-36 |
+| Sin `:has()`, y el mando que se mueve en su capa | **58** | **48 y 52** | **354 y 382** | 34 |
+| Lo mismo, sin destellos ni agujas | 58 | 21 (no hay más que dibujar) | 235 | 31 |
+
+**La regla** (45 dibujados por segundo o más, la tarjeta por debajo de 600) **se cumple con las dos cosas**; la primera sola no basta. Las agujas se dejan.
+
+**El arreglo.** Dos clases en lugar de los `:has()` que colgaban de toda la página (`con-tutorial`, `con-pregunta`), y `ui/mandoSolo.js`: el mando que se mueve sin la mano pasa a la capa que ya usaba con ella (`utils/capaDeMando.js`) y vuelve a los 3 s de quedarse quieto; 16 a la vez como mucho, y solo de cerca.
+
+**Sin comprobar:** lo de la tabla se midió poniendo lo mismo desde fuera en la página publicada, no con la rama; faltan la rama en la tableta, de lejos y sin pieza, y las capturas de antes y después. Ahí hay algo que mirar: en su capa el mando se pinta el último, y su destello puede caer sobre el mando de al lado, que antes lo tapaba.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).

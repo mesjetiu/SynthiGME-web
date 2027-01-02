@@ -24,6 +24,9 @@ export function crear(etiqueta, clase, texto = '') {
   return el;
 }
 
+/** El body lleva `con-tutorial` mientras haya una tarjeta o el menú: para la hoja de estilos, que así no usa :has(). */
+export const marcarTutorial = () => document.body.classList.toggle('con-tutorial', !!document.querySelector('.tutorial-tarjeta'));
+
 export function boton(texto, clase, alPulsar) {
   const b = crear('button', 'boton', texto);
   if (clase) b.classList.add(clase);
@@ -101,6 +104,7 @@ export class Tarjeta {
     window.addEventListener('pointerdown', this._alApretar, { capture: true, passive: true });
     for (const q of SOLTAR) window.addEventListener(q, this._alSoltar, { capture: true, passive: true });
     document.body.append(el);
+    marcarTutorial();
   }
 
   /** Enseña la lista de pasos, o solo el de ahora. */
@@ -255,5 +259,6 @@ export class Tarjeta {
     for (const q of SOLTAR) window.removeEventListener(q, this._alSoltar, { capture: true });
     this._corta?.removeEventListener('change', this._alCambiar);
     this.el.remove();
+    marcarTutorial();
   }
 }

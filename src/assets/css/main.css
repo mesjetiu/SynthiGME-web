@@ -228,7 +228,7 @@
 }
 
 /* Al guardar allí sale un diálogo que ya lo dice (utils/ficheros.js): el aviso le tapaba los botones */
-.en-android:has(.confirm-dialog-overlay--visible) .toast:not(.toast--error) {
+.en-android.con-pregunta .toast:not(.toast--error) {
   visibility: hidden;
 }
 
@@ -1342,8 +1342,9 @@ html:-webkit-full-screen #viewportOuter {
   font: 650 15px/1.3 var(--font-ui);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
-/* Un tutorial ya lo dice en su tarjeta */
-body:has(.tutorial-tarjeta) .llave-linea {
+/* Un tutorial ya lo dice en su tarjeta. Con una clase y no con body:has(): cada rótulo que cambiaba rehacía el estilo de toda
+   la página, y con él volvían a pintarse enteros los paneles con degradados */
+body.con-tutorial .llave-linea {
   display: none;
 }
 

@@ -213,6 +213,7 @@ export class ConfirmDialog {
     // Mostrar - primero quitar inert ANTES de hacer focus
     this.overlay.inert = false;
     this.overlay.classList.add('confirm-dialog-overlay--visible');
+    document.documentElement.classList.add('con-pregunta');
     abrirDialogo('pregunta', this.overlay, () => this._handleResponse(false));
     
     // Focus en el botón de confirmar
@@ -239,6 +240,7 @@ export class ConfirmDialog {
     
     // Ocultar
     this.overlay.classList.remove('confirm-dialog-overlay--visible');
+    document.documentElement.classList.remove('con-pregunta');
     cerrarDialogo(this.overlay);
     this.overlay.inert = true;
     

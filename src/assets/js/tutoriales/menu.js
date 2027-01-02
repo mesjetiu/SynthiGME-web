@@ -5,7 +5,7 @@
  * @module tutoriales/menu
  */
 
-import { crear, boton } from './tarjeta.js';
+import { crear, boton, marcarTutorial } from './tarjeta.js';
 import { crearCierre } from '../ui/cierre.js';
 
 const SENAL = { hecho: '✓', medias: '', ahora: '', nuevo: '' };
@@ -57,10 +57,12 @@ export class Menu {
     this._alTeclear = (e) => { if (e.key === 'Escape') cerrar(); };
     document.addEventListener('keydown', this._alTeclear);
     document.body.append(el);
+    marcarTutorial();
   }
 
   quitar() {
     document.removeEventListener('keydown', this._alTeclear);
     this.el.remove();
+    marcarTutorial();
   }
 }

@@ -1,5 +1,5 @@
 // Grabar a fichero, comprobado: dieciséis ruidos distintos, uno por pista, con el programa de verdad; y lo grabado, contra lo que da el mismo motor a pasos, sin tarjeta y sin grabar.
-//   node nativo/grabar.mjs <programa> <grabar> <carpeta> <segundos> [bloque] [estropear]     con JACK_BLOQUE=1, por JACK. <grabar> es tests/motor/grabar.prueba.cpp, compilado
+//   node nativo/grabar.mjs <programa> <grabar> <carpeta> <segundos> [bloque] [estropear]     con TARJETA=<trozo del nombre>, por PipeWire o JACK. <grabar> es tests/motor/grabar.prueba.cpp, compilado
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -49,11 +49,12 @@ export function comparar(grabar, carpeta, { m, ...wav }, estropear) {
 export async function probar(programa, grabar, carpeta, segundos, { estropear, ...o } = {}) {
   const f = (x) => path.join(carpeta, x), bloques = Math.round(segundos * 375) + EMPIEZA + 400;
   const r = await tocar(programa, ordenes(f('pistas.wav'), bloques), bloques, { ...o, opciones: ['--apunta', f('apuntado.txt'), '--guarda', f('sonado.f32'), ...(o.opciones ?? [])] });
+  if (r.codigo) throw new Error(`el programa ha acabado con ${r.codigo}: ${r.mal}`);
   const graba = r.dice.filter(x => x.graba !== undefined).map(x => x.graba);
   return { codigo: r.codigo, mal: r.mal, graba, fin: graba.findLast(x => x.fin), cuentas: r.cuentas, avisos: r.avisos, ...comparar(grabar, carpeta, leerWav(f('pistas.wav')), estropear) };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , programa, grabar, carpeta, segundos, bloque = 256, estropear] = process.argv;
-  const r = await probar(programa, grabar, carpeta, +segundos, { bloque: +bloque, estropear, opciones: process.env.JACK_BLOQUE ? ['--salida', 'jack'] : [] });
+  const r = await probar(programa, grabar, carpeta, +segundos, { bloque: +bloque, estropear, opciones: process.env.TARJETA ? ['--salida', 'jack', '--tarjeta', process.env.TARJETA] : [] });
   console.log(JSON.stringify(r, null, 1)); process.exitCode = r.distintas || r.suenaDistinto || r.calladas !== r.fin?.faltan ? 1 : 0;
 }

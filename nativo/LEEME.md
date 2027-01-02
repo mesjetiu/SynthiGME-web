@@ -83,6 +83,21 @@ Los 15 son del ordenador, que estaba lleno (10 tareas para 6 núcleos) y aquí e
 
 ThreadSanitizer y AddressSanitizer, 128 s de `organo` cada uno, sin una queja (`OPCIONES="-g -fsanitize=thread" nativo/compilar.sh linux <carpeta>`; el de hilos, si no arranca, con `setarch -R` delante). **Sin comprobar**: ninguna tarjeta, Windows (ni compilado), más de dos canales, ni otra frecuencia que 48000.
 
+## Grabar a fichero (N16b, 2-ene-2027)
+
+`nativo/grabar.h` escribe y `motor/recordingCapture.h` recoge. Hecho en el programa; **la ventana todavía no lo pide**: con el motor nuevo, el botón de grabar de la aplicación sigue sin grabar.
+
+- **`! graba <pistas> <fichero>`**, de 1 a 16 → `{"graba":"<fichero>","pistas":16,"hz":48000}`, o `{"graba":false,"porque":"…"}`. Un fichero que ya está no se pisa. Solo abre: lo que se graba es lo que le llegue al módulo `recording-capture-processor` de la web desde su «start».
+- **`! graba no`**, detrás del «stop» → `{"graba":{"fin":"<fichero>","partes":1,"muestras":…,"faltan":0}}`, y `"mal"` si el disco ha fallado. Sin «stop», se cierra al segundo.
+- **El fichero**: WAV de 16 bits, recortado y redondeado como el de la web. Al llegar a 4 GB, que es lo que cabe en su cabecera, sigue en `…-2.wav` sin perder nada; la web para y guarda.
+- **Si el disco no da**: lo que espera cabe en memoria, 11 s de dieciséis pistas u 87 de dos (32 MB, que se quedan pedidos). Pasado eso, `{"graba":{"faltan":…}}` en el momento, y en su sitio va silencio, para que lo de después siga a su hora. Si se llena, se dice y lo que ha cabido se abre.
+- **A medias**: cada cuarto de segundo, lo grabado al disco y detrás la cabecera.
+- **Si la tarjeta cambia de frecuencia**, el fichero sigue igual, a la del motor: se graba antes de pasar a la de la tarjeta. Si la tarjeta deja de pedir sonido, ese rato no está en el fichero.
+
+**Medido**, con dieciséis ruidos distintos, contra el mismo motor a pasos, sin tarjeta y sin grabar (`node nativo/grabar.mjs`). Con PipeWire y una tarjeta nula, a 256: **diez minutos, 28.799.744 muestras por pista, 0 distintas, 0 perdidas, 0 saltos, 0 bloques tarde y 0 avisos**, y lo que suena, idéntico. Pasando la tarjeta a 44.100 y de vuelta a 48.000 mientras graba, 16 s: lo mismo, 0 y 0. Un bit cambiado a propósito, y avisa. Recoger cuesta 3,6 µs por bloque de 128, el 0,13 % del tiempo que hay; con la parrilla de ganancias que pone la web delante, si fuera de 16 por 16, 30 µs, el **1,1 %**: se pasa del 1 % (la de la web es de 12 por 12 como mucho; sin medir). En `tests/nativo/grabar.test.js`: el disco atascado tres segundos, el disco lleno y el programa matado.
+
+**Sin comprobar**: una tarjeta de verdad, un corte de luz de verdad, Windows (está escrito y sin compilar) y el paso a otro fichero a los 4 GB (probado a los 2 MB).
+
 ## Lo que PipeWire hace distinto de un JACK (N16, 1-ene-2027)
 
 Leído en su `pipewire-jack.c`, de la 1.0.5 a la 1.4.2, y medido con la 1.0.5 y tarjetas nulas; con una tarjeta de verdad y con un JACK de verdad, no.

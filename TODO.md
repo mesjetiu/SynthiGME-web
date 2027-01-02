@@ -65,6 +65,8 @@ El modo de serie dibuja la vista en un lienzo WebGL y va fluido. Esto es del mod
 - [ ] **El zoom de las ventanas** es lo más lento que se ha medido (13,6 FPS en marzo). Mirar con `?perf=1` si se escribe algo más que `transform`.
 - [ ] **Capas en las ventanas**: que una se pueda dejar siempre encima.
 - [ ] **Las teclas `1`-`7` abren ventanas también en el modo zoom**, donde lo natural sería acercarse al panel.
+- **La luz con la sala apagada.** Los paneles de abajo y los jacks del medio se quedan a oscuras: ha de poder iluminarse todo, con pocas opciones y que no estorben (quizá en el menú contextual de cada panel). Detrás de lo que ya está en marcha.
+- **Los pines apenas se ven.** Sobre todo los grises del panel 6: más contraste, y los blancos, blancos de verdad. Opcional: en la vista de pupitre, en relieve, como el panel 7. Detrás de lo que ya está en marcha.
 
 ## Pruebas
 

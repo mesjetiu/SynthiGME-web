@@ -7,7 +7,7 @@ Primer trozo (W2a) de lo que cuenta `APLICACION-NATIVA.md`: abre la tarjeta, rec
 
 - **Órdenes**, una por línea: `nota 60 100` · `fuera 60` · `altura 440` (Hz) · `nivel 0.2` · `ruido 0.03` (el segundo de ruido de `design/tarjetas/vuelta.py`) · `carga 25` (gasta ese tanto por ciento de cada bloque) · `cuentas` · `cero` (el recuento) · `fin`.
 - **De la voz**: `motor synthi` o `motor relleno` · `corte`, `resonancia`, `ataque` y `caida`, del 0 al 10 de los mandos · `onda sierra`, `seno`, `triangulo` o `pulso`. `nota`, `fuera` y `nivel` valen para los dos motores; la voz no hace caso de la pulsación, ni de teclas fuera de 36 a 96, como en la web.
-- **Contesta** un JSON por línea: `listo`, `cuentas`, `aviso`, `error`. Sale con 0 al cerrarse la tubería, con 2 si no abre la tarjeta y con 3 si la pierde; con `--grafo` y JACK o PipeWire la espera, y es 3 si se cierra el servidor o cambia la frecuencia.
+- **Contesta** un JSON por línea: `listo`, `cuentas`, `aviso`, `error`. Sale con 0 al cerrarse la tubería, con 2 si no abre la tarjeta y con 3 si la pierde; con `--grafo` y JACK o PipeWire la espera, y es 3 si se cierra el servidor.
 - **`cuentas`**: lo que gasta cada bloque, en % de lo que dura (mediana, 99,9 % y peor), los que llegaron tarde y, por JACK, los huecos que avisa el servidor y las muestras perdidas. Con miniaudio, los huecos no se saben.
 - En Linux el bloque se pide con `PIPEWIRE_LATENCY`; si el sistema lo tiene forzado, manda el forzado. `listo` dice el que hay: espera a los primeros bloques, ya unido a la tarjeta (hasta el 29-dic-2026 decía el pedido, 128, siendo 1024: PipeWire contesta eso antes de activarse). Si en un segundo no llega ninguno, dice el pedido, con un `aviso` delante. Comprobado con una biblioteca de JACK de mentira (`tests/nativo/bloque.test.js`), no todavía con PipeWire. Si el sistema lo cambia después, el de ese momento está en `cuentas`.
 - Prueba sin tarjeta: `tests/nativo/`, dentro de `npm test` (sin g++ se salta).
@@ -39,7 +39,13 @@ El mismo programa, con las mismas salidas, opciones y códigos, pero en vez de l
     - **En estéreo lo hace el programa**, que ahí nadie más lleva los cables. Apunta los que haya en `salida_1` y `salida_2`, los pusiera quien los pusiera, y repone los que se fueron con su tarjeta; lo quitado a mano, quitado queda (se distingue por el número del puerto, que al volver es otro). No salta a otra tarjeta. Solo con `--grafo`: sin él sigue acabando con 3.
     - **Las dieciséis, la ventana** (`electron/patchbay.cjs`), que es quien sabe lo elegido, también lo que se elija mientras falta. Lo no elegido suena entretanto por la tarjeta que quede por defecto. `pw-dump -m` no cuenta que esa ha cambiado hasta que pasa otra cosa en el sistema (1.0.5, medido), y hay que preguntar algo para que lo suelte.
     - `{"tarjeta":{"esta":false,"callado":true,"nombre":"…"}}`, al irse, y con `esta` en `true`, al volver; `nombre` vacío, que se ha quitado todo a mano. Solo en estéreo; con las dieciséis lo dice la ventana con los mismos campos. Callado, el letrero se queda puesto.
-    - Con un PipeWire de verdad, `node motor/tarjetaVuelve.probar.mjs <programa>`. **Sin ver**: la aplicación abierta, y una tarjeta de verdad. Si vuelve a otra frecuencia, acaba con 3, como siempre.
+    - Con un PipeWire de verdad, `node motor/tarjetaVuelve.probar.mjs <programa>`. **Sin ver**: la aplicación abierta, y una tarjeta de verdad. Si vuelve a otra frecuencia, sigue sonando (abajo).
+  - **La tarjeta que cambia de frecuencia sonando** (`aLaTarjeta.h`): el motor se queda en la suya, sin pararse, y lo que sale se remuestrea a la de ella. A la suya, tal cual, ni una muestra distinta.
+    - **Lo que hace PipeWire** (1.0.5, con `clock.force-rate`): deja de pedir de 8 a 11 ms; avisa por el hilo de sus recados, no por el del sonido, unos 5 ms antes de seguir; y el primer bloque nuevo ya contesta la frecuencia nueva, con la hora de otro reloj (no es un hueco, y no se cuenta). El bloque puede cambiar también. Por eso la frecuencia se mira en cada bloque, y el aviso solo sirve para tener hecho el filtro; si no llega, lo hace el hilo principal en una décima, y mientras, silencio.
+    - Lo último baja a cero en 5 ms mientras lo nuevo sube. Seno cardinal de 64 puntos (100 dB): llano hasta 19 kHz. De más, **0,7 ms** entre que se pide algo y se oye.
+    - Lo dice una vez por cambio: `{"frecuencia":{"tarjeta":44100,"motor":48000}}`, y la ventana, con un letrero.
+    - **Lo que entra de fuera calla** mientras tanto, con su rampa, y vuelve solo con la frecuencia de antes. Falta hacerlo.
+    - Con el JACK de mentira, `tests/nativo/tomas.test.js`; con un PipeWire, `node motor/otraFrecuencia.probar.mjs <programa>`.
     - Con el ordenador a tope y sin prioridad, una vez se perdieron cuatro trozos justo al irse.
   - No recorta: un 2 sale 2. Si la tarjeta cambia de bloque, lo que entra hace un corte con su rampa, contado.
   - `cuentas` lleva `entradas` (canales, `cortes`, `mudas`, `saltos`, `tiradas`, `perdidas` y `rotas`; qué es cada una, en `motor/LEEME.md`, N15) y, con o sin tomas, `otro_reloj`: las veces que la hora de la tarjeta ha cambiado de reloj (abajo).
@@ -80,7 +86,7 @@ ThreadSanitizer y AddressSanitizer, 128 s de `organo` cada uno, sin una queja (`
 Leído en su `pipewire-jack.c`, de la 1.0.5 a la 1.4.2, y medido con la 1.0.5 y tarjetas nulas; con una tarjeta de verdad y con un JACK de verdad, no.
 
 - **Un cable de una salida nuestra a una entrada nuestra** (`Out 1` → `input_amp_1`) da silencio si en esa vuelta se lee la entrada antes de pedir el búfer de la salida. Por eso `salida_jack.h` pide primero la salida, deja en ella lo del bloque anterior y lee después. Llega una sola vez, igual, y un bloque más tarde: 256 muestras a 48.000, 5,3 ms; 1.024 a 44.100, 23,2.
-- **La frecuencia**, preguntada antes de activarse, es la que se le pidió en `PIPEWIRE_LATENCY`, no la que lleva. Se pregunta cuando la tarjeta ya está pidiendo. Si cambia mientras suena, el programa acaba con 3 y lo dice.
+- **La frecuencia**, preguntada antes de activarse, es la que se le pidió en `PIPEWIRE_LATENCY`, no la que lleva. Se pregunta cuando la tarjeta ya está pidiendo. Si cambia mientras suena, se sigue y se dice (arriba).
 - **La hora** cambia de reloj al cambiar de tarjeta, y una vuelta puede repetirse. Eso va en `otro_reloj`; `saltos` y `muestras_perdidas` son solo huecos que caben en el tiempo que ha pasado. Lo que se pierda justo en ese cambio no se sabe.
 
 ## Comprobado, el 29-dic-2026

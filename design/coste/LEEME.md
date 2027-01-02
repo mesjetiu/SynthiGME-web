@@ -1690,7 +1690,9 @@ Las fotos de los paneles **no** son (igual con ellas paradas), ni los círculos 
 dejaba paneles enteros negros o a medio pintar durante un fotograma. Grabando la pantalla, 18 s, dos veces de cada: con la capa, 2 y 1 fotogramas con trozos negros; sin ella, ninguno. El porqué, sin comprobar: lo que va
 por encima del mando en el panel puede acabar en capas suyas, y no caber en la memoria de la tarjeta. **Las imágenes por segundo no bastan para dar por bueno un arreglo así: hay que grabar la pantalla y buscar lo negro.** Se queda lo de `:has()`.
 
-**Otro camino, a medias (PIN1c, 2-ene-2027; sin medir en la tableta):** el giro y el destello en una copia del mando por encima de los paneles, y el mando de debajo sin moverse. Probado solo en un Chromium de escritorio, con el giro: congelar el de debajo no vale, porque la falda es medio transparente y se ven dos escalas a la vez; hay que esconderlo, y eso es un repintado al entrar y otro al salir. Por qué salían negros los paneles con el mando en su capa sigue sin comprobar.
+**Otro camino, medido y sin cumplir (2-ene-2027):** el giro y el destello en una copia del mando por encima de los paneles, y el de debajo escondido (congelarlo no vale: la falda es medio transparente y se ven dos escalas a la vez). Puesto desde fuera en una tableta Android, de cerca y con una pieza sonando: de 12-14 a 42-48 dibujados/s, y la tarjeta de 853 a unos 450 ms/s; desplazando la vista, de 33 a 57-59 y de 831 a 150-180. Pero en 5 de 8 grabaciones sale un fotograma con paneles negros, al arrancar la pieza.
+
+**Por qué salen negros:** al entrar muchos mandos de golpe. Las capas pasan de 41 a 130 y las teselas de 164 a 282 MB, y el navegador dibuja un cuadro sin esperar a las de los paneles. No se queda sin memoria (tope blando, 201 MB; duro, 403; ni un aviso en las trazas). Por qué no las espera, sin saber. Lo siguiente que probar: las copias hechas antes de que suene y sin quitarlas, o un solo lienzo para todas. Hoy, sin nada de esto, hay en cada arranque un fotograma con las matrices sin agujeros.
 
 ## Los guiones
 

@@ -1,7 +1,7 @@
 // ¿Se ve igual un mando girando que en su foto? (ui/mandosQueGiran.js). Gira de cada clase unos cuantos, los mira pintados aparte
 // y, cuando han vuelto a la foto, otra vez. De vara, la foto del trozo contra la del panel entero, que ya convivían.
 // Y fotograma a fotograma, del lienzo: el cambio mayor que hay al volver a la foto, con el mando quieto.
-// OJO: esto último, sin comprobar: da 70 o más en todos, y puede ser el lienzo leído a medio borrar.
+// OJO: esto último no vale: lee el lienzo vacío, que es negro opaco. Para eso, parpadeo.mjs.
 //   [ANCHO=1480 ALTO=924 DPR=2] [DE=1: cuántos de cada clase] [GUARDA=carpeta] node design/coste/mandos_que_giran.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

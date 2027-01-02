@@ -1850,6 +1850,14 @@ Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. 
 
 - **El peor píxel de IMG4 (67) está en el borde del asa de los faders**, arriba y a los lados. Fuera de los faders, la diferencia es cero exacto, también en las perillas, y aquella vez se hizo una foto nueva al moverlas: **la comparación de las perillas no vale**. Repetida aquí, tampoco: volvió a haber una foto al girarlas o justo antes, y no se sabe quién la pide.
 
+**¿Parpadea un mando al empezar a girar, o al parar y volver a la foto? No** (IMG5d, 2-ene-2027; `parpadeo.mjs`, los trece de los paneles 1 a 4, a la vez, tres vueltas, 1480×924, densidad 2, Chromium sin tarjeta).
+
+- Cada fotograma se compara con los ya conocidos de ese mando (cuatro posturas, aparte y en la foto). Leído el lienzo nada más pintarse, ninguno se aparta más de 2 de 255 en el peor píxel; en la película de la pantalla (80 fotogramas, a densidad 1), tampoco. El brillo no se sale del de los conocidos. La prueba avisa: con el mando borrado, 175; un 2 % más oscuro, 4; el tope es 3.
+- **El salto de 70 a 171 de `mandos_que_giran.mjs` era el lienzo vacío.** El lienzo es opaco: vaciado se lee negro, no transparente, y el guion no lo descartaba. Leído en un fotograma cualquiera, está vacío más de nueve de cada diez veces. El «salto» era el brillo medio de cada mando.
+- Con los trece girando a la vez, aquí tardan en moverse 2,3 s de mediana (de 0,0 a 3,5): hasta que llega la foto sin ellos, se ve la de antes, quieta. Sin comparar con main.
+- **Decidido: los mandos quietos, aparte y en la foto, se dan por iguales.** A tamaño real no se distinguen; los bordes corridos menos de un píxel se aceptan, y no se redondea nada.
+- **Los faders y las perillas del panel 7, sin probar**: el guion (`QUE=siete`) no encuentra los faders dentro de la ventana y se para.
+
 ## Los guiones
 
 - `imagen.mjs` (y `imagen_pagina.mjs`): en qué se va la imagen mientras suena una demo, capa a capa; con una serie de adb, en un Android (sin probar todavía).
@@ -1864,6 +1872,7 @@ Los mandos que giran (IMG2) y los faders y perillas del panel 7 (IMG4), juntos. 
 - `sueltos.mjs`: con el sonido ya puesto, los colchones que llegan tarde y de quién es la culpa; también en una página sin el Synthi. `quieta.js`: la página, sin pintar.
 - **`DESPEJA=1`**, en `sueltos.mjs` y `abriendo.mjs`: echa a los hilos que pintan del núcleo del sonido. Ponerlo siempre que se frene, con `FRENO=5.5`. `huecos.mjs` y `aplicacion.mjs` no lo tienen.
 - `alternadas.sh`: páginas nuevas de `abriendo.mjs`, alternando condiciones, con el cerrojo por vueltas. `mano.js`: las copias a mano, sin girar la llave.
+- `parpadeo.mjs` y `parpadeo.py`: si un mando parpadea al salir de la foto o al volver. `QUE=siete`, para el panel 7, no funciona todavía.
 - `traza.mjs`: en qué se va, función a función.
 - `worklets.mjs`: cada worklet, en Node. Con `--comparar <carpeta>`, contra otra versión.
 - `chasquidos.mjs`: los escalones.

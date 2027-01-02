@@ -3,6 +3,8 @@
 //   xvfb-run -a node motor/dieciseis.probar.mjs <carpeta> [cruzadas|quieta|ajeno]
 // Pone una tarjeta nula de dieciséis canales y graba lo que le llega. Un tono por salida: cada uno en su toma y en ninguna otra. Después, diez veces a
 // dieciséis y a estéreo desde Ajustes, sonando: ni un chasquido, y ni un hueco que no sea la rampa y la espera. Y cerrar y volver a abrir, con ellas guardadas.
+// SONIDOS, dónde se graba: en memoria (/dev/shm). En el disco, pw-record pierde bloques mientras se asienta lo escrito, y dos a la vez pierden el mismo: parece nuestro y no lo es.
+// Con TESTIGO=<carpeta>, otras dos grabaciones allí, que aquí no se miran: para ver qué se pierde en el disco y no en memoria.
 // Con «cruzadas», dos salidas cambiadas de sitio: tiene que salir con error. Con «quieta», lo mismo de largo sin cambiar nada; con «ajeno», sin la aplicación, los
 // mismos tonos de un fichero, con pw-play: si también ahí hay saltos, no son nuestros. Hacen falta pw-cli, pw-link, pw-metadata y pw-record, y que no sea el PipeWire con el que se trabaja.
 import { execFileSync, spawn } from 'node:child_process';
@@ -13,7 +15,7 @@ import { abridor } from './ventana.abrir.mjs';
 import { TOMAS } from '../src/assets/js/multicanal.js';
 
 const [, , donde, sabotaje] = process.argv; if (!donde) { console.error('node motor/dieciseis.probar.mjs <carpeta> [cruzadas]'); process.exit(2); }
-const { en, dormir, abrir } = abridor(path.resolve(donde)), HZ = 48000, TARJETA = 'Interfaz16', VECES = 10, COLADO = -100;
+const { dormir, abrir } = abridor(path.resolve(donde)), en = (f) => path.join(process.env.SONIDOS ?? path.resolve(donde), f), HZ = 48000, TARJETA = 'Interfaz16', VECES = 10, COLADO = -100;
 // Lo que puede pasar del silencio a la espera de la página: el programa mira cada 5 ms si ya está callado, y todo entra por bloques de 256
 const DE_MAS = 40;
 const corre = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8' }), puertos = (que) => corre('pw-link', que).split('\n').map(x => x.trim()).filter(Boolean);
@@ -22,7 +24,7 @@ let mal = 0; const mira = (bien, que) => { if (!bien) mal++; console.log(`${bien
 /** Graba los dieciséis canales de la tarjeta hasta que se llame a lo que devuelve, que da una lista por canal. Con dos grabadoras a la vez, que son dos programas: lo que
  *  falte solo en una lo ha perdido ella. En `otra`, lo de la segunda; en `va`, cuántas muestras después empieza */
 async function grabar(nombre) {
-  const fs = [en(nombre), en(`otra-${nombre}`)], ps = [], entran = [];
+  const fs = [en(nombre), en(`otra-${nombre}`), ...(process.env.TESTIGO ? [nombre, `otra-${nombre}`].map(f => path.join(process.env.TESTIGO, f)) : [])], ps = [], entran = [];
   for (const f of fs) {
     const antes = new Set(puertos('-i')); let suyos = [];
     ps.push(spawn('pw-record', ['--target', '0', '-P', `{ node.name=pw-graba${ps.length} }`, '--channels', '16', '--format', 'f32', '--rate', String(HZ), f], { stdio: 'inherit' }));
@@ -35,7 +37,7 @@ async function grabar(nombre) {
   await dormir(700);
   return async () => {
     await Promise.all(ps.map(p => new Promise(r => { p.on('close', r); p.kill('SIGINT'); })));
-    const [c, otra] = fs.map(f => {
+    const [c, otra] = fs.slice(0, 2).map(f => {
       const b = readFileSync(f), i0 = b.indexOf('data') + 8, n = Math.floor((b.length - i0) / 64), c = Array.from({ length: 16 }, () => new Float32Array(n));
       for (let i = 0; i < n; i++) for (let k = 0; k < 16; k++) c[k][i] = b.readFloatLE(i0 + (i * 16 + k) * 4);
       return c;
